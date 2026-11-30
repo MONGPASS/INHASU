@@ -23,7 +23,8 @@ interface TableDef {
 }
 
 /** 표·칸 정의를 바꾸면 올린다. 올리면 각 서버 인스턴스가 한 번씩 다시 맞춘다. */
-export const SITE_SCHEMA_VERSION = 9;
+// v10(2026-11-30): magazines에 sort_order·is_featured·tag — 관리자 매거진 순서·인기 게시물·태그 저장
+export const SITE_SCHEMA_VERSION = 10;
 
 /** Shared definition also used by legacy quote write routes outside the Hono middleware. */
 export const ADMIN_DELIVERY_TABLE: TableDef = {
@@ -313,6 +314,9 @@ export const SITE_TABLES: TableDef[] = [
             'location_hours TEXT',                        // JSON
             'map_embed_url TEXT',
             'map_query TEXT',
+            'sort_order INTEGER DEFAULT 0',               // 목록 순서(작을수록 앞, 0 = 순서를 정하지 않은 새 글 → 맨 앞)
+            'is_featured INTEGER DEFAULT 0',              // 인기 게시물
+            'tag TEXT',                                   // 태그(쉼표로 나눔)
             `created_at TEXT ${NOW}`,
             `updated_at TEXT ${NOW}`,
         ],
