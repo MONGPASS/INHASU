@@ -109,7 +109,7 @@ test('메인 배너 순서가 저장 payload에 반영되고 업로드 실패 �
     assert.deepEqual(Array.from(sent.banners, row => row.id), ['b', 'a']); assert.equal(sent.banners[0].image, '/img/b.webp');
 });
 
-test('되돌리기는 서버 호출 없이 마지막으로 불러온 내용으로 돌아가고 카드 접기는 저장 payload에 들어가지 않는다', async () => {
+test('되돌리기는 서버 호출 없이 마지막으로 불러온 내용으로 돌아가고 목록에서 고른 줄은 저장 payload에 들어가지 않는다', async () => {
     let saves = 0, sent;
     const app = setup({ api: { banners: { get: async () => initialBanner(), save: async data => { saves++; sent = structuredClone(data); } } } });
     const h = app.mount(app.AdminBannerManage); await tick(); h.render();
@@ -119,8 +119,10 @@ test('되돌리기는 서버 호출 없이 마지막으로 불러온 내용으�
     assert.equal(saves, 0); assert.equal(readBusy(h), false);
     assert.ok(nodes(h.tree).some(n => n.type === 'AdminTextArea' && n.props.value === '첫 배너'));
     assert.equal(saveButton(h.tree).props.disabled, true);
-    find(h.tree, n => n.type === 'AdminPickCard' && n.props['aria-label'] === '메인 배너 #1 접기').props.onClick(); h.render();
-    assert.ok(!nodes(h.tree).some(n => n.type === 'AdminTextArea' && n.props.value === '첫 배너'), 'collapsed card hides its fields');
+    // 홈 화면 관리(2026-11-30 디자인): 왼쪽 목록에서 다른 배너를 고르면 오른쪽 편집판이 그 배너로 바뀐다
+    find(h.tree, n => n.type === 'button' && n.props['data-item'] === 'banner-1').props.onClick(); h.render();
+    assert.ok(!nodes(h.tree).some(n => n.type === 'AdminTextArea' && n.props.value === '첫 배너'), 'only the picked banner is in the editor');
+    assert.ok(nodes(h.tree).some(n => n.type === 'AdminTextArea' && n.props.value === '둘째 배너'));
     find(h.tree, n => n.type === 'AdminIconButton' && n.props.label === '메인 배너 아래로').props.onClick(); h.render();
     await saveButton(h.tree).props.onClick();
     assert.equal(saves, 1); assert.deepEqual(Array.from(sent.banners, row => row.id), ['b', 'a']);
@@ -247,6 +249,8 @@ test('홈 화면 관리의 테마 줄·혜택 배너는 설정(home_v2)으로만
         products: { list: async () => [{ id: 'p1', name: '승마 3박', category: '승마 여행', status: 'active' }, { id: 'p2', name: '내린 상품', category: '승마 여행', status: 'inactive' }] },
     } });
     const h = app.mount(app.AdminBannerManage); await tick(); h.render();
+    // 테마 줄 · PICK 편집판은 그 구역 탭을 고르면 나온다
+    find(h.tree, n => n.type === 'button' && n.props['data-sec'] === 'theme').props.onClick(); h.render();
     const slots = find(h.tree, n => typeof n.props?.onRow === 'function');
     assert.deepEqual(Array.from(slots.props.categories, c => c.id), ['horse-riding-tour'], '상품 카테고리만 고를 수 있다');
     assert.deepEqual(Array.from(slots.props.products, p => p.id), ['p1'], '판매 중 상품만 센다');

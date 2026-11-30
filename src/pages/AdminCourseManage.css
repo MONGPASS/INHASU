@@ -57,7 +57,7 @@
 
 /* ───────── 편집 ───────── */
 .cse { display: flex; flex-direction: column; gap: var(--adm-space-5); }
-.cse-top { position: sticky; top: var(--adm-topbar-h); z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--adm-space-4); margin: calc(var(--adm-space-2) * -1) calc(var(--adm-pad-page) * -1) 0; padding: var(--adm-space-2) var(--adm-pad-page) var(--adm-space-3); background: var(--adm-canvas); }
+.cse-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--adm-space-4); margin: calc(var(--adm-space-2) * -1) calc(var(--adm-pad-page) * -1) 0; padding: var(--adm-space-2) var(--adm-pad-page) var(--adm-space-3); background: var(--adm-canvas); }
 .cse-top > div:first-child { min-width: 0; }
 .cse-top > div:first-child > span { color: var(--c-g500); font-size: var(--adm-fs-small); }
 .cse-top h1 { margin: var(--adm-space-0-5) 0 0; overflow: hidden; color: var(--c-g900); font-size: var(--adm-fs-title); font-weight: var(--adm-fw-bold); white-space: nowrap; text-overflow: ellipsis; }
@@ -189,4 +189,9 @@
   .cse-level-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .cse-spot-search { flex-direction: column; align-items: stretch; }
   .cse-search.adm-ui-search { width: 100%; }
+}
+
+/* 휴대폰에서는 관리자 위 바가 붙어 있으므로 그 아래에 붙는다(PC는 위 바가 함께 스크롤된다) */
+@media (max-width: 760px) {
+  .cse-top { top: var(--adm-topbar-h); }
 }
