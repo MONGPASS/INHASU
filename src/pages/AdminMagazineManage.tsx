@@ -11,11 +11,12 @@ import { useUser } from '../contexts/UserContext';
 import { magazineDraftFingerprint, readMagazineDraft, writeMagazineDraft, removeMagazineDraft, type MagazineDraftScope, type MagazineDraftRead, type MagazineDraftResult, type MagazineDraftForm } from '../utils/adminMagazineDraft';
 import './AdminContentManage.css';
 import './AdminMagazineManage.css';
+import './AdminMagazineDesign.css';
 import { adminConfirm, adminNotify } from '../components/admin/ui/adminFeedback';
 import {
-    AdminButton, AdminCard, AdminChip, AdminDialog, AdminEmpty, AdminError, AdminField, AdminFileButton, AdminIconButton, AdminLoading, AdminMessage,
-    AdminSearch, AdminSelect, AdminSwitch, AdminTabs, AdminTextArea, AdminTextButton, AdminTextInput,
-    IconBook, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconImage, IconPencil, IconPerson, IconTrash, IconUpload, IconWrite,
+    AdminButton, AdminDialog, AdminEmpty, AdminError, AdminField, AdminIconButton, AdminLoading, AdminMessage,
+    AdminSearch, AdminSegmented, AdminSelect, AdminTextArea, AdminTextInput, IconPlus,
+    IconBook, IconChevronDown, IconChevronLeft, IconChevronUp, IconImage, IconPencil, IconPerson, IconTrash, IconWrite,
 } from '../components/admin/ui';
 import { adminConfirmLeave } from '../components/admin/ui/adminLeaveConfirm';
 
@@ -262,16 +263,17 @@ export const AdminMagazineManage: React.FC = () => {
     const [listState, setListState] = useState<'loading' | 'ready' | 'error'>('loading');
     const [magazineCategories, setMagazineCategories] = useState<MagazineCategory[]>([]);
 
-    // Category Management State
-    const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
-    const [editingCategory, setEditingCategory] = useState<{ id: string, name: string, order: number, isActive: boolean } | null>(null);
-    const [categoryForm, setCategoryForm] = useState({ name: '', isActive: true });
 
     // Search & Filter State
     const [searchQuery, setSearchQuery] = useState('');
     const [filterCategory, setFilterCategory] = useState('all');
     const [newCategoryName, setNewCategoryName] = useState('');
     const [categoryBusy, setCategoryBusy] = useState(false);
+    const [renaming, setRenaming] = useState<{ id: string; draft: string } | null>(null);
+    const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
+    const [orderBusy, setOrderBusy] = useState(false);
+    const [tagDraft, setTagDraft] = useState('');
+    const coverInput = useRef<HTMLInputElement>(null), authorInput = useRef<HTMLInputElement>(null);
 
     // Form State
     const [formData, setFormData] = useState<Partial<Magazine>>({
@@ -605,26 +607,31 @@ export const AdminMagazineManage: React.FC = () => {
 
     // Filter Logic
     const filteredMagazines = magazines?.filter(magazine => {
-        const matchesSearch = magazine.title.toLowerCase().includes(searchQuery.toLowerCase());
+        const q = searchQuery.trim().toLowerCase();
+        const matchesSearch = !q || `${magazine.title} ${magazine.description}`.toLowerCase().includes(q);
         const matchesCategory = filterCategory === 'all' || magazine.category === filterCategory;
-        return matchesSearch && matchesCategory;
+        const matchesStatus = statusFilter === 'all' || (statusFilter === 'published' ? magazine.isActive : !magazine.isActive);
+        return matchesSearch && matchesCategory && matchesStatus;
     });
 
-    const isReorderable = searchQuery === '' && filterCategory === 'all';
-
-    const moveMagazine = async (index: number, direction: 'up' | 'down') => {
-        if (!filteredMagazines) return;
-        const currentMagazine = filteredMagazines[index];
-        const targetIndex = direction === 'up' ? index - 1 : index + 1;
-        const targetMagazine = filteredMagazines[targetIndex];
-        if (!targetMagazine) return;
-
-        const currentOrder = currentMagazine.order;
-        const targetOrder = targetMagazine.order;
-
-        await api.magazines.update(currentMagazine.id, { order: targetOrder });
-        await api.magazines.update(targetMagazine.id, { order: currentOrder });
-        fetchMagazines();
+    // 순서는 거르지 않은 전체 목록에서만 바꾼다. 바꾸면 모든 글에 1부터 차례 번호를 다시 매겨 바뀐 글만 저장한다(새 글은 0 → 맨 앞).
+    const isReorderable = searchQuery.trim() === '' && filterCategory === 'all' && statusFilter === 'all';
+    const moveMagazine = async (index: number, step: number) => {
+        const target = index + step;
+        if (orderBusy || !isReorderable || target < 0 || target >= magazines.length) return;
+        const list = [...magazines];
+        [list[index], list[target]] = [list[target], list[index]];
+        const changed = list.map((m, i) => ({ m, order: i + 1 })).filter(({ m, order }) => m.order !== order);
+        setOrderBusy(true);
+        setMagazines(list.map((m, i) => ({ ...m, order: i + 1 })));
+        try {
+            for (const { m, order } of changed) await api.magazines.update(m.id, { order });
+        } catch (error) {
+            adminNotify(`순서를 저장하지 못했어요: ${error instanceof Error ? error.message : String(error)}`);
+        } finally {
+            setOrderBusy(false);
+            void fetchMagazines();
+        }
     };
 
     const handleImageUpload = async (files: File[]) => {
@@ -712,7 +719,7 @@ export const AdminMagazineManage: React.FC = () => {
         }
     };
 
-    const handleSubmit = async () => {
+    const handleSubmit = async (publish?: boolean) => {
         if (saveLock.current || uploadLock.current || pendingRef.current || !scopeRef.current || scopeRef.current.userId !== user?.id) return;
         if (!formRef.current.title?.trim()) { adminNotify('제목을 입력해주세요.'); return; }
         saveLock.current = true; setSaving(true);
@@ -733,7 +740,6 @@ export const AdminMagazineManage: React.FC = () => {
                 return;
             }
 
-            const maxOrder = magazines.length > 0 ? Math.max(...magazines.map(m => m.order)) : 0;
 
             const magazineData = {
                 title: formData.title || '',
@@ -745,8 +751,8 @@ export const AdminMagazineManage: React.FC = () => {
                 author: formData.author || '',
                 author_image: formData.authorImage || '',
                 is_featured: formData.isFeatured || false,
-                is_published: formData.isActive === true,
-                order: editingMagazine ? formData.order! : maxOrder + 1,
+                is_published: publish === undefined ? formData.isActive === true : publish,
+                order: editingMagazine ? Number(formData.order) || 0 : 0,
                 updated_at: new Date().toISOString()
             };
 
@@ -782,32 +788,26 @@ export const AdminMagazineManage: React.FC = () => {
     }, [viewMode, formData.content]);
 
     // Category CRUD logic
-    const handleSaveCategory = async () => {
-        if (!categoryForm.name) {
-            adminNotify('카테고리명을 입력해주세요.');
-            return;
-        }
-        if (editingCategory) {
-            await api.categories.update(editingCategory.id, {
-                name: categoryForm.name,
-                is_active: categoryForm.isActive
-            });
-        } else {
-            const maxOrder = magazineCategories?.length ? Math.max(...magazineCategories.map(c => c.order)) : 0;
-            await api.categories.create({
-                id: `mag-cat-${Date.now()}`,
-                name: categoryForm.name,
-                is_active: categoryForm.isActive,
-                order: maxOrder + 1,
-                type: 'magazine',
-                icon: 'article',
-                description: ''
-            });
-        }
-        setIsCategoryModalOpen(false);
-        setEditingCategory(null);
-        setCategoryForm({ name: '', isActive: true });
-        fetchCategories();
+    const renameCategory = async (cat: MagazineCategory, nextName: string) => {
+        const name = nextName.trim();
+        if (!name || name === cat.name) { setRenaming(null); return; }
+        if (magazineCategories.some(c => c.id !== cat.id && c.name === name)) { adminNotify('이미 같은 이름의 카테고리가 있어요.'); return; }
+        if (categoryBusy) return;
+        setCategoryBusy(true);
+        try {
+            await api.categories.update(cat.id, { name });
+            const posts = magazines.filter(m => m.category === cat.name);
+            for (const post of posts) {
+                const raw: any = await api.magazines.get(post.id);
+                // PUT은 글 전체를 바꾼다 — 원본 칸을 그대로 두고 카테고리만 바꿔 보낸다
+                await api.magazines.update(post.id, { ...raw, category: name, is_published: isPublishedMagazine(raw) });
+            }
+            setRenaming(null);
+            if (filterCategory === cat.name) setFilterCategory(name);
+            fetchCategories(); if (posts.length) fetchMagazines();
+        } catch (error) {
+            adminNotify(`이름을 바꾸지 못했어요: ${error instanceof Error ? error.message : String(error)}`);
+        } finally { setCategoryBusy(false); }
     };
 
     const handleDeleteCategory = async (cat: MagazineCategory) => {
@@ -869,14 +869,49 @@ export const AdminMagazineManage: React.FC = () => {
         }
     };
 
+    const locationDialog = (
+        <AdminDialog open={isLocationModalOpen} onClose={() => setIsLocationModalOpen(false)} title="위치 카드 삽입" onSubmit={insertLocationBlot} submitLabel="본문에 삽입">
+            <AdminField label="장소 이름">
+                {(id) => <AdminTextInput id={id} value={locationModalForm.name} onChange={(e) => setLocationModalForm(prev => ({ ...prev, name: e.target.value }))} placeholder="예: 칭기스칸 박물관" />}
+            </AdminField>
+            <AdminField label="주소">
+                {(id) => <AdminTextArea id={id} minRows={2} value={locationModalForm.address} onChange={(e) => setLocationModalForm(prev => ({ ...prev, address: e.target.value }))} placeholder="Sambuu St, Ulaanbaatar 15141, Mongolia" />}
+            </AdminField>
+            <div className="mg-two">
+                <AdminField label="전화">
+                    {(id) => <AdminTextInput id={id} type="tel" value={locationModalForm.phone} onChange={(e) => setLocationModalForm(prev => ({ ...prev, phone: e.target.value }))} placeholder="+976 xxxx xxxx" />}
+                </AdminField>
+                <AdminField label="홈페이지">
+                    {(id) => <AdminTextInput id={id} type="url" value={locationModalForm.website} onChange={(e) => setLocationModalForm(prev => ({ ...prev, website: e.target.value }))} placeholder="https://..." />}
+                </AdminField>
+            </div>
+            <AdminField label="Google 지도 임베드" hint="iframe 코드 또는 src URL">
+                {(id, describedBy) => <AdminTextArea id={id} aria-describedby={describedBy} className="mg-mono" minRows={2} value={locationModalForm.mapEmbedUrl} onChange={(e) => setLocationModalForm(prev => ({ ...prev, mapEmbedUrl: e.target.value }))} placeholder='Google 지도 → "공유" → "지도 임베드" → HTML 복사' />}
+            </AdminField>
+            <AdminField label="길찾기 검색어" hint="좌표 또는 주소">
+                {(id, describedBy) => <AdminTextInput id={id} aria-describedby={describedBy} value={locationModalForm.mapQuery} onChange={(e) => setLocationModalForm(prev => ({ ...prev, mapQuery: e.target.value }))} placeholder="47.918,106.917 or place name" />}
+            </AdminField>
+            <AdminField label="운영시간" hint="요일별 1줄씩">
+                {(id, describedBy) => <AdminTextArea id={id} aria-describedby={describedBy} className="mg-mono" minRows={4} value={locationModalForm.hours} onChange={(e) => setLocationModalForm(prev => ({ ...prev, hours: e.target.value }))} placeholder={'월: 09:00 - 17:00\n화: 09:00 - 17:00\n일: 휴무'} />}
+            </AdminField>
+        </AdminDialog>
+    );
+
     const formatCardDate = (value?: string) => {
         if (!value) return '';
         const date = new Date(value);
         if (Number.isNaN(date.getTime())) return value.slice(0, 10).replace(/-/g, '.');
         return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
     };
+    /** ‘ | ’ 뒤 글은 목록에서 부제로 보인다(디자인 ‘매거진 작성’ 안내) */
+    const splitTitle = (title: string) => { const i = title.indexOf('|'); return i < 0 ? [title.trim(), ''] : [title.slice(0, i).trim(), title.slice(i + 1).trim()]; };
+    const tagList = (value?: string) => [...new Set((value || '').split(/[,#]/).map(t => t.trim()).filter(Boolean))];
+    const setTags = (tags: string[]) => setFormData(prev => ({ ...prev, tag: tags.join(', ') }));
+    const addTag = () => { const v = tagDraft.replace(/^#/, '').trim(); setTagDraft(''); if (v && !tagList(formData.tag).includes(v)) setTags([...tagList(formData.tag), v]); };
 
-    const saveLabel = saving ? '저장 중…' : uploading ? '사진 업로드 중…' : formData.isActive ? (editingMagazine ? '수정 완료' : '발행하기') : '임시 저장';
+    const willPublish = !!formData.isActive;
+    const wasPublished = !!editingMagazine?.isActive;
+    const saveLabel = saving ? '저장 중…' : uploading ? '사진 업로드 중…' : willPublish ? (wasPublished ? '저장하기' : '발행하기') : '임시 저장';
     const switchTab = (tab: 'magazines' | 'categories') => { if (viewMode === 'edit' && !resetForm()) return; setActiveTab(tab); };
     const restoreRecovery = () => {
         if (recovery.kind !== 'draft' || saveLock.current || uploadLock.current) return;
@@ -884,211 +919,232 @@ export const AdminMagazineManage: React.FC = () => {
         setFormData(structuredClone(restored.form)); setEditorContent(restored.form.content || ''); setDraftSavedAt(restored.savedAt); setRecovery({ kind: 'empty' });
     };
     const categoryChips = [...categories, ...[...new Set(magazines.map(m => m.category))].filter(name => name && !categories.includes(name))];
-
-    // Header actions differ between list and edit views
-    const headerActions = viewMode === 'edit' ? (
-        <>
-            <AdminButton variant="secondary" size="sm" leading={<IconChevronLeft />} disabled={saving || uploading} onClick={() => resetForm()}>목록</AdminButton>
-            <AdminButton variant="primary" leading={<IconCheck />} loading={saving} disabled={editorLocked} onClick={() => void handleSubmit()}>{saveLabel}</AdminButton>
-        </>
-    ) : (
-        <AdminButton variant="primary" leading={<IconWrite />} onClick={handleCreateNew}>매거진 작성</AdminButton>
+    const publishedCount = magazines.filter(m => m.isActive).length;
+    const textLength = editorContent.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim().length;
+    const Eye = () => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></svg>;
+    const Cloud = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z" /><path d="M9.5 13.5l2 2 3.5-3.5" /></svg>;
+    const Toggle = ({ on, label, onChange }: { on: boolean; label: string; onChange: () => void }) => (
+        <button type="button" className="adm-mgx-switch" aria-pressed={on} aria-label={label} onClick={onChange}><span /></button>
     );
+    const previewUrl = (id: string) => `/travel-guide/${encodeURIComponent(id)}`;
 
-    return (
-        <AdminLayout activePage="magazines" title="매거진 관리" actions={headerActions}>
-            <div className="cm-page mg-page">
-            <AdminTabs label="매거진 관리 화면" value={activeTab} onChange={switchTab}
-                items={[{ value: 'magazines', label: '매거진 목록' }, { value: 'categories', label: '카테고리 관리' }]} />
-            {draftNotice && <AdminMessage tone="cautionary" role="alert">{draftNotice}</AdminMessage>}
-            {viewMode === 'edit' && <AdminMessage role="status" title="이 브라우저에 관리자별 매거진 초안을 자동 보관합니다."
-                actions={<>
-                    {recovery.kind === 'draft' && <AdminButton size="sm" variant="primary" onClick={restoreRecovery}>초안 복원</AdminButton>}
-                    {(recovery.kind !== 'empty' || dirty || draftSavedAt) && <AdminButton size="sm" variant="secondary" disabled={saving || uploading}
-                        onClick={async () => { if (recovery.kind !== 'empty' || await adminConfirm('매거진 변경사항과 보관된 초안을 버릴까요?')) discardRecovery(); }}>초안 버리기</AdminButton>}
-                </>}>
-                자동 보관은 사이트 발행·서버 임시 저장과 별도입니다. {draftSavedAt ? `마지막 초안 보관: ${new Date(draftSavedAt).toLocaleString('ko-KR')}` : dirty ? '입력 내용을 보관하고 있습니다.' : '변경사항이 생기면 자동 보관합니다.'}
-                {recovery.kind === 'draft' && <span className="mg-msg-line">{recovery.conflict ? '보관 후 서버 원본이 변경되었습니다. 초안을 복원하면 저장 시 현재 작성 내용이 원본을 대체합니다.' : '이 문서의 보관된 초안이 있습니다.'} 보관 시각: {new Date(recovery.draft.savedAt).toLocaleString('ko-KR')}</span>}
-                {recovery.kind === 'error' && <span className="mg-msg-line" role="alert">{recovery.error}</span>}
-            </AdminMessage>}
+    /* ── 작성 화면 ── */
+    if (viewMode === 'edit') {
+        const tags = tagList(formData.tag);
+        const summary = formData.description || '';
+        return (
+            <AdminLayout activePage="magazines" title={editingMagazine ? '매거진 수정' : '매거진 작성'} headingInBody>
+                <div className="mgx is-edit">
+                    <div className="mgx-bar">
+                        <AdminButton variant="secondary" className="mgx-back" leading={<IconChevronLeft />} disabled={saving || uploading} onClick={() => resetForm()}>목록</AdminButton>
+                        <h1>{editingMagazine ? '매거진 수정' : '매거진 작성'}</h1>
+                        <span className="mgx-auto" title="이 브라우저에 관리자별 초안을 자동 보관해요. 사이트 발행·서버 임시 저장과는 별도예요."><Cloud />{draftSavedAt ? '브라우저에 자동 보관됨' : dirty ? '보관하는 중…' : '자동 보관 켜짐'}</span>
+                        <span className="mgx-bar-acts">
+                            {editingMagazine && <AdminButton variant="secondary" className="mgx-btn" leading={<Eye />} onClick={() => window.open(previewUrl(editingMagazine.id), "_blank", "noopener")}>미리보기</AdminButton>}
+                            {willPublish && !wasPublished && <AdminButton variant="secondary" className="mgx-btn" disabled={editorLocked} onClick={() => void handleSubmit(false)}>임시 저장</AdminButton>}
+                            <AdminButton variant="primary" className="mgx-btn mgx-main" loading={saving} disabled={editorLocked} onClick={() => void handleSubmit()}>{saveLabel}</AdminButton>
+                        </span>
+                    </div>
+                    {draftNotice && <AdminMessage tone="cautionary" role="alert">{draftNotice}</AdminMessage>}
+                    {recovery.kind !== 'empty' && <AdminMessage role="status" title={recovery.kind === 'draft' ? '이 문서의 보관된 초안이 있어요.' : '초안을 확인하지 못했어요.'}
+                        actions={<>
+                            {recovery.kind === 'draft' && <AdminButton size="sm" variant="primary" onClick={restoreRecovery}>초안 복원</AdminButton>}
+                            <AdminButton size="sm" variant="secondary" disabled={saving || uploading} onClick={discardRecovery}>초안 버리기</AdminButton>
+                        </>}>
+                        {recovery.kind === 'draft' && <>{recovery.conflict ? '보관 후 서버 원본이 바뀌었어요. 초안을 복원하면 저장할 때 지금 작성 내용이 원본을 대신해요. ' : ''}보관 시각: {new Date(recovery.draft.savedAt).toLocaleString('ko-KR')}</>}
+                        {recovery.kind === 'error' && recovery.error}
+                    </AdminMessage>}
 
-            {activeTab === 'categories' && (
-                <AdminCard flush className="fq-cats" title="매거진 카테고리">
-                    <form className="fq-cat-add" onSubmit={(e) => { e.preventDefault(); void handleQuickAddCategory(); }}>
-                        <AdminTextInput className="mg-grow" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)}
-                            placeholder="새 카테고리 이름 (예: 사진 명소)" aria-label="새 카테고리 이름" />
-                        <AdminButton type="submit" variant="primary" loading={categoryBusy} disabled={!newCategoryName.trim()}>추가</AdminButton>
-                    </form>
-                    {magazineCategories?.map((cat, index) => {
-                        const count = magazines?.filter(m => m.category === cat.name).length || 0;
-                        return (
-                            <div key={cat.id} className="fq-cat-row" data-hidden={!cat.isActive || undefined}>
-                                <span className="mg-move">
-                                    <AdminIconButton size="sm" label="위로 옮기기" disabled={index === 0} onClick={() => void moveCategoryOrder(index, 'up')}><IconChevronUp /></AdminIconButton>
-                                    <AdminIconButton size="sm" label="아래로 옮기기" disabled={index === magazineCategories.length - 1} onClick={() => void moveCategoryOrder(index, 'down')}><IconChevronDown /></AdminIconButton>
-                                </span>
-                                <span className="fq-cat-name">{cat.name}</span>
-                                <span className="fq-cat-count">글 {count}개</span>
-                                <AdminSwitch checked={cat.isActive} onChange={() => void handleToggleCategoryActive(cat)} label={cat.isActive ? '활성' : '비활성'} />
-                                <AdminIconButton size="sm" label="카테고리 이름·활성 수정" onClick={() => {
-                                    setEditingCategory({ id: cat.id, name: cat.name, order: cat.order, isActive: cat.isActive });
-                                    setCategoryForm({ name: cat.name, isActive: cat.isActive });
-                                    setIsCategoryModalOpen(true);
-                                }}><IconPencil /></AdminIconButton>
-                                <AdminIconButton size="sm" label={count ? '글이 있어 지울 수 없어요' : '카테고리 삭제'} disabled={count > 0} onClick={() => void handleDeleteCategory(cat)}><IconTrash /></AdminIconButton>
+                    <fieldset className="mgx-edit" disabled={editorLocked} inert={editorLocked}>
+                        <section className="mgx-paper" aria-label="본문 편집">
+                            <div className="mgx-title">
+                                <AdminTextArea className="mgx-title-input" aria-label="제목" minRows={1} value={formData.title || ''} placeholder="제목을 입력하세요" onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value.replace(/\n/g, ' ') }))} />
+                                <span>‘ | ’ 뒤에 쓴 글은 목록에서 부제로 보여요. 예: 월별 날씨 | 지역별 기온과 옷차림</span>
                             </div>
-                        );
-                    })}
-                    {magazineCategories.length === 0 && <AdminEmpty icon={<IconBook />} title="등록된 카테고리가 없어요" />}
-                    <p className="fq-cat-note">글이 들어 있는 카테고리는 지울 수 없어요. 먼저 글을 다른 카테고리로 옮겨 주세요.</p>
-                </AdminCard>
-            )}
+                            <ReactQuill ref={quillRef} theme="snow" value={editorContent} readOnly={editorLocked} onChange={setEditorContent} modules={modules} className="mg-quill mgx-quill" placeholder="본문을 입력하세요. 사진은 도구 막대의 이미지 버튼으로 넣을 수 있어요." />
+                            <div className="mgx-paper-foot"><span>카테고리 · {formData.category || '없음'}</span><span>글자 수 {textLength.toLocaleString('ko-KR')}</span></div>
+                        </section>
 
-            {activeTab === 'magazines' && (
-                <>
-                    {viewMode === 'list' && (
-                        <>
-                            <div className="cm-toolbar">
-                                <AdminSearch value={searchQuery} onChange={setSearchQuery} placeholder="매거진 제목 검색" aria-label="매거진 제목 검색" />
-                                <span className="mg-chips" role="group" aria-label="카테고리">
-                                    <AdminChip active={filterCategory === 'all'} count={magazines.length} onClick={() => setFilterCategory('all')}>전체</AdminChip>
-                                    {categoryChips.map(cat => (
-                                        <AdminChip key={cat} active={filterCategory === cat} count={magazines.filter(m => m.category === cat).length} onClick={() => setFilterCategory(cat)}>{cat}</AdminChip>
-                                    ))}
-                                </span>
-                            </div>
-
-                            {filteredMagazines?.length === 0 ? (
-                                listState === 'loading' ? <AdminLoading />
-                                    : listState === 'error' && !magazines.length ? <AdminError reason="목록을 불러오지 못했습니다." onRetry={() => { setListState('loading'); void fetchMagazines(); }} />
-                                    : <AdminEmpty icon={<IconBook />} title={magazines.length ? '검색 결과가 없어요' : '작성된 매거진이 없어요'} />
-                            ) : (
-                                <div className="mg-grid">
-                                    {filteredMagazines?.map((magazine, index) => (
-                                        <article className="mg-card" key={magazine.id}>
-                                            <span className="mg-cover">
-                                                {magazine.image ? <img src={magazine.image} alt="" loading="lazy" /> : <IconImage aria-hidden="true" className="mg-cover-icon" />}
-                                                <span className="mg-badges">
-                                                    <span className="mg-status" data-published={magazine.isActive || undefined}>{magazine.isActive ? '발행' : '초안'}</span>
-                                                    {!!magazine.isFeatured && <span className="mg-hot">인기</span>}
-                                                </span>
-                                            </span>
-                                            <span className="mg-body">
-                                                <span className="mg-cat">{magazine.category || '카테고리 없음'}</span>
-                                                <AdminTextButton className="mg-title mg-open" onClick={() => void handleEdit(magazine)} aria-label={`${magazine.title || '제목 없음'} 편집`}>{magazine.title || '제목 없음'}</AdminTextButton>
-                                                <span className="mg-sum">{magazine.description || '요약 설명이 없어요'}</span>
-                                            </span>
-                                            <div className="mg-foot">
-                                                <span className="mg-meta">
-                                                    {magazine.author && <><span>{magazine.author}</span><span aria-hidden="true">·</span></>}
-                                                    <span>{formatCardDate(magazine.createdAt)}</span>
-                                                </span>
-                                                {isReorderable && (
-                                                    <span className="mg-move" title="목록 순서">
-                                                        <AdminIconButton size="sm" label="앞으로 옮기기" disabled={index === 0} onClick={() => void moveMagazine(index, 'up')}><IconChevronLeft /></AdminIconButton>
-                                                        <AdminIconButton size="sm" label="뒤로 옮기기" disabled={index === filteredMagazines.length - 1} onClick={() => void moveMagazine(index, 'down')}><IconChevronRight /></AdminIconButton>
-                                                    </span>
-                                                )}
-                                                <AdminIconButton size="sm" label="매거진 수정" onClick={() => void handleEdit(magazine)}><IconPencil /></AdminIconButton>
-                                                <AdminIconButton size="sm" label="매거진 삭제" onClick={() => void handleDelete(magazine.id)}><IconTrash /></AdminIconButton>
-                                            </div>
-                                        </article>
-                                    ))}
+                        <aside className="mgx-aside">
+                            <section className="mgx-box" aria-label="공개 설정">
+                                <h2>공개 설정</h2>
+                                <div className="mgx-toggle-row">
+                                    <span><b>사이트에 발행</b><small>{willPublish ? '저장하면 사이트 매거진에 바로 보여요' : '끄면 임시 저장으로만 남아요'}</small></span>
+                                    <Toggle on={willPublish} label="사이트에 발행" onChange={() => setFormData(prev => ({ ...prev, isActive: !prev.isActive }))} />
                                 </div>
-                            )}
-                        </>
-                    )}
-                    {viewMode === 'edit' && (
-                        <fieldset className="mg-edit-grid" disabled={editorLocked} inert={editorLocked}>
-                            <div className="mg-side">
-                                <AdminCard title="기본 설정">
-                                    <div className="mg-fields">
-                                        <AdminField label="카테고리">
-                                            {(id) => <AdminSelect id={id} value={formData.category} onChange={(value) => setFormData(prev => ({ ...prev, category: value }))}
-                                                options={categories.map(cat => ({ value: cat, label: cat }))} />}
-                                        </AdminField>
-                                        <AdminField label="대표 이미지">
-                                            <span className="mg-cover-edit">
-                                                <span className="mg-cover">{formData.image ? <img src={formData.image} alt="대표 이미지 미리보기" /> : <IconImage aria-hidden="true" className="mg-cover-icon" />}</span>
-                                                <span className="mg-row">
-                                                    <AdminFileButton size="sm" accept="image/*" leading={<IconUpload />} loading={uploading} onFiles={(files) => void handleImageUpload(files)}>{formData.image ? '이미지 바꾸기' : '이미지 올리기'}</AdminFileButton>
-                                                    {formData.image && <AdminTextButton size="sm" tone="assistive" onClick={() => setFormData(prev => ({ ...prev, image: '' }))}>이미지 빼기</AdminTextButton>}
-                                                </span>
-                                            </span>
-                                        </AdminField>
-                                        <AdminField label="요약 설명">
-                                            {(id) => <AdminTextArea id={id} minRows={3} value={formData.description || ''} onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))} />}
-                                        </AdminField>
-                                        <AdminField label="태그">
-                                            {(id) => <AdminTextInput id={id} value={formData.tag || ''} onChange={(e) => setFormData(prev => ({ ...prev, tag: e.target.value }))} />}
-                                        </AdminField>
-                                        <AdminField label="저자 / 감수자">
-                                            {(id) => <AdminTextInput id={id} value={formData.author || ''} placeholder="예: Bolormaa Jambajamts" onChange={(e) => setFormData(prev => ({ ...prev, author: e.target.value }))} />}
-                                        </AdminField>
-                                        <AdminField label="저자 사진" hint="정사각형 얼굴 사진을 권장합니다.">
-                                            <span className="mg-row">
-                                                <span className="mg-author">{formData.authorImage ? <img src={formData.authorImage} alt="저자 사진 미리보기" /> : <IconPerson aria-hidden="true" />}</span>
-                                                <AdminFileButton size="sm" accept="image/*" leading={<IconUpload />} loading={uploading} onFiles={(files) => void handleAuthorImageUpload(files)}>{formData.authorImage ? '사진 바꾸기' : '사진 올리기'}</AdminFileButton>
-                                                {formData.authorImage && <AdminTextButton size="sm" tone="assistive" onClick={() => setFormData(prev => ({ ...prev, authorImage: '' }))}>사진 삭제</AdminTextButton>}
-                                            </span>
-                                        </AdminField>
-                                        <AdminSwitch checked={!!formData.isActive} onChange={(on) => setFormData(prev => ({ ...prev, isActive: on }))} label="발행 상태" />
-                                        <AdminSwitch checked={!!formData.isFeatured} onChange={(on) => setFormData(prev => ({ ...prev, isFeatured: on }))} label="인기 게시물" />
+                                <div className="mgx-rule" />
+                                <div className="mgx-toggle-row">
+                                    <span><b>인기 게시물</b><small>매거진 인기 글 자리에 먼저 보여요</small></span>
+                                    <Toggle on={!!formData.isFeatured} label="인기 게시물" onChange={() => setFormData(prev => ({ ...prev, isFeatured: !prev.isFeatured }))} />
+                                </div>
+                            </section>
+
+                            <section className="mgx-box" aria-label="기본 설정">
+                                <h2>기본 설정</h2>
+                                <label className="mgx-field"><span className="mgx-label"><b>카테고리</b></span>
+                                    <AdminSelect className="mgx-select" value={formData.category} onChange={(value) => setFormData(prev => ({ ...prev, category: value }))}
+                                        options={(categories.includes(formData.category || '') || !formData.category ? categories : [formData.category!, ...categories]).map(cat => ({ value: cat, label: cat }))} /></label>
+                                <div className="mgx-field">
+                                    <span className="mgx-label"><b>대표 이미지</b><small>16:10 권장</small></span>
+                                    <input ref={coverInput} type="file" accept="image/*" hidden onChange={(e) => { const files = Array.from(e.target.files || []); e.target.value = ''; void handleImageUpload(files); }} />
+                                    <button type="button" className={`adm-mgx-cover${formData.image ? ' has-img' : ''}`} disabled={uploading} onClick={() => coverInput.current?.click()} aria-label={formData.image ? '대표 이미지 바꾸기' : '대표 이미지 올리기'}>
+                                        {formData.image ? <><img src={formData.image} alt="" /><span className="mgx-cover-change">{uploading ? '올리는 중…' : '이미지 바꾸기'}</span></>
+                                            : <span className="mgx-cover-empty"><IconImage /><b>{uploading ? '올리는 중…' : '이미지 올리기'}</b><small>목록 카드와 공유 미리보기에 쓰여요</small></span>}
+                                    </button>
+                                    {formData.image && <button type="button" className="adm-mgx-link" onClick={() => setFormData(prev => ({ ...prev, image: '' }))}>이미지 빼기</button>}
+                                </div>
+                                <label className="mgx-field"><span className="mgx-label"><b>요약 설명</b><small className={summary.length > 100 ? 'is-strong' : undefined}>{summary.length}/120</small></span>
+                                    <AdminTextArea className="mgx-area" minRows={3} maxLength={Math.max(120, summary.length)} value={summary} placeholder="목록에서 제목 아래 두 줄로 보여요" onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))} /></label>
+                                <div className="mgx-field">
+                                    <span className="mgx-label"><b>태그</b></span>
+                                    <div className="mgx-tags">
+                                        {tags.map(t => <span key={t} className="mgx-tag">#{t}<button type="button" className="adm-mgx-tag-del" aria-label={`${t} 태그 빼기`} onClick={() => setTags(tags.filter(x => x !== t))}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></span>)}
+                                        <AdminTextInput className="mgx-tag-input" aria-label="태그 입력" value={tagDraft} placeholder={tags.length ? '' : '예: 은하수, 겨울여행'}
+                                            onChange={(e) => setTagDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); addTag(); } }} onBlur={addTag} />
                                     </div>
-                                </AdminCard>
-                                <div className="mg-row is-split">
-                                    <AdminButton variant="secondary" fullWidth onClick={() => resetForm()}>작성 취소</AdminButton>
-                                    <AdminButton variant="primary" fullWidth loading={saving} onClick={() => void handleSubmit()}>{saveLabel}</AdminButton>
+                                    <small className="mgx-help">Enter로 하나씩 넣어요.</small>
                                 </div>
-                            </div>
+                            </section>
 
-                            <AdminCard flush className="mg-editor">
-                                <div className="mg-editor-title">
-                                    <AdminTextInput large aria-label="제목" value={formData.title || ''} onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))} placeholder="제목을 입력하세요" />
+                            <section className="mgx-box" aria-label="저자">
+                                <h2>저자 · 감수자</h2>
+                                <div className="mgx-author">
+                                    <input ref={authorInput} type="file" accept="image/*" hidden onChange={(e) => { const files = Array.from(e.target.files || []); e.target.value = ''; void handleAuthorImageUpload(files); }} />
+                                    <button type="button" className={`adm-mgx-face${formData.authorImage ? ' has-img' : ''}`} aria-label={formData.authorImage ? '저자 사진 바꾸기' : '저자 사진 올리기'} disabled={uploading} onClick={() => authorInput.current?.click()}>
+                                        {formData.authorImage ? <img src={formData.authorImage} alt="" /> : <IconPerson />}
+                                    </button>
+                                    <AdminTextInput className="mgx-input" aria-label="저자 이름" value={formData.author || ''} placeholder="예: Bolormaa Jambajamts" onChange={(e) => setFormData(prev => ({ ...prev, author: e.target.value }))} />
                                 </div>
-                                <div className="mg-editor-body">
-                                    <ReactQuill ref={quillRef} theme="snow" value={editorContent} readOnly={editorLocked} onChange={setEditorContent} modules={modules} className="mg-quill" />
-                                </div>
-                            </AdminCard>
-                        </fieldset>
-                    )}
-                </>
-            )}
-            </div>
-
-            {/* Inline Location Block Modal */}
-            <AdminDialog open={isLocationModalOpen} onClose={() => setIsLocationModalOpen(false)} title="위치 카드 삽입" onSubmit={insertLocationBlot} submitLabel="본문에 삽입">
-                <AdminField label="장소 이름">
-                    {(id) => <AdminTextInput id={id} value={locationModalForm.name} onChange={(e) => setLocationModalForm(prev => ({ ...prev, name: e.target.value }))} placeholder="예: 칭기스칸 박물관" />}
-                </AdminField>
-                <AdminField label="주소">
-                    {(id) => <AdminTextArea id={id} minRows={2} value={locationModalForm.address} onChange={(e) => setLocationModalForm(prev => ({ ...prev, address: e.target.value }))} placeholder="Sambuu St, Ulaanbaatar 15141, Mongolia" />}
-                </AdminField>
-                <div className="mg-two">
-                    <AdminField label="전화">
-                        {(id) => <AdminTextInput id={id} type="tel" value={locationModalForm.phone} onChange={(e) => setLocationModalForm(prev => ({ ...prev, phone: e.target.value }))} placeholder="+976 xxxx xxxx" />}
-                    </AdminField>
-                    <AdminField label="홈페이지">
-                        {(id) => <AdminTextInput id={id} type="url" value={locationModalForm.website} onChange={(e) => setLocationModalForm(prev => ({ ...prev, website: e.target.value }))} placeholder="https://..." />}
-                    </AdminField>
+                                <small className="mgx-help">사진은 정사각형 얼굴 사진을 권장해요. 동그라미를 눌러 올려요.{formData.authorImage && <> <button type="button" className="adm-mgx-link" onClick={() => setFormData(prev => ({ ...prev, authorImage: '' }))}>사진 지우기</button></>}</small>
+                            </section>
+                        </aside>
+                    </fieldset>
                 </div>
-                <AdminField label="Google 지도 임베드" hint="iframe 코드 또는 src URL">
-                    {(id, describedBy) => <AdminTextArea id={id} aria-describedby={describedBy} className="mg-mono" minRows={2} value={locationModalForm.mapEmbedUrl} onChange={(e) => setLocationModalForm(prev => ({ ...prev, mapEmbedUrl: e.target.value }))} placeholder='Google 지도 → "공유" → "지도 임베드" → HTML 복사' />}
-                </AdminField>
-                <AdminField label="길찾기 검색어" hint="좌표 또는 주소">
-                    {(id, describedBy) => <AdminTextInput id={id} aria-describedby={describedBy} value={locationModalForm.mapQuery} onChange={(e) => setLocationModalForm(prev => ({ ...prev, mapQuery: e.target.value }))} placeholder="47.918,106.917 or place name" />}
-                </AdminField>
-                <AdminField label="운영시간" hint="요일별 1줄씩">
-                    {(id, describedBy) => <AdminTextArea id={id} aria-describedby={describedBy} className="mg-mono" minRows={4} value={locationModalForm.hours} onChange={(e) => setLocationModalForm(prev => ({ ...prev, hours: e.target.value }))} placeholder={'월: 09:00 - 17:00\n화: 09:00 - 17:00\n일: 휴무'} />}
-                </AdminField>
-            </AdminDialog>
+                {locationDialog}
+            </AdminLayout>
+        );
+    }
 
-            <AdminDialog open={isCategoryModalOpen} onClose={() => setIsCategoryModalOpen(false)} size="sm" title={editingCategory ? '카테고리 수정' : '카테고리 추가'} onSubmit={() => void handleSaveCategory()}>
-                <AdminField label="카테고리명">
-                    {(id) => <AdminTextInput id={id} value={categoryForm.name} onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })} placeholder="예: 여행 팁" />}
-                </AdminField>
-                <AdminSwitch checked={categoryForm.isActive} onChange={(on) => setCategoryForm({ ...categoryForm, isActive: on })} label="상태" description={categoryForm.isActive ? '활성화' : '비활성'} />
-            </AdminDialog>
+    /* ── 목록 · 카테고리 ── */
+    const activeCats = magazineCategories.filter(c => c.isActive).length;
+    return (
+        <AdminLayout activePage="magazines" title="매거진 관리" description="사이트 매거진에 올라가는 글과 카테고리를 관리해요."
+            actions={<AdminButton variant="primary" leading={<IconWrite />} onClick={handleCreateNew}>매거진 작성</AdminButton>}>
+            <div className="mgx">
+                <div className="mgx-tabs" role="tablist" aria-label="매거진 관리">
+                    {([['magazines', '매거진 목록'], ['categories', '카테고리 관리']] as const).map(([key, label]) => (
+                        <button key={key} type="button" role="tab" aria-selected={activeTab === key} className="adm-mgx-tab" onClick={() => switchTab(key)}>{label}</button>
+                    ))}
+                </div>
+                {draftNotice && <AdminMessage tone="cautionary" role="alert">{draftNotice}</AdminMessage>}
+
+                {activeTab === 'magazines' && (
+                    <section className="mgx-card" aria-label="매거진 목록">
+                        <div className="mgx-filters">
+                            <div className="mgx-filter-row">
+                                <AdminSegmented label="상태" value={statusFilter} onChange={(value) => setStatusFilter(value as typeof statusFilter)} className="mgx-seg"
+                                    items={[{ value: 'all', label: `전체 ${magazines.length}` }, { value: 'published', label: `발행 ${publishedCount}` }, { value: 'draft', label: `임시저장 ${magazines.length - publishedCount}` }]} />
+                                <AdminSearch className="mgx-search" value={searchQuery} onChange={setSearchQuery} placeholder="제목 · 내용 검색" aria-label="매거진 검색" />
+                            </div>
+                            <div className="mgx-chips" role="group" aria-label="카테고리">
+                                {[['all', '전체', magazines.length] as const, ...categoryChips.map(cat => [cat, cat, magazines.filter(m => m.category === cat).length] as const)].map(([value, label, count]) => (
+                                    <button key={value} type="button" className="adm-mgx-chip" aria-pressed={filterCategory === value} onClick={() => setFilterCategory(value)}>{label} <span>{count}</span></button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {filteredMagazines?.length === 0 ? (
+                            listState === 'loading' ? <AdminLoading />
+                                : listState === 'error' && !magazines.length ? <AdminError reason="목록을 불러오지 못했어요." onRetry={() => { setListState('loading'); void fetchMagazines(); }} />
+                                : magazines.length ? <p className="mgx-empty">조건에 맞는 매거진이 없어요.</p>
+                                : <AdminEmpty icon={<IconBook />} title="작성된 매거진이 없어요" />
+                        ) : (
+                            <ol className="mgx-rows">
+                                {filteredMagazines?.map((magazine, index) => {
+                                    const [main, sub] = splitTitle(magazine.title || '');
+                                    const no = magazines.indexOf(magazine) + 1;
+                                    return (
+                                        <li key={magazine.id} className="mgx-row">
+                                            <span className="mgx-order">
+                                                {isReorderable && <AdminIconButton size="sm" className="mgx-move" label={`${main || '매거진'} 위로`} disabled={index === 0 || orderBusy} onClick={() => void moveMagazine(index, -1)}><IconChevronUp /></AdminIconButton>}
+                                                <b>{no}</b>
+                                                {isReorderable && <AdminIconButton size="sm" className="mgx-move" label={`${main || '매거진'} 아래로`} disabled={index === magazines.length - 1 || orderBusy} onClick={() => void moveMagazine(index, 1)}><IconChevronDown /></AdminIconButton>}
+                                            </span>
+                                            <span className="mgx-cover">{magazine.image ? <img src={magazine.image} alt="" loading="lazy" /> : <IconImage aria-hidden="true" />}</span>
+                                            <span className="mgx-text">
+                                                <span className="mgx-meta">
+                                                    <span className={`mgx-status${magazine.isActive ? ' is-on' : ''}`}><i />{magazine.isActive ? '발행' : '임시저장'}</span>
+                                                    <i className="mgx-sep" aria-hidden="true" />
+                                                    <b>{magazine.category || '카테고리 없음'}</b>
+                                                    {!!magazine.isFeatured && <span className="mgx-hot">인기</span>}
+                                                </span>
+                                                <button type="button" className="adm-mgx-title" onClick={() => void handleEdit(magazine)}>
+                                                    <b>{main || '제목 없음'}</b>{sub && <span>{sub}</span>}
+                                                </button>
+                                                <span className="mgx-excerpt">{magazine.description || '요약 설명이 없어요'}</span>
+                                                <span className="mgx-by">{[magazine.author, formatCardDate(magazine.createdAt)].filter(Boolean).join(' · ')}</span>
+                                            </span>
+                                            <span className="mgx-acts">
+                                                <AdminIconButton size="sm" className="mgx-icon" label={`${main || '매거진'} 미리보기`} onClick={() => window.open(previewUrl(magazine.id), "_blank", "noopener")}><Eye /></AdminIconButton>
+                                                <AdminIconButton size="sm" className="mgx-icon" label={`${main || '매거진'} 수정`} onClick={() => void handleEdit(magazine)}><IconPencil /></AdminIconButton>
+                                                <AdminIconButton size="sm" className="mgx-icon" label={`${main || '매거진'} 삭제`} onClick={() => void handleDelete(magazine.id)}><IconTrash /></AdminIconButton>
+                                            </span>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        )}
+                        <p className="mgx-note">{isReorderable ? '왼쪽 순서대로 사이트 매거진 목록에 보여요. 새 글은 맨 앞에 들어가요.' : '순서를 바꾸려면 상태·카테고리를 ‘전체’로, 검색어를 비워 주세요.'}</p>
+                    </section>
+                )}
+
+                {activeTab === 'categories' && (
+                    <section className="mgx-card mgx-cats" aria-label="카테고리 관리">
+                        <div className="mgx-cats-head">
+                            <div className="mgx-cats-title"><h2>매거진 카테고리 <span>{magazineCategories.length}</span></h2><small>사이트 노출 {activeCats}개 · 숨김 {magazineCategories.length - activeCats}개</small></div>
+                            <form className="mgx-cat-add" onSubmit={(e) => { e.preventDefault(); void handleQuickAddCategory(); }}>
+                                <AdminTextInput className="mgx-input" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder="새 카테고리 이름 (예: 사진 명소)" aria-label="새 카테고리 이름" />
+                                <AdminButton type="submit" className="mgx-add" leading={<IconPlus />} loading={categoryBusy} disabled={!newCategoryName.trim() || magazineCategories.some(c => c.name === newCategoryName.trim())}>추가</AdminButton>
+                            </form>
+                        </div>
+                        <div className="mgx-cat-row is-head" role="row"><span>순서</span><span>이름</span><span className="is-right">글</span><span>사이트 노출</span><span className="is-right">관리</span></div>
+                        {magazineCategories.length === 0 ? <AdminEmpty icon={<IconBook />} title="등록된 카테고리가 없어요" /> : (
+                            <ol className="mgx-cat-list">
+                                {magazineCategories.map((cat, index) => {
+                                    const count = magazines.filter(m => m.category === cat.name).length;
+                                    const editing = renaming?.id === cat.id;
+                                    return (
+                                        <li key={cat.id} className="mgx-cat-row">
+                                            <span className="mgx-cat-move">
+                                                <AdminIconButton size="sm" className="mgx-move" label={`${cat.name} 위로`} disabled={index === 0 || categoryBusy} onClick={() => void moveCategoryOrder(index, 'up')}><IconChevronUp /></AdminIconButton>
+                                                <AdminIconButton size="sm" className="mgx-move" label={`${cat.name} 아래로`} disabled={index === magazineCategories.length - 1 || categoryBusy} onClick={() => void moveCategoryOrder(index, 'down')}><IconChevronDown /></AdminIconButton>
+                                            </span>
+                                            {editing ? (
+                                                <form className="mgx-rename" onSubmit={(e) => { e.preventDefault(); void renameCategory(cat, renaming!.draft); }}>
+                                                    <AdminTextInput className="mgx-input is-on" aria-label="카테고리 이름" value={renaming!.draft} autoFocus onChange={(e) => setRenaming({ id: cat.id, draft: e.target.value })} onKeyDown={(e) => { if (e.key === 'Escape') setRenaming(null); }} />
+                                                    <AdminButton type="submit" size="sm" className="mgx-ok" loading={categoryBusy} disabled={!renaming!.draft.trim()}>확인</AdminButton>
+                                                    <button type="button" className="adm-mgx-link" onClick={() => setRenaming(null)}>취소</button>
+                                                </form>
+                                            ) : (
+                                                <span className={`mgx-cat-name${cat.isActive ? '' : ' is-off'}`}><b>{cat.name}</b>{!cat.isActive && <em>숨김</em>}</span>
+                                            )}
+                                            <span className="mgx-cat-count"><b>{count}</b>개</span>
+                                            <span className="mgx-cat-vis"><Toggle on={!!cat.isActive} label={`${cat.name} 사이트 노출`} onChange={() => void handleToggleCategoryActive(cat)} /><span className={cat.isActive ? 'is-on' : undefined}>{cat.isActive ? '노출' : '숨김'}</span></span>
+                                            <span className="mgx-acts">
+                                                <AdminIconButton size="sm" className="mgx-icon" label={`${cat.name} 이름 수정`} onClick={() => setRenaming({ id: cat.id, draft: cat.name })}><IconPencil /></AdminIconButton>
+                                                <AdminIconButton size="sm" className="mgx-icon" label={count ? '글이 있어 지울 수 없어요' : `${cat.name} 삭제`} disabled={count > 0} onClick={() => void handleDeleteCategory(cat)}><IconTrash /></AdminIconButton>
+                                            </span>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        )}
+                        <p className="mgx-note">위에서부터 사이트 매거진의 카테고리 탭 순서예요. 노출을 끄면 탭에서만 빠지고 글은 그대로 남아요.<br />글이 있는 카테고리는 지울 수 없어요. 먼저 글을 다른 카테고리로 옮겨 주세요. 이름을 바꾸면 그 카테고리의 글도 함께 옮겨져요.</p>
+                    </section>
+                )}
+            </div>
+            {locationDialog}
         </AdminLayout>
     );
+
 };
