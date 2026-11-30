@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAutoAdvance } from '../../hooks/useAutoAdvance';
 import { safeBandLink, type HomeBand } from '../home/homeSettings';
 import { DEFAULT_BAND_BG, bandTextColors } from '../home/bandColors';
 import { SD, SIcon } from '../site-seed/seed';
@@ -9,6 +10,8 @@ export function BenefitBandMobile({ bands }: { bands: HomeBand[] }) {
     const go = useGo();
     const [index, setIndex] = useState(0);
     const n = bands.length;
+    // 4.5초마다 다음 혜택으로 넘어간다(마우스를 올리거나 단추에 초점이 있으면 멈춤 — useAutoAdvance)
+    const { pauseProps } = useAutoAdvance(n, index, setIndex);
     if (n === 0) return null;
     const i = index % n;
     const band = bands[i];
@@ -26,11 +29,12 @@ export function BenefitBandMobile({ bands }: { bands: HomeBand[] }) {
     );
 
     return (
-        <section aria-roledescription="carousel" aria-label="혜택 안내" style={{ marginTop: 44, background: bg, transition: 'background 200ms', padding: '22px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
-            {href ? <a {...linkTo(go, href)} style={textBox}>{text}</a> : <div style={textBox}>{text}</div>}
+        <section aria-roledescription="carousel" aria-label="혜택 안내" {...pauseProps} style={{ marginTop: 44, background: bg, transition: 'background 200ms', padding: '22px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
+            {/* 넘어갈 때마다 글·사진이 살짝 떠오르며 바뀐다(key로 다시 그림, index.css mw-band-in) */}
+            {href ? <a key={i} className="mw-band-in" {...linkTo(go, href)} style={textBox}>{text}</a> : <div key={i} className="mw-band-in" style={textBox}>{text}</div>}
             <div style={{ position: 'relative', flex: 'none', minWidth: n > 1 ? 84 : 0, minHeight: 84 }}>
                 {band.image && (
-                    <img src={band.image} alt={band.alt} loading="lazy" decoding="async"
+                    <img key={i} className="mw-band-in" src={band.image} alt={band.alt} loading="lazy" decoding="async"
                         style={{ width: 84, height: 84, borderRadius: 9999, objectFit: 'cover', display: 'block', border: `3px solid ${SD.white}` }} />
                 )}
                 {n > 1 && (

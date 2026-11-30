@@ -431,3 +431,8 @@ body:has([data-mw-actionbar]) .floating-line-btn {
 .home-gnb { border-bottom: 3px solid transparent; }
 .home-gnb:hover, .home-gnb[aria-current="page"] { border-bottom-color: #12B28C; }
 @media (prefers-reduced-motion: reduce) { .home-partner-track, .home-kw-track { animation: none; } }
+
+/* 홈 혜택 안내 띠: 자동으로 넘어갈 때 글·사진이 살짝 떠오르며 바뀐다(BenefitBand, 2026-11-30) */
+@keyframes mw-band-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.mw-band-in { animation: mw-band-in 450ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .mw-band-in { animation: none; } }

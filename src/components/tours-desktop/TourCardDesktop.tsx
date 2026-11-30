@@ -39,10 +39,10 @@ export function TourCardDesktop({ p, stat }: Props) {
                 )}
             </div>
             <span style={{ fontSize: 12, color: MW.mute, marginTop: 4 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' | ')}</span>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</h3>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 400, lineHeight: 1.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</h3>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                 {off > 0 && <span style={{ fontSize: 15, fontWeight: 700, color: MW.red }}>{off}%OFF</span>}
-                <span style={{ fontSize: 20, fontWeight: 900 }}>
+                <span style={{ fontSize: 20, fontWeight: 700 }}>
                     {won(p.price)}<span style={{ fontSize: 13, fontWeight: 700 }}>~</span>
                 </span>
             </div>

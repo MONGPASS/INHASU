@@ -90,7 +90,9 @@ test('자주 묻는 질문: 상품 질문 먼저 + 공통 질문, 공통이 없�
     const tab = read('src/pages/AdminProductManage.tsx');
     assert.match(tab, /\{ value: 'faq', label: 'FAQ' \}/);
     assert.match(tab, /<ProductFaqEditor faqs=\{formData\.faqs \|\| \[\]\} blocks=\{formData\.detailBlocks \|\| \[\]\}/);
-    assert.match(read('src/components/admin/ProductFaqEditor.tsx'), /<TourFAQEditor embedded starterRows=\{designRows\.length > 0 \? designRows : undefined\} \/>/);
+    const faqTab = read('src/components/admin/ProductFaqEditor.tsx');
+    assert.match(faqTab, /api\.tourFaqs\.saveBulk\(clean\)/, '공통 질문은 상품 저장과 따로 /api/tour-faqs에 저장');
+    assert.match(faqTab, /designRows\.length > 0 \? designRows : TOUR_FAQ_STARTER_ROWS/, '저장 전에는 지금 상품 페이지 질문 → 기본 질문으로 채운다');
 });
 
 // ── 서버: 후기의 동행 유형·좋았던 점 ──

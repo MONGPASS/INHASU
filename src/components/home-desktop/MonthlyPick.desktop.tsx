@@ -26,7 +26,7 @@ function PickCard({ p }: { p: HomeProduct }) {
                 {b ? <img src={b} alt="" loading="lazy" decoding="async" style={img} /> : <span style={img} />}
                 {c ? <img src={c} alt="" loading="lazy" decoding="async" style={img} /> : <span style={img} />}
             </span>
-            <span style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.35, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+            <span style={{ fontSize: 20, fontWeight: 400, lineHeight: 1.35, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
             <span style={{ fontSize: 14, color: SD.gray700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tags}</span>
             <span style={{ alignSelf: 'flex-end', marginTop: 10, fontSize: 22, fontWeight: 700 }}>
                 {won(p.price)}<span style={{ fontSize: 15, fontWeight: 400, color: SD.gray700 }}> ~</span>

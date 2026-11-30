@@ -7,12 +7,14 @@ import { createAdminContentTask, moveAdminRow } from '../utils/adminContentWorkf
 import { AdminLayout } from '../components/admin/AdminLayout';
 import { MaterialIcon } from '../components/admin/console/Icon';
 import {
-    AdminBadge, AdminButton, AdminCard, AdminDialog, AdminEmpty, AdminError, AdminField, AdminFileButton, AdminIconButton, AdminLoading,
-    AdminMessage, AdminSwitch, AdminTable, AdminTbody, AdminTd, AdminTextArea, AdminTextButton, AdminTextInput, AdminTh, AdminThead, AdminTr,
-    cx, IconArrowDown, IconArrowUp, IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconClose, IconImage, IconPencil,
+    AdminButton, AdminCard, AdminDialog, AdminError, AdminField, AdminFileButton, AdminIconButton, AdminLoading,
+    AdminMessage, AdminSwitch, AdminTextArea, AdminTextButton, AdminTextInput,
+    cx, IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconClose, IconImage,
     IconPlus, IconTrash, IconUpload,
 } from '../components/admin/ui';
 import './AdminCategoryManage.css';
+import './AdminProductDesign.css';
+import { CategoryQuickPanel, CategorySitePreview, CategorySwitch, CategoryThumb, type CategoryQuickPatch } from '../components/admin/category/CategoryQuickPanel';
 import { DEFAULT_CATEGORIES, DEFAULT_MAGAZINE_CATEGORIES, LEGACY_LANDING_ACCENT, type Category } from '../types/category';
 import { adminConfirm, adminNotify } from '../components/admin/ui/adminFeedback';
 
@@ -128,11 +130,6 @@ export const AdminCategoryManage: React.FC = () => {
         if (id === 'all') { setNotice('전체 카테고리는 삭제할 수 없습니다.'); return; }
         if (await adminConfirm('정말 이 카테고리를 삭제하시겠습니까?')) return runAction(async () => { await api.categories.delete(id); });
     };
-    const moveCategory = (index: number, direction: 'up' | 'down') => runAction(async () => {
-        const next = moveAdminRow(sortedCategories, index, direction === 'up' ? -1 : 1);
-        if (next === sortedCategories) return;
-        await api.categories.reorder(next.map((category, order) => ({ id: category.id, sort_order: order })), 'product');
-    });
 
     const handleSaveCategory = async (category: Category): Promise<boolean> => {
         const release = task.current.begin('save'); if (!release) return false;
@@ -201,15 +198,53 @@ export const AdminCategoryManage: React.FC = () => {
     };
 
     const locked = busy || loading || !!loadError || isModalOpen;
+    // 디자인 ‘상품 카테고리’: 맨 위는 고정된 ‘전체’ 기본 줄(자료에 없으면 화면에서만 그린다), 그 아래 실제 카테고리
+    const realCategories = sortedCategories.filter(c => c.id !== 'all');
+    const allCategory: Category = sortedCategories.find(c => c.id === 'all') ?? { id: 'all', name: '전체', description: '모든 여행 상품', icon: '', isActive: true, order: -1, type: 'product' } as Category;
+    const rows: Category[] = [allCategory, ...realCategories];
+    const [pickedId, setPickedId] = useState<string | null>(null);
+    const picked = rows.find(c => c.id === pickedId) ?? realCategories[0] ?? allCategory;
+    const pickedIndex = rows.indexOf(picked);
+    const visibleCount = rows.filter(c => c.id === 'all' || c.isActive).length;
+    const categoryIcon = (icon: string) => <MaterialIcon name={icon} />;
+    const [dragId, setDragId] = useState<string | null>(null), [overId, setOverId] = useState<string | null>(null);
+    const dropOn = (targetId: string) => {
+        const from = dragId; setDragId(null); setOverId(null);
+        if (!from || from === targetId || targetId === 'all') return;
+        const moving = realCategories.find(c => c.id === from); if (!moving) return;
+        const next = realCategories.filter(c => c.id !== from);
+        next.splice(next.findIndex(c => c.id === targetId), 0, moving);
+        void runAction(async () => { await api.categories.reorder(next.map((category, order) => ({ id: category.id, sort_order: order })), 'product'); });
+    };
+    const moveReal = (index: number, direction: 'up' | 'down') => runAction(async () => {
+        const next = moveAdminRow(realCategories, index, direction === 'up' ? -1 : 1);
+        if (next === realCategories) return;
+        await api.categories.reorder(next.map((category, order) => ({ id: category.id, sort_order: order })), 'product');
+    });
+    // 카테고리 추가 = 숨긴 새 카테고리를 바로 만들고 오른쪽에서 고친다(디자인). 이름·사진을 채우고 노출을 켜면 사이트에 보인다
+    const addCategory = () => runAction(async () => {
+        const id = `cat-${Date.now()}`;
+        await api.categories.create({ id, icon: 'category', name: '새 카테고리', description: '', is_active: false, order: realCategories.length, type: 'product' });
+        setPickedId(id);
+    });
+    const saveQuick = async (patch: CategoryQuickPatch): Promise<boolean> => {
+        if (!picked) return false;
+        let ok = false;
+        await runAction(async () => {
+            await api.categories.update(picked.id, { icon: patch.icon, name: patch.name, description: patch.description, is_active: patch.isActive });
+            ok = true;
+        });
+        return ok;
+    };
     const openEditor = (category: Category | null) => { setSelectedCategory(category); setIsModalOpen(true); };
 
     return (
         <AdminLayout
             activePage="categories"
             title="상품 카테고리"
-            description="화살표로 노출 순서를 바꾸고, 스위치로 사이트 노출을 켜고 꺼요."
+            description="끌어서 순서를 바꾸고, 오른쪽에서 선택한 카테고리를 수정해요. 사이트에는 노출 중인 카테고리만 보여요."
             actions={
-                <AdminButton variant="primary" leading={<IconPlus />} onClick={() => openEditor(null)} disabled={locked}>
+                <AdminButton variant="primary" leading={<IconPlus />} onClick={() => { void addCategory(); }} disabled={locked}>
                     카테고리 추가
                 </AdminButton>
             }
@@ -222,67 +257,73 @@ export const AdminCategoryManage: React.FC = () => {
                     </AdminCard>
                 ) : (
                     <fieldset className="cg-lock" disabled={locked} inert={locked}>
-                        <AdminCard
-                            flush
-                            title={`카테고리 ${sortedCategories.length}개`}
-                            actions={actionBusy ? <span className="cg-status" role="status">변경 내용을 저장하는 중…</span> : undefined}
-                        >
+                        <div className="cgl-grid">
+                        <section className="cgl-card" aria-label="카테고리 목록">
+                            <div className="cgl-head">
+                                <h2>카테고리 <span>{rows.length}개</span></h2>
+                                {actionBusy ? <span className="cg-status" role="status">변경 내용을 저장하는 중…</span> : <span className="cgl-meta">노출 중 <b>{visibleCount}</b> · 숨김 <b>{rows.length - visibleCount}</b></span>}
+                            </div>
                             {loading && sortedCategories.length === 0 ? (
                                 <AdminLoading label="카테고리를 불러오는 중…" />
-                            ) : sortedCategories.length === 0 ? (
-                                <AdminEmpty title="등록된 카테고리가 없습니다." description="‘카테고리 추가’로 첫 카테고리를 만들어 주세요." />
                             ) : (
-                                <AdminTable label="상품 카테고리" className="cg-table">
-                                    <AdminThead>
-                                        <AdminTr>
-                                            <AdminTh className="cg-c-order">순서</AdminTh>
-                                            <AdminTh className="cg-c-icon">아이콘</AdminTh>
-                                            <AdminTh className="cg-c-name">이름</AdminTh>
-                                            <AdminTh>설명</AdminTh>
-                                            <AdminTh align="right" className="cg-c-count">상품</AdminTh>
-                                            <AdminTh align="center" className="cg-c-active">노출</AdminTh>
-                                            <AdminTh align="right" className="cg-c-actions">관리</AdminTh>
-                                        </AdminTr>
-                                    </AdminThead>
-                                    <AdminTbody>
-                                        {sortedCategories.map((category, index) => (
-                                            <AdminTr key={category.id} className={category.isActive ? undefined : 'is-hidden'}>
-                                                <AdminTd className="cg-c-order">
-                                                    <span className="cg-order">
-                                                        <AdminIconButton size="sm" label={`${category.name} 위로`} onClick={() => moveCategory(index, 'up')} disabled={index === 0}>
-                                                            <IconArrowUp />
-                                                        </AdminIconButton>
-                                                        <AdminIconButton size="sm" label={`${category.name} 아래로`} onClick={() => moveCategory(index, 'down')} disabled={index === sortedCategories.length - 1}>
-                                                            <IconArrowDown />
-                                                        </AdminIconButton>
-                                                        <b className="cg-order-no">{index + 1}</b>
-                                                    </span>
-                                                </AdminTd>
-                                                <AdminTd className="cg-c-icon">
-                                                    {isImageIcon(category.icon)
-                                                        ? <img src={category.icon} alt={category.name} className="cg-icon" />
-                                                        : <span className="cg-icon" aria-hidden="true"><MaterialIcon name={category.icon} /></span>}
-                                                </AdminTd>
-                                                <AdminTd className="cg-name" nowrap>{category.name}</AdminTd>
-                                                <AdminTd className="cg-desc">{category.description || '—'}</AdminTd>
-                                                <AdminTd align="right" className="cg-count">{productCount(category)}</AdminTd>
-                                                <AdminTd align="center" className="cg-c-active">
-                                                    <AdminSwitch size="sm" aria-label={`${category.name} 사이트 노출`} checked={!!category.isActive} onChange={() => toggleActive(category.id, category.isActive)} />
-                                                </AdminTd>
-                                                <AdminTd align="right" className="cg-c-actions">
-                                                    <span className="cg-actions">
-                                                        <AdminIconButton label={`${category.name} 수정`} onClick={() => openEditor(category)}><IconPencil /></AdminIconButton>
-                                                        {category.id !== 'all'
-                                                            ? <AdminIconButton label={`${category.name} 삭제`} className="cg-danger" onClick={() => deleteCategory(category.id)}><IconTrash /></AdminIconButton>
-                                                            : <AdminBadge tone="neutral">기본</AdminBadge>}
-                                                    </span>
-                                                </AdminTd>
-                                            </AdminTr>
-                                        ))}
-                                    </AdminTbody>
-                                </AdminTable>
+                                <ol className="cgl-list">
+                                    {rows.map((category, index) => {
+                                        const isAll = category.id === 'all';
+                                        const realIndex = index - 1;
+                                        const shown = isAll || !!category.isActive;
+                                        return (
+                                            <li key={category.id} tabIndex={0} aria-current={picked.id === category.id ? 'true' : undefined}
+                                                className={cx('cgl-row', picked.id === category.id && 'is-selected', !shown && 'is-hidden', overId === category.id && dragId && dragId !== category.id && 'is-drop', dragId === category.id && 'is-dragging')}
+                                                draggable={!isAll}
+                                                onDragStart={(e) => { if (isAll) return; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', category.id); setDragId(category.id); }}
+                                                onDragOver={(e) => { if (isAll || !dragId) return; e.preventDefault(); if (overId !== category.id) setOverId(category.id); }}
+                                                onDrop={(e) => { e.preventDefault(); dropOn(category.id); }}
+                                                onDragEnd={() => { setDragId(null); setOverId(null); }}
+                                                onClick={() => setPickedId(category.id)}
+                                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPickedId(category.id); } }}>
+                                                <span className={cx('cgl-grip', isAll && 'is-fixed')} title={isAll ? '고정' : '끌어서 순서 변경'} aria-hidden="true">
+                                                    {isAll
+                                                        ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                                                        : <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>}
+                                                </span>
+                                                <span className="cgl-no">{index + 1}</span>
+                                                <CategoryThumb icon={category.icon} size={48} isAll={isAll} muted={!shown} renderIcon={() => <MaterialIcon name={category.icon} />} />
+                                                <span className="cgl-text">
+                                                    <span className="cgl-name"><b>{category.name || '새 카테고리'}</b>{isAll && <span className="cgl-tag">기본</span>}{!shown && <span className="cgl-tag is-line">숨김</span>}</span>
+                                                    <span className="cgl-desc">{category.description || '설명을 입력해 주세요'}</span>
+                                                </span>
+                                                <span className="cgl-count">상품 <b>{productCount(category)}</b></span>
+                                                <span className="cgl-order">
+                                                    <button type="button" className="adm-cgl-arrow" aria-label={`${category.name} 위로`} disabled={isAll || realIndex <= 0} onClick={(e) => { e.stopPropagation(); return moveReal(realIndex, 'up'); }}>
+                                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+                                                    </button>
+                                                    <button type="button" className="adm-cgl-arrow" aria-label={`${category.name} 아래로`} disabled={isAll || realIndex >= realCategories.length - 1} onClick={(e) => { e.stopPropagation(); return moveReal(realIndex, 'down'); }}>
+                                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                                                    </button>
+                                                </span>
+                                                <CategorySwitch on={shown} disabled={isAll} label={`${category.name} 사이트 노출`} onToggle={() => { void toggleActive(category.id, category.isActive); }} />
+                                            </li>
+                                        );
+                                    })}
+                                </ol>
                             )}
-                        </AdminCard>
+                            <p className="cgl-foot">‘전체’는 기본 카테고리라 순서·노출·삭제를 바꿀 수 없어요.</p>
+                        </section>
+                        <div className="cgl-side">
+                            <CategorySitePreview rows={rows.map(c => ({ id: c.id, name: c.name, icon: c.icon, isActive: !!c.isActive, isAll: c.id === 'all' }))} selectedId={picked.id} renderIcon={categoryIcon} />
+                            <CategoryQuickPanel
+                                category={picked}
+                                isAll={picked.id === 'all'}
+                                order={pickedIndex + 1}
+                                productCount={productCount(picked)}
+                                disabled={locked}
+                                onSave={saveQuick}
+                                onDelete={() => { if (picked.id !== 'all') void deleteCategory(picked.id); }}
+                                onOpenLanding={() => { if (picked.id !== 'all') openEditor(picked); }}
+                                renderIcon={categoryIcon}
+                            />
+                        </div>
+                        </div>
                     </fieldset>
                 )}
             </div>

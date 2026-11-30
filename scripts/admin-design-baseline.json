@@ -107,6 +107,24 @@
   "hex": 0,
   "nativeDialog": 0
  },
+ "src/components/admin/ProductFaqEditor.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/ProductNoticeEditor.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
  "src/components/admin/ProductTermsChecklist.tsx": {
   "rawButton": 0,
   "rawField": 0,
@@ -126,6 +144,15 @@
   "nativeDialog": 0
  },
  "src/components/admin/QuoteBookingEditorPanel.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/QuoteBuilderSections.tsx": {
   "rawButton": 0,
   "rawField": 0,
   "rawTable": 0,
@@ -224,6 +251,15 @@
   "hex": 0,
   "nativeDialog": 0
  },
+ "src/components/admin/ReviewOptionsDialog.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
  "src/components/admin/SelectionModals.tsx": {
   "rawButton": 0,
   "rawField": 0,
@@ -279,6 +315,15 @@
   "nativeDialog": 0
  },
  "src/components/admin/accommodation/RoomCountInput.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/category/CategoryQuickPanel.tsx": {
   "rawButton": 0,
   "rawField": 0,
   "rawTable": 0,
@@ -382,6 +427,60 @@
   "rawField": 0,
   "rawTable": 0,
   "inlineStyle": 8,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/home/HomeBandsEditor.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/home/HomeThemeSlotsEditor.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/home/HomeVideosEditor.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/productEditor/ProductEditorAside.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/productEditor/ProductSpotsPanel.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/productEditor/ProductTypeMark.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
   "px": 0,
   "hex": 0,
   "nativeDialog": 0
@@ -642,7 +741,7 @@
   "rawButton": 0,
   "rawField": 0,
   "rawTable": 0,
-  "inlineStyle": 1,
+  "inlineStyle": 0,
   "px": 5,
   "hex": 0,
   "nativeDialog": 1
@@ -810,6 +909,16 @@
   "important": 0,
   "rawPx": 0
  },
+ "src/components/admin/ProductFaqEditor.css": {
+  "hex": 0,
+  "important": 0,
+  "rawPx": 0
+ },
+ "src/components/admin/ProductNoticeEditor.css": {
+  "hex": 0,
+  "important": 0,
+  "rawPx": 0
+ },
  "src/components/admin/QuoteBookingEditorPanel.css": {
   "hex": 0,
   "important": 0,
@@ -821,6 +930,11 @@
   "rawPx": 0
  },
  "src/components/admin/QuoteSpotSelector.css": {
+  "hex": 0,
+  "important": 0,
+  "rawPx": 0
+ },
+ "src/components/admin/ReviewOptionsDialog.css": {
   "hex": 0,
   "important": 0,
   "rawPx": 0
@@ -845,6 +959,11 @@
   "important": 0,
   "rawPx": 0
  },
+ "src/components/admin/category/CategoryQuickPanel.css": {
+  "hex": 0,
+  "important": 0,
+  "rawPx": 0
+ },
  "src/components/admin/dashboard/TrafficSources.module.css": {
   "hex": 0,
   "important": 0,
@@ -861,6 +980,11 @@
   "rawPx": 0
  },
  "src/components/admin/guides/guide-assign.css": {
+  "hex": 0,
+  "important": 0,
+  "rawPx": 0
+ },
+ "src/components/admin/productEditor/ProductEditorAside.css": {
   "hex": 0,
   "important": 0,
   "rawPx": 0
@@ -946,6 +1070,11 @@
   "rawPx": 0
  },
  "src/pages/AdminMagazineManage.css": {
+  "hex": 0,
+  "important": 0,
+  "rawPx": 0
+ },
+ "src/pages/AdminProductDesign.css": {
   "hex": 0,
   "important": 0,
   "rawPx": 0

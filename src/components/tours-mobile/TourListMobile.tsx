@@ -242,11 +242,11 @@ function BestRow({ p, rankNo }: { p: HomeProduct; rankNo: number }) {
                     display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     {rankNo}<span style={HIDDEN}>위</span>
                 </span>
-                <TourTypeBadge type={p.packageType} size="sm" style={{ left: 6, bottom: 6 }} />
+                <TourTypeBadge type={p.packageType} size="sm" corner="bottom" />
             </span>
             <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span style={{ fontSize: 12, color: SD.gray600 }}>{[kind, days].filter(Boolean).join(' · ')}</span>
-                <span style={{ ...CLAMP2, fontSize: 15, fontWeight: 700, lineHeight: 1.4 }}>{p.name}</span>
+                <span style={{ ...CLAMP2, fontSize: 15, fontWeight: 400, lineHeight: 1.4 }}>{p.name}</span>
                 {p.packageType && (
                     <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: SD.gray700 }}>
                         <SIcon name="homeRoof" size={14} stroke={1.6} />{TOUR_STAY[p.packageType]}
@@ -266,11 +266,11 @@ function GridCard({ p }: { p: HomeProduct }) {
         <a {...linkTo(go, `/products/${p.id}`)} style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, color: SD.gray900, textDecoration: 'none' }}>
             <div style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 10, overflow: 'hidden', background: SD.gray100 }}>
                 <MPhoto src={isUsableImage(img) ? img : undefined} alt={`${p.name} | ${p.category}`} sizes="50vw" />
-                <TourTypeBadge type={p.packageType} size="md" style={{ left: 8, top: 8 }} />
+                <TourTypeBadge type={p.packageType} size="md" />
                 <HeartButton product={p} inset={8} small />
             </div>
             <p style={{ margin: '2px 0 0', fontSize: 12, color: SD.gray600 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' · ')}</p>
-            <h3 style={{ ...CLAMP2, margin: 0, minHeight: 39, fontSize: 14, fontWeight: 700, lineHeight: 1.4, wordBreak: 'keep-all' }}>{p.name}</h3>
+            <h3 style={{ ...CLAMP2, margin: 0, minHeight: 39, fontSize: 14, fontWeight: 400, lineHeight: 1.4, wordBreak: 'keep-all' }}>{p.name}</h3>
             <p style={{ margin: 0 }}><Price p={p} size={16} /></p>
         </a>
     );

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAutoAdvance } from '../../hooks/useAutoAdvance';
 import { safeBandLink, type HomeBand } from '../home/homeSettings';
 import { DEFAULT_BAND_BG, bandTextColors } from '../home/bandColors';
 import { linkTo, useGo } from '../home-mobile/homeMobileData';
@@ -9,6 +10,8 @@ export function BenefitBandDesktop({ bands }: { bands: HomeBand[] }) {
     const go = useGo();
     const [index, setIndex] = useState(0);
     const n = bands.length;
+    // 4.5초마다 다음 혜택으로 넘어간다(마우스를 올리거나 단추에 초점이 있으면 멈춤 — useAutoAdvance)
+    const { pauseProps } = useAutoAdvance(n, index, setIndex);
     if (n === 0) return null;
     const i = index % n;
     const band = bands[i];
@@ -25,16 +28,17 @@ export function BenefitBandDesktop({ bands }: { bands: HomeBand[] }) {
     );
 
     return (
-        <section aria-roledescription="carousel" aria-label="혜택 안내" style={{ marginTop: 96, background: bg, transition: 'background 200ms' }}>
+        <section aria-roledescription="carousel" aria-label="혜택 안내" {...pauseProps} style={{ marginTop: 96, background: bg, transition: 'background 200ms' }}>
             <div style={{ ...SD_CONTAINER, minHeight: 180, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}>
-                {href ? <a {...linkTo(go, href)} style={textBox}>{text}</a> : <div style={textBox}>{text}</div>}
+                {/* 넘어갈 때마다 글·사진이 살짝 떠오르며 바뀐다(key로 다시 그림, index.css mw-band-in) */}
+                {href ? <a key={i} className="mw-band-in" {...linkTo(go, href)} style={textBox}>{text}</a> : <div key={i} className="mw-band-in" style={textBox}>{text}</div>}
                 <div style={{ position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', minHeight: 150, margin: '16px 0' }}>
                     {band.image && (
-                        <img src={band.image} alt={band.alt} loading="lazy" decoding="async"
+                        <img key={i} className="mw-band-in" src={band.image} alt={band.alt} loading="lazy" decoding="async"
                             style={{ width: 150, height: 150, borderRadius: 9999, objectFit: 'cover', display: 'block', border: `4px solid ${SD.white}` }} />
                     )}
                     {band.image2 && (
-                        <img src={band.image2} alt="" loading="lazy" decoding="async"
+                        <img key={`${i}-2`} className="mw-band-in" src={band.image2} alt="" loading="lazy" decoding="async"
                             style={{ width: 96, height: 96, borderRadius: 9999, objectFit: 'cover', display: 'block', border: `4px solid ${SD.white}`, marginLeft: band.image ? -28 : 0, marginTop: 54 }} />
                     )}
                     {n > 1 && (
