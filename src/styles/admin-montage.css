@@ -286,9 +286,9 @@
 /* 굵기: 700은 제목·숫자만 */
 .admin-app-wrapper .app :is(.la-name b, .la-day-n, .la-cal-title) { font-weight: var(--adm-fw-semibold); }
 /* 요약 카드(=필터) 선택: 민트 1px 테두리 + 옅은 민트 바탕(상품 목록·문의·후기 같은 모양). 마우스를 올리면 진한 테두리 */
-.admin-app-wrapper .app :is(.pd-kpi, .cm-kpi):not(.is-static):hover { border-color: var(--adm-line-strong); }
-.admin-app-wrapper .app :is(.pd-kpi.is-active, .cm-kpi[aria-pressed="true"]),
-.admin-app-wrapper .app :is(.pd-kpi.is-active, .cm-kpi[aria-pressed="true"]):hover { padding: var(--adm-space-4) 18px; border: 1px solid var(--adm-accent); background: var(--adm-accent-soft); }
+.admin-app-wrapper .app .cm-kpi:not(.is-static):hover { border-color: var(--adm-line-strong); }
+.admin-app-wrapper .app .cm-kpi[aria-pressed="true"],
+.admin-app-wrapper .app .cm-kpi[aria-pressed="true"]:hover { padding: var(--adm-space-4) 18px; border: 1px solid var(--adm-accent); background: var(--adm-accent-soft); }
 @media (max-width: 760px) {
   .admin-app-wrapper .app .pd-kpi.is-active, .admin-app-wrapper .app .pd-kpi.is-active:hover { padding: 0 var(--adm-space-3); border: 0; }
 }
