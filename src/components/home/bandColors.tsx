@@ -35,21 +35,39 @@ export function BandSwatch({ color, size = 16 }: { color: string; size?: number 
     return <span style={{ display: 'inline-block', width: size, height: size, borderRadius: 9999, background: color, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.12)' }} />;
 }
 
-/** 관리자 미리보기: 홈 PC 혜택 띠를 작게 그린 모양(바탕색·글자색이 홈과 같다). */
+/** 관리자 미리보기: 홈 PC 혜택 띠를 작게 그린 모양(바탕색·글자색이 홈과 같다, 2026-11-30 디자인 ‘관리자 — 홈 화면 관리’). */
 export function BandPreview({ bg, title, tags, image, image2 }: { bg: string; title: string; tags: string; image: string; image2: string }) {
     const color = normalizeBandColor(bg) || DEFAULT_BAND_BG;
     const text = bandTextColors(color);
-    const round = (size: number, extra?: CSSProperties) => ({ width: size, height: size, borderRadius: 9999, objectFit: 'cover', border: '2px solid #ffffff', display: 'block', ...extra }) as CSSProperties;
-    const imgs: ReactNode[] = [];
-    if (image) imgs.push(<img key="a" src={image} alt="" loading="lazy" style={round(64)} />);
-    if (image2) imgs.push(<img key="b" src={image2} alt="" loading="lazy" style={round(40, { marginLeft: image ? -12 : 0 })} />);
     return (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 16, borderRadius: 10, background: color }}>
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-                <span style={{ color: text.title, fontSize: 14, fontWeight: 700, lineHeight: 1.4, whiteSpace: 'pre-line' }}>{title || '제목을 입력하세요'}</span>
+        <div style={{ height: 150, padding: '18px 20px', borderRadius: 14, background: color, display: 'flex', alignItems: 'center', gap: 16, boxSizing: 'border-box' }}>
+            <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <strong style={{ color: text.title, fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-line' }}>{title || '제목을 입력하세요'}</strong>
                 {tags && <span style={{ color: text.tags, fontSize: 12 }}>{tags}</span>}
             </span>
-            {imgs.length > 0 && <span style={{ display: 'flex', alignItems: 'flex-end', flex: 'none' }}>{imgs}</span>}
+            <span style={{ position: 'relative', flex: 'none', width: 72, height: 72 }}>
+                {image ? <img src={image} alt="" loading="lazy" style={{ width: 72, height: 72, borderRadius: 9999, objectFit: 'cover', display: 'block', background: '#ffffff' }} />
+                    : <span style={{ display: 'block', width: 72, height: 72, borderRadius: 9999, background: 'rgba(255,255,255,0.7)' }} />}
+                {image2 && <img src={image2} alt="" loading="lazy" style={{ position: 'absolute', right: -12, bottom: -4, width: 34, height: 34, borderRadius: 9999, objectFit: 'cover', border: '2px solid #ffffff', background: '#ffffff' }} />}
+            </span>
         </div>
     );
+}
+
+/** 관리자 미리보기: 휴대폰 혜택 띠(휴대폰용 제목 + 큰 사진 하나). */
+export function BandPreviewMobile({ bg, title, image }: { bg: string; title: string; image: string }) {
+    const color = normalizeBandColor(bg) || DEFAULT_BAND_BG;
+    const text = bandTextColors(color);
+    return (
+        <div style={{ height: 150, padding: 16, borderRadius: 14, background: color, display: 'flex', alignItems: 'center', gap: 12, boxSizing: 'border-box' }}>
+            <strong style={{ flex: '1 1 auto', minWidth: 0, color: text.title, fontSize: 13, lineHeight: 1.45, whiteSpace: 'pre-line' }}>{title || '제목을 입력하세요'}</strong>
+            {image ? <img src={image} alt="" loading="lazy" style={{ flex: 'none', width: 52, height: 52, borderRadius: 9999, objectFit: 'cover', background: '#ffffff' }} />
+                : <span style={{ flex: 'none', width: 52, height: 52, borderRadius: 9999, background: 'rgba(255,255,255,0.7)' }} />}
+        </div>
+    );
+}
+
+/** 관리자 목록 줄의 바탕색 칸(사진 자리에 그 배너의 바탕색을 칠한다). */
+export function BandColorBlock({ bg }: { bg: string }) {
+    return <span style={{ display: 'block', width: '100%', height: '100%', background: normalizeBandColor(bg) || DEFAULT_BAND_BG }} />;
 }

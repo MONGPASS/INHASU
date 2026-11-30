@@ -1,91 +1,72 @@
 import React from 'react';
-import {
-    AdminBadge, AdminChip, AdminField, AdminFileButton, AdminIconButton, AdminTextArea, AdminTextButton, AdminTextInput,
-    IconArrowDown, IconArrowUp, IconLaptop, IconMobile, IconTrash, IconUpload,
-} from '../ui';
+import { AdminFileButton, AdminTextArea, AdminTextInput, IconLaptop, IconMobile, IconUpload } from '../ui';
 import { safeBandLink, type HomeBand } from '../../home/homeSettings';
-import { BAND_PRESETS, BandPreview, BandSwatch, DEFAULT_BAND_BG, normalizeBandColor } from '../../home/bandColors';
+import { BAND_PRESETS, BandPreview, BandPreviewMobile, BandSwatch, DEFAULT_BAND_BG, normalizeBandColor } from '../../home/bandColors';
 
 interface Props {
-    value: HomeBand[];
+    band: HomeBand;
+    index: number;
     onChange: (id: string, field: keyof HomeBand, value: string) => void;
-    onMove: (index: number, step: number) => void;
-    onDelete: (id: string) => void;
     onUpload: (file: File | undefined, id: string, field: 'image' | 'image2') => void;
 }
 
+/** 링크가 사이트 안 주소(/…)나 https 주소가 아니면 true — 목록 줄의 ‘링크 확인 필요’와 편집판 안내가 함께 쓴다. */
+export const bandLinkBad = (link: string) => !!link.trim() && !safeBandLink(link);
+
 /**
- * 홈 화면 관리 ‘혜택 배너’: 홈 가운데 옅은 민트 띠에서 넘겨 보는 배너(두 줄 제목 · 해시태그 · 동그란 사진 · 링크)를 만든다.
- * 왼쪽 미리보기는 홈의 PC 모양을 줄여 보여 준다. 저장·되돌리기·업로드 잠금은 화면(AdminBannerManage)이 맡는다.
+ * 홈 화면 관리 ‘혜택 배너’ 편집판(2026-11-30 디자인 ‘관리자 — 홈 화면 관리’): 위에 PC·휴대폰 미리보기 → 큰 사진·작은 사진 →
+ * 제목·휴대폰용 제목 → 바탕색(7가지 + 직접) → 해시태그·링크. 저장·순서·삭제·업로드 잠금은 화면(AdminBannerManage)이 맡는다.
  */
-export const HomeBandsEditor: React.FC<Props> = ({ value, onChange, onMove, onDelete, onUpload }) => (
-    <>
-        {value.map((band, index) => {
-            const name = band.title.split('\n')[0].trim();
-            const badLink = !!band.link.trim() && !safeBandLink(band.link);
-            const current = normalizeBandColor(band.bg) || DEFAULT_BAND_BG;
-            const preset = BAND_PRESETS.find((p) => p.color === current);
-            return (
-                <section className="hm-card" key={band.id} aria-label={`혜택 배너 #${index + 1}`}>
-                    <div className="hm-card-head">
-                        <AdminBadge>#{index + 1}</AdminBadge>
-                        <span className="hm-head-text hm-band-headtext">
-                            <span className={`hm-name${name ? '' : ' is-empty'}`}>{name || '제목 없음'}</span>
-                            <span className="hm-summary">{[band.link.trim() || '링크 없음', band.image ? '큰 사진 있음' : '큰 사진 없음', band.image2 ? '작은 사진 있음' : ''].filter(Boolean).join(' · ')}</span>
-                        </span>
-                        <span className="hm-tools">
-                            <AdminIconButton size="sm" variant="outlined" label="혜택 배너 위로" disabled={index === 0} onClick={() => onMove(index, -1)}><IconArrowUp /></AdminIconButton>
-                            <AdminIconButton size="sm" variant="outlined" label="혜택 배너 아래로" disabled={index === value.length - 1} onClick={() => onMove(index, 1)}><IconArrowDown /></AdminIconButton>
-                            <AdminIconButton size="sm" variant="outlined" label="혜택 배너 삭제" onClick={() => onDelete(band.id)}><IconTrash /></AdminIconButton>
-                        </span>
-                    </div>
-                    <div className="hm-card-body">
-                        <div className="hm-media">
-                            <div className="hm-media-item">
-                                <span className="hm-media-label">홈에 보이는 모습</span>
-                                <BandPreview bg={current} title={band.title} tags={band.tags} image={band.image} image2={band.image2} />
-                            </div>
-                            <div className="hm-band-shots">
-                                <div className="hm-media-item">
-                                    <span className="hm-media-label"><IconMobile className="hm-line-icon" />큰 사진<em>PC·휴대폰</em></span>
-                                    <div className="hm-band-shot">
-                                        <span className="hm-band-round">{band.image && <img className="hm-cover" src={band.image} alt="" loading="lazy" />}</span>
-                                        <AdminFileButton size="sm" accept="image/*" aria-label="큰 사진 변경" leading={<IconUpload />} onFiles={(files) => onUpload(files[0], band.id, 'image')}>{band.image ? '바꾸기' : '올리기'}</AdminFileButton>
-                                    </div>
-                                </div>
-                                <div className="hm-media-item">
-                                    <span className="hm-media-label"><IconLaptop className="hm-line-icon" />작은 사진<em>PC만 · 선택</em></span>
-                                    <div className="hm-band-shot">
-                                        <span className="hm-band-round is-small">{band.image2 && <img className="hm-cover" src={band.image2} alt="" loading="lazy" />}</span>
-                                        <AdminFileButton size="sm" accept="image/*" aria-label="작은 사진 변경" leading={<IconUpload />} onFiles={(files) => onUpload(files[0], band.id, 'image2')}>{band.image2 ? '바꾸기' : '올리기'}</AdminFileButton>
-                                        {band.image2 && <AdminTextButton size="sm" tone="assistive" onClick={() => onChange(band.id, 'image2', '')}>제거</AdminTextButton>}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="hm-fields">
-                            <AdminField label="제목" required aside="두 줄 · 줄바꿈은 Enter">{(fid) => <AdminTextArea id={fid} minRows={2} value={band.title} placeholder={'예: 맞춤 견적은 무료예요\n원하는 일정과 인원만 알려주세요'} onChange={(e) => onChange(band.id, 'title', e.target.value)} />}</AdminField>
-                            <AdminField label="휴대폰용 제목" aside="비우면 제목을 그대로 써요" hint="휴대폰은 폭이 좁아 한 줄에 12자 안팎이 알맞아요.">{(fid, describedBy) => <AdminTextArea id={fid} aria-describedby={describedBy} minRows={2} value={band.titleShort} placeholder={band.title || '(제목 사용)'} onChange={(e) => onChange(band.id, 'titleShort', e.target.value)} />}</AdminField>
-                            <div className="hm-band-colors">
-                                <span className="hm-media-label">바탕색<em>{preset ? preset.label : '직접 입력'}</em></span>
-                                <div className="hm-band-chips" role="group" aria-label="바탕색 고르기">
-                                    {BAND_PRESETS.map((p) => (
-                                        <AdminChip key={p.id} active={p.color === current} leading={<BandSwatch color={p.color} />} onClick={() => onChange(band.id, 'bg', p.id === 'mint' ? '' : p.color)}>{p.label}</AdminChip>
-                                    ))}
-                                </div>
-                                <AdminField label="직접 입력" hint="# 뒤에 영문·숫자 6자리(#RRGGBB)로 적어요. 어두운 색이면 글자가 흰색으로 바뀌어요.">
-                                    {(fid, describedBy) => <AdminTextInput id={fid} aria-describedby={describedBy} value={band.bg} maxLength={7} placeholder={DEFAULT_BAND_BG}
-                                        invalid={!!band.bg && !normalizeBandColor(band.bg)} onChange={(e) => onChange(band.id, 'bg', e.target.value)} />}
-                                </AdminField>
-                            </div>
-                            <div className="hm-grid">
-                                <AdminField label="해시태그 문구">{(fid) => <AdminTextInput id={fid} value={band.tags} placeholder="예: #한국어 상담 #24시간 안에 답변" onChange={(e) => onChange(band.id, 'tags', e.target.value)} />}</AdminField>
-                                <AdminField label="링크" error={badLink ? '/로 시작하는 사이트 안 주소나 https:// 주소를 적어 주세요.' : null} hint="비우면 눌러도 이동하지 않아요.">{(fid, describedBy) => <AdminTextInput id={fid} aria-describedby={describedBy} invalid={badLink} value={band.link} placeholder="/custom-estimate" onChange={(e) => onChange(band.id, 'link', e.target.value)} />}</AdminField>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            );
-        })}
-    </>
-);
+export const HomeBandsEditor: React.FC<Props> = ({ band, index, onChange, onUpload }) => {
+    const bad = bandLinkBad(band.link);
+    const relative = /^\/https?:/i.test(band.link.trim());
+    const current = normalizeBandColor(band.bg) || DEFAULT_BAND_BG;
+    return (
+        <div className="hmx-band">
+            <div className="hmx-band-pv">
+                <div className="hmx-shot"><span className="hmx-shot-label"><span><IconLaptop />PC에 보이는 모습</span></span>
+                    <BandPreview bg={current} title={band.title} tags={band.tags} image={band.image} image2={band.image2} /></div>
+                <div className="hmx-shot"><span className="hmx-shot-label"><span><IconMobile />휴대폰에 보이는 모습</span></span>
+                    <BandPreviewMobile bg={current} title={band.titleShort.trim() || band.title} image={band.image} /></div>
+            </div>
+            <div className="hmx-band-photos">
+                <span className="hmx-photo-row"><strong>큰 사진</strong>PC·휴대폰
+                    <span className="hmx-photo-acts">
+                        <AdminFileButton size="sm" accept="image/*" className="hmx-up" aria-label={`혜택 배너 #${index + 1} 큰 사진 변경`} leading={<IconUpload />} onFiles={(files) => onUpload(files[0], band.id, 'image')}>{band.image ? '바꾸기' : '올리기'}</AdminFileButton>
+                    </span></span>
+                <span className="hmx-photo-row"><strong>작은 사진</strong>PC만 · 선택
+                    <span className="hmx-photo-acts">
+                        {band.image2 && <button type="button" className="adm-hmx-plain" onClick={() => onChange(band.id, 'image2', '')}>제거</button>}
+                        <AdminFileButton size="sm" accept="image/*" className="hmx-up" aria-label={`혜택 배너 #${index + 1} 작은 사진 변경`} leading={<IconUpload />} onFiles={(files) => onUpload(files[0], band.id, 'image2')}>{band.image2 ? '바꾸기' : '올리기'}</AdminFileButton>
+                    </span></span>
+            </div>
+            <div className="hmx-rule" />
+            <div className="hmx-cols">
+                <label className="hmx-field"><span className="hmx-label"><span>제목 <em>(필수)</em></span><small>두 줄 · 줄바꿈은 Enter</small></span>
+                    <AdminTextArea className="hmx-area" aria-label="혜택 배너 제목" minRows={3} value={band.title} placeholder={'예: 맞춤 견적은 무료예요\n원하는 일정과 인원만 알려주세요'} onChange={(e) => onChange(band.id, 'title', e.target.value)} /></label>
+                <label className="hmx-field"><span className="hmx-label"><span>휴대폰용 제목</span></span>
+                    <AdminTextArea className="hmx-area" aria-label="휴대폰용 제목" minRows={3} value={band.titleShort} placeholder="비우면 제목을 그대로 써요" onChange={(e) => onChange(band.id, 'titleShort', e.target.value)} />
+                    <span className="hmx-help">한 줄에 12자 안팎이 알맞아요.</span></label>
+            </div>
+            <div className="hmx-field">
+                <span className="hmx-label"><span>바탕색</span><small>어두운 색이면 글자가 흰색으로 바뀌어요</small></span>
+                <div className="hmx-swatches" role="group" aria-label="바탕색 고르기">
+                    {BAND_PRESETS.map((p) => (
+                        <button key={p.id} type="button" className="adm-hmx-swatch" aria-pressed={p.color === current} onClick={() => onChange(band.id, 'bg', p.id === 'mint' ? '' : p.color)}>
+                            <BandSwatch color={p.color} size={22} />{p.label}
+                        </button>
+                    ))}
+                    <AdminTextInput className="hmx-hex" leading="직접" aria-label="색상 코드" value={band.bg} maxLength={7} placeholder="#RRGGBB"
+                        invalid={!!band.bg && !normalizeBandColor(band.bg)} onChange={(e) => onChange(band.id, 'bg', e.target.value)} />
+                </div>
+            </div>
+            <div className="hmx-cols">
+                <label className="hmx-field"><span className="hmx-label"><span>해시태그 문구</span></span>
+                    <AdminTextInput className="hmx-input" value={band.tags} placeholder="#한국어 상담 #빠른응답" onChange={(e) => onChange(band.id, 'tags', e.target.value)} /></label>
+                <label className="hmx-field"><span className="hmx-label"><span>링크</span></span>
+                    <AdminTextInput className="hmx-input" invalid={bad} value={band.link} placeholder="비우면 눌러도 이동하지 않아요" onChange={(e) => onChange(band.id, 'link', e.target.value)} />
+                    <span className={`hmx-help${bad ? ' is-strong' : ''}`}>{relative ? '주소가 ‘/https://’로 시작해요. 앞의 / 를 지워 주세요.' : bad ? '/로 시작하는 사이트 안 주소나 https:// 주소를 적어 주세요.' : '비우면 눌러도 이동하지 않아요.'}</span></label>
+            </div>
+        </div>
+    );
+};

@@ -10,11 +10,13 @@ import { api } from '../lib/api';
 import { uploadImage } from '../utils/upload';
 import { useAdminContentGuard } from '../hooks/useAdminContentGuard';
 import { createAdminContentTask, withUploadedImage, moveAdminRow } from '../utils/adminContentWorkflow';
-import { HomeBandsEditor } from '../components/admin/home/HomeBandsEditor';
-import { HomeThemeSlotsEditor, type SlotCategory, type SlotProduct } from '../components/admin/home/HomeThemeSlotsEditor';
-import { HomeVideosEditor } from '../components/admin/home/HomeVideosEditor';
-import { BAND_MAX, VIDEO_MAX, HOME_SETTING_KEY, defaultHomeSettings, parseHomeSettings, serializeHomeSettings, type HomeBand, type HomePickTab, type HomeSettings, type HomeThemeRow, type HomeVideo } from '../components/home/homeSettings';
+import { HomeBandsEditor, bandLinkBad } from '../components/admin/home/HomeBandsEditor';
+import { HomeThemeSlotsEditor, ROW_FALLBACK, rowPosition, slotStatus, type SlotCategory, type SlotProduct } from '../components/admin/home/HomeThemeSlotsEditor';
+import { HomeVideosEditor, videoStatus } from '../components/admin/home/HomeVideosEditor';
+import { BAND_MAX, VIDEO_MAX, HOME_SETTING_KEY, defaultHomeSettings, parseHomeSettings, serializeHomeSettings, videoThumb, type HomeBand, type HomePickTab, type HomeSettings, type HomeThemeRow, type HomeVideo } from '../components/home/homeSettings';
+import { BandColorBlock } from '../components/home/bandColors';
 import './AdminBannerManage.css';
+import './AdminHomeManage.css';
 import { adminConfirm, adminNotify } from '../components/admin/ui/adminFeedback';
 
 interface Banner {
@@ -141,6 +143,18 @@ const EVENT_PLACES: { value: NonNullable<EventBanner['location']>; label: string
     { value: 'all', label: '전체 (홈 + 상품)', summary: '홈 + 여행상품' }, { value: 'home', label: '홈만', summary: '홈 화면만' }, { value: 'products', label: '여행상품만', summary: '여행상품 페이지만' },
 ];
 const isHex = (value: string) => /^#[0-9a-f]{6}$/i.test(value || '');
+
+/** 홈 구역 탭(2026-11-30 디자인 ‘관리자 — 홈 화면 관리’) */
+type Sec = 'banner' | 'theme' | 'benefit' | 'video';
+const SECS: { key: Sec; label: string; desc: string }[] = [
+    { key: 'banner', label: '메인 배너', desc: '홈 맨 위 슬라이드예요. 위에서부터 순서대로 넘어가요.' },
+    { key: 'theme', label: '테마 줄 · PICK', desc: '자리마다 문구와 카테고리만 정하면 그 카테고리의 판매 중 상품이 나와요.' },
+    { key: 'benefit', label: '혜택 배너', desc: '홈 가운데 띠에서 넘겨 보는 배너예요. 모두 지우면 이 띠가 빠져요.' },
+    { key: 'video', label: '영상', desc: '유튜브 링크만 붙여 넣으면 썸네일이 들어가요. 모두 지우면 이 구역이 빠져요.' },
+];
+const firstLine = (text: string | undefined) => (text || '').split('\n')[0].trim();
+/** 목록 줄 하나 */
+interface ListItem { key: string; title: string; meta: string; strong?: boolean; thumb: React.ReactNode; move?: { label: string; first: boolean; last: boolean; up: () => void; down: () => void } }
 const nowLabel = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 export const AdminBannerManage: React.FC = () => {
@@ -172,10 +186,14 @@ export const AdminBannerManage: React.FC = () => {
     const [savedAt, setSavedAt] = useState('');
     // Screen-only open/closed state; never sent with the save payload.
     const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-    const [pcOpen, setPcOpen] = useState<Record<string, boolean>>({});
+    // 메인 배너의 ‘PC에서 다른 문구 쓰기’를 켰지만 아직 비어 있는 배너(화면 상태, 저장하지 않는다)
+    const [pcOwn, setPcOwn] = useState<Record<string, boolean>>({});
+    // 지금 보는 구역과 구역마다 고른 줄
+    const [sec, setSec] = useState<Sec>('banner');
+    const [picked, setPicked] = useState<Record<Sec, number>>({ banner: 0, theme: 0, benefit: 0, video: 0 });
+    const pick = (key: Sec, index: number) => setPicked(previous => ({ ...previous, [key]: Math.max(0, index) }));
     // 새 홈(2026-11-25)에 보이지 않는 예전 구역(바로가기 아이콘·이벤트 배너·여행지 테마)은 접어 둔다. 저장된 자료는 그대로 두고 저장할 때도 함께 보낸다.
     const [legacyOpen, setLegacyOpen] = useState(false);
-    const barRef = useRef<HTMLDivElement>(null);
     useAdminContentGuard(() => ({ busy: task.current.busy(), dirty: dirty.current }), setNotice);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
@@ -237,21 +255,23 @@ export const AdminBannerManage: React.FC = () => {
 
     // 테마 줄 · PICK 탭 · 혜택 배너
     const changeRow = (index: number, field: keyof HomeThemeRow, value: string) => changeExtras(previous => ({ ...previous, themeRows: previous.themeRows.map((row, i) => i === index ? { ...row, [field]: value } : row) }));
-    const addVideo = () => changeExtras(previous => ({ ...previous, videos: [...previous.videos, { id: `video-${Date.now()}`, title: '', tags: '', url: '', image: '' }] }));
+    const addVideo = () => { pick('video', extras.videos.length); changeExtras(previous => ({ ...previous, videos: [...previous.videos, { id: `video-${Date.now()}`, title: '', tags: '', url: '', image: '' }] })); };
     const changeVideo = (id: string, field: keyof HomeVideo, value: string) => changeExtras(previous => ({ ...previous, videos: previous.videos.map(v => v.id === id ? { ...v, [field]: value } : v) }));
-    const moveVideo = (index: number, step: number) => { if (!task.current.busy()) changeExtras(previous => ({ ...previous, videos: moveAdminRow(previous.videos, index, step) })); };
+    const moveVideo = (index: number, step: number) => { if (task.current.busy()) return; changeExtras(previous => ({ ...previous, videos: moveAdminRow(previous.videos, index, step) })); followMove('video', index, step); };
     const deleteVideo = async (id: string) => {
         if (await adminConfirm('이 영상을 목록에서 삭제할까요?')) changeExtras(previous => ({ ...previous, videos: previous.videos.filter(v => v.id !== id) }));
     };
     const changeTab = (index: number, field: keyof HomePickTab, value: string) => changeExtras(previous => ({ ...previous, pickTabs: previous.pickTabs.map((tab, i) => i === index ? { ...tab, [field]: value } : tab) }));
-    const addBand = () => changeExtras(previous => ({ ...previous, bands: [...previous.bands, { id: `band-${Date.now()}`, title: '', titleShort: '', tags: '', image: '', image2: '', alt: '', link: '', bg: '' }] }));
+    const addBand = () => { pick('benefit', extras.bands.length); changeExtras(previous => ({ ...previous, bands: [...previous.bands, { id: `band-${Date.now()}`, title: '', titleShort: '', tags: '', image: '', image2: '', alt: '', link: '', bg: '' }] })); };
     const changeBand = (id: string, field: keyof HomeBand, value: string) => changeExtras(previous => ({ ...previous, bands: previous.bands.map(b => b.id === id ? { ...b, [field]: value } : b) }));
-    const moveBand = (index: number, step: number) => { if (!task.current.busy()) changeExtras(previous => ({ ...previous, bands: moveAdminRow(previous.bands, index, step) })); };
+    const moveBand = (index: number, step: number) => { if (task.current.busy()) return; changeExtras(previous => ({ ...previous, bands: moveAdminRow(previous.bands, index, step) })); followMove('benefit', index, step); };
     const deleteBand = async (id: string) => {
         if (await adminConfirm('이 혜택 배너를 삭제할까요?')) changeExtras(previous => ({ ...previous, bands: previous.bands.filter(b => b.id !== id) }));
     };
 
     const locked = !!busy || isLoading || !!loadError;
+    /** 고른 줄을 옮기면 고른 표시도 함께 옮긴다 */
+    const followMove = (key: Sec, index: number, step: number) => setPicked(previous => (previous[key] === index ? { ...previous, [key]: index + step } : previous[key] === index + step ? { ...previous, [key]: index } : previous));
 
     // CRUD - Banners
     const addBanner = () => {
@@ -261,8 +281,7 @@ export const AdminBannerManage: React.FC = () => {
             tag: "", title: "", subtitle: "", link: "",
             pcTitle: "", pcSubtitle: "", pcTag: "",
         }]);
-        // Focus the new card: fold the others like the design does.
-        setCollapsed(previous => ({ ...previous, ...Object.fromEntries(banners.map(b => [b.id, true])), [newId]: false }));
+        pick('banner', banners.length);
         markUnsaved();
     };
 
@@ -344,7 +363,7 @@ export const AdminBannerManage: React.FC = () => {
 
     const moveBanner = (index: number, step: number) => {
         if (task.current.busy()) return;
-        setBanners(previous => moveAdminRow(previous, index, step)); markUnsaved();
+        setBanners(previous => moveAdminRow(previous, index, step)); followMove('banner', index, step); markUnsaved();
     };
     // Capture the target once and apply only its image to the latest form state.
     type UploadType = 'banner' | 'pcBanner' | 'icon' | 'event' | 'category' | 'band' | 'band2' | 'row' | 'video';
@@ -414,27 +433,15 @@ export const AdminBannerManage: React.FC = () => {
     const isOpen = (id: string) => !collapsed[id];
     const toggleOpen = (id: string) => setCollapsed(previous => ({ ...previous, [id]: !previous[id] }));
     const setAllOpen = (ids: string[], open: boolean) => setCollapsed(previous => ({ ...previous, ...Object.fromEntries(ids.map(id => [id, !open])) }));
-    // Land the section head just below the sticky bar, whatever height it wrapped to.
-    const jumpTo = (id: string) => {
-        const target = document.getElementById(id), bar = barRef.current;
-        if (!target) return;
-        const barBottom = bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : 0;
-        window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - barBottom - 16, behavior: 'smooth' });
-    };
 
     const canSave = hasUnsavedChanges && !locked;
     const statusText = isLoading ? '홈 화면 자료를 불러오는 중…'
         : loadError ? '자료를 불러오지 못했어요'
         : busy === 'upload' ? '이미지 업로드 중… 완료 후 변경사항을 저장해 주세요.'
         : busy === 'save' ? '홈 화면 저장 중…'
-        : hasUnsavedChanges ? '저장하지 않은 변경사항이 있어요'
+        : hasUnsavedChanges ? '저장하지 않은 변경이 있어요'
         : savedAt ? `${savedAt} 저장됨 · 홈에 공개 중` : '홈에 공개된 내용과 같아요';
     const statusTone = loadError ? 'is-error' : busy || isLoading ? 'is-busy' : hasUnsavedChanges ? 'is-dirty' : 'is-clean';
-    const jumps: [string, string, number][] = [
-        ['메인 배너', 'hm-banner', banners.length], ['테마 줄 · PICK', 'hm-slots', extras.themeRows.length], ['혜택 배너', 'hm-band', extras.bands.length], ['영상', 'hm-video', extras.videos.length],
-        ...(legacyOpen ? [['바로가기 아이콘', 'hm-icon', links.length], ['이벤트 배너', 'hm-event', eventBanners.length], ['여행지 테마', 'hm-theme', categoryTabs.length]] as [string, string, number][] : []),
-    ];
-    const anyBannerOpen = banners.some(b => isOpen(b.id));
     const anyEventOpen = eventBanners.some(e => isOpen(e.id));
     const linkSuggestions = DEFAULT_LINKS.filter(s => !links.some(l => l.path === s.path));
 
@@ -450,82 +457,79 @@ export const AdminBannerManage: React.FC = () => {
 
     const preview = (url: string | undefined, className: string) => url ? <img className={className} src={url} alt="" loading="lazy" /> : null;
 
-    const renderBanner = (banner: Banner, index: number) => {
-        const open = isOpen(banner.id), pcTextUsed = !!(banner.pcTag || banner.pcTitle || banner.pcSubtitle), pcShown = !!pcOpen[banner.id];
-        const summary = [banner.tag || '태그 없음', banner.link || '링크 없음', banner.image ? '모바일 이미지 있음' : '모바일 이미지 없음', banner.pcImage ? 'PC 이미지 있음' : ''].filter(Boolean).join(' · ');
-        const name = banner.title?.split('\n')[0];
+    /** 메인 배너 편집판: 위 모바일(16:10)·PC(21:9) 미리보기 → 태그·링크 → 제목·부제목 → ‘PC에서 다른 문구 쓰기’ */
+    const renderBanner = (banner: Banner) => {
+        const pcUsed = !!(banner.pcTag || banner.pcTitle || banner.pcSubtitle);
+        const pcOn = pcUsed || !!pcOwn[banner.id];
+        const togglePc = () => {
+            if (pcOn) {
+                setBanners(previous => previous.map(b => b.id === banner.id ? { ...b, pcTag: '', pcTitle: '', pcSubtitle: '' } : b));
+                if (pcUsed) markUnsaved();
+                setPcOwn(previous => ({ ...previous, [banner.id]: false }));
+            } else setPcOwn(previous => ({ ...previous, [banner.id]: true }));
+        };
+        const pcImage = banner.pcImage || banner.image;
         return (
-            <section className="hm-card" key={banner.id}>
-                <div className="hm-card-head">
-                    <AdminPickCard className="hm-card-toggle" expanded={open} aria-label={`메인 배너 #${index + 1} ${open ? '접기' : '펼치기'}`} onClick={() => toggleOpen(banner.id)}>
-                        <span className={`hm-chev${open ? ' is-open' : ''}`}><IconChevronDown /></span>
-                        <span className="hm-thumb">{preview(banner.image, 'hm-cover')}</span>
-                        <AdminBadge>#{index + 1}</AdminBadge>
-                        <span className="hm-head-text">
-                            <span className={`hm-name${name ? '' : ' is-empty'}`}>{name || '제목 없음'}</span>
-                            <span className="hm-summary">{summary}</span>
-                        </span>
-                    </AdminPickCard>
-                    <span className="hm-tools">
-                        <AdminIconButton size="sm" variant="outlined" label="메인 배너 위로" disabled={index === 0} onClick={() => moveBanner(index, -1)}><IconArrowUp /></AdminIconButton>
-                        <AdminIconButton size="sm" variant="outlined" label="메인 배너 아래로" disabled={index === banners.length - 1} onClick={() => moveBanner(index, 1)}><IconArrowDown /></AdminIconButton>
-                        <AdminIconButton size="sm" variant="outlined" label="메인 배너 삭제" onClick={() => void deleteBanner(banner.id)}><IconTrash /></AdminIconButton>
-                    </span>
-                </div>
-                {open && (
-                    <div className="hm-card-body">
-                        <div className="hm-media">
-                            <div className="hm-media-item">
-                                <span className="hm-media-label"><IconMobile className="hm-line-icon" />모바일 · 16:10<em>필수</em></span>
-                                <div className={`hm-mbox${banner.image ? ' has-image' : ''}`}>
-                                    {preview(banner.image, 'hm-cover')}
-                                    <span className="hm-mov">
-                                        {banner.tag && <span className="hm-mov-tag">{banner.tag}</span>}
-                                        <span className="hm-mov-title">{banner.title || '제목을 입력하세요'}</span>
-                                        {banner.subtitle && <span className="hm-mov-sub">{banner.subtitle}</span>}
-                                    </span>
-                                    <AdminFileButton size="sm" accept="image/*" className="hm-upload-btn" aria-label="모바일 이미지 변경" leading={<IconUpload />} onFiles={(files) => handleUpload(files[0], 'banner', banner.id)}>{banner.image ? '이미지 바꾸기' : '이미지 올리기'}</AdminFileButton>
-                                </div>
-                            </div>
-                            <div className="hm-media-item">
-                                <span className="hm-media-label"><IconLaptop className="hm-line-icon" />PC · 21:9<em>선택</em></span>
-                                <div className={`hm-pbox${banner.pcImage ? ' has-image' : ''}`}>
-                                    {preview(banner.pcImage, 'hm-cover')}
-                                    {!banner.pcImage && <span className="hm-pbox-empty"><IconImage aria-hidden="true" /><span>없으면 모바일 이미지 사용</span></span>}
-                                    <AdminFileButton size="sm" accept="image/*" className="hm-upload-btn" aria-label="PC 와이드 이미지 변경" leading={<IconUpload />} onFiles={(files) => handleUpload(files[0], 'pcBanner', banner.id)}>{banner.pcImage ? '바꾸기' : 'PC 이미지 올리기'}</AdminFileButton>
-                                </div>
-                                {banner.pcImage && <AdminTextButton size="sm" tone="assistive" onClick={() => clearPcImage(banner.id)}>PC 이미지 제거</AdminTextButton>}
-                            </div>
-                        </div>
-                        <div className="hm-fields">
-                            <div className="hm-basic">
-                                <span className="hm-box-title"><IconMobile className="hm-line-icon" />기본 문구<small>모바일과 PC에 함께 쓰여요</small></span>
-                                <div className="hm-grid">
-                                    <AdminField id={`hm-${banner.id}-tag`} label="태그"><AdminTextInput id={`hm-${banner.id}-tag`} value={banner.tag} placeholder="예: Premium Trip" onChange={(e) => handleBannerChange(banner.id, 'tag', e.target.value)} /></AdminField>
-                                    <AdminField id={`hm-${banner.id}-link`} label="링크"><AdminTextInput id={`hm-${banner.id}-link`} value={banner.link || ''} placeholder="/products/..." onChange={(e) => handleBannerChange(banner.id, 'link', e.target.value)} /></AdminField>
-                                </div>
-                                <AdminField id={`hm-${banner.id}-title`} label="제목" aside="줄바꿈은 Enter"><AdminTextArea id={`hm-${banner.id}-title`} minRows={2} value={banner.title} placeholder="예: 은하수 아래 게르에서 보내는 3박 4일" onChange={(e) => handleBannerChange(banner.id, 'title', e.target.value)} /></AdminField>
-                                <AdminField id={`hm-${banner.id}-subtitle`} label="부제목"><AdminTextInput id={`hm-${banner.id}-subtitle`} value={banner.subtitle} placeholder="예: 소규모 단독 투어 · 한국어 가이드" onChange={(e) => handleBannerChange(banner.id, 'subtitle', e.target.value)} /></AdminField>
-                            </div>
-                            <div className="hm-pc">
-                                <AdminPickCard className="hm-pc-toggle" expanded={pcShown} onClick={() => setPcOpen(previous => ({ ...previous, [banner.id]: !previous[banner.id] }))}>
-                                    <IconLaptop className="hm-line-icon" /><b>PC 전용 문구</b>
-                                    <AdminBadge tone={pcTextUsed ? 'info' : 'neutral'}>{pcTextUsed ? '사용 중' : '기본 문구 사용'}</AdminBadge>
-                                    <span className="hm-pc-hint">비워 두면 기본 문구를 써요</span>
-                                    <span className={`hm-chev${pcShown ? ' is-open' : ''}`}><IconChevronDown /></span>
-                                </AdminPickCard>
-                                {pcShown && (
-                                    <div className="hm-pc-body">
-                                        <AdminField label="PC 태그">{(fid) => <AdminTextInput id={fid} value={banner.pcTag || ''} placeholder={banner.tag || '(기본 태그 사용)'} onChange={(e) => handleBannerChange(banner.id, 'pcTag', e.target.value)} />}</AdminField>
-                                        <AdminField label="PC 제목" aside="줄바꿈은 Enter">{(fid) => <AdminTextArea id={fid} minRows={2} value={banner.pcTitle || ''} placeholder={banner.title || '(기본 제목 사용)'} onChange={(e) => handleBannerChange(banner.id, 'pcTitle', e.target.value)} />}</AdminField>
-                                        <AdminField label="PC 부제목">{(fid) => <AdminTextInput id={fid} value={banner.pcSubtitle || ''} placeholder={banner.subtitle || '(기본 부제목 사용)'} onChange={(e) => handleBannerChange(banner.id, 'pcSubtitle', e.target.value)} />}</AdminField>
-                                    </div>
-                                )}
-                            </div>
+            <div className="hmx-banner">
+                <div className="hmx-media">
+                    <div className="hmx-shot is-m">
+                        <span className="hmx-shot-label"><span><IconMobile />모바일 · 16:10</span><em>필수</em></span>
+                        <div className="hmx-img is-m">
+                            {preview(banner.image, '')}
+                            <span className="hmx-shade is-bottom" />
+                            <span className="hmx-mtext">{banner.tag && <span>{banner.tag}</span>}<b>{banner.title || '제목을 입력하세요'}</b>{banner.subtitle && <span>{banner.subtitle}</span>}</span>
+                            <span className="hmx-img-tools">
+                                <AdminFileButton size="sm" accept="image/*" className="hmx-up" aria-label="모바일 이미지 변경" leading={<IconUpload />} onFiles={(files) => handleUpload(files[0], 'banner', banner.id)}>{banner.image ? '바꾸기' : '올리기'}</AdminFileButton>
+                            </span>
                         </div>
                     </div>
-                )}
-            </section>
+                    <div className="hmx-shot is-p">
+                        <span className="hmx-shot-label"><span><IconLaptop />PC · 21:9</span><em>선택 · 비우면 모바일 이미지를 써요</em></span>
+                        <div className="hmx-img is-p">
+                            {preview(pcImage, '')}
+                            <span className="hmx-shade is-left" />
+                            <span className="hmx-ptext">
+                                {(pcOn && banner.pcTag) || banner.tag ? <span>{(pcOn && banner.pcTag) || banner.tag}</span> : null}
+                                <b>{(pcOn && banner.pcTitle) || banner.title || '제목을 입력하세요'}</b>
+                                {(pcOn && banner.pcSubtitle) || banner.subtitle ? <span>{(pcOn && banner.pcSubtitle) || banner.subtitle}</span> : null}
+                            </span>
+                            <span className="hmx-img-tools">
+                                {banner.pcImage && <button type="button" className="adm-hmx-pill" onClick={() => clearPcImage(banner.id)}>제거</button>}
+                                <AdminFileButton size="sm" accept="image/*" className="hmx-up" aria-label="PC 와이드 이미지 변경" leading={<IconUpload />} onFiles={(files) => handleUpload(files[0], 'pcBanner', banner.id)}>{banner.pcImage ? '바꾸기' : 'PC 이미지 올리기'}</AdminFileButton>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div className="hmx-rule" />
+                <div className="hmx-cols is-tag">
+                    <label className="hmx-field"><span className="hmx-label"><span>태그</span></span>
+                        <AdminTextInput className="hmx-input" value={banner.tag} placeholder="예: Premium Trip" onChange={(e) => handleBannerChange(banner.id, 'tag', e.target.value)} /></label>
+                    <label className="hmx-field"><span className="hmx-label"><span>링크</span></span>
+                        <AdminTextInput className="hmx-input" value={banner.link || ''} placeholder="/products/..." onChange={(e) => handleBannerChange(banner.id, 'link', e.target.value)} />
+                        {!banner.link && <span className="hmx-help">비우면 눌러도 이동하지 않아요.</span>}</label>
+                </div>
+                <label className="hmx-field"><span className="hmx-label"><span>제목 <em>(필수)</em></span><small>줄바꿈은 Enter</small></span>
+                    <AdminTextArea className="hmx-area" aria-label="제목" minRows={2} value={banner.title} placeholder="예: 은하수 아래 게르에서 보내는 3박 4일" onChange={(e) => handleBannerChange(banner.id, 'title', e.target.value)} /></label>
+                <label className="hmx-field"><span className="hmx-label"><span>부제목</span></span>
+                    <AdminTextInput className="hmx-input" value={banner.subtitle} placeholder="예: 소규모 단독 투어 · 한국어 가이드" onChange={(e) => handleBannerChange(banner.id, 'subtitle', e.target.value)} /></label>
+                <div className="hmx-pcbox">
+                    <div className="hmx-pcbox-row">
+                        <IconLaptop />
+                        <span className="hmx-pcbox-text"><b>PC에서 다른 문구 쓰기</b><small>{pcOn ? 'PC 배너에는 아래 문구가 보여요' : '끄면 위의 기본 문구를 PC에도 그대로 써요'}</small></span>
+                        <button type="button" className="adm-hmx-switch" aria-pressed={pcOn} aria-label="PC에서 다른 문구 쓰기" onClick={togglePc}><span /></button>
+                    </div>
+                    {pcOn && (
+                        <div className="hmx-pcbox-body">
+                            <label className="hmx-field"><span className="hmx-label"><span>PC 태그</span></span>
+                                <AdminTextInput className="hmx-input" value={banner.pcTag || ''} placeholder="비우면 기본 태그" onChange={(e) => handleBannerChange(banner.id, 'pcTag', e.target.value)} /></label>
+                            <label className="hmx-field"><span className="hmx-label"><span>PC 제목</span></span>
+                                <AdminTextArea className="hmx-area" aria-label="PC 제목" minRows={2} value={banner.pcTitle || ''} placeholder="비우면 기본 제목" onChange={(e) => handleBannerChange(banner.id, 'pcTitle', e.target.value)} /></label>
+                            <label className="hmx-field"><span className="hmx-label"><span>PC 부제목</span></span>
+                                <AdminTextInput className="hmx-input" value={banner.pcSubtitle || ''} placeholder="비우면 기본 부제목" onChange={(e) => handleBannerChange(banner.id, 'pcSubtitle', e.target.value)} /></label>
+                        </div>
+                    )}
+                </div>
+            </div>
         );
     };
 
@@ -622,17 +626,71 @@ export const AdminBannerManage: React.FC = () => {
         );
     };
 
+    /* ── 왼쪽 목록 줄 ── */
+    const thumbImg = (url: string | undefined) => url ? <img src={url} alt="" loading="lazy" /> : null;
+    const items: ListItem[] = sec === 'banner' ? banners.map((b, i) => ({
+        key: b.id, title: `#${i + 1} ${firstLine(b.title) || '제목 없음'}`,
+        meta: `${b.link ? '링크 있음' : '링크 없음'} · ${b.pcImage ? 'PC 이미지 있음' : 'PC 이미지 없음'}`,
+        thumb: thumbImg(b.image) || '사진 없음',
+        move: { label: '메인 배너', first: i === 0, last: i === banners.length - 1, up: () => moveBanner(i, -1), down: () => moveBanner(i, 1) },
+    }))
+        : sec === 'theme' ? [
+            ...extras.themeRows.map((row, i) => ({
+                key: `row-${i}`, title: `테마 줄 ${i + 1} · ${firstLine(row.title) || '제목 없음'}`,
+                meta: `${rowPosition(i)} · ${slotStatus(slotCategories, slotProducts, row.categoryId, ROW_FALLBACK[i]).name}`,
+                thumb: thumbImg(row.image) || '사진 없음',
+            })),
+            { key: 'pick', title: `#${extras.themeRows.length + 1} 이달의 추천 PICK 탭`, meta: `‘전체’ 다음 탭 ${extras.pickTabs.length}개`, thumb: 'PICK' },
+        ]
+        : sec === 'benefit' ? extras.bands.map((b, i) => {
+            const bad = bandLinkBad(b.link);
+            return {
+                key: b.id, title: `#${i + 1} ${firstLine(b.title) || '제목 없음'}`, meta: bad ? '링크 확인 필요' : b.link.trim() ? '링크 있음' : '링크 없음', strong: bad,
+                thumb: <BandColorBlock bg={b.bg} />,
+                move: { label: '혜택 배너', first: i === 0, last: i === extras.bands.length - 1, up: () => moveBand(i, -1), down: () => moveBand(i, 1) },
+            };
+        })
+        : extras.videos.map((v, i) => {
+            const st = videoStatus(v);
+            return {
+                key: v.id, title: `#${i + 1} ${v.title.trim() || '제목 없음'}`, meta: st.text, strong: st.bad,
+                thumb: v.url.trim() || v.image ? thumbImg(videoThumb(v, i)) : '준비 중',
+                move: { label: '영상', first: i === 0, last: i === extras.videos.length - 1, up: () => moveVideo(i, -1), down: () => moveVideo(i, 1) },
+            };
+        });
+    const at = Math.min(picked[sec], Math.max(0, items.length - 1));
+    const secInfo = SECS.find(x => x.key === sec)!;
+    const counts: Record<Sec, number> = { banner: banners.length, theme: extras.themeRows.length + 1, benefit: extras.bands.length, video: extras.videos.length };
+    const isPick = sec === 'theme' && at >= extras.themeRows.length;
+    const add = sec === 'banner' ? { label: '배너 추가', run: addBanner }
+        : sec === 'benefit' && extras.bands.length < BAND_MAX ? { label: '혜택 배너 추가', run: addBand }
+        : sec === 'video' && extras.videos.length < VIDEO_MAX ? { label: '영상 추가', run: addVideo } : null;
+    const current = sec === 'banner' ? banners[at] : sec === 'benefit' ? extras.bands[at] : sec === 'video' ? extras.videos[at] : undefined;
+    const remove = !current ? null : sec === 'banner' ? () => void deleteBanner(current.id) : sec === 'benefit' ? () => void deleteBand(current.id) : () => void deleteVideo(current.id);
+    const edTitle = isPick ? '이달의 추천 PICK 탭' : sec === 'theme' ? firstLine(extras.themeRows[at]?.title) : firstLine((current as { title?: string } | undefined)?.title);
+    const edKicker = `${secInfo.label} · ${isPick ? '탭 설정' : sec === 'theme' ? `테마 줄 ${at + 1}` : `#${at + 1}`}`;
+    const emptyText = sec === 'banner' ? { title: '배너가 없어요', desc: '‘배너 추가’로 홈 맨 위 슬라이드를 만들어요.' }
+        : sec === 'benefit' ? { title: '혜택 배너가 없어요', desc: '지금은 홈에 혜택 띠가 보이지 않아요.' }
+        : { title: '영상이 없어요', desc: '지금은 홈에 영상 구역이 보이지 않아요.' };
+
     return (
-        <AdminLayout activePage="banners" title="홈 화면 관리">
-            <div className="hm-page">
-                <div className="hm-bar" ref={barRef}>
-                    <nav className="hm-tabs" aria-label="홈 화면 구역">
-                        {jumps.map(([label, id, count]) => <AdminChip key={id} count={count} onClick={() => jumpTo(id)}>{label}</AdminChip>)}
-                    </nav>
-                    <div className="hm-bar-end">
-                        <span className={`hm-status ${statusTone}`} role="status" aria-live="polite"><span className="hm-dot" />{statusText}</span>
-                        {hasUnsavedChanges && <AdminButton variant="secondary" disabled={locked} onClick={revertAll}>되돌리기</AdminButton>}
-                        <AdminButton variant="primary" loading={busy === 'save'} disabled={!canSave} onClick={saveAll}>{busy === 'save' ? '저장 중…' : '변경사항 저장'}</AdminButton>
+        <AdminLayout activePage="banners" title="홈 화면 관리" headingInBody>
+            <div className="hmx">
+                <div className="hmx-head">
+                    <div className="hmx-head-row">
+                        <div className="hmx-head-text"><h1>홈 화면 관리</h1><p>고친 내용은 ‘변경사항 저장’을 눌러야 홈에 공개돼요.</p></div>
+                        <div className="hmx-head-acts">
+                            <span className={`hmx-status ${statusTone}`} role="status" aria-live="polite"><span className="hmx-dot" />{statusText}</span>
+                            {hasUnsavedChanges && <AdminButton variant="secondary" className="hmx-revert" disabled={locked} onClick={revertAll}>되돌리기</AdminButton>}
+                            <AdminButton variant="primary" className="hmx-save" loading={busy === 'save'} disabled={!canSave} onClick={saveAll}>{busy === 'save' ? '저장 중…' : '변경사항 저장'}</AdminButton>
+                        </div>
+                    </div>
+                    <div className="hmx-tabs" role="tablist" aria-label="홈 구역">
+                        {SECS.map((t, i) => (
+                            <button key={t.key} type="button" role="tab" data-sec={t.key} aria-selected={sec === t.key} className="adm-hmx-tab" onClick={() => setSec(t.key)}>
+                                <span className="hmx-tab-no">{i + 1}</span>{t.label}<span className="hmx-tab-count">{counts[t.key]}</span>
+                            </button>
+                        ))}
                     </div>
                 </div>
 
@@ -640,31 +698,52 @@ export const AdminBannerManage: React.FC = () => {
                 {loadError && <AdminMessage tone="negative" role="alert" className="hm-alert"
                     actions={<AdminButton size="sm" variant="secondary" onClick={() => setLoadAttempt(value => value + 1)}>다시 불러오기</AdminButton>}>{loadError}</AdminMessage>}
 
-                <fieldset className="hm-body" disabled={locked} inert={locked}>
-                    {/* ============ Main Banners ============ */}
-                    {sectionHead('hm-banner', '메인 배너', banners.length, "홈 상단 슬라이드 배너예요. 이미지와 문구를 고친 뒤 '변경사항 저장'을 누르면 공개돼요.", { label: '배너 추가', onClick: addBanner })}
-                    {banners.length > 1 && (
-                        <div className="hm-toggle-all"><AdminTextButton size="sm" tone="assistive" onClick={() => setAllOpen(banners.map(b => b.id), !anyBannerOpen)}>{anyBannerOpen ? '모두 접기' : '모두 펼치기'}</AdminTextButton></div>
-                    )}
-                    {banners.map(renderBanner)}
-                    {banners.length === 0 && <AdminEmpty icon={<IconImage />} title="배너가 없어요" action={<AdminButton size="sm" variant="secondary" leading={<IconPlus />} onClick={addBanner}>첫 배너 추가</AdminButton>} />}
+                <fieldset className="hmx-body" disabled={locked} inert={locked}>
+                    <div className="hmx-grid">
+                        <section className="hmx-list" aria-label="항목 목록">
+                            <div className="hmx-list-head"><h2>{secInfo.label}</h2><p>{secInfo.desc}</p></div>
+                            <ul>
+                                {items.map((item, i) => (
+                                    <li key={item.key} className={i === at ? 'is-on' : undefined}>
+                                        <button type="button" className="adm-hmx-item" data-item={`${sec}-${i}`} aria-pressed={i === at} onClick={() => pick(sec, i)}>
+                                            <span className="hmx-thumb">{item.thumb}</span>
+                                            <span className="hmx-item-text"><b>{item.title}</b><span className={item.strong ? 'is-strong' : undefined}>{item.meta}</span></span>
+                                        </button>
+                                        {item.move && <span className="hmx-move">
+                                            <AdminIconButton size="sm" className="hmx-move-btn" label={`${item.move.label} 위로`} disabled={item.move.first} onClick={item.move.up}><IconArrowUp /></AdminIconButton>
+                                            <AdminIconButton size="sm" className="hmx-move-btn" label={`${item.move.label} 아래로`} disabled={item.move.last} onClick={item.move.down}><IconArrowDown /></AdminIconButton>
+                                        </span>}
+                                    </li>
+                                ))}
+                            </ul>
+                            {add && <button type="button" className="adm-hmx-add" onClick={add.run}><IconPlus />{add.label}</button>}
+                        </section>
 
-                    {/* ============ 테마 줄 · 추천 PICK (새 홈) ============ */}
-                    {sectionHead('hm-slots', '테마 줄 · 추천 PICK', extras.themeRows.length, '자리마다 문구와 카테고리만 정하면 그 카테고리의 판매 중 상품이 홈에 나와요. 상품은 상품 관리에서 카테고리만 정해 등록하면 돼요.')}
-                    <HomeThemeSlotsEditor categories={slotCategories} products={slotProducts} rows={extras.themeRows} tabs={extras.pickTabs}
-                        onRow={changeRow} onTab={changeTab} onRowImage={(file, index) => handleUpload(file, 'row', String(index))} />
-
-                    {/* ============ 혜택 배너 (새 홈) ============ */}
-                    {sectionHead('hm-band', '혜택 배너', extras.bands.length, '홈 가운데 옅은 민트 띠에서 넘겨 보는 배너예요. 모두 지우면 홈에서 이 띠가 빠져요.',
-                        extras.bands.length < BAND_MAX ? { label: '배너 추가', onClick: addBand } : undefined)}
-                    <HomeBandsEditor value={extras.bands} onChange={changeBand} onMove={moveBand} onDelete={(id) => void deleteBand(id)} onUpload={(file, id, field) => handleUpload(file, field === 'image' ? 'band' : 'band2', id)} />
-                    {extras.bands.length === 0 && <AdminEmpty icon={<IconMegaphone />} title="혜택 배너가 없어요" description="지금은 홈에 혜택 띠가 보이지 않아요." action={<AdminButton size="sm" variant="secondary" leading={<IconPlus />} onClick={addBand}>배너 추가</AdminButton>} />}
-
-                    {/* ============ 영상 PLAY LIST (새 홈) ============ */}
-                    {sectionHead('hm-video', '영상 PLAY LIST', extras.videos.length, '유튜브 링크만 붙여 넣으면 썸네일이 자동으로 들어가요. 저장하면 홈에 바로 반영돼요. 모두 지우면 홈에서 이 구역이 빠져요.',
-                        extras.videos.length < VIDEO_MAX ? { label: '영상 추가', onClick: addVideo } : undefined)}
-                    <HomeVideosEditor value={extras.videos} onChange={changeVideo} onMove={moveVideo} onDelete={(id) => void deleteVideo(id)} onUpload={(file, id) => handleUpload(file, 'video', id)} />
-                    {extras.videos.length === 0 && <AdminEmpty icon={<IconImage />} title="영상이 없어요" description="지금은 홈에 영상 구역이 보이지 않아요." action={<AdminButton size="sm" variant="secondary" leading={<IconPlus />} onClick={addVideo}>영상 추가</AdminButton>} />}
+                        <section className="hmx-edit" aria-label="편집">
+                            {sec !== 'theme' && !current ? (
+                                <AdminEmpty icon={<IconImage />} title={emptyText.title} description={emptyText.desc}
+                                    action={add ? <AdminButton size="sm" variant="secondary" leading={<IconPlus />} onClick={add.run}>{add.label}</AdminButton> : undefined} />
+                            ) : (
+                                <>
+                                    <div className="hmx-edit-head">
+                                        <div><span>{edKicker}</span><h2>{edTitle || '제목 없음'}</h2></div>
+                                        {remove && <AdminButton variant="secondary" size="sm" className="hmx-del" leading={<IconTrash />} onClick={remove}>삭제</AdminButton>}
+                                    </div>
+                                    {sec === 'banner' && banners[at] && renderBanner(banners[at])}
+                                    {sec === 'theme' && (
+                                        <HomeThemeSlotsEditor categories={slotCategories} products={slotProducts} rows={extras.themeRows} tabs={extras.pickTabs} selected={at}
+                                            onRow={changeRow} onTab={changeTab} onRowImage={(file, index) => handleUpload(file, 'row', String(index))} />
+                                    )}
+                                    {sec === 'benefit' && extras.bands[at] && (
+                                        <HomeBandsEditor band={extras.bands[at]} index={at} onChange={changeBand} onUpload={(file, id, field) => handleUpload(file, field === 'image' ? 'band' : 'band2', id)} />
+                                    )}
+                                    {sec === 'video' && extras.videos[at] && (
+                                        <HomeVideosEditor video={extras.videos[at]} index={at} onChange={changeVideo} onUpload={(file, id) => handleUpload(file, 'video', id)} />
+                                    )}
+                                </>
+                            )}
+                        </section>
+                    </div>
 
                     {/* ============ 예전 홈 구역(새 홈에 보이지 않음) ============ */}
                     <div className="hm-legacy">
@@ -675,7 +754,7 @@ export const AdminBannerManage: React.FC = () => {
                             <span className={`hm-chev${legacyOpen ? ' is-open' : ''}`}><IconChevronDown /></span>
                         </AdminPickCard>
                     </div>
-                    {legacyOpen && <>
+                    {legacyOpen && <div className="hm-page hmx-legacy">
                     {/* ============ Quick Icons ============ */}
                     {sectionHead('hm-icon', '바로가기 아이콘', links.length, '홈 화면 숏컷 줄이에요. 이미지나 아이콘과 이름, 링크로 구성해요.', { label: '아이콘 추가', onClick: () => addLink() })}
                     {links.length > 0 ? (
@@ -683,7 +762,7 @@ export const AdminBannerManage: React.FC = () => {
                     ) : (
                         <AdminEmpty icon={<IconApps />} title="등록된 아이콘이 없어요"
                             description={linkSuggestions.length > 0 ? '자주 쓰는 바로가기를 눌러 추가하세요.' : undefined}
-                            action={linkSuggestions.length > 0 ? <span className="hm-suggest">{linkSuggestions.map(s => <AdminChip key={s.id} leading={<IconPlus />} onClick={() => addLink(s)}>{s.label}</AdminChip>)}</span> : undefined} />
+                            action={linkSuggestions.length > 0 ? <span className="hm-suggest">{linkSuggestions.map(sg => <AdminChip key={sg.id} leading={<IconPlus />} onClick={() => addLink(sg)}>{sg.label}</AdminChip>)}</span> : undefined} />
                     )}
 
                     {/* ============ Event Banners ============ */}
@@ -713,7 +792,7 @@ export const AdminBannerManage: React.FC = () => {
                             ))}
                         </div>
                     ) : <AdminEmpty icon={<IconImage />} title="등록된 테마 배너가 없어요" />}
-                    </>}
+                    </div>}
                 </fieldset>
             </div>
         </AdminLayout>
