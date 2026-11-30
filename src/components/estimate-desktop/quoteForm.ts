@@ -297,6 +297,23 @@ export const staysFromParam = (raw: string | null): Partial<Pick<QuoteFormValues
     return found;
 };
 
+/* ───────── ?dest= 프리필 (맞춤 견적 소개에서 고른 지역) ───────── */
+
+/**
+ * 소개 화면이 보내는 `?dest=중앙 몽골 투어,고비사막 투어`를 요청서 값으로 옮긴다. 여행지는 하나만 고르는 칸이라
+ * 첫 지역을 여행지로, 나머지는 요청 사항 첫 줄(‘함께 가고 싶은 지역: …’)로 남긴다. 목록에 없는 값은 버린다.
+ */
+export const destFromParam = (raw: string | null, request = ''): Partial<Pick<QuoteFormValues, 'destination' | 'request'>> => {
+    const names = Array.from(new Set((raw || '').split(',').map((v) => v.trim()).filter((v) => DEST_CATEGORIES.some((c) => c.name === v))));
+    if (names.length === 0) return {};
+    const out: Partial<Pick<QuoteFormValues, 'destination' | 'request'>> = { destination: names[0] };
+    if (names.length > 1) {
+        const line = `함께 가고 싶은 지역: ${names.slice(1).join(', ')}`;
+        if (!request.includes(line)) out.request = request ? `${line}\n${request}` : line;
+    }
+    return out;
+};
+
 /* ───────── 입력 임시저장 (sessionStorage — 새로고침해도 복원, 접수되면 삭제) ───────── */
 
 const DRAFT_KEY = 'mw_quote_draft';

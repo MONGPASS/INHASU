@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import {
     buildQuoteDone, canSubmitQuote, checkQuoteFile, clearQuoteDraft, loadQuoteDraft, phoneDigits, quoteMissingText, quoteSteps,
-    saveQuoteDraft, scrollToQuoteStep, staysFromParam, submitQuote, uploadQuoteFile,
+    saveQuoteDraft, scrollToQuoteStep, staysFromParam, destFromParam, submitQuote, uploadQuoteFile,
     type QuoteFileState, type QuoteFormValues,
 } from './quoteForm';
 import { latestQuoteLink, saveQuoteLink } from './quoteLinks';
@@ -20,7 +20,12 @@ export function useQuoteForm() {
     const [searchParams] = useSearchParams();
     const [draft] = useState(loadQuoteDraft);
     // 투어 목록의 여행 타입 카드는 ?stay=4성급 호텔,디럭스 게르 로 넘어온다(임시저장 값보다 우선).
-    const [form, setForm] = useState<QuoteFormValues>(() => ({ ...draft.form, ...staysFromParam(searchParams.get('stay')) }));
+    // 맞춤 견적 소개에서 고른 지역은 ?dest= 로 넘어온다(임시저장 값보다 우선).
+    const [form, setForm] = useState<QuoteFormValues>(() => ({
+        ...draft.form,
+        ...staysFromParam(searchParams.get('stay')),
+        ...destFromParam(searchParams.get('dest'), draft.form.request),
+    }));
     const [fileState, setFileState] = useState<QuoteFileState>(draft.fileState);
     const [fileNote, setFileNote] = useState('');
     const [submitting, setSubmitting] = useState(false);

@@ -4,15 +4,15 @@ import { useMe } from '../mypage-desktop/useMyPageData';
 import { SD, SIcon } from '../site-seed/seed';
 
 /**
- * 하단 메뉴 5칸(디자인 ‘홈 · 휴대폰’, 2026-11-25). 견적 고객 페이지의 하단 메뉴(public/site-chrome.js)도 같은 목록을 쓴다 —
+ * 하단 메뉴 5칸 — 홈 · 투어 상품 · 맞춤 견적 · 동행 찾기 · 마이(2026-11-30 오너 요청, 예전: 홈·검색·예약 확인·찜 목록·마이페이지). 견적 고객 페이지의 하단 메뉴(public/site-chrome.js)도 같은 목록을 쓴다 —
  * 이름·주소를 바꾸면 함께 고친다(tests/site-chrome.test.mjs).
  */
-const TABS: { key: 'home' | 'search' | 'booking' | 'wish' | 'my'; label: string; path: string; icon: string; match: (p: string) => boolean }[] = [
+const TABS: { key: 'home' | 'tours' | 'quote' | 'mates' | 'my'; label: string; path: string; icon: string; match: (p: string) => boolean }[] = [
     { key: 'home', label: '홈', path: '/', icon: 'homeRoof', match: (p) => p === '/' },
-    { key: 'search', label: '검색', path: '/products', icon: 'search', match: (p) => p.startsWith('/products') || p.startsWith('/category/') },
-    { key: 'booking', label: '예약 확인', path: '/mypage/reservations', icon: 'calendarCheck', match: (p) => p.startsWith('/mypage/reservations') || p.startsWith('/my-booking') },
-    { key: 'wish', label: '찜 목록', path: '/mypage/wishlist', icon: 'heart', match: (p) => p.startsWith('/mypage/wishlist') },
-    { key: 'my', label: '마이페이지', path: '/mypage', icon: 'user', match: (p) => (p.startsWith('/mypage') && !p.startsWith('/mypage/reservations') && !p.startsWith('/mypage/wishlist')) || p === '/login' },
+    { key: 'tours', label: '투어 상품', path: '/products', icon: 'mapFold', match: (p) => p.startsWith('/products') || p.startsWith('/category/') },
+    { key: 'quote', label: '맞춤 견적', path: '/custom-estimate/intro', icon: 'pencil', match: (p) => p.startsWith('/custom-estimate') || p.startsWith('/estimate-complete') },
+    { key: 'mates', label: '동행 찾기', path: '/travel-mates', icon: 'peopleTwo', match: (p) => p.startsWith('/travel-mates') },
+    { key: 'my', label: '마이', path: '/mypage', icon: 'user', match: (p) => p.startsWith('/mypage') || p.startsWith('/my-booking') || p === '/login' },
 ];
 
 const STICKY = { position: 'sticky', bottom: 0, width: '100%' } as const;

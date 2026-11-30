@@ -59,7 +59,7 @@ const NAV_ROW: { label: string; path: string; match: (p: string) => boolean; dot
     { label: '동행 찾기', path: '/travel-mates', match: (p) => p.startsWith('/travel-mates') },
     { label: '여행 후기', path: '/reviews', match: (p) => p.startsWith('/reviews') },
     { label: '여행 가이드', path: '/travel-guide', match: (p) => p.startsWith('/travel-guide') },
-    { label: '맞춤 견적', path: '/custom-estimate', match: (p) => p.startsWith('/custom-estimate') },
+    { label: '맞춤 견적', path: '/custom-estimate/intro', match: (p) => p.startsWith('/custom-estimate') },
     { label: '여행 기획전', path: '/promotions', match: (p) => p.startsWith('/promotions'), dot: true },
 ];
 

@@ -29,6 +29,7 @@ const UserReviews = lazy(() => import('./pages/UserReviews').then(module => ({ d
 const ReviewWrite = lazy(() => import('./pages/ReviewWrite').then(module => ({ default: module.ReviewWrite })))
 const ReviewDetail = lazy(() => import('./pages/ReviewDetail').then(module => ({ default: module.ReviewDetail })))
 const CustomEstimate = lazy(() => import('./pages/CustomEstimate').then(module => ({ default: module.CustomEstimate })))
+const CustomEstimateIntro = lazy(() => import('./pages/CustomEstimateIntro').then(module => ({ default: module.CustomEstimateIntro })))
 const EstimateDetail = lazy(() => import('./pages/EstimateDetail').then(module => ({ default: module.EstimateDetail })))
 const EstimateComplete = lazy(() => import('./pages/EstimateComplete').then(module => ({ default: module.EstimateComplete })))
 const CustomerLink = lazy(() => import('./pages/CustomerLink').then(module => ({ default: module.CustomerLink })))
@@ -157,6 +158,8 @@ function App() {
             <Route path="/reviews/write" element={<AuthGuard><ReviewWrite /></AuthGuard>} />
             <Route path="/reviews/:id" element={<ReviewDetail />} />
             <Route path="/custom-estimate" element={<AuthGuard><CustomEstimate /></AuthGuard>} />
+            {/* 맞춤 견적 소개(로그인 없이) — 사이트 메뉴의 ‘맞춤 견적’이 여기로 온다 */}
+            <Route path="/custom-estimate/intro" element={<CustomEstimateIntro />} />
             <Route path="/estimate/:id" element={<AuthGuard><CustomerAccessGuard source="quote"><EstimateDetail /></CustomerAccessGuard></AuthGuard>} />
             <Route path="/customer-link" element={<AuthGuard><CustomerLink /></AuthGuard>} />
             <Route path="/estimate-complete" element={<AuthGuard><EstimateComplete /></AuthGuard>} />

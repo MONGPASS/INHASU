@@ -18,7 +18,7 @@ const NAV_ITEMS: { id: string; label: string; path: string; match: (p: string) =
     { id: 'mates', label: '동행 찾기', path: '/travel-mates', match: (p) => p.startsWith('/travel-mates') },
     { id: 'reviews', label: '여행 후기', path: '/reviews', match: (p) => p.startsWith('/reviews') },
     { id: 'magazine', label: '여행 가이드', path: '/travel-guide', match: (p) => p.startsWith('/travel-guide') },
-    { id: 'quote', label: '맞춤 견적', path: '/custom-estimate', match: (p) => p.startsWith('/custom-estimate') || p.startsWith('/estimate') },
+    { id: 'quote', label: '맞춤 견적', path: '/custom-estimate/intro', match: (p) => p.startsWith('/custom-estimate') || p.startsWith('/estimate') },
 ];
 /** 오른쪽 보조 메뉴(아이콘 + 글자). */
 const SUB_NAV_ITEMS: { id: string; label: string; path: string; icon: string; match: (p: string) => boolean }[] = [
@@ -193,7 +193,7 @@ export function DesktopHeader() {
             en: 'SUPPORT',
             title: '고객 지원',
             items: [
-                { label: '맞춤 견적', onClick: () => go('/custom-estimate') },
+                { label: '맞춤 견적', onClick: () => go('/custom-estimate/intro') },
                 { label: '예약 내역 확인', onClick: () => go('/mypage/reservations') },
                 { label: '자주 묻는 질문 (FAQ)', onClick: () => go('/faq') },
                 { label: '문의', onClick: () => { setMenuOpen(false); onConsult(); } },
