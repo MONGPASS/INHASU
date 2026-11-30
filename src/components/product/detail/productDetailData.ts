@@ -5,7 +5,7 @@ import type { DayInfoContent, DesignBlockContent, ProductFAQ, TimelineContent, T
 import { isPublished, type HomeProduct } from '../../home-desktop/homeDesktopData';
 import { durationLabel } from '../../tours-mobile/tourListFilters';
 import { mapReview, parseJsonArray, useDesktopReviews, type DesktopReview, type RawReview } from '../../reviews-desktop/reviewsData';
-import { getDesignTemplate } from '../designTemplates/registry';
+import { designTemplates, getDesignTemplate } from '../designTemplates/registry';
 import { isSharedField, suffixOf, visibleInstances } from '../designTemplates/sections';
 import { useDesignGlobalDefaults } from '../designTemplates/globalDefaults';
 
@@ -28,7 +28,7 @@ export interface TourDetailViewProps {
 
 // ───────────────────────── sections / tabs ─────────────────────────
 
-export type DetailSectionId = 'td-about' | 'td-detail' | 'td-plan' | 'td-incl' | 'td-rev' | 'td-faq';
+export type DetailSectionId = 'td-about' | 'td-detail' | 'td-plan' | 'td-incl' | 'td-price' | 'td-rev' | 'td-notice' | 'td-faq';
 
 export interface DetailTab {
     id: DetailSectionId;
@@ -116,7 +116,7 @@ export const designHasPart = (product: TourProduct, part: DesignPart) =>
     (product.detailBlocks ?? []).some((b) => b.type === 'design' && designBlockHasPart(b.content as DesignBlockContent, part));
 
 /**
- * 디자인 틀의 한 칸(포함 사항·유의 사항·FAQ) 값을 읽는다 — 상품 상세는 이 값을 틀 그림 대신 접기 모양으로 그린다(2026-11-27 오너 요청).
+ * 디자인 틀의 한 칸(포함 사항·유의 사항·FAQ) 값을 읽는다 — 상품 상세는 이 값을 틀 그림 대신 자기 모양으로 그린다(포함 사항은 접기, 유의 사항은 펼친 구역 NoticeSection, FAQ는 공통 질문이 없을 때만 — 2026-11-27 오너 요청).
  * 값 순서는 DesignBlockView와 같다: 상품에 적은 값 → 사이트 공통값 → 원본 디자인 기본값. 편집은 지금처럼 관리자 디자인 블록에서 한다.
  * 그 칸 섹션이 없거나 뺐으면 null.
  */
@@ -144,6 +144,22 @@ export function useDesignPartValues(product: TourProduct, part: DesignPart): ((k
     };
 }
 
+/** 공통 유의사항 칸을 가진 디자인 틀(지금은 승마 트레킹 하나) — 유의 사항은 이 틀의 공통 섹션 값이다 */
+const noticeTemplate = () => designTemplates.find((t) => (t.sharedSections?.length ?? 0) > 0 && Object.values(t.pageParts ?? {}).includes('notice'));
+
+/**
+ * 유의 사항 값. 유의 사항은 **모든 상품 공통**이라 디자인 블록이 없는 상품(또는 그 섹션을 뺀 상품)에도 보여 준다(2026-11-27 오너 확인):
+ * 상품에 그 섹션이 있으면 useDesignPartValues 순서 그대로, 없으면 사이트 공통값(상품 수정 ‘유의사항’ 탭) → 원본 문구.
+ */
+export function useNoticeValues(product: TourProduct): ((key: string) => string) | null {
+    const own = useDesignPartValues(product, 'notice');
+    const def = noticeTemplate();
+    const shared = useDesignGlobalDefaults(def?.id);
+    if (own) return own;
+    if (!def) return null;
+    return (key: string) => shared[key] || def.fields.find((f) => f.key === key)?.default || '';
+}
+
 /** 틀의 여러 줄 칸 → 목록 줄(앞의 ‘- · • *’ 표시는 떼고, 빈 줄은 뺀다) */
 export const designLines = (text: string): string[] =>
     String(text || '').split('\n').map((line) => line.trim().replace(/^[-·•*]\s*/, '').trim()).filter(Boolean);
@@ -169,9 +185,13 @@ export interface DetailFlags {
     /** A design-template block draws the itinerary inside itself, so the separate 일정 section is skipped. */
     itineraryInDesign: boolean;
     hasIncluded: boolean;
+    /** 관리자가 인원별 요금을 넣었으면 ‘투어 가격’ 표를 보여 준다. */
+    hasPrice: boolean;
     /** 디자인 틀이 포함/불포함·예약 전 확인사항·FAQ 섹션을 갖고 있으면 그 칸에서 틀의 섹션을 보여 준다. */
     designIncluded: boolean;
     designNotice: boolean;
+    /** 유의 사항 구역을 보여 줄지 — 모든 상품 공통이라 디자인 블록과 상관없이 보여 준다. */
+    hasNotice: boolean;
     designFaq: boolean;
 }
 
@@ -182,22 +202,29 @@ export function detailFlags(product: TourProduct): DetailFlags {
         hasItinerary: ((product.itineraryBlocks ?? []) as ItineraryBlock[]).some(isMeaningfulItineraryBlock) || (product.itineraryImages?.length ?? 0) > 0,
         itineraryInDesign: blocks.some((b) => b.type === 'design' && designShowsItinerary(b.content as DesignBlockContent)),
         hasIncluded: (product.included?.length ?? 0) > 0 || (product.excluded?.length ?? 0) > 0 || designHasPart(product, 'included'),
+        hasPrice: (product.pricingOptions ?? []).some((o) => o && o.people > 0),
         designIncluded: designHasPart(product, 'included'),
         designNotice: designHasPart(product, 'notice'),
+        hasNotice: !!noticeTemplate(),
         designFaq: designHasPart(product, 'faq'),
     };
 }
 
 
-/** Tabs of the sticky row — 투어 소개 · 일정 · 포함 사항 · 후기 · 유의 사항·FAQ (디자인 순서). 상세 정보는 투어 소개 안에 접혀 있어 따로 칸이 없다. */
+/**
+ * Tabs of the sticky row — 투어 소개 · 일정 · 포함 사항 · 투어 가격 · 후기 · 유의 사항 · FAQ (디자인 ‘투어 상품 상세’ 2026-11-27 순서).
+ * 상세 정보는 투어 소개 안에 접혀 있어 따로 칸이 없다. 내용이 없는 칸(일정·포함 사항·투어 가격)은 목차에서도 뺀다. 유의 사항·FAQ는 모든 상품에 있다.
+ */
 export function detailTabs(product: TourProduct): DetailTab[] {
     const f = detailFlags(product);
     const tabs: (DetailTab | false)[] = [
         { id: 'td-about', label: '투어 소개' },
         f.hasItinerary && { id: 'td-plan', label: '일정' },
         f.hasIncluded && { id: 'td-incl', label: '포함 사항' },
+        f.hasPrice && { id: 'td-price', label: '투어 가격' },
         { id: 'td-rev', label: '후기' },
-        { id: 'td-faq', label: '유의 사항·FAQ' },
+        f.hasNotice && { id: 'td-notice', label: '유의 사항' },
+        { id: 'td-faq', label: 'FAQ' },
     ];
     return tabs.filter((t): t is DetailTab => !!t);
 }
@@ -405,9 +432,14 @@ const DEFAULT_PRODUCT_FAQS: ProductFAQ[] = [
     { q: '현지에서 통신은 어떻게 하나요?', a: '울란바토르 시내는 4G를 이용할 수 있습니다. 고비·테를지에는 신호가 약한 곳도 있습니다. 가이드가 위성 전화를 가지고 있어 긴급 연락은 가능합니다.' },
 ];
 
-/** FAQ precedence: the tour's own questions → site-wide tour FAQ (/admin/tour-faqs) → built-in defaults. */
+/**
+ * ‘자주 묻는 질문’(2026-11-27): 이 상품에만 있는 질문(상품 수정 ‘FAQ’ 탭)을 먼저, 그 뒤에 모든 상품 공통 질문(같은 탭 · /api/tour-faqs).
+ * 공통 질문을 아직 저장한 적이 없으면 예전 자리(디자인 틀 ‘20 FAQ’ 칸)의 질문을 대신 보여 주고, 그것도 없으면 기본 질문.
+ * 같은 질문이 두 곳에 있으면 상품 쪽만 남긴다.
+ */
 export function useTourFaqItems(product: TourProduct): ProductFAQ[] {
-    const { data: common = [] } = useQuery({
+    const design = designFaqItems(useDesignPartValues(product, 'faq'));
+    const { data: common = [], isFetched } = useQuery({
         queryKey: ['tourFaqs'],
         staleTime: 1000 * 60 * 5,
         queryFn: async () => {
@@ -421,9 +453,39 @@ export function useTourFaqItems(product: TourProduct): ProductFAQ[] {
         },
     });
     const own = parseJsonArray<ProductFAQ>(product.faqs).filter((f) => f && f.q);
-    if (own.length > 0) return own;
-    return common.length > 0 ? common : DEFAULT_PRODUCT_FAQS;
+    // 공통 질문을 읽는 동안은 상품 질문만(읽기 전에 예전 질문이 잠깐 보였다 바뀌지 않게)
+    if (!isFetched) return own;
+    return mergeFaqItems(own, common.length > 0 ? common : design);
 }
+
+const faqKey = (q: string) => q.normalize('NFKC').replace(/\s+/g, '');
+
+/** 상품 질문 + 공통 질문(겹치는 질문은 상품 쪽만). 둘 다 비면 기본 질문. */
+export function mergeFaqItems(own: ProductFAQ[], shared: ProductFAQ[]): ProductFAQ[] {
+    const seen = new Set(own.map((f) => faqKey(f.q)));
+    const merged = [...own, ...shared.filter((f) => f && f.q && !seen.has(faqKey(f.q)))];
+    return merged.length > 0 ? merged : DEFAULT_PRODUCT_FAQS;
+}
+
+/** 투어 가격 표에서 지금 인원에 적용되는 단계(useTourPricing과 같은 규칙) */
+export function activeTier(options: TourPricingOption[], people: number): TourPricingOption | null {
+    if (options.length === 0) return null;
+    return options.find((o) => o.people === people)
+        ?? (people < options[0].people ? options[0] : options.filter((o) => o.people <= people).pop() ?? options[0]);
+}
+
+/** 후기 정렬(상세 ‘여행 후기’): 최신순은 받은 순서(이 투어 후기 먼저, 각각 최신순) 그대로, 평점순은 별점 → 최신, 사진 후기는 사진 있는 것만 */
+export type ReviewSort = 'recent' | 'rating' | 'photo';
+
+export function sortReviews(list: DesktopReview[], sort: ReviewSort): DesktopReview[] {
+    if (sort === 'photo') return list.filter((r) => r.images.length > 0);
+    if (sort === 'rating') return list.slice().sort((a, b) => b.rating - a.rating || b.createdAt - a.createdAt);
+    return list;
+}
+
+/** 후기 평균 별점(소수 한 자리, 후기가 없으면 0) */
+export const averageRating = (list: DesktopReview[]): number =>
+    list.length > 0 ? Math.round((list.reduce((sum, r) => sum + r.rating, 0) / list.length) * 10) / 10 : 0;
 
 // ───────────────────────── related ─────────────────────────
 

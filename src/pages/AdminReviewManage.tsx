@@ -2,10 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { uploadImage } from '../utils/upload';
 import { AdminLayout } from '../components/admin/AdminLayout';
+import { ReviewOptionsDialog } from '../components/admin/ReviewOptionsDialog';
+import { cleanCompanion, parseLikedPoints, type ReviewOptions } from '../components/review/reviewOptions';
+import { useReviewOptions } from '../hooks/useReviewOptions';
 import {
-    AdminButton, AdminCard, AdminChipGroup, AdminDialog, AdminEmpty, AdminError, AdminField, AdminFileButton, AdminIconButton, AdminLoading,
+    AdminBadge, AdminButton, AdminCard, AdminChip, AdminChipGroup, AdminDialog, AdminEmpty, AdminError, AdminField, AdminFileButton, AdminIconButton, AdminLoading,
     AdminSearch, AdminStat, AdminStatRow, AdminSwitch, AdminTable, AdminTbody, AdminTd, AdminTextArea, AdminTextInput, AdminTh, AdminThead,
-    AdminTr, IconImage, IconPlus, IconTrash,
+    AdminTr, IconImage, IconPencil, IconPlus, IconSettings, IconTrash,
 } from '../components/admin/ui';
 import { adminConfirm, adminNotify } from '../components/admin/ui/adminFeedback';
 import { adminValidateRequired } from '../components/admin/ui/adminForm';
@@ -22,7 +25,31 @@ interface ReviewRow {
     images: string[];
     /** reviews.is_approved — 상품 상세 화면의 후기 노출 여부 */
     approved: boolean;
+    /** 동행 유형(항목 id, 없으면 빈 글자) · 좋았던 점(항목 id 목록) — 상품 상세 후기 요약이 센다 */
+    companion: string;
+    liked: string[];
 }
+
+/** 동행 유형 칩의 ‘고르지 않음’ 값 */
+const NO_COMPANION = '-';
+
+/** 동행 유형(하나) · 좋았던 점(여러 개) 고르기 — 수동 등록 창과 후기별 고치기 창이 함께 쓴다 */
+const TagPickers: React.FC<{ options: ReviewOptions; companion: string; liked: string[]; onCompanion: (id: string) => void; onLiked: (ids: string[]) => void }> = ({ options, companion, liked, onCompanion, onLiked }) => (
+    <>
+        <AdminField label="동행 유형" hint="하나만 골라요. 상품 페이지 후기 요약에 가장 많이 고른 유형이 보여요.">
+            <AdminChipGroup label="동행 유형" value={options.companions.some((o) => o.id === companion) ? companion : NO_COMPANION}
+                items={[{ value: NO_COMPANION, label: '고르지 않음' }, ...options.companions.map((o) => ({ value: o.id, label: o.label }))]}
+                onChange={(value) => onCompanion(value === NO_COMPANION ? '' : value)} />
+        </AdminField>
+        <AdminField label="좋았던 점" hint="여러 개 고를 수 있어요. 상품 페이지 후기 요약에 항목별 수가 보여요.">
+            <div className="rv-chips">
+                {options.points.map((o) => (
+                    <AdminChip key={o.id} active={liked.includes(o.id)} onClick={() => onLiked(liked.includes(o.id) ? liked.filter((id) => id !== o.id) : [...liked, o.id])}>{o.label}</AdminChip>
+                ))}
+            </div>
+        </AdminField>
+    </>
+);
 
 type ListFilter = 'all' | 'photo' | 'hidden';
 type StarFilter = 'all' | '5' | '4' | '3' | '2' | '1';
@@ -38,6 +65,8 @@ const EMPTY_FORM = {
     rating: 5,
     content: '',
     images: [] as string[],
+    companion: '',
+    liked: [] as string[],
 };
 
 const parseImages = (value: unknown): string[] => {
@@ -59,6 +88,8 @@ const reviewFromApi = (r: any): ReviewRow => ({
     content: r.content || '',
     images: parseImages(r.images),
     approved: !(r.is_approved === 0 || r.is_approved === false || r.is_approved === '0'),
+    companion: cleanCompanion(r.companion),
+    liked: parseLikedPoints(r.liked_points),
 });
 
 /** 별점(읽기 전용). 별 글자는 장식이고 화면 읽기에는 ‘N점’만 읽힌다. */
@@ -81,6 +112,35 @@ export const AdminReviewManage: React.FC = () => {
     const [listFilter, setListFilter] = useState<ListFilter>('all');
     const [starFilter, setStarFilter] = useState<StarFilter>('all');
     const [busyId, setBusyId] = useState<string | null>(null);
+
+    // 동행 유형·좋았던 점 고르기 항목(설정 창) · 후기별 고치기 창
+    const reviewOptions = useReviewOptions();
+    const [optionsOpen, setOptionsOpen] = useState(false);
+    const [tagTarget, setTagTarget] = useState<ReviewRow | null>(null);
+    const [tagDraft, setTagDraft] = useState({ companion: '', liked: [] as string[] });
+    const [tagSaving, setTagSaving] = useState(false);
+    const openTags = (review: ReviewRow) => {
+        setTagDraft({ companion: review.companion, liked: review.liked });
+        setTagTarget(review);
+    };
+    const tagDirty = !!tagTarget && (tagDraft.companion !== tagTarget.companion || tagDraft.liked.slice().sort().join() !== tagTarget.liked.slice().sort().join());
+    const saveTags = async () => {
+        if (!tagTarget || tagSaving) return;
+        const target = tagTarget;
+        setTagSaving(true);
+        try {
+            await api.reviews.update(target.id, { companion: tagDraft.companion, liked_points: tagDraft.liked });
+            setReviews((list) => list.map((r) => (r.id === target.id ? { ...r, companion: tagDraft.companion, liked: tagDraft.liked } : r)));
+            setTagTarget(null);
+            adminNotify('동행 유형·좋았던 점을 저장했어요.', 'success');
+        } catch (error) {
+            console.error('Failed to save review tags:', error);
+            adminNotify('저장하지 못했어요. 다시 시도해 주세요.', 'error');
+        } finally {
+            setTagSaving(false);
+        }
+    };
+    const optionLabel = (list: ReviewOptions['points'], id: string) => list.find((o) => o.id === id)?.label;
 
     // 수동 등록 창
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -182,6 +242,8 @@ export const AdminReviewManage: React.FC = () => {
                 rating: formData.rating,
                 content: formData.content,
                 images: formData.images,
+                companion: formData.companion,
+                liked_points: formData.liked,
                 created_at: formData.writtenDate ? new Date(formData.writtenDate).toISOString() : new Date().toISOString(),
             }) as any;
 
@@ -251,6 +313,12 @@ export const AdminReviewManage: React.FC = () => {
                                     <Stars rating={Math.round(review.rating)} />
                                     {review.title && <span className="rv-title">{review.title}</span>}
                                     <span className="rv-body">{review.content}</span>
+                                    {(optionLabel(reviewOptions.companions, review.companion) || review.liked.some((id) => optionLabel(reviewOptions.points, id))) && (
+                                        <span className="rv-tags">
+                                            {optionLabel(reviewOptions.companions, review.companion) && <AdminBadge size="sm" tone="info">{optionLabel(reviewOptions.companions, review.companion)}</AdminBadge>}
+                                            {review.liked.map((id) => optionLabel(reviewOptions.points, id) && <AdminBadge key={id} size="sm" outlined>{optionLabel(reviewOptions.points, id)}</AdminBadge>)}
+                                        </span>
+                                    )}
                                     {review.images.length > 0 && (
                                         <span className="rv-photos">
                                             {review.images.map((url, i) => (
@@ -270,6 +338,8 @@ export const AdminReviewManage: React.FC = () => {
                                     aria-label={`${review.author} 님 후기 상품 상세에 노출`} onChange={() => void toggleApproved(review)} />
                             </AdminTd>
                             <AdminTd align="right" className="rv-c-actions">
+                                <AdminIconButton size="sm" label={`${review.author} 님 후기의 동행 유형·좋았던 점 고치기`} disabled={busyId === review.id}
+                                    onClick={() => openTags(review)}><IconPencil /></AdminIconButton>
                                 <AdminIconButton size="sm" label={`${review.author} 님 후기 삭제`} className="rv-danger" disabled={busyId === review.id}
                                     onClick={() => void handleDelete(review)}><IconTrash /></AdminIconButton>
                             </AdminTd>
@@ -284,7 +354,12 @@ export const AdminReviewManage: React.FC = () => {
             activePage="reviews"
             title="후기 관리"
             description="노출 스위치는 상품 상세 화면의 후기 목록과 평점에 적용됩니다."
-            actions={<AdminButton variant="primary" leading={<IconPlus />} onClick={openModal}>새 후기 등록</AdminButton>}
+            actions={(
+                <>
+                    <AdminButton leading={<IconSettings />} onClick={() => setOptionsOpen(true)}>고르기 항목</AdminButton>
+                    <AdminButton variant="primary" leading={<IconPlus />} onClick={openModal}>새 후기 등록</AdminButton>
+                </>
+            )}
         >
             <div className="rv-page">
                 <AdminStatRow label="후기 현황" className="rv-stats">
@@ -337,6 +412,8 @@ export const AdminReviewManage: React.FC = () => {
                         onChange={(value) => setFormData({ ...formData, rating: Number(value) })}
                     />
                 </AdminField>
+                <TagPickers options={reviewOptions} companion={formData.companion} liked={formData.liked}
+                    onCompanion={(companion) => setFormData((prev) => ({ ...prev, companion }))} onLiked={(liked) => setFormData((prev) => ({ ...prev, liked }))} />
                 <AdminField id="rv-title" label="제목">
                     <AdminTextInput id="rv-title" placeholder="예: 잊을 수 없는 최고의 여행!" value={formData.title}
                         onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
@@ -362,6 +439,24 @@ export const AdminReviewManage: React.FC = () => {
                     </div>
                 </AdminField>
             </AdminDialog>
+
+            <AdminDialog
+                open={!!tagTarget}
+                onClose={() => { if (!tagSaving) setTagTarget(null); }}
+                title="동행 유형 · 좋았던 점"
+                description={tagTarget ? `${tagTarget.author} 님의 후기 — 상품 페이지 ‘여행 후기’ 요약에 세어져요.` : undefined}
+                size="sm"
+                dirty={tagDirty}
+                onSubmit={() => void saveTags()}
+                submitLabel="저장하기"
+                submitting={tagSaving}
+                submitDisabled={!tagDirty}
+            >
+                <TagPickers options={reviewOptions} companion={tagDraft.companion} liked={tagDraft.liked}
+                    onCompanion={(companion) => setTagDraft((d) => ({ ...d, companion }))} onLiked={(liked) => setTagDraft((d) => ({ ...d, liked }))} />
+            </AdminDialog>
+
+            <ReviewOptionsDialog open={optionsOpen} onClose={() => setOptionsOpen(false)} />
         </AdminLayout>
     );
 };

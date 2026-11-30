@@ -9,6 +9,24 @@ const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 const REVIEW_MIN_LENGTH = 10;
 const REVIEW_MAX_LENGTH = 2000;
 
+// 후기의 동행 유형·좋았던 점은 관리자가 정한 고르기 항목의 id다(영문·숫자·_·- 40자 이내). 모양만 검사하고 그대로 저장한다.
+const TAG_ID = /^[A-Za-z0-9_-]{1,40}$/;
+const TAG_LIMIT = 12;
+
+function tagId(value: unknown): string {
+    const id = typeof value === 'string' ? value.trim() : '';
+    return TAG_ID.test(id) ? id : '';
+}
+
+function tagIds(value: unknown): string[] {
+    let list: unknown = value;
+    if (typeof value === 'string') {
+        try { list = JSON.parse(value || '[]'); } catch { return []; }
+    }
+    if (!Array.isArray(list)) return [];
+    return Array.from(new Set(list.map(tagId).filter(Boolean))).slice(0, TAG_LIMIT);
+}
+
 function parseHistory(value: unknown): Array<Record<string, unknown>> {
     if (typeof value !== 'string' || !value) return [];
     try {
@@ -116,7 +134,7 @@ app.post('/reservation/:reservationId', requireAuth, async (c) => {
     try {
         await db.batch([
             db.prepare(
-                'INSERT INTO reviews (id, user_id, user_name, user_avatar, product_id, product_name, rating, title, content, images, is_approved, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO reviews (id, user_id, user_name, user_avatar, product_id, product_name, rating, title, content, images, companion, liked_points, is_approved, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             ).bind(
                 id,
                 sessionUser.id,
@@ -128,6 +146,8 @@ app.post('/reservation/:reservationId', requireAuth, async (c) => {
                 `${productName} 후기`,
                 content,
                 JSON.stringify(images),
+                tagId(data.companion),
+                JSON.stringify(tagIds(data.liked_points)),
                 1,
                 submittedAt,
             ),
@@ -247,7 +267,7 @@ app.post('/', requireAuth, async (c) => {
 
     try {
         await db.prepare(
-            "INSERT INTO reviews (id, user_id, user_name, user_avatar, product_id, product_name, rating, title, content, images, is_approved, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO reviews (id, user_id, user_name, user_avatar, product_id, product_name, rating, title, content, images, companion, liked_points, is_approved, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         ).bind(
             id,
             sessionUser.id, // always the actor's id (= admin id for proxy posts) for audit
@@ -259,6 +279,8 @@ app.post('/', requireAuth, async (c) => {
             data.title || '',
             data.content || '',
             JSON.stringify(data.images || []),
+            tagId(data.companion),
+            JSON.stringify(tagIds(data.liked_points)),
             isApproved ? 1 : 0,
             data.created_at || new Date().toISOString()
         ).run();
@@ -303,7 +325,7 @@ function mergeOwnComments(stored: ReviewComment[], requested: ReviewComment[], u
 }
 
 // PUT /api/reviews/:id — login required.
-// - rating / title / content / images: the review's author or an admin.
+// - rating / title / content / images / companion / liked_points: the review's author or an admin.
 // - comments: any member, limited to their own entries (see mergeOwnComments); admins may replace the list.
 // - is_approved: admin only.
 app.put('/:id', requireAuth, async (c) => {
@@ -321,7 +343,8 @@ app.put('/:id', requireAuth, async (c) => {
         if (!existing) return c.json({ error: 'Not found' }, 404);
 
         const editsReview = data.rating !== undefined || data.title !== undefined
-            || data.content !== undefined || data.images !== undefined;
+            || data.content !== undefined || data.images !== undefined
+            || data.companion !== undefined || data.liked_points !== undefined;
         if (editsReview && !isAdmin && existing.user_id !== sessionUser.id) {
             return c.json({ error: 'Forbidden' }, 403);
         }
@@ -344,6 +367,14 @@ app.put('/:id', requireAuth, async (c) => {
         if (data.images !== undefined) {
             fields.push('images = ?');
             binds.push(JSON.stringify(data.images || []));
+        }
+        if (data.companion !== undefined) {
+            fields.push('companion = ?');
+            binds.push(tagId(data.companion));
+        }
+        if (data.liked_points !== undefined) {
+            fields.push('liked_points = ?');
+            binds.push(JSON.stringify(tagIds(data.liked_points)));
         }
         if (data.comments !== undefined) {
             fields.push('comments = ?');

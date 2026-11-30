@@ -29,6 +29,7 @@ import { stripDayLabelReading } from '../utils/dayLabel';
 import { ProductRepresentativeSpots } from '../components/admin/QuoteSpotSelector';
 import { ProductTermsChecklist } from '../components/admin/ProductTermsChecklist';
 import { ProductNoticeEditor } from '../components/admin/ProductNoticeEditor';
+import { ProductFaqEditor } from '../components/admin/ProductFaqEditor';
 import { bookableAccommodationOptions, normalizeAccommodationOptions } from '../utils/productAccommodationOptions';
 import { adminConfirm, adminNotify } from '../components/admin/ui/adminFeedback';
 import { adminConfirmLeave } from '../components/admin/ui/adminLeaveConfirm';
@@ -599,7 +600,7 @@ interface ProductModalProps {
 }
 
 /** 상품 편집기 구역(탭) — 순서가 화면의 탭 순서다 */
-type EditorTab = 'basic' | 'details' | 'itinerary' | 'spots' | 'options' | 'includes' | 'notice';
+type EditorTab = 'basic' | 'details' | 'itinerary' | 'spots' | 'options' | 'includes' | 'notice' | 'faq';
 const EDITOR_TABS: Array<{ value: EditorTab; label: string }> = [
     { value: 'basic', label: '기본 정보' },
     { value: 'details', label: '상세 정보' },
@@ -607,8 +608,10 @@ const EDITOR_TABS: Array<{ value: EditorTab; label: string }> = [
     { value: 'options', label: '가격/옵션' },
     { value: 'spots', label: '대표 명소' },
     { value: 'includes', label: '포함/불포함' },
-    // 상품 페이지 ‘유의 사항·FAQ’의 유의사항 접기 — 모든 상품 공통(사이트 공통값)으로 고친다(2026-11-27)
+    // 상품 페이지 ‘유의 사항’ — 모든 상품 공통(사이트 공통값)으로 고친다(2026-11-27)
     { value: 'notice', label: '유의사항' },
+    // 상품 페이지 ‘자주 묻는 질문’ — 이 상품 질문(상품과 함께 저장) + 모든 상품 공통 질문(따로 저장)
+    { value: 'faq', label: 'FAQ' },
 ];
 
 /** 예전 골격이 저장한 후리가나 붙은 라벨('1日目（いちにちめ）')에서 괄호를 뗀다 — 폼에 올릴 때 한 번 정리 */
@@ -932,25 +935,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({ product, categories,
         });
     };
 
-    // FAQ Handlers — per-product Q&A list. When empty the frontend falls
-    // back to the site-wide common FAQs.
-    const addFAQ = () => {
-        setFormData({
-            ...formData,
-            faqs: [...(formData.faqs || []), { q: '', a: '' }],
-        });
-    };
-    const updateFAQ = (index: number, field: 'q' | 'a', value: string) => {
-        const updated = [...(formData.faqs || [])];
-        updated[index] = { ...updated[index], [field]: value };
-        setFormData({ ...formData, faqs: updated });
-    };
-    const removeFAQ = (index: number) => {
-        setFormData({
-            ...formData,
-            faqs: formData.faqs?.filter((_, i) => i !== index),
-        });
-    };
 
     // Pricing Option Handlers
     const addPricingOption = () => {
@@ -2157,50 +2141,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({ product, categories,
                                     still flows through saves, but no UI exposes
                                     them now. */}
 
-                                {/* FAQ — per-product Q&A. Empty list = use site-wide common FAQs. */}
-                                <section className="edit-sec">
-                                    <div className="edit-sec-head">
-                                        <Icon name="help" />
-                                        <h4>FAQ (자주 묻는 질문)</h4>
-                                        <span className="muted">비워두면 공통 FAQ가 표시됩니다</span>
-                                    </div>
-                                    <div className="stack ape-gap-md">
-                                        {formData.faqs?.map((faq, index) => (
-                                            <div className="edit-row" key={index}>
-                                                <div className="ape-grow">
-                                                    <div className="row ape-faq-q">
-                                                        <span className="cell-mono ape-faq-no">Q{index + 1}.</span>
-                                                        <AdminTextInput
-                                                            type="text"
-                                                            className="ape-grow"
-                                                            value={faq.q}
-                                                            onChange={(e) => updateFAQ(index, 'q', e.target.value)}
-                                                            placeholder="질문"
-                                                        />
-                                                    </div>
-                                                    <AdminTextArea
-                                                        className="ape-faq-a"
-                                                        value={faq.a}
-                                                        onChange={(e) => updateFAQ(index, 'a', e.target.value)}
-                                                        placeholder="답변"
-                                                        minRows={3}
-                                                    />
-                                                </div>
-                                                <AdminIconButton variant="outlined" size="sm" className="is-danger" onClick={() => removeFAQ(index)} label="삭제">
-                                                    <IconTrash />
-                                                </AdminIconButton>
-                                            </div>
-                                        ))}
-                                        {(!formData.faqs || formData.faqs.length === 0) && (
-                                            <div className="card-muted-note">
-                                                <Icon name="info" />
-                                                <span>Q&A를 추가하지 않으면 사이트 공통 FAQ가 사용됩니다.</span>
-                                            </div>
-                                        )}
-                                        <AdminButton fullWidth className="ape-add-line" leading={<IconPlus />} onClick={addFAQ}>Q&A 추가</AdminButton>
-                                    </div>
-                                </section>
-
                                 {/* Detail Images Section */}
                                 <div>
                                     {/* Detail Block Content Section */}
@@ -2890,6 +2830,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({ product, categories,
 
                         {currentTab === 'notice' && (
                             <ProductNoticeEditor blocks={formData.detailBlocks || []} />
+                        )}
+
+                        {currentTab === 'faq' && (
+                            <ProductFaqEditor faqs={formData.faqs || []} blocks={formData.detailBlocks || []}
+                                onChange={(faqs) => setFormData((current) => ({ ...current, faqs }))} />
                         )}
                     </div>
 

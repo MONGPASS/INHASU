@@ -9,7 +9,7 @@ import './ProductNoticeEditor.css';
 
 /**
  * 상품 수정의 ‘유의사항’ 탭(2026-11-27 오너 요청) — **모든 상품 공통** 유의사항을 고친다.
- * 상품 페이지 ‘유의 사항·FAQ’의 유의사항 접기 내용이고, 디자인 틀의 공통 섹션(registry `sharedSections`, ‘19 예약 전 확인사항’) 칸이다.
+ * 상품 페이지 ‘유의 사항’ 구역(목차에도 따로 있다)의 내용이고, 디자인 틀의 공통 섹션(registry `sharedSections`, ‘19 예약 전 확인사항’) 칸이다.
  * 저장 자리는 사이트 공통값(settings `design_defaults`)이라 이 탭의 ‘공통 유의사항 저장’ 한 번이면 모든 상품에 반영된다 — 상품 저장과 따로다.
  * 공통값은 상품마다 따로 복사돼 있던 예전 값보다 먼저 쓴다(DesignBlockView·상세의 값 순서). 처음 열 때 공통값이 없으면
  * 지금 상품에 들어 있던 내용(없으면 디자인 원본 문구)으로 채워 보여 주므로, 그대로 저장하면 지금 내용이 공통이 된다.
@@ -98,36 +98,35 @@ export function ProductNoticeEditor({ blocks }: { blocks: DetailContentBlock[] }
         <div className="pne">
             <AdminMessage tone="info" title="모든 상품에 함께 들어가는 공통 유의사항이에요"
                 actions={<AdminButton variant="primary" size="sm" loading={saving} disabled={busy || !dirty} onClick={() => void save()}>공통 유의사항 저장</AdminButton>}>
-                한 번 저장하면 모든 상품 페이지 ‘유의 사항·FAQ’의 유의사항 접기에 같은 내용이 나와요. 상품마다 사진·문구를 다시 올리지 않아도 돼요.
+                한 번 저장하면 모든 상품 페이지 ‘유의 사항’에 같은 내용이 나와요(디자인 블록이 없는 상품에도 나와요). 상품마다 사진·문구를 다시 올리지 않아도 돼요.
                 {!hasShared && ' 아직 저장한 공통 유의사항이 없어 지금 상품에 들어 있던 내용으로 채워 두었어요.'}
-                {!found && ' 이 상품에는 디자인 블록이 없어 상품 페이지에는 아직 보이지 않아요.'}
             </AdminMessage>
 
-            <AdminCard title="머리" description="유의사항 접기 제목 아래 회색 설명으로 보여요.">
+            <AdminCard title="머리" description="‘유의 사항’ 제목 아래 회색 설명으로 보여요.">
                 {text('terms_title', '설명 문구')}
             </AdminCard>
 
             <AdminCard title="예약금 취소 규정">
                 <div className="pne-fields">
                     {text('cancel_title', '제목')}
-                    {area('cancel_body', '본문')}
-                    {area('cancel_box', '강조 상자', '민트 상자 안에 굵게 보여요. 한 줄에 하나씩.', 2)}
+                    {area('cancel_body', '본문', '줄바꿈한 그대로 문단으로 보여요.')}
+                    {area('cancel_box', '강조 상자', '검은 상자 안에 흰 굵은 글자로 보여요.', 2)}
                 </div>
             </AdminCard>
 
             <AdminCard title="투어 안내">
                 <div className="pne-fields">
                     {text('tour_title', '제목')}
-                    {area('tour_body', '본문', '한 줄에 하나씩 적어요. 상품 페이지에서 점 목록으로 보여요.', 8)}
-                    {text('tour_banner', '검은 띠 문구', '목록 아래 검은 띠로 보여요.')}
+                    {area('tour_body', '본문', '한 줄에 하나씩 적어요. 상품 페이지에서 점 목록으로 보이고, 앞의 4줄만 먼저 보인 뒤 ‘전체 보기’로 펼쳐요.', 8)}
+                    {text('tour_banner', '맺음 문구', '유의 사항 맨 아래 회색 상자에 굵게 보여요.')}
                 </div>
             </AdminCard>
 
-            <AdminCard title="숙박 안내" description="게르·호텔 유형별 사진과 설비를 표로 보여 줘요. 사진도 한 번 올리면 모든 상품에 같이 나와요.">
+            <AdminCard title="숙박 안내" description="게르·호텔 유형별 사진과 설비 표는 ‘숙박 타입별 설비 보기’를 누르면 펼쳐져요. 사진도 한 번 올리면 모든 상품에 같이 나와요.">
                 <div className="pne-fields">
                     {text('gerstay_title', '제목')}
-                    {text('gerstay_lead', '강조 문구', '민트 굵은 글자로 보여요.')}
-                    {area('gerstay_body', '설명', '줄바꿈한 그대로 보여요.', 3)}
+                    {text('gerstay_lead', '강조 문구', '설명 맨 앞에 굵은 글자로 보여요.')}
+                    {area('gerstay_body', '설명', '강조 문구 뒤에 이어서 보여요.', 3)}
                     <div className="pne-head">
                         <span className="pne-label">표 머리</span>
                         <div className="pne-head-row">
@@ -151,7 +150,7 @@ export function ProductNoticeEditor({ blocks }: { blocks: DetailContentBlock[] }
                                     </div>
                                     <div className="pne-row-fields">
                                         {area(`gt${n}_name`, '이름', '두 줄로 나눠 적을 수 있어요. 예) 일반게르 / (실속)', 2)}
-                                        {area(`gt${n}_spec`, '설비', '줄바꿈한 그대로 보여요. 예) 전기: 사용 가능', 4)}
+                                        {area(`gt${n}_spec`, '설비', '한 줄에 하나씩 ‘이름: 내용’으로 적어요. 예) 전기: 사용 가능', 4)}
                                     </div>
                                 </div>
                             );

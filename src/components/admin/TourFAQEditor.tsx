@@ -8,11 +8,12 @@ import {
 import './TourFAQEditor.css';
 
 /**
- * Editor for the site-wide "tour common FAQ" — the FAQ block displayed at
- * the bottom of every product detail page. Rendered as a tab inside
- * AdminFAQManage so the admin sees one unified "FAQ 관리" menu instead of
- * two confusing entries. No sidebar / header chrome — that's the host
- * page's job.
+ * Editor for the site-wide "tour common FAQ" — the ‘자주 묻는 질문’ block of every product detail page
+ * (shown after the product's own questions). Rendered as a tab inside AdminFAQManage and, since 2026-11-27,
+ * inside 상품 수정 ‘FAQ’ 탭(ProductFaqEditor, `embedded`). No sidebar / header chrome — that's the host page's job.
+ *
+ * 저장한 공통 질문이 아직 없으면 시작 질문으로 채워 보여 준다: `starterRows`(상품 수정에서는 지금 상품 페이지에 보이던
+ * 디자인 블록 FAQ 칸의 질문)가 있으면 그것, 없으면 아래 기본 질문. 고치기 전까지는 받은 시작 질문을 그대로 따라간다.
  */
 
 interface FAQRow {
@@ -30,8 +31,15 @@ const STARTER_ROWS: FAQRow[] = [
     { question: '현지에서의 통신 수단은?', answer: '울란바토르 시내는 4G가 잘 갖춰져 있습니다. 고비·테를지에서는 전파가 약한 곳도 있습니다. 가이드가 위성 전화를 소지하고 있어 긴급 연락은 가능합니다.' },
 ];
 
-export const TourFAQEditor: React.FC = () => {
-    const [rows, setRows] = useState<FAQRow[]>([]);
+export const TourFAQEditor: React.FC<{ embedded?: boolean; starterRows?: FAQRow[] }> = ({ embedded = false, starterRows }) => {
+    // null = 저장된 공통 질문이 없어 시작 질문을 그대로 보여 주는 중(아직 고치지 않음)
+    const [saved, setSaved] = useState<FAQRow[] | null>(null);
+    /** 서버에 저장된 공통 질문이 있는지(없으면 ‘채워 두었어요’ 안내를 보여 준다) */
+    const [hasStored, setHasStored] = useState(false);
+    const starter = starterRows && starterRows.length > 0 ? starterRows : STARTER_ROWS;
+    const rows = saved ?? starter;
+    const setRows = (next: FAQRow[] | ((rs: FAQRow[]) => FAQRow[])) =>
+        setSaved((cur) => (typeof next === 'function' ? next(cur ?? starter) : next));
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -42,12 +50,10 @@ export const TourFAQEditor: React.FC = () => {
                 const data = await api.tourFaqs.list();
                 if (Array.isArray(data) && data.length > 0) {
                     setRows(data.map((d) => ({ id: d.id, question: d.question, answer: d.answer })));
-                } else {
-                    setRows(STARTER_ROWS);
+                    setHasStored(true);
                 }
             } catch (e) {
                 console.error('Tour FAQ load failed:', e);
-                setRows(STARTER_ROWS);
             } finally {
                 setLoading(false);
             }
@@ -81,6 +87,9 @@ export const TourFAQEditor: React.FC = () => {
             .filter((r) => r.question || r.answer);
         if (clean.length === 0) {
             if (!await adminConfirm('등록된 FAQ가 없습니다. 빈 상태로 저장하시면 상품 상세 페이지에 기본 FAQ가 표시됩니다. 계속하시겠습니까?')) return;
+        } else if (embedded && !await adminConfirm({ title: '공통 질문 저장', confirmLabel: '모든 상품에 저장',
+            message: '이 질문들을 모든 상품 페이지에 함께 보여 줄까요?\n저장하면 바로 반영돼요. 상품 저장은 따로 누르지 않아도 돼요.' })) {
+            return;
         }
         setSaving(true);
         try {
@@ -89,6 +98,7 @@ export const TourFAQEditor: React.FC = () => {
             const refreshed = await api.tourFaqs.list();
             if (Array.isArray(refreshed)) {
                 setRows(refreshed.map((d) => ({ id: d.id, question: d.question, answer: d.answer })));
+                setHasStored(refreshed.length > 0);
             }
         } catch (e: any) {
             adminNotify('저장 실패: ' + (e?.message || '알 수 없는 오류'));
@@ -101,19 +111,26 @@ export const TourFAQEditor: React.FC = () => {
 
     return (
         <div className="tf-root">
-            <AdminMessage title="상품 페이지 아래 FAQ — 한 번 작성하면 모든 상품에 적용">
-                <ul className="tf-notes">
-                    <li>여기에 등록한 FAQ는 <strong>모든 상품 상세 페이지</strong>의 ‘유의 사항·자주 묻는 질문’에 자동으로 보입니다.</li>
-                    <li>특정 상품에만 다른 FAQ를 보여 주려면 그 상품 편집 화면에서 따로 입력합니다(그 상품에서는 그쪽이 먼저).</li>
-                    <li>‘FAQ 목록’·‘카테고리 관리’ 탭은 <strong>고객센터 페이지(/faq)</strong> 내용이라 서로 다릅니다.</li>
-                </ul>
-            </AdminMessage>
+            {!embedded && (
+                <AdminMessage title="상품 페이지 ‘자주 묻는 질문’ — 한 번 작성하면 모든 상품에 적용">
+                    <ul className="tf-notes">
+                        <li>여기에 등록한 질문은 <strong>모든 상품 상세 페이지</strong>의 ‘자주 묻는 질문’에 자동으로 보입니다.</li>
+                        <li>특정 상품에만 보일 질문은 그 상품 수정의 ‘FAQ’ 탭에서 더합니다(상품 페이지에서 공통 질문보다 먼저 나옵니다).</li>
+                        <li>‘FAQ 목록’·‘카테고리 관리’ 탭은 <strong>고객센터 페이지(/faq)</strong> 내용이라 서로 다릅니다.</li>
+                    </ul>
+                </AdminMessage>
+            )}
+            {!hasStored && rows.length > 0 && (
+                <AdminMessage tone="info" title="아직 저장한 공통 질문이 없어요">
+                    {starterRows && starterRows.length > 0 ? '지금 상품 페이지에 보이던 질문으로 채워 두었어요.' : '자주 받는 질문으로 채워 두었어요.'} 확인하고 ‘{embedded ? '공통 질문 저장' : '전체 저장'}’을 누르면 모든 상품에 적용돼요.
+                </AdminMessage>
+            )}
 
             <div className="tf-bar">
                 <span className="tf-count">질문 {rows.length}개</span>
                 <span className="tf-bar-end">
                     {savedAt && <span className="tf-saved" role="status">저장됨 ({savedAt})</span>}
-                    <AdminButton variant="primary" loading={saving} onClick={handleSave}>{saving ? '저장 중…' : '전체 저장'}</AdminButton>
+                    <AdminButton variant="primary" loading={saving} onClick={handleSave}>{saving ? '저장 중…' : embedded ? '공통 질문 저장' : '전체 저장'}</AdminButton>
                 </span>
             </div>
 
