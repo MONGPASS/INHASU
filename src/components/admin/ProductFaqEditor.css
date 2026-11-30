@@ -1,0 +1,8 @@
+/* 상품 수정 ‘FAQ’ 탭(ProductFaqEditor) — 배치만 둔다. 모양은 우리 관리자 부품, 값은 --adm-* 변수만 쓴다. */
+.pfe { display: flex; flex-direction: column; gap: var(--adm-space-4); min-width: 0; }
+.pfe-rows { display: flex; flex-direction: column; gap: var(--adm-space-4); }
+.pfe-row { display: flex; flex-direction: column; gap: var(--adm-space-3); padding: var(--adm-space-4); border: var(--adm-border-width) solid var(--adm-line); border-radius: var(--adm-radius-md); background: var(--adm-surface); }
+.pfe-row-head { display: flex; align-items: center; justify-content: space-between; gap: var(--adm-space-2); }
+.pfe-no { color: var(--adm-accent-strong); font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); }
+.pfe-row-actions { display: inline-flex; align-items: center; gap: var(--adm-space-1); }
+.pfe-danger:hover { color: var(--adm-danger); }

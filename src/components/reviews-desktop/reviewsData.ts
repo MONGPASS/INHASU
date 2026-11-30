@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BRAND } from '../../constants/company';
 import { api } from '../../lib/api';
 import { shouldShowTitle } from '../review/ReviewStars';
+import { cleanCompanion, parseLikedPoints } from '../review/reviewOptions';
 import { isUsableImage } from '../desktop-primitives/mwTokens';
 import { ANIMALS, type Animal } from './AnimalAvatar';
 
@@ -18,6 +19,9 @@ export interface RawReview {
     created_at?: string;
     comments?: string | RawComment[];
     helpful_count?: number;
+    /** 후기 작성 때 고른 동행 유형(항목 id) · 좋았던 점(항목 id 목록) */
+    companion?: string | null;
+    liked_points?: string | string[] | null;
 }
 
 /** Comments are stored as a JSON array; mobile writes author/date, older PC code wrote user_name/created_at. */
@@ -48,6 +52,9 @@ export interface DesktopReview {
     productId: string;
     images: string[];
     helpful: number;
+    /** 고른 동행 유형 id(안 골랐으면 빈 글자) · 좋았던 점 id 목록 — 이름은 reviewOptions의 항목 목록에서 찾는다 */
+    companion: string;
+    liked: string[];
 }
 
 export function parseJsonArray<T>(val: unknown): T[] {
@@ -94,6 +101,8 @@ export function mapReview(r: RawReview, index: number): DesktopReview {
         productId: r.product_id || '',
         images: parseJsonArray<string>(r.images).filter(isUsableImage),
         helpful: Number(r.helpful_count || 0),
+        companion: cleanCompanion(r.companion),
+        liked: parseLikedPoints(r.liked_points),
     };
 }
 

@@ -1,0 +1,10 @@
+/* 후기 고르기 항목 설정 창 — 배치만 둔다(모양은 우리 관리자 부품, 값은 --adm-* 변수). */
+.rvo { display: flex; flex-direction: column; gap: var(--adm-space-5); min-width: 0; }
+.rvo-list { display: flex; flex-direction: column; align-items: flex-start; gap: var(--adm-space-2); min-width: 0; }
+.rvo-head { display: flex; align-items: baseline; gap: var(--adm-space-2); }
+.rvo-title { margin: 0; color: var(--adm-text); font-size: var(--adm-fs-large); font-weight: var(--adm-fw-bold); }
+.rvo-count { color: var(--adm-text-3); font-size: var(--adm-fs-caption); font-variant-numeric: tabular-nums; }
+.rvo-hint { margin: 0; color: var(--adm-text-3); font-size: var(--adm-fs-caption); line-height: var(--adm-lh); }
+.rvo-row { display: flex; align-items: center; gap: var(--adm-space-1); width: 100%; }
+.rvo-row > :first-child { flex: 1 1 auto; min-width: 0; }
+.rvo-danger:hover { color: var(--adm-danger); }

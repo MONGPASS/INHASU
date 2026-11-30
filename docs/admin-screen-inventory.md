@@ -21,11 +21,11 @@
 | 배정·자원 | 숙소 배정(옛 이름 ‘숙소 배정 · 현지 운영’) | `/admin/accommodation-ops` | `pages/AdminAccommodationOps.tsx` + **배정 보드(기본, 2026-11-21 새 디자인)** `accommodation/LodgeAssignQueue.tsx` · 표로 보기 `accommodation/LodgeAssignBoard.tsx` · 카드 보기(여행자·일정·가이드·차량). 계산 공용 `accommodation/lodgeBoardModel.ts` | 작업대형(대기열 + 상세) / 목록형(칸에서 바로 고침) | 숙소 고르기 창(`LodgePicker`: 찾기·지역·등급 칩), 숙소·등급·상태 고르기 창, 숙박 추가 |
 | 배정·자원 | 가이드·숙소·차량 — 가이드 배정 현황 | `/admin/quote-desk/resources?view=schedule` | `components/admin/guides/GuideSchedule.tsx`(목록 `GuideAssignList.tsx`, 상세 패널 `GuideDrawer.tsx`) | 대시보드형 | 가이드 상세 옆 패널, 가이드 피켓 미리보기, 배정 고르기 창 |
 | 상품 관리 | 상품 목록 | `/admin/products` | `pages/AdminProductManage.tsx` | 목록형 | 없음(삭제 확인만) |
-| 상품 관리 | 상품 추가·수정 | `/admin/products`(같은 주소에서 전환) | `AdminProductManage.tsx`의 `ProductModal` | 입력형 | 호텔 고르기, 코스에서 불러오기, 일정 가져오기, 관광지 고르기, 디자인 블록의 문구·사진 팝오버 |
+| 상품 관리 | 상품 추가·수정 | `/admin/products`(같은 주소에서 전환) | `AdminProductManage.tsx`의 `ProductModal` | 입력형 | 호텔 고르기, 코스에서 불러오기, 일정 가져오기, 관광지 고르기, 디자인 블록의 문구·사진 팝오버. 탭 ‘유의사항’(`ProductNoticeEditor`, 모든 상품 공통)·‘FAQ’(`ProductFaqEditor`: 상품 질문 + 공통 질문 `TourFAQEditor`, 2026-11-27) — 공통 저장은 확인 창 |
 | 상품 관리 | 상품 카테고리 | `/admin/categories` | `pages/AdminCategoryManage.tsx`(+ `AdminCategoryManage.css`) | 목록형(2026-11-21 우리 부품 전환) | 카테고리 편집 창(`AdminDialog`, 접히는 랜딩 페이지 편집: 히어로 이미지·하이라이트 섹션·카드) |
 | 상품 관리 | 문서 템플릿 | `/admin/templates` | `pages/AdminTemplateManage.tsx` | 목록형 | 일정표 편집기(전체 화면), 가이드·숙소 등록 창, 호텔·관광지 고르기 |
 | 고객·콘텐츠 | 일반 문의 | `/admin/inquiries` | `pages/AdminInquiryManage.tsx` | 목록형 | 문의 상세 옆 패널(화면 안에 고정) |
-| 고객·콘텐츠 | 후기 관리 | `/admin/reviews` | `pages/AdminReviewManage.tsx`(+ `AdminReviewManage.css`) | 목록형(2026-11-21 우리 부품 전환) | 수동 후기 등록 창(`AdminDialog`, 사진 5장까지) |
+| 고객·콘텐츠 | 후기 관리 | `/admin/reviews` | `pages/AdminReviewManage.tsx`(+ `AdminReviewManage.css`) | 목록형(2026-11-21 우리 부품 전환) | 수동 후기 등록 창(`AdminDialog`, 사진 5장까지) · 후기별 ‘동행 유형 · 좋았던 점’ 고치기 창 · ‘후기 고르기 항목’ 설정 창(`components/admin/ReviewOptionsDialog.tsx`, 2026-11-27) |
 | 고객·콘텐츠 | FAQ 관리 | `/admin/faq` | `pages/AdminFAQManage.tsx`(+ `AdminFAQManage.css`) | 목록형(2026-11-21 우리 부품 전환) | FAQ 편집 창·분류 이름 수정 창(`AdminDialog`). 탭 FAQ 목록·카테고리 관리·투어 공통 FAQ |
 | (FAQ에서 진입) | 상품별 FAQ | `/admin/tour-faqs` | `pages/AdminTourFAQManage.tsx` + `TourFAQEditor.tsx`(+ `.css`) | 입력형(2026-11-21 우리 부품 전환) | 없음 |
 | 고객·콘텐츠 | 매거진 관리 | `/admin/magazines` | `pages/AdminMagazineManage.tsx` | 목록형 → 입력형(글 쓰기) | 지도 위치 고르기, 분류 편집 창 |

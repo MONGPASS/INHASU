@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import { api } from '../lib/api';
 import { uploadImage } from '../utils/upload';
+import { useReviewOptions } from '../hooks/useReviewOptions';
 
 // Review text constraints — keep in sync with any backend validation.
 const REVIEW_MIN_LENGTH = 10;
@@ -21,6 +22,9 @@ interface ReviewDraft {
     rating: number;
     content: string;
     images: string[];
+    /** 고른 동행 유형(항목 id) · 좋았던 점(항목 id 목록) — 예전 초안에는 없다 */
+    companion?: string;
+    liked?: string[];
 }
 
 const loadDraft = (): ReviewDraft | null => {
@@ -105,6 +109,11 @@ export const ReviewWrite: React.FC = () => {
     const [rating, setRating] = useState<number>(initialDraft?.rating ?? 4);
     const [content, setContent] = useState(initialDraft?.content ?? '');
     const [images, setImages] = useState<string[]>(initialDraft?.images ?? []);
+    // 동행 유형(하나)·좋았던 점(여러 개) — 고르지 않아도 된다. 상품 상세의 후기 요약 상자가 이 값을 센다.
+    const reviewOptions = useReviewOptions();
+    const [companion, setCompanion] = useState<string>(typeof initialDraft?.companion === 'string' ? initialDraft.companion : '');
+    const [liked, setLiked] = useState<string[]>(Array.isArray(initialDraft?.liked) ? initialDraft.liked : []);
+    const toggleLiked = (id: string) => setLiked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
     const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
@@ -119,13 +128,15 @@ export const ReviewWrite: React.FC = () => {
             rating,
             content,
             images,
+            companion,
+            liked,
         };
         try {
             sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
         } catch {
             // sessionStorage might be unavailable (private mode); silently skip.
         }
-    }, [mode, selectedReservationId, selectedProductId, visitMonth, rating, content, images]);
+    }, [mode, selectedReservationId, selectedProductId, visitMonth, rating, content, images, companion, liked]);
 
     const [completedReservations, setCompletedReservations] = useState<ReservationLite[]>([]);
     const [allProducts, setAllProducts] = useState<ProductLite[]>([]);
@@ -292,6 +303,9 @@ export const ReviewWrite: React.FC = () => {
                 content: sanitized,
                 images,
                 visit_date: visitDateLabel,
+                // 지금 고르기 항목에 있는 것만 보낸다(초안에 남은 옛 항목은 뺀다)
+                companion: reviewOptions.companions.some((o) => o.id === companion) ? companion : '',
+                liked_points: liked.filter((id) => reviewOptions.points.some((o) => o.id === id)),
             };
 
             if (mode === 'reservation' && selectedReservation) {
@@ -458,6 +472,38 @@ export const ReviewWrite: React.FC = () => {
                                     >
                                         star
                                     </span>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {/* Section: 동행 유형 · 좋았던 점 (선택) */}
+                    <div className="px-4 pt-8">
+                        <h3 className="text-[#0e1a18] dark:text-white text-xl font-bold leading-tight tracking-[-0.015em] mb-2">누구와 함께한 여행이었나요?</h3>
+                        <p className="text-gray-500 text-sm mb-4">하나만 골라 주세요. 고르지 않아도 돼요.</p>
+                        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="동행 유형">
+                            {reviewOptions.companions.map((o) => {
+                                const on = companion === o.id;
+                                return (
+                                    <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => setCompanion(on ? '' : o.id)}
+                                        className={`px-4 py-2.5 rounded-full border text-sm font-bold transition-colors ${on ? 'bg-primary border-primary text-white' : 'bg-white dark:bg-[#1a2e2a] border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-gray-300'}`}>
+                                        {o.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                    <div className="px-4 pt-8">
+                        <h3 className="text-[#0e1a18] dark:text-white text-xl font-bold leading-tight tracking-[-0.015em] mb-2">어떤 점이 좋았나요?</h3>
+                        <p className="text-gray-500 text-sm mb-4">여러 개 고를 수 있어요. 고르지 않아도 돼요.</p>
+                        <div className="flex flex-wrap gap-2" aria-label="좋았던 점">
+                            {reviewOptions.points.map((o) => {
+                                const on = liked.includes(o.id);
+                                return (
+                                    <button key={o.id} type="button" aria-pressed={on} onClick={() => toggleLiked(o.id)}
+                                        className={`px-4 py-2.5 rounded-full border text-sm font-bold transition-colors ${on ? 'bg-primary border-primary text-white' : 'bg-white dark:bg-[#1a2e2a] border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-gray-300'}`}>
+                                        {o.label}
+                                    </button>
                                 );
                             })}
                         </div>

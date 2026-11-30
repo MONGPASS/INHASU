@@ -23,7 +23,7 @@ interface TableDef {
 }
 
 /** 표·칸 정의를 바꾸면 올린다. 올리면 각 서버 인스턴스가 한 번씩 다시 맞춘다. */
-export const SITE_SCHEMA_VERSION = 8;
+export const SITE_SCHEMA_VERSION = 9;
 
 /** Shared definition also used by legacy quote write routes outside the Hono middleware. */
 export const ADMIN_DELIVERY_TABLE: TableDef = {
@@ -280,6 +280,9 @@ export const SITE_TABLES: TableDef[] = [
             'content TEXT',
             "images TEXT DEFAULT '[]'",
             "comments TEXT DEFAULT '[]'",
+            // v9: 후기 작성 때 고르는 동행 유형(항목 id 하나)·좋았던 점(항목 id 목록 JSON) — 상품 상세의 후기 요약 상자가 센다
+            "companion TEXT DEFAULT ''",
+            "liked_points TEXT DEFAULT '[]'",
             'is_approved INTEGER DEFAULT 0',
             `created_at TEXT ${NOW}`,
         ],

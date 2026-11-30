@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { KAKAO_CHANNEL_CHAT_URL } from '../../constants/company';
 import { useWishlist } from '../../hooks/useWishlist';
 import { ResponsiveProductImage } from '../common/ResponsiveProductImage';
 import { cleanTitle, won } from '../desktop-primitives/mwTokens';
@@ -13,7 +14,8 @@ import {
     type ShareResult, type TourDetailViewProps, type TourPricing,
     hasIncludedLists,
 } from '../product/detail/productDetailData';
-import { CollapsibleDetail, DesignFaqFolds, DesignIncludedFolds, DesignNoticeFold, FaqFolds, IncludedFolds, RelatedRow, ReviewList, SectionTitle } from '../product/detail/TourDetailSections';
+import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, IncludedFolds, RelatedRow, SectionTitle } from '../product/detail/TourDetailSections';
+import { NoticeSection, ReviewSection, TourPriceTable } from '../product/detail/TourDetailBlocks';
 import { SD, SIcon } from '../site-seed/seed';
 import { durationLabel } from '../tours-mobile/tourListFilters';
 
@@ -151,19 +153,34 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
                 </section>
             )}
 
-            <section style={{ padding: '36px 20px 0' }}>
-                <SectionTitle id="td-rev" compact marginBottom={0}
-                    right={<a href="/reviews" onClick={(e) => { e.preventDefault(); navigate('/reviews'); }} style={{ fontSize: 13, color: SD.gray700, textDecoration: 'none', whiteSpace: 'nowrap' }}>전체 보기 ›</a>}>
-                    후기 {shownReviews.length > 0 && <span style={{ fontSize: 15, color: SD.gray500 }}>{shownReviews.length}</span>}
-                </SectionTitle>
-                <ReviewList reviews={shownReviews} productId={product.id} compact />
-            </section>
+            {flags.hasPrice && (
+                <section style={{ padding: '36px 20px 0' }}>
+                    <SectionTitle id="td-price" compact marginBottom={0}>투어 가격</SectionTitle>
+                    {/* 줄을 누르면 아래 예약 줄의 인원·금액이 바뀐다(같은 pricing) */}
+                    <TourPriceTable pricing={pricing} compact />
+                </section>
+            )}
 
             <section style={{ padding: '36px 20px 0' }}>
-                <SectionTitle id="td-faq" compact marginBottom={4}>유의 사항·FAQ</SectionTitle>
-                {/* 디자인 틀의 예약 전 확인사항은 유의사항 접기로, 틀의 FAQ가 있으면 그것을(없으면 상품 FAQ 목록) 같은 접기 모양으로 */}
-                {flags.designNotice && <DesignNoticeFold product={product} compact />}
-                {flags.designFaq ? <DesignFaqFolds product={product} compact /> : <FaqFolds items={faq} compact />}
+                <SectionTitle id="td-rev" compact marginBottom={16}
+                    right={<a href="/reviews" onClick={(e) => { e.preventDefault(); navigate('/reviews'); }} style={{ fontSize: 13, color: SD.gray700, textDecoration: 'none', whiteSpace: 'nowrap' }}>전체 보기 ›</a>}>
+                    여행 후기
+                </SectionTitle>
+                <ReviewSection reviews={shownReviews} productId={product.id} compact />
+            </section>
+
+            {flags.hasNotice && (
+                <section style={{ padding: '36px 20px 0' }}>
+                    <SectionTitle id="td-notice" compact marginBottom={0}>유의 사항</SectionTitle>
+                    {/* 모든 상품 공통 유의사항(상품 수정 ‘유의사항’ 탭) */}
+                    <NoticeSection product={product} compact />
+                </section>
+            )}
+
+            <section style={{ padding: '36px 20px 0' }}>
+                <SectionTitle id="td-faq" compact marginBottom={4}>자주 묻는 질문</SectionTitle>
+                {/* 이 상품 질문 → 모든 상품 공통 질문(상품 수정 ‘FAQ’ 탭) */}
+                <FaqFolds items={faq} compact />
             </section>
 
             {popular.length > 0 && <div style={{ paddingTop: 40 }}><RelatedRow title="다른 여행자가 함께 본 상품" tours={popular} compact /></div>}
@@ -214,17 +231,17 @@ function PhotoCarousel({ images, name, onOpen }: { images: string[]; name: strin
 }
 
 /**
- * 아래 예약 줄(한 줄, 약 64px): 조금 내리면 올라온다. 찜 · ‘n명 · 1인 가격 / 합계’ · 예약하기.
- * 합계나 예약하기를 누르면 인원별 요금·예약금/잔금 시트가 펼쳐지고, 시트 안의 예약하기로 예약 화면에 간다.
- * (디자인의 위쪽 ‘1인 가격·예약금 안내’ 카드는 화면을 많이 가려 빼고, 그 내용은 시트에 둔다 — 2026-11-26 오너 요청)
+ * 아래 예약 줄(디자인 ‘투어 상품 상세 — 모바일’ 2026-11-27 갱신): 조금 내리면 올라온다.
+ * 줄에는 카카오톡 상담 · 찜 · 예약하기(알약 모양 민트) 세 단추만 있고, 위 가운데의 작은 손잡이를 누르면 예약 인원·금액 판이 펼쳐진다
+ * (성인 n명 기준 1인 가격 · −/+ · ‘인원별 요금’ 말풍선 · 지금 결제할 예약금 · 총 여행 금액 · 잔금). 예약하기는 바로 예약 화면으로 간다.
  */
 function BookingBarMobile({ pricing, fav, onFav, onBook }: { pricing: TourPricing; fav: boolean; onFav: () => void; onBook: () => void }) {
     const { options, people, unit, total, depositPer, localPer } = pricing;
     const [show, setShow] = useState(false);
     const [sheet, setSheet] = useState(false);
+    const [rates, setRates] = useState(false);
     const deposit = depositPer * people;
     const balance = localPer > 0 ? localPer * people : Math.max(0, total - deposit);
-    const top = options[0]?.pricePerPerson || 0;
     const visible = show || sheet;
 
     useEffect(() => {
@@ -241,109 +258,115 @@ function BookingBarMobile({ pricing, fav, onFav, onBook }: { pricing: TourPricin
         return () => window.removeEventListener('keydown', onKey);
     }, [sheet]);
 
-    const openSheet = () => setSheet(true);
+    const toggleSheet = () => { setSheet(!sheet); setRates(false); };
 
     return (
         <div aria-hidden={!visible} style={{ position: 'sticky', bottom: 0, zIndex: 30, transform: visible ? 'translateY(0)' : 'translateY(110%)', opacity: visible ? 1 : 0, pointerEvents: visible ? 'auto' : 'none',
             visibility: visible ? 'visible' : 'hidden', transition: 'transform 0.3s ease, opacity 0.3s ease, visibility 0.3s' }}>
-            {sheet && (
-                <div role="dialog" aria-label="인원 선택 및 결제 금액"
-                    style={{ background: SD.white, borderRadius: '20px 20px 0 0', boxShadow: '0 -8px 28px rgba(0,0,0,0.14)', padding: '10px 20px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <span aria-hidden="true" style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 9999, background: SD.gray200 }} />
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-                        <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <span style={{ fontSize: 16, fontWeight: 700, color: SD.gray900 }}>인원 선택</span>
-                            {pricing.groupSaves && <span style={{ fontSize: 12, color: SD.gray600 }}>함께 가는 인원이 많을수록 1인 요금이 저렴해요</span>}
-                        </span>
-                        <button type="button" aria-label="닫기" onClick={() => setSheet(false)} autoFocus
-                            style={{ width: 44, height: 44, margin: '-10px -12px 0 0', border: 'none', background: 'transparent', color: SD.gray600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer' }}>
-                            <SIcon name="close" size={18} />
-                        </button>
-                    </div>
-                    {options.length > 1 ? (
-                        <div role="radiogroup" aria-label="인원" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                            {options.map((o) => {
-                                const on = o.people === people;
-                                const pct = top > 0 ? Math.max(8, Math.round((o.pricePerPerson / top) * 100)) : 100;
-                                return (
-                                    <button key={o.people} type="button" role="radio" aria-checked={on} onClick={() => pricing.setPeople(o.people)}
-                                        style={{ display: 'grid', gridTemplateColumns: '36px 1fr auto', alignItems: 'center', gap: 12, height: 44, padding: '0 12px', border: 'none', borderRadius: 10,
-                                            background: on ? SD.mint50 : 'transparent', fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
-                                        <span style={{ fontSize: 14, fontWeight: on ? 700 : 500, color: SD.gray900 }}>{o.people}명</span>
-                                        <span aria-hidden="true" style={{ height: 6, borderRadius: 9999, background: SD.gray100, overflow: 'hidden' }}>
-                                            <span style={{ display: 'block', height: '100%', width: `${pct}%`, borderRadius: 9999, background: on ? SD.mint400 : SD.gray300 }} />
-                                        </span>
-                                        <span style={{ fontSize: 14, fontWeight: 700, color: on ? SD.mint700 : SD.gray900, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{won(o.pricePerPerson)}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 48, padding: '0 6px 0 14px', border: `1px solid ${SD.gray200}`, borderRadius: 12 }}>
-                            <span style={{ fontSize: 15, fontWeight: 700 }}>성인 {people}명</span>
-                            <span style={{ display: 'flex' }}>
-                                <button type="button" aria-label="인원 줄이기" onClick={pricing.dec} disabled={!pricing.canDec} style={{ ...STEP, opacity: pricing.canDec ? 1 : 0.3 }}>−</button>
-                                <button type="button" aria-label="인원 늘리기" onClick={pricing.inc} disabled={!pricing.canInc} style={{ ...STEP, opacity: pricing.canInc ? 1 : 0.3 }}>+</button>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: -1, position: 'relative', zIndex: 2 }}>
+                <button type="button" onClick={toggleSheet} aria-expanded={sheet} aria-label="예약 인원·금액 보기"
+                    style={{ width: 56, height: 20, padding: 0, border: `1px solid ${SD.gray200}`, borderBottom: 'none', borderRadius: '10px 10px 0 0', background: SD.white, color: SD.gray600,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: sheet ? 'rotate(180deg)' : 'none' }}>
+                        <path d="M6 15l6-6 6 6" />
+                    </svg>
+                </button>
+            </div>
+            <div style={{ background: SD.white, borderTop: `1px solid ${SD.gray200}`, boxShadow: '0 -8px 24px rgba(0,0,0,0.06)' }}>
+                {sheet && (
+                    <div style={{ padding: '18px 20px 4px' }}>
+                        <p style={{ margin: '0 0 14px', fontSize: 15, fontWeight: 700, color: SD.gray900 }}>예약 인원</p>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                            <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                <span style={{ fontSize: 12, color: SD.gray600 }}>성인 · {people}명 기준 1인</span>
+                                <strong style={{ fontSize: 18, color: SD.gray900, fontVariantNumeric: 'tabular-nums' }}>{won(unit)}</strong>
+                            </span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                                <button type="button" aria-label="인원 줄이기" onClick={pricing.dec} disabled={!pricing.canDec} style={{ ...STEP, color: pricing.canDec ? SD.gray900 : SD.gray400 }}>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 12h12" /></svg>
+                                </button>
+                                <strong aria-live="polite" aria-label={`${people}명`} style={{ minWidth: 20, textAlign: 'center', fontSize: 18, color: SD.gray900, fontVariantNumeric: 'tabular-nums' }}>{people}</strong>
+                                <button type="button" aria-label="인원 늘리기" onClick={pricing.inc} disabled={!pricing.canInc} style={{ ...STEP, color: pricing.canInc ? SD.gray900 : SD.gray400 }}>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
+                                </button>
                             </span>
                         </div>
-                    )}
-                    <div style={{ borderRadius: 14, background: SD.gray50, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13, color: SD.gray700 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                            <span>총 여행 금액 <span style={{ color: SD.gray600, fontSize: 12 }}>{won(unit)} × {people}명</span></span>
-                            <span style={{ fontWeight: 700, color: SD.gray900, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{won(total)}</span>
-                        </div>
-                        {depositPer > 0 && (
-                            <>
-                                <div style={{ height: 1, background: SD.gray200 }} />
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                                    <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                        <span style={{ fontSize: 14, fontWeight: 700, color: SD.gray900 }}>총 결제금액</span>
-                                        <span style={{ fontSize: 12, color: SD.gray600 }}><strong style={{ color: SD.mint700 }}>지금 결제</strong> · 예약금 · 계좌이체</span>
-                                    </span>
-                                    <span style={{ fontSize: 18, fontWeight: 700, color: SD.mint600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{won(deposit)}</span>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                                    <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                        <span style={{ fontSize: 14, fontWeight: 700, color: SD.gray900 }}>총 결제 예정 금액</span>
-                                        <span style={{ fontSize: 12, color: SD.gray600 }}><strong style={{ color: SD.gray700 }}>현지 결제</strong> · 잔금 · 현금</span>
-                                    </span>
-                                    <span style={{ fontSize: 15, fontWeight: 700, color: SD.gray900, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{won(balance)}</span>
-                                </div>
-                            </>
+                        {options.length > 1 && (
+                            <div style={{ position: 'relative', marginTop: 10 }}>
+                                <button type="button" onClick={() => setRates(!rates)} aria-expanded={rates}
+                                    style={{ height: 28, padding: '0 10px', borderRadius: 9999, border: `1px solid ${SD.gray200}`, background: SD.white, fontFamily: 'inherit', fontSize: 12, fontWeight: 700, color: SD.gray700,
+                                        display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+                                    인원별 요금
+                                </button>
+                                {rates && (
+                                    <div role="dialog" aria-label="인원별 1인 요금"
+                                        style={{ position: 'absolute', left: 0, bottom: 36, zIndex: 5, width: 260, padding: '14px 14px 10px', borderRadius: 14, background: SD.white, border: `1px solid ${SD.gray200}`, boxShadow: '0 12px 28px rgba(0,0,0,0.14)' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                                            <strong style={{ fontSize: 13, color: SD.gray900 }}>인원별 1인 요금</strong>
+                                            <button type="button" aria-label="닫기" onClick={() => setRates(false)}
+                                                style={{ width: 28, height: 28, marginRight: -6, border: 'none', background: 'transparent', color: SD.gray500, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+                                                <SIcon name="close" size={14} stroke={2} />
+                                            </button>
+                                        </div>
+                                        {options.map((o) => {
+                                            const on = o.people === people;
+                                            return (
+                                                <button key={o.people} type="button" onClick={() => pricing.setPeople(o.people)} aria-pressed={on}
+                                                    style={{ width: '100%', height: 34, padding: '0 8px', margin: '0 -8px', boxSizing: 'content-box', border: 'none', borderRadius: 8, background: on ? SD.gray100 : 'transparent', fontFamily: 'inherit',
+                                                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', fontSize: 13, fontWeight: on ? 700 : 500, color: on ? SD.gray900 : SD.gray700 }}>
+                                                    <span>{o.people}명 시 1인 요금</span>
+                                                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>{won(o.pricePerPerson)}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
                         )}
+                        <div style={{ marginTop: 16, paddingTop: 16, borderTop: `1px solid ${SD.gray100}` }}>
+                            {depositPer > 0 ? (
+                                <>
+                                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+                                        <span style={{ fontSize: 15, fontWeight: 700, color: SD.gray900 }}>지금 결제할 예약금</span>
+                                        <strong style={{ fontSize: 22, color: SD.mint600, fontVariantNumeric: 'tabular-nums' }}>{won(deposit)}</strong>
+                                    </div>
+                                    <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 10, background: SD.gray50, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                                            <span style={{ color: SD.gray600 }}>총 여행 금액</span>
+                                            <span style={{ color: SD.gray800, fontVariantNumeric: 'tabular-nums' }}>{won(total)}</span>
+                                        </div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                                            <span style={{ color: SD.gray600 }}>잔금 · 현지에서 현금 결제</span>
+                                            <span style={{ color: SD.gray800, fontVariantNumeric: 'tabular-nums' }}>{won(balance)}</span>
+                                        </div>
+                                    </div>
+                                </>
+                            ) : (
+                                // 예약금·잔금을 넣지 않은 상품은 총액만
+                                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+                                    <span style={{ fontSize: 15, fontWeight: 700, color: SD.gray900 }}>총 여행 금액</span>
+                                    <strong style={{ fontSize: 22, color: SD.gray900, fontVariantNumeric: 'tabular-nums' }}>{won(total)}</strong>
+                                </div>
+                            )}
+                        </div>
                     </div>
-                    <p style={{ margin: '-4px 0 0', display: 'flex', gap: 6, fontSize: 11, lineHeight: '17px', color: SD.gray600 }}>
-                        <span style={{ flex: 'none', height: 17, display: 'flex', alignItems: 'center' }}><SIcon name="info" size={13} stroke={1.8} /></span>
-                        <span>예약금은 숙박 시설 선결제에 쓰여 취소 시에도 환불되지 않아요.</span>
-                    </p>
-                </div>
-            )}
-            <div style={{ background: SD.white, borderTop: `1px solid ${sheet ? SD.gray100 : SD.gray200}`, boxShadow: sheet ? 'none' : '0 -4px 16px rgba(0,0,0,0.06)',
-                padding: sheet ? '10px 16px calc(14px + env(safe-area-inset-bottom))' : '8px 16px calc(8px + env(safe-area-inset-bottom))', display: 'flex', alignItems: 'center', gap: 12 }}>
-                {sheet ? (
-                    <>
-                        <button type="button" onClick={onFav} aria-pressed={fav} style={{ ...BAR_BUTTON, flex: '0 0 110px', background: SD.white, color: SD.gray900, border: `1px solid ${SD.gray300}` }}>
-                            <HeartIcon on={fav} />{fav ? '찜함' : '찜하기'}
-                        </button>
-                        <button type="button" onClick={onBook} style={{ ...BAR_BUTTON, flex: '1 1 auto', background: SD.mint700, color: SD.white }}>예약하기</button>
-                    </>
-                ) : (
-                    <>
-                        <button type="button" onClick={onFav} aria-pressed={fav} aria-label={fav ? '찜 목록에서 삭제' : '찜하기'}
-                            style={{ flex: 'none', width: 44, height: 44, borderRadius: 9999, border: `1px solid ${SD.gray200}`, background: SD.white, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer' }}>
-                            <HeartIcon on={fav} />
-                        </button>
-                        <button type="button" onClick={openSheet} aria-haspopup="dialog" aria-label={`${people}명 · 1인 ${won(unit)} · 합계 ${won(total)} — 인원·결제 금액 보기`}
-                            style={{ flex: '1 1 auto', minWidth: 0, padding: 0, border: 'none', background: 'transparent', fontFamily: 'inherit', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 1, cursor: 'pointer' }}>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 12, color: SD.gray600, whiteSpace: 'nowrap' }}>
-                                <strong style={{ color: SD.gray900 }}>{people}명</strong>&nbsp;· 1인 {won(unit)}
-                                <SIcon name="chevronUp" size={14} stroke={2} />
-                            </span>
-                            <span style={{ fontSize: 17, fontWeight: 700, color: SD.gray900, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>합계 {won(total)}</span>
-                        </button>
-                        <button type="button" onClick={openSheet} style={{ ...BAR_BUTTON, height: 44, flex: '0 0 112px', borderRadius: 9999, fontSize: 15, background: SD.mint700, color: SD.white }}>예약하기</button>
-                    </>
                 )}
+                <div style={{ padding: '10px 16px calc(14px + env(safe-area-inset-bottom))', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <a href={KAKAO_CHANNEL_CHAT_URL} target="_blank" rel="noopener noreferrer" aria-label="카카오톡 상담" style={{ ...ROUND, textDecoration: 'none' }}>
+                        <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 8, background: '#FEE500', color: '#3C1E1E', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentColor" d="M12 4C7 4 3 7.1 3 11c0 2.4 1.6 4.6 4 5.9L6.3 20l3.9-2.3c.6.1 1.2.1 1.8.1 5 0 9-3.1 9-7s-4-6.8-9-6.8z" /></svg>
+                        </span>
+                    </a>
+                    <button type="button" onClick={onFav} aria-pressed={fav} aria-label={fav ? '찜 목록에서 삭제' : '찜하기'} style={{ ...ROUND, padding: 0, cursor: 'pointer' }}>
+                        <HeartIcon on={fav} />
+                    </button>
+                    <button type="button" onClick={onBook}
+                        style={{ flex: '1 1 auto', height: 52, border: 'none', borderRadius: 9999, background: SD.mint500, color: SD.white, fontFamily: 'inherit', fontSize: 16, fontWeight: 700,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                        예약하기
+                    </button>
+                </div>
             </div>
         </div>
     );
@@ -359,8 +382,10 @@ function HeartIcon({ on }: { on: boolean }) {
     );
 }
 
-const STEP: CSSProperties = { width: 40, height: 40, border: 'none', background: 'transparent', fontFamily: 'inherit', fontSize: 20, color: SD.gray900, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer' };
-const BAR_BUTTON: CSSProperties = { height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, border: 'none', borderRadius: 10, fontFamily: 'inherit', fontSize: 16, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' };
+/** 예약 판의 −/+ 동그라미 */
+const STEP: CSSProperties = { width: 36, height: 36, borderRadius: 9999, border: `1px solid ${SD.gray300}`, background: SD.white, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer' };
+/** 예약 줄의 동그란 단추(카카오톡 상담 · 찜) */
+const ROUND: CSSProperties = { flex: 'none', width: 48, height: 48, boxSizing: 'border-box', borderRadius: 9999, border: `1px solid ${SD.gray200}`, background: SD.white, display: 'flex', alignItems: 'center', justifyContent: 'center' };
 
 /** 불러오는 동안 화면 모양대로 보이는 자리. */
 export function ProductDetailMobileSkeleton() {

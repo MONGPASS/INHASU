@@ -76,6 +76,8 @@ import spots from '../../functions/api/tourist-spots';
 import notifications from '../../functions/api/notifications/index';
 import email from '../../functions/api/notifications/email';
 import settings from '../../functions/api/settings';
+import reviews from '../../functions/api/reviews';
+import tourFaqs from '../../functions/api/tour-faqs';
 const app = new Hono().basePath('/api');
 app.route('/auth', auth); app.route('/reservations', reservations); app.route('/products', products);
 app.route('/customer-access', customerAccess);
@@ -87,6 +89,8 @@ app.route('/site-upload', upload); app.route('/images', images);
 app.route('/itinerary-templates', templates); app.route('/tour-guides', guides);
 app.route('/accommodations', accommodations); app.route('/hotels', hotels); app.route('/tourist-spots', spots);
 app.route('/notifications/email', email); app.route('/notifications', notifications); app.route('/settings', settings);
+// 후기·투어 공통 FAQ(상품 상세 ‘여행 후기’·‘자주 묻는 질문’과 관리자 후기 관리·상품 수정 FAQ 탭을 로컬에서 확인)
+app.route('/reviews', reviews); app.route('/tour-faqs', tourFaqs);
 export default app;`);
 const bundle = path.join(scratch, 'app.mjs');
 await build({ entryPoints: [entry], outfile: bundle, bundle: true, platform: 'node', format: 'esm' });

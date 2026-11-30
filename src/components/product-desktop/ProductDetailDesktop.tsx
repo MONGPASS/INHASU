@@ -13,7 +13,8 @@ import {
 import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { durationLabel } from '../tours-mobile/tourListFilters';
 import { BookingCardDesktop } from './BookingCardDesktop';
-import { CollapsibleDetail, DesignFaqFolds, DesignIncludedFolds, DesignNoticeFold, FaqFolds, GalleryStrip, IncludedFolds, RelatedRow, ReviewList, SectionTitle } from '../product/detail/TourDetailSections';
+import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, GalleryStrip, IncludedFolds, RelatedRow, SectionTitle } from '../product/detail/TourDetailSections';
+import { NoticeSection, ReviewSection, TourPriceTable } from '../product/detail/TourDetailBlocks';
 
 const TAB_ROW_H = 52;
 /** 목차를 눌렀을 때 구역 제목이 멈추는 자리(붙는 메뉴 줄 + 목차 줄 아래). */
@@ -24,7 +25,7 @@ const ASIDE_TOP = MW_STICKY_TOP + TAB_ROW_H + 24;
 /**
  * PC 투어 상품 상세(Claude Design ‘투어 상품 상세’, 2026-11-26).
  * 경로 → 꼬리표(상품 구분·분류·기간) · 이름 · 공유 → 오른쪽 끝까지 이어지는 사진 줄 → 한 줄 정보 → 붙는 목차
- * → 왼쪽 본문(투어 소개 · 상세 정보(접기) · 일정 · 포함/불포함 · 후기 · 유의 사항·FAQ) + 오른쪽 붙는 예약 상자
+ * → 왼쪽 본문(투어 소개 · 상세 정보(접기) · 일정 · 포함/불포함 · 투어 가격 · 여행 후기 · 유의 사항 · 자주 묻는 질문, 2026-11-27 갱신) + 오른쪽 붙는 예약 상자
  * → 다른 여행자가 함께 본 상품 · 비슷한 상품과 비교 → 협력 업체·문의·SNS(홈 부품).
  */
 export function ProductDetailDesktop({ product, reviews, onBook, onShare, previewNotice }: TourDetailViewProps) {
@@ -178,19 +179,34 @@ export function ProductDetailDesktop({ product, reviews, onBook, onShare, previe
                         </section>
                     )}
 
-                    <section>
-                        <SectionTitle id="td-rev" marginBottom={4}
-                            right={<a href="/reviews" onClick={go('/reviews')} style={{ fontSize: 14, color: SD.gray700, textDecoration: 'none', whiteSpace: 'nowrap' }}>전체 보기 ›</a>}>
-                            후기 {shownReviews.length > 0 && <span style={{ fontSize: 18, color: SD.gray500 }}>{shownReviews.length}</span>}
-                        </SectionTitle>
-                        <ReviewList reviews={shownReviews} productId={product.id} />
-                    </section>
+                    {flags.hasPrice && (
+                        <section>
+                            <SectionTitle id="td-price" marginBottom={0}>투어 가격</SectionTitle>
+                            {/* 줄을 누르면 오른쪽 예약 상자의 인원·금액이 바뀐다(같은 pricing) */}
+                            <TourPriceTable pricing={pricing} />
+                        </section>
+                    )}
 
                     <section>
-                        <SectionTitle id="td-faq" marginBottom={8}>유의 사항·FAQ</SectionTitle>
-                        {/* 디자인 틀의 예약 전 확인사항은 유의사항 접기로, 틀의 FAQ가 있으면 그것을(없으면 상품 FAQ 목록) 같은 접기 모양으로 */}
-                        {flags.designNotice && <DesignNoticeFold product={product} />}
-                        {flags.designFaq ? <DesignFaqFolds product={product} /> : <FaqFolds items={faq} />}
+                        <SectionTitle id="td-rev" marginBottom={20}
+                            right={<a href="/reviews" onClick={go('/reviews')} style={{ fontSize: 14, color: SD.gray700, textDecoration: 'none', whiteSpace: 'nowrap' }}>전체 보기 ›</a>}>
+                            여행 후기
+                        </SectionTitle>
+                        <ReviewSection reviews={shownReviews} productId={product.id} />
+                    </section>
+
+                    {flags.hasNotice && (
+                        <section>
+                            <SectionTitle id="td-notice" marginBottom={0}>유의 사항</SectionTitle>
+                            {/* 모든 상품 공통 유의사항(상품 수정 ‘유의사항’ 탭) */}
+                            <NoticeSection product={product} />
+                        </section>
+                    )}
+
+                    <section>
+                        <SectionTitle id="td-faq" marginBottom={8}>자주 묻는 질문</SectionTitle>
+                        {/* 이 상품 질문 → 모든 상품 공통 질문(상품 수정 ‘FAQ’ 탭) */}
+                        <FaqFolds items={faq} />
                     </section>
                 </div>
 
