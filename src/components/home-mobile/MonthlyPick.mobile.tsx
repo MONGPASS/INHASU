@@ -24,7 +24,7 @@ function PickCard({ p }: { p: HomeProduct }) {
                 <span style={cell}><MPhoto src={b} sizes="140px" /></span>
                 <span style={cell}><MPhoto src={c} sizes="140px" /></span>
             </span>
-            <span style={{ fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+            <span style={{ fontSize: 16, fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
             <span style={{ fontSize: 12, color: SD.gray700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tags}</span>
             <span style={{ alignSelf: 'flex-end', fontSize: 18, fontWeight: 700 }}>
                 {won(p.price)}<span style={{ fontSize: 13, fontWeight: 400, color: SD.gray700 }}> ~</span>

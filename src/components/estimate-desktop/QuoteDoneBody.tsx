@@ -156,10 +156,10 @@ function TourBrowse({ go, compact = false }: { go: (path: string) => void; compa
                                 style={{ display: 'flex', flexDirection: 'column', gap: compact ? 6 : 8, minWidth: 0, color: SD.gray900, textDecoration: 'none' }}>
                                 <span style={{ position: 'relative', aspectRatio: compact ? '1 / 1' : '4 / 3', borderRadius: 12, overflow: 'hidden', background: SD.gray100, display: 'block' }}>
                                     {img && <img src={img} alt={p.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
-                                    {p.packageType && <TourTypeBadge type={p.packageType} size={compact ? 'sm' : 'md'} style={{ position: 'absolute', left: compact ? 8 : 10, top: compact ? 8 : 10 }} />}
+                                    {p.packageType && <TourTypeBadge type={p.packageType} size={compact ? 'sm' : 'md'} />}
                                 </span>
                                 <span style={{ marginTop: compact ? 2 : 4, fontSize: compact ? 12 : 13, color: SD.gray600 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' · ')}</span>
-                                <span style={{ fontSize: compact ? 14 : 16, fontWeight: 700, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: compact ? 39 : 45 }}>{p.name}</span>
+                                <span style={{ fontSize: compact ? 14 : 16, fontWeight: 400, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: compact ? 39 : 45 }}>{p.name}</span>
                                 {p.price > 0 && <span style={{ fontSize: compact ? 16 : 18, fontWeight: 700 }}>{won(p.price)}<span style={{ fontSize: compact ? 12 : 13, fontWeight: 400, color: SD.gray600 }}> ~</span></span>}
                             </a>
                         );

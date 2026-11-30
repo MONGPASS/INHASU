@@ -119,7 +119,7 @@ export function WishlistPanel({ items, onRemove, go, compact = false }: { items:
                                     <a {...linkTo(go, to)} style={{ display: 'block', width: '100%', height: '100%' }}>
                                         {img && <img src={img} alt={p.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
                                     </a>
-                                    {p.packageType && <TourTypeBadge type={p.packageType} size={compact ? 'sm' : 'md'} style={{ position: 'absolute', left: compact ? 8 : 10, top: compact ? 8 : 10 }} />}
+                                    {p.packageType && <TourTypeBadge type={p.packageType} size={compact ? 'sm' : 'md'} />}
                                     <button type="button" aria-label={`${p.name} 찜 해제`} onClick={() => onRemove(p)}
                                         style={{ position: 'absolute', right: compact ? 2 : 8, top: compact ? 2 : 8, width: compact ? 44 : 34, height: compact ? 44 : 34, border: 'none', borderRadius: 9999,
                                             background: compact ? 'transparent' : SD.white, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', color: SD.gray900 }}>
@@ -129,7 +129,7 @@ export function WishlistPanel({ items, onRemove, go, compact = false }: { items:
                                     </button>
                                 </div>
                                 <span style={{ marginTop: compact ? 2 : 4, fontSize: compact ? 11 : 12, color: SD.gray600 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' · ')}</span>
-                                <a {...linkTo(go, to)} style={{ fontSize: compact ? 14 : 15, fontWeight: 700, lineHeight: 1.4, color: SD.gray900, textDecoration: 'none', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: compact ? 39 : 42 }}>{cleanTitle(p.name)}</a>
+                                <a {...linkTo(go, to)} style={{ fontSize: compact ? 14 : 15, fontWeight: 400, lineHeight: 1.4, color: SD.gray900, textDecoration: 'none', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: compact ? 39 : 42 }}>{cleanTitle(p.name)}</a>
                                 {p.price > 0 && <span style={{ fontSize: compact ? 15 : 17, fontWeight: 700 }}>{won(p.price)}<span style={{ fontSize: compact ? 12 : 13, fontWeight: 400, color: SD.gray600 }}> ~</span></span>}
                             </div>
                         );
@@ -190,7 +190,7 @@ export function RecentPanel({ items, now, productById, isFav, onFav, onRemove, o
                                         </a>
                                         <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: compact ? 3 : 4 }}>
                                             {meta && <span style={{ fontSize: compact ? 11 : 12, color: SD.gray600 }}>{meta}</span>}
-                                            <a {...linkTo(go, to)} style={{ fontSize: compact ? 14 : 15, fontWeight: 700, color: SD.gray900, textDecoration: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</a>
+                                            <a {...linkTo(go, to)} style={{ fontSize: compact ? 14 : 15, fontWeight: 400, color: SD.gray900, textDecoration: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</a>
                                             {price > 0 && <span style={{ fontSize: compact ? 14 : 15, fontWeight: 700 }}>{won(price)}<span style={{ fontSize: compact ? 11 : 12, fontWeight: 400, color: SD.gray600 }}> ~</span></span>}
                                         </div>
                                         <div style={{ flex: 'none', display: 'flex', flexDirection: compact ? 'column' : 'row', gap: compact ? 2 : 8 }}>

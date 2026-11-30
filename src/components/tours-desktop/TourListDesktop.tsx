@@ -478,10 +478,10 @@ function BestCard({ p, rankNo }: { p: HomeProduct; rankNo: number }) {
                     display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     {rankNo}<span style={HIDDEN}>위</span>
                 </span>
-                <TourTypeBadge type={p.packageType} style={{ left: 10, bottom: 10 }} />
+                <TourTypeBadge type={p.packageType} size="md" corner="bottom" />
             </span>
             <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 4 }}>
-                <span style={{ ...CLAMP2, fontSize: 16, fontWeight: 700, lineHeight: 1.45 }}>{p.name}</span>
+                <span style={{ ...CLAMP2, fontSize: 16, fontWeight: 400, lineHeight: 1.45 }}>{p.name}</span>
                 {tags && <span style={{ ...CLAMP2, fontSize: 13, lineHeight: 1.5, color: SD.gray600 }}>{tags}</span>}
                 <Price p={p} size={20} />
             </span>
@@ -501,11 +501,11 @@ function TourGridCard({ p }: { p: HomeProduct }) {
                     <ResponsiveProductImage src={img} sizes="(max-width: 700px) 50vw, 260px" alt={`${p.name} | ${p.category}`} loading="lazy" decoding="async"
                         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 )}
-                <TourTypeBadge type={p.packageType} style={{ left: 12, top: 12 }} />
+                <TourTypeBadge type={p.packageType} />
                 <HeartButton product={p} inset={12} />
             </div>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: SD.gray600 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' · ')}</p>
-            <h3 style={{ ...CLAMP2, margin: 0, minHeight: 48, fontSize: 17, fontWeight: 700, lineHeight: 1.4 }}>{p.name}</h3>
+            <h3 style={{ ...CLAMP2, margin: 0, minHeight: 48, fontSize: 17, fontWeight: 400, lineHeight: 1.4 }}>{p.name}</h3>
             {stay && <p style={{ margin: 0, fontSize: 13, color: SD.gray700 }}>{stay}</p>}
             <p style={{ margin: '6px 0 0' }}><Price p={p} size={20} /></p>
         </a>
@@ -527,7 +527,7 @@ function SuggestCard({ p }: { p: HomeProduct }) {
             </span>
             <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {type && <span style={{ fontSize: 12, color: SD.gray600 }}>{type}</span>}
-                <span style={{ ...CLAMP2, fontSize: 14, fontWeight: 700, lineHeight: 1.4 }}>{p.name}</span>
+                <span style={{ ...CLAMP2, fontSize: 14, fontWeight: 400, lineHeight: 1.4 }}>{p.name}</span>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{won(p.price)}~</span>
             </span>
         </a>

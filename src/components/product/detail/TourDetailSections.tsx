@@ -366,7 +366,7 @@ function RelatedCard({ p, compact }: { p: HomeProduct; compact: boolean }) {
                         <ResponsiveProductImage src={p.mainImages[0]} sizes={`${w}px`} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     )}
                 </a>
-                <TourTypeBadge type={p.packageType} size="sm" style={compact ? { left: 6, top: 6, height: 20, fontSize: 10, borderRadius: 5 } : { left: 8, top: 8 }} />
+                <TourTypeBadge type={p.packageType} size="sm" style={compact ? { height: 22, fontSize: 10 } : undefined} />
                 <button type="button" aria-label={on ? '찜 목록에서 삭제' : '찜하기'} aria-pressed={on} onClick={() => wishlist.toggle(p)}
                     style={{ position: 'absolute', right: compact ? 0 : 2, top: compact ? 0 : 2, width: compact ? 40 : 40, height: compact ? 40 : 40, border: 'none', background: 'transparent', color: SD.white, display: 'flex', alignItems: 'center', justifyContent: 'center',
                         cursor: 'pointer', padding: 0, filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.35))' }}>
