@@ -242,7 +242,6 @@ function BookingBarMobile({ pricing, fav, onFav, onBook }: { pricing: TourPricin
     const [rates, setRates] = useState(false);
     const deposit = depositPer * people;
     const balance = localPer > 0 ? localPer * people : Math.max(0, total - deposit);
-    const maxPeople = options[options.length - 1]?.people;
     const visible = show || sheet;
 
     useEffect(() => {
@@ -321,9 +320,6 @@ function BookingBarMobile({ pricing, fav, onFav, onBook }: { pricing: TourPricin
                                                 </button>
                                             );
                                         })}
-                                        {maxPeople !== undefined && (
-                                            <p style={{ margin: '6px 0 0', paddingTop: 8, borderTop: `1px solid ${SD.gray100}`, fontSize: 11, color: SD.gray500 }}>{maxPeople + 1}명 이상은 맞춤 견적으로 문의해 주세요.</p>
-                                        )}
                                     </div>
                                 )}
                             </div>

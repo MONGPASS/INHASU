@@ -83,12 +83,6 @@ export function ReservationMobile({
                     )}>
                     {tiers.length > 1 && <TierChips tiers={tiers} people={totalPeople} onPick={setTotalPeople} />}
                     {baseOption && <RateTable tiers={tiers} people={totalPeople} unit={baseOption.pricePerPerson} />}
-                    {tiers.length > 0 && (
-                        <p style={{ margin: '10px 0 0', fontSize: 12, color: SD.gray600 }}>
-                            {tiers[tiers.length - 1].people + 1}명 이상 단체는{' '}
-                            <a href="/custom-estimate" onClick={(e) => { e.preventDefault(); navigate('/custom-estimate'); }} style={{ color: SD.gray900, fontWeight: 700 }}>맞춤 견적</a>으로 문의해 주세요.
-                        </p>
-                    )}
                 </MSection>
 
                 {accommodations.length > 0 && (

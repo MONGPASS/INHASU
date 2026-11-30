@@ -105,12 +105,6 @@ export function ReservationDesktop({
                             )}
                         </div>
                         {tiers.length > 0 && <TierGrid tiers={tiers} people={totalPeople} onPick={setTotalPeople} />}
-                        {maxTier && (
-                            <p style={{ margin: '14px 0 0', fontSize: 12, color: SD.gray600 }}>
-                                {maxTier + 1}명 이상 단체는{' '}
-                                <a href="/custom-estimate" onClick={(e) => { e.preventDefault(); navigate('/custom-estimate'); }} style={{ color: SD.gray900, fontWeight: 700 }}>맞춤 견적</a>으로 문의해 주세요.
-                            </p>
-                        )}
                     </section>
 
                     {accommodations.length > 0 && (
