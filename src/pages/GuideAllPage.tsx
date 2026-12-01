@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SEO } from '../components/seo/SEO';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { DesktopLayout } from '../components/layout-desktop/DesktopLayout';
@@ -26,7 +26,9 @@ export function GuideAllPage() {
     const navigate = useNavigate();
     const { articles, categories, loading } = useGuideArticles();
     const [cat, setCat] = useState(ALL);
-    const [query, setQuery] = useState('');
+    // 상세 화면의 태그(#겨울여행)를 누르면 ?q=겨울여행 으로 온다
+    const [params] = useSearchParams();
+    const [query, setQuery] = useState(() => params.get('q') || '');
     const [sort, setSort] = useState<Sort>('최신순');
     const [view, setView] = useState<'card' | 'line'>('card');
     const [page, setPage] = useState(0);
