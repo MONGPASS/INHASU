@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isUsableImage } from '../desktop-primitives/mwTokens';
 import { SD, SD_CONTAINER, SIcon, SSectionHead, SStar } from '../site-seed/seed';
+import { HOME_IMG } from '../home/homeContent';
 import { homeReviewPhoto, orderHomeReviews, type HomeProduct, type HomeReview } from './homeDesktopData';
 
 interface Props {
@@ -42,7 +43,7 @@ export function ReviewCardsDesktop({ reviews, products }: Props) {
 
     return (
         <section id="reviews" style={{ ...SD_CONTAINER, paddingTop: 96, paddingBottom: 96, display: 'flex', flexDirection: 'column', gap: 28 }}>
-            <SSectionHead icon="reviewStar" title="믿고 보는 여행 리뷰, REAL VIEW" sub="다녀온 분들이 직접 남긴 몽골 여행 후기예요" />
+            <SSectionHead icon="reviewStar" iconImage={HOME_IMG.reviewThumb} title="믿고 보는 여행 리뷰, REAL VIEW" sub="다녀온 분들이 직접 남긴 몽골 여행 후기예요" />
             <div role="region" aria-label="여행 후기 목록" style={{ position: 'relative' }}>
                 <div ref={viewport} style={{ overflow: 'hidden', borderRadius: 12 }}>
                     <div style={{ display: 'flex', gap: GAP, transition: 'transform 300ms ease', transform: `translateX(${-shift}px)` }}>

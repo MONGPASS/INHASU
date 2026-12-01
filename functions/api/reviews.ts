@@ -7,6 +7,12 @@ type Variables = { user: { id: string; name?: string; email?: string; avatarUrl?
 const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 const REVIEW_MIN_LENGTH = 10;
+
+/** 고객이 적은 한 줄 제목(40자까지), 비었으면 ‘<투어> 후기’(후기 작성 디자인 2026-12). */
+const reviewTitle = (title: unknown, productName: string) => {
+    const t = typeof title === 'string' ? title.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+    return t || `${productName} 후기`;
+};
 const REVIEW_MAX_LENGTH = 2000;
 
 // 후기의 동행 유형·좋았던 점은 관리자가 정한 고르기 항목의 id다(영문·숫자·_·- 40자 이내). 모양만 검사하고 그대로 저장한다.
@@ -143,7 +149,7 @@ app.post('/reservation/:reservationId', requireAuth, async (c) => {
                 reservation.product_id || '',
                 productName,
                 rating,
-                `${productName} 후기`,
+                reviewTitle(data.title, productName),
                 content,
                 JSON.stringify(images),
                 tagId(data.companion),

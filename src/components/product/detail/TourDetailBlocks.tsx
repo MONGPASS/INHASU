@@ -5,6 +5,7 @@ import { ResponsiveProductImage } from '../../common/ResponsiveProductImage';
 import { isUsableImage, won } from '../../desktop-primitives/mwTokens';
 import { roParticle, summariseReviewTags } from '../../review/reviewOptions';
 import type { DesktopReview } from '../../reviews-desktop/reviewsData';
+import { likeIconSrc } from '../../reviews-seed/reviewSeed';
 import { SD } from '../../site-seed/seed';
 import { activeTier, averageRating, designLines, sortReviews, useNoticeValues, type ReviewSort, type TourPricing } from './productDetailData';
 import { ReviewList } from './TourDetailSections';
@@ -116,16 +117,6 @@ export function TourPriceTable({ pricing, compact = false }: { pricing: TourPric
 
 const STAR_PATH = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z';
 
-/** 좋았던 점 그림(기본 다섯 항목). 관리자가 더한 항목은 체크 동그라미. */
-const POINT_ICONS: Record<string, ReactNode> = {
-    food: <path d="M6 3v8a2 2 0 0 0 2 2v8M10 3v8M8 3v6M16 3c-1.7 1.5-2.5 3.5-2.5 6s1 3.5 2.5 4v8" />,
-    price: <><circle cx="12" cy="12" r="8.5" /><path d="M8 9l1.6 6L12 10l2.4 5L16 9M7.5 12h9" /></>,
-    schedule: <><rect x="4" y="5.5" width="16" height="14" rx="2" /><path d="M4 10h16M8 3.5v4M16 3.5v4" /></>,
-    stay: <path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7M3 15h18M3 18v2M21 18v2M7 9V7h4v2" />,
-    guide: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></>,
-};
-const POINT_ICON_FALLBACK = <><circle cx="12" cy="12" r="8.5" /><path d="M8 12.5l2.7 2.7L16 9.5" /></>;
-
 const SORTS: { id: ReviewSort; label: string }[] = [
     { id: 'recent', label: '최신순' },
     { id: 'rating', label: '평점순' },
@@ -164,9 +155,7 @@ export function ReviewSection({ reviews, productId, compact = false }: { reviews
         <ul aria-label="좋았던 점" style={{ margin: compact ? '12px 0 0' : 0, padding: compact ? 0 : '16px 28px', listStyle: 'none', alignSelf: 'center', width: '100%', boxSizing: 'border-box' }}>
             {tags.points.map((p) => (
                 <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: compact ? 10 : 12, padding: compact ? '7px 0' : '8px 0' }}>
-                    <span aria-hidden="true" style={{ flex: 'none', color: SD.gray700, display: 'flex' }}>
-                        <svg width={compact ? 18 : 20} height={compact ? 18 : 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{POINT_ICONS[p.id] ?? POINT_ICON_FALLBACK}</svg>
-                    </span>
+                    <img src={likeIconSrc(p.id)} alt="" aria-hidden="true" width={compact ? 26 : 28} height={compact ? 26 : 28} style={{ flex: 'none', display: 'block' }} />
                     <span style={{ flex: '1 1 auto', fontSize: compact ? 14 : 15, color: SD.gray900 }}>{p.label}</span>
                     <span style={{ flex: 'none', fontSize: compact ? 12 : 13, color: SD.gray500, ...NUM }}>{p.count}</span>
                 </li>

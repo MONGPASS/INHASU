@@ -18,7 +18,7 @@ const read = (file) => readFileSync(file, 'utf8');
 test('후기 고르기 항목: 저장한 적 없으면 기본 목록, 잘못된 값·빈 이름·겹친 id는 버린다', () => {
     assert.deepEqual(o.parseReviewOptions(undefined), o.DEFAULT_REVIEW_OPTIONS);
     assert.deepEqual(o.parseReviewOptions('{broken'), o.DEFAULT_REVIEW_OPTIONS);
-    assert.equal(o.DEFAULT_REVIEW_OPTIONS.points.length, 5, '디자인의 좋았던 점 다섯 가지');
+    assert.equal(o.DEFAULT_REVIEW_OPTIONS.points.length, 6, '후기 작성 디자인의 좋았던 점 여섯 가지(풍경 추가)');
     const parsed = o.parseReviewOptions(JSON.stringify({
         companions: [{ id: 'family', label: ' 가족  여행 ' }, { id: 'family', label: '겹침' }, { id: '', label: '이름만' }, { id: 'x y!', label: '부부 여행' }],
         points: [{ id: 'food', label: '' }],

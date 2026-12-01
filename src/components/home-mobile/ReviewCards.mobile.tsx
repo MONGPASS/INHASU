@@ -1,3 +1,4 @@
+import { HOME_IMG } from '../home/homeContent';
 import { homeReviewPhoto, orderHomeReviews, type HomeProduct, type HomeReview } from '../home-desktop/homeDesktopData';
 import { linkTo, useGo } from './homeMobileData';
 import { MPhoto } from '../mobile/mobileUi';
@@ -12,7 +13,7 @@ export function ReviewCardsMobile({ reviews, products }: { reviews: HomeReview[]
 
     return (
         <section id="reviews" style={{ paddingTop: 44, display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <SectionHeadMobile icon="reviewStar" title="믿고 보는 여행 리뷰, REAL VIEW" sub="다녀온 분들이 직접 남긴 몽골 여행 후기예요" link="/reviews" linkStyle="round" linkLabel="여행 후기 전체 보기" />
+            <SectionHeadMobile icon="reviewStar" iconImage={HOME_IMG.reviewThumb} title="믿고 보는 여행 리뷰, REAL VIEW" sub="다녀온 분들이 직접 남긴 몽골 여행 후기예요" link="/reviews" linkStyle="round" linkLabel="여행 후기 전체 보기" />
             <div data-noscroll="" style={{ ...HSCROLL, gap: 12 }}>
                 {items.map((review, i) => {
                     const product = products.find((p) => p.id === review.productId);

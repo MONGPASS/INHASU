@@ -36,6 +36,8 @@ export const DEFAULT_REVIEW_OPTIONS: ReviewOptions = {
         { id: 'schedule', label: '일정이 알차요' },
         { id: 'stay', label: '객실이 깨끗해요' },
         { id: 'guide', label: '현지 가이드가 배려 깊고 세심해요' },
+        // 후기 작성 디자인(2026-12)의 여섯째 칸
+        { id: 'view', label: '풍경이 멋져요' },
     ],
 };
 

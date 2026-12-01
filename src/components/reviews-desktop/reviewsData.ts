@@ -4,7 +4,6 @@ import { api } from '../../lib/api';
 import { shouldShowTitle } from '../review/ReviewStars';
 import { cleanCompanion, parseLikedPoints } from '../review/reviewOptions';
 import { isUsableImage } from '../desktop-primitives/mwTokens';
-import { ANIMALS, type Animal } from './AnimalAvatar';
 
 export interface RawReview {
     id?: string | number;
@@ -38,8 +37,9 @@ export interface RawComment {
 
 export interface DesktopReview {
     id: string;
+    /** 목록(최신순) 안의 자리 — 후기 화면의 동물 얼굴을 이 순서로 돌린다 */
+    order: number;
     author: string;
-    animal: Animal;
     rating: number;
     date: string;
     createdAt: number;
@@ -89,8 +89,8 @@ export function mapReview(r: RawReview, index: number): DesktopReview {
     const created = new Date(r.created_at || '').getTime();
     return {
         id: String(r.id ?? ''),
+        order: index,
         author,
-        animal: ANIMALS[index % ANIMALS.length],
         rating: Math.max(1, Math.min(5, Math.round(r.rating || 5))),
         date: formatDotDate(r.created_at),
         createdAt: Number.isNaN(created) ? 0 : created,
@@ -107,8 +107,7 @@ export function mapReview(r: RawReview, index: number): DesktopReview {
 }
 
 /**
- * All reviews in API order (newest first). The avatar animal follows that order,
- * matching the PC home review cards.
+ * All reviews in API order (newest first). `order` follows that order (the review avatar).
  */
 export function useDesktopReviews() {
     const { data, isLoading } = useQuery({
