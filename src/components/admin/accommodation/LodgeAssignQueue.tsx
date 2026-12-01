@@ -77,8 +77,8 @@ export interface LodgeAssignQueueProps {
     onResolveDraft: (tourId: string, restore: boolean) => void;
     onAddNight: (tourId: string, fill?: Record<number, string>) => void;
     onRemoveNight: (tourId: string, index: number) => void;
-    /** 여행자·항공·고객 일정·가이드·차량은 카드 보기에서 본다 */
-    onOpenCard: (tourId: string) => void;
+    /** 처음 고를 예약(고객 화면의 ‘숙소 배정’ 링크 ?open=) */
+    openId?: string | null;
 }
 
 export function LodgeAssignQueue(props: LodgeAssignQueueProps) {
@@ -87,6 +87,9 @@ export function LodgeAssignQueue(props: LodgeAssignQueueProps) {
     const [q, setQ] = useState('');
     const [limit, setLimit] = useState(PAGE);
     const [selectedId, setSelectedId] = useState<string | null>(null);
+    // 바깥에서 고를 예약이 바뀌면(처음 들어올 때 한 번) 그 예약을 고르고 거르기를 푼다 — 그리는 중에 비교해 바꾼다.
+    const [openSeen, setOpenSeen] = useState<string | null>(null);
+    if (props.openId && props.openId !== openSeen) { setOpenSeen(props.openId); setFilter('all'); setQ(''); setSelectedId(props.openId); }
     const detailRef = useRef<HTMLDivElement>(null);
     // 좁은 화면에서는 상세가 목록 아래에 있으니, 고르면 상세로 내려간다.
     const pick = (tourId: string) => {
@@ -172,7 +175,7 @@ function QueueItem({ m, selected, dirty, draft, onPick }: { m: LodgeModel & { st
     );
 }
 
-function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, dirty, pending, savingId, onAreaCleared, onPatch, onPackage, onSave, onDiscard, onResolveDraft, onAddNight, onRemoveNight, onOpenCard }:
+function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, dirty, pending, savingId, onAreaCleared, onPatch, onPackage, onSave, onDiscard, onResolveDraft, onAddNight, onRemoveNight }:
     { m: LodgeModel & { state: NightState } } & LodgeAssignQueueProps) {
     const t = m.tour, N = m.nights.length, id = t.id;
     const locked = !!pending[id] || savingId === id, isDirty = dirty.has(id), dday = ddayOf(m.start);
@@ -207,7 +210,6 @@ function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, 
                     <span className="lq-sub">{dotted(m.start)} ({weekday(m.start)}) → {dotted(m.end)} ({weekday(m.end)}) · {spanLabel(N)} · {t.travelers ? `${t.travelers}명` : '인원 미정'}</span>
                     <span className="lq-links">
                         <AdminButton size="sm" variant="weak" to={href}>예약 상세</AdminButton>
-                        <AdminTextButton size="sm" tone="assistive" onClick={() => onOpenCard(id)}>여행자·일정·가이드·차량 보기</AdminTextButton>
                     </span>
                 </div>
                 <div className="lq-head-actions">

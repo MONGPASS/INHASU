@@ -24,7 +24,6 @@ const LEGACY_IMPORTERS = new Set([
     'src/components/admin/accommodation/LodgeAssignBoard.tsx',
     'src/components/admin/adminNav.ts',
     'src/components/admin/v7/v7Ui.tsx',
-    'src/pages/AdminAccommodationOps.tsx',
     'src/pages/AdminAssignment.tsx',
     'src/pages/AdminBannerManage.tsx',
     'src/pages/AdminCategoryManage.tsx',
