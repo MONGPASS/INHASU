@@ -97,12 +97,12 @@ test('알림 보내기는 같은 화면의 고객 알림 카드로 이동하고 
     assert.deepEqual(calls, [['documents']]);
 });
 
-test('풀패키지·실속형·미지정은 머리 영역의 표시만 하고 정보가 없으면 숨긴다', () => {
+test('풀패키지·실속 패키지·미지정은 머리 영역의 표시만 하고(고객 사이트 상품 꼬리표 모양) 정보가 없으면 숨긴다', () => {
     const render = packageInfo => html({ model: { ...model, packageInfo } });
-    assert.match(render({ tier: 'full' }), />풀패키지</);
-    assert.match(render({ tier: 'value', detail: '고객 선택 · 일반 여행자 게르' }), /title="고객 선택 · 일반 여행자 게르"[^>]*>실속형</);
+    assert.match(render({ tier: 'full' }), /class="cw-pkg-badge is-full"[^>]*><span aria-hidden="true">★<\/span>풀패키지</);
+    assert.match(render({ tier: 'value', detail: '고객 선택 · 일반 여행자 게르' }), /class="cw-pkg-badge is-value" title="고객 선택 · 일반 여행자 게르"[^>]*>실속 패키지</);
     assert.match(render({ tier: null }), />패키지 미지정</);
-    assert.doesNotMatch(render(undefined), /풀패키지|실속형|패키지 미지정/);
+    assert.doesNotMatch(render(undefined), /풀패키지|실속 패키지|패키지 미지정/);
     assert.equal(buttons(view({ model: { ...model, packageInfo: { tier: 'full' } } }).tree).some(b => childrenText(b).includes('풀패키지')), false);
 });
 
