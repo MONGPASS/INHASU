@@ -379,6 +379,12 @@ img {
 /* Quill Snow is loaded by the admin editor, not by public articles.
    Honor saved paragraph alignment and inline sizes in both public layouts. */
 .mw-article .ql-align-center { text-align: center; }
+.mw-article .ql-align-right { text-align: right; }
+.mw-article .ql-align-center img { margin-left: auto; margin-right: auto; }
+/* 한 줄씩 쓴 글(articleLayout.ts): 빈 줄 사이의 줄들이 한 문단이 된다 — 줄 사이는 붙이고 문단 사이만 띄운다. */
+.mw-article .mw-para { display: block; margin: 0; font-size: 17px; line-height: 1.9; }
+.mw-article .mw-line { display: block; }
+.mw-article.mw-article-m .mw-para { font-size: 16px; line-height: 1.85; }
 .mw-article :is(h2, h3).ql-align-center { justify-content: center; }
 .mw-article .ql-size-small { font-size: 0.875em; }
 .mw-article .ql-size-large { font-size: 1.1875em; }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import DOMPurify from 'dompurify';
+import { layoutArticleHtml } from '../components/magazine/articleLayout';
 import { api } from '../lib/api';
 import { SEO } from '../components/seo/SEO';
 import { SimpleSlider } from '../components/ui/SimpleSlider';
@@ -100,7 +101,8 @@ export const TravelGuideDetail: React.FC = () => {
                     id: magData.id,
                     title: magData.title,
                     description: magData.subtitle || magData.description || '',
-                    content: magData.content,
+                    // 한 줄씩 ‘제목 3’으로 쓴 글을 문단으로 묶는다(목차·본문·관련 상품 계산이 같은 본문을 쓴다)
+                    content: layoutArticleHtml(magData.content || ''),
                     category: magData.category,
                     image: magData.thumbnail || magData.image || '',
                     tag: magData.tag,
