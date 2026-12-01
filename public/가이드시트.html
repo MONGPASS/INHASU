@@ -426,9 +426,10 @@ const lodgeRows = Array.from({ length: nights }, (_, i) => {
 const assignedNights = lodgeRows.filter(r => r.name).length;
 
 /* 고객 명단: 입력된 여행자 + 예정 인원만큼 빈 줄 */
-/* 명단이 아직 없으면 예약자 본인(이름·연락처)을 첫 줄에 넣어 가이드가 바로 연락할 수 있게 한다 */
-const leadRow = { nameKo: noBr(REC.name), phone: noBr(REC.phone), lead: true };
-const listPeople = travelers.length ? travelers : (leadRow.nameKo || leadRow.phone ? [leadRow] : []);
+/* 명단이 아직 없으면 예약자 본인 이름을 첫 줄에 넣는다(예약자 배지).
+   가이드에게 가는 문서라 고객 생년월일·연락처는 넣지 않는다(2026-12-01 오너 요청 — 여권 영문명·한글명·성별만). */
+const leadRow = { nameKo: noBr(REC.name), lead: true };
+const listPeople = travelers.length ? travelers : (leadRow.nameKo ? [leadRow] : []);
 const listRows = Math.min(Math.max(listPeople.length, paxTotal), 30);
 const travelerDone = travelers.length > 0 && travelers.length >= paxTotal;
 const cell = v => esc(noBr(v));
@@ -490,11 +491,11 @@ const page1 = `
   <section class="sec">
     ${secHead("persons", "고객 명단", travelerDone ? badge("b-new", `${travelers.length}명 입력 완료`) : badge("b-progress", `여행자 정보 ${travelers.length}/${paxTotal || "?"} 입력 · 예약관리에서 입력 요청`))}
     <div class="box"><table>
-      <thead><tr><th class="c" style="width:40px">No</th><th style="width:150px">여권 영문명</th><th style="width:96px">한글명</th><th style="width:104px">생년월일</th><th class="c" style="width:56px">성별</th><th>연락처</th></tr></thead>
+      <thead><tr><th class="c" style="width:40px">No</th><th style="width:150px">여권 영문명</th><th style="width:120px">한글명</th><th class="c" style="width:56px">성별</th></tr></thead>
       <tbody>${listRows ? Array.from({ length: listRows }, (_, i) => {
         const t = listPeople[i] || {};
-        return `<tr><td class="c num">${i + 1}</td><td class="pp">${cell(t.passportName)}</td><td>${cell(t.nameKo)}${t.lead ? ` ${badge("b-new", "예약자", true)}` : ""}</td><td>${cell(t.birth)}</td><td class="c">${cell(t.gender)}</td><td>${cell(t.phone)}</td></tr>`;
-      }).join("") : `<tr><td colspan="6" class="c num">여행자 정보 미입력</td></tr>`}</tbody>
+        return `<tr><td class="c num">${i + 1}</td><td class="pp">${cell(t.passportName)}</td><td>${cell(t.nameKo)}${t.lead ? ` ${badge("b-new", "예약자", true)}` : ""}</td><td class="c">${cell(t.gender)}</td></tr>`;
+      }).join("") : `<tr><td colspan="4" class="c num">여행자 정보 미입력</td></tr>`}</tbody>
     </table></div>
   </section>
 

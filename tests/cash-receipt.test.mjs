@@ -82,7 +82,9 @@ test("가이드 시트 1페이지는 디자인의 공항 픽업·숙소 정보·
   assert.ok(guide.includes('badge("b-progress", "숙소 미배정", true)'));
   assert.doesNotMatch(guide, /assignedGrade[^\n]*<small>\$\{esc\(stayName\)\}/, "배정 숙소가 있으면 일정상 숙소 종류를 같이 쓰지 않는다");
   assert.ok(guide.includes("BK.contract?.snapshot?.travelers"), "예약 명단이 비면 계약서 서명 때 명단을 쓴다");
-  assert.ok(guide.includes("const leadRow = { nameKo: noBr(REC.name), phone: noBr(REC.phone), lead: true };"), "명단이 아직 없으면 예약자 이름·연락처를 첫 줄에");
+  assert.ok(guide.includes("const leadRow = { nameKo: noBr(REC.name), lead: true };"), "명단이 아직 없으면 예약자 이름을 첫 줄에");
+  const roster = guide.slice(guide.indexOf('secHead("persons", "고객 명단"'), guide.indexOf("</table></div>", guide.indexOf('secHead("persons", "고객 명단"')));
+  assert.doesNotMatch(roster, /생년월일|연락처|t.birth|t.phone/, "가이드 시트 고객 명단에는 생년월일·연락처를 넣지 않는다");
   assert.ok(guide.includes("img/brand/mongolia-milkyway-logo-dark.png"));
 });
 
