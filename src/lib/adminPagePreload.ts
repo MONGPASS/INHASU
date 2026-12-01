@@ -19,6 +19,7 @@ export const adminPageLoaders = {
     categories: () => import('../pages/AdminCategoryManage').then(module => ({ default: module.AdminCategoryManage })),
     guides: () => import('../pages/AdminGuideManage').then(module => ({ default: module.AdminGuideManage })),
     magazines: () => import('../pages/AdminMagazineManage').then(module => ({ default: module.AdminMagazineManage })),
+    guideMedia: () => import('../pages/AdminGuideMediaManage').then(module => ({ default: module.AdminGuideMediaManage })),
     accommodations: () => import('../pages/AdminAccommodationManage').then(module => ({ default: module.AdminAccommodationManage })),
     accommodationOps: () => import('../pages/AdminAccommodationOps').then(module => ({ default: module.AdminAccommodationOps })),
     templates: () => import('../pages/AdminTemplateManage').then(module => ({ default: module.AdminTemplateManage })),

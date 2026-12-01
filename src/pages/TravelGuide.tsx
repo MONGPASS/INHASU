@@ -5,9 +5,9 @@ import { SEO } from '../components/seo/SEO';
 import { useTranslation } from 'react-i18next';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { DesktopLayout } from '../components/layout-desktop/DesktopLayout';
-import { MagazineListDesktop } from '../components/magazine-desktop/MagazineListDesktop';
+import { GuideDesktop } from '../components/guide/GuideDesktop';
 import { MobileShell } from '../components/mobile/MobileShell';
-import { MagazineListMobile } from '../components/magazine-mobile/MagazineListMobile';
+import { GuideMobile } from '../components/guide/GuideMobile';
 import { BRAND } from '../constants/company';
 import { SEO_CONSTANTS, isPublishedMagazine } from '../constants/seo';
 
@@ -147,7 +147,7 @@ export const TravelGuide: React.FC = () => {
             <>
                 {seo}
                 <DesktopLayout>
-                    <MagazineListDesktop magazines={magazines} categories={magazineCategories} />
+                    <GuideDesktop magazines={magazines} categories={magazineCategories} />
                 </DesktopLayout>
             </>
         );
@@ -156,8 +156,8 @@ export const TravelGuide: React.FC = () => {
     return (
         <>
             {seo}
-            <MobileShell title="여행 매거진">
-                <MagazineListMobile magazines={magazines} categories={magazineCategories} loading={loading} />
+            <MobileShell title="여행 가이드">
+                <GuideMobile magazines={magazines} categories={magazineCategories} loading={loading} />
             </MobileShell>
         </>
     );

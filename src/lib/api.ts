@@ -213,6 +213,8 @@ export const api = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ [key]: value })
         }),
+        /** 네이버 블로그 글 제목·대표 사진 읽기(관리자 ‘여행 가이드 관리’) */
+        linkPreview: async (url: string): Promise<{ title: string; image: string }> => request(`${API_BASE}/link-preview?url=${encodeURIComponent(url)}`),
         /** 여러 설정을 한 번에 저장한다 */
         saveMany: async (data: Record<string, string>) => request(`${API_BASE}/settings`, {
             method: 'PUT',

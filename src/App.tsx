@@ -40,6 +40,9 @@ const TravelMateWrite = lazy(() => import('./pages/TravelMateWrite').then(module
 const ChatList = lazy(() => import('./pages/ChatList').then(module => ({ default: module.ChatList })))
 const ChatRoom = lazy(() => import('./pages/ChatRoom').then(module => ({ default: module.ChatRoom })))
 const TravelGuide = lazy(() => import('./pages/TravelGuide').then(module => ({ default: module.TravelGuide })))
+const GuideAllPage = lazy(() => import('./pages/GuideAllPage'))
+const GuideBlogPage = lazy(() => import('./pages/GuideBlogPage'))
+const GuideVideosPage = lazy(() => import('./pages/GuideVideosPage'))
 const TravelGuideDetail = lazy(() => import('./pages/TravelGuideDetail').then(module => ({ default: module.TravelGuideDetail })))
 const FAQPage = lazy(() => import('./pages/FAQ').then(module => ({ default: module.FAQPage })))
 const TermsOfService = lazy(() => import('./pages/TermsOfService').then(module => ({ default: module.TermsOfService })))
@@ -85,6 +88,7 @@ const AdminProductManage = lazy(adminPageLoaders.products)
 const AdminCategoryManage = lazy(adminPageLoaders.categories)
 const AdminGuideManage = lazy(adminPageLoaders.guides)
 const AdminMagazineManage = lazy(adminPageLoaders.magazines)
+const AdminGuideMediaManage = lazy(adminPageLoaders.guideMedia)
 const AdminAccommodationManage = lazy(adminPageLoaders.accommodations)
 const AdminAccommodationOps = lazy(adminPageLoaders.accommodationOps)
 const AdminTemplateManage = lazy(adminPageLoaders.templates)
@@ -170,6 +174,9 @@ function App() {
             <Route path="/chats" element={<ChatList />} />
             <Route path="/chats/:id" element={<ChatRoom />} />
             <Route path="/travel-guide" element={<TravelGuide />} />
+            <Route path="/travel-guide/all" element={<GuideAllPage />} />
+            <Route path="/travel-guide/blog" element={<GuideBlogPage />} />
+            <Route path="/travel-guide/videos" element={<GuideVideosPage />} />
             <Route path="/travel-guide/:id" element={<TravelGuideDetail />} />
             <Route path="/mypage" element={<AuthGuard><MyPage /></AuthGuard>} />
             <Route path="/mypage/travel-mates" element={<AuthGuard><MyTravelMates /></AuthGuard>} />
@@ -213,6 +220,7 @@ function App() {
             <Route path="/admin/categories" element={<AdminGuard><AdminCategoryManage /></AdminGuard>} />
             <Route path="/admin/guides" element={<AdminGuard><AdminGuideManage /></AdminGuard>} />
             <Route path="/admin/magazines" element={<AdminGuard><AdminMagazineManage /></AdminGuard>} />
+            <Route path="/admin/guide-media" element={<AdminGuard><AdminGuideMediaManage /></AdminGuard>} />
             <Route path="/admin/hotels" element={<AdminGuard><Navigate to="/admin/quote-desk/resources?resourceType=lodges" replace /></AdminGuard>} />
             <Route path="/admin/tourist-spots" element={<AdminGuard><Navigate to="/admin/quote-desk/spots" replace /></AdminGuard>} />
             <Route path="/admin/design-spots" element={<AdminGuard><Navigate to="/admin/quote-desk/spots" replace /></AdminGuard>} />
