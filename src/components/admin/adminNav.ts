@@ -66,6 +66,7 @@ export const navGroups: NavGroup[] = [
             { id: 'reviews', icon: 'lc-message-square-quote', label: '후기 관리', href: '/admin/reviews' },
             { id: 'faq', icon: 'lc-circle-help', label: 'FAQ 관리', href: '/admin/faq' },
             { id: 'magazines', icon: 'lc-book-open', label: '매거진 관리', href: '/admin/magazines' },
+            { id: 'guide-media', icon: 'lc-panel-top', label: '여행 가이드 관리', href: '/admin/guide-media' },
         ],
     },
     {

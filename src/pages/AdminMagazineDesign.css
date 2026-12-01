@@ -194,3 +194,17 @@
 .mgx-quill .ql-snow .ql-picker.ql-header .ql-picker-label[data-value="1"]::before, .mgx-quill .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="1"]::before { content: '제목 1'; }
 .mgx-quill .ql-snow .ql-picker.ql-header .ql-picker-label[data-value="2"]::before, .mgx-quill .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="2"]::before { content: '제목 2'; }
 .mgx-quill .ql-snow .ql-picker.ql-header .ql-picker-label[data-value="3"]::before, .mgx-quill .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="3"]::before { content: '제목 3'; }
+
+/* 본문 사진 크기 조절(MagazineImageSizer): 고른 사진 위 테두리 · 위 크기 막대 · 오른쪽 아래 손잡이 */
+.mgx-quill-host { position: relative; }
+.mgx-sizer { position: absolute; top: var(--sz-top); left: var(--sz-left); z-index: 3; width: var(--sz-w); height: var(--sz-h); box-shadow: 0 0 0 calc(var(--adm-border-width) * 2) var(--m-g900); pointer-events: none; }
+.mgx-sizer-bar { position: absolute; bottom: calc(100% + var(--adm-space-2)); left: 50%; display: flex; align-items: center; gap: var(--adm-space-0-5); padding: var(--adm-space-1); border-radius: var(--adm-radius-md); background: var(--m-g900); white-space: nowrap; transform: translateX(-50%); pointer-events: auto; }
+.adm-mgx-size { height: calc(var(--adm-space-6) + var(--adm-space-1)); padding: 0 var(--adm-space-2); border: 0; border-radius: calc(var(--adm-space-2) - var(--adm-border-width)); background: transparent; color: var(--adm-on-dark); font: inherit; font-family: var(--adm-font); font-size: var(--adm-fs-caption); font-weight: var(--adm-fw-bold); cursor: pointer; }
+.adm-mgx-size:hover { background: rgba(255, 255, 255, .14); }
+.adm-mgx-size[aria-pressed="true"] { background: var(--adm-surface); color: var(--m-g900); }
+.mgx-sizer-now { padding: 0 var(--adm-space-2) 0 var(--adm-space-1); border-left: var(--adm-border-width) solid rgba(255, 255, 255, .25); color: var(--adm-on-dark); font-size: var(--adm-fs-caption); font-variant-numeric: tabular-nums; }
+.adm-mgx-handle { position: absolute; right: calc(var(--adm-space-2) * -1); bottom: calc(var(--adm-space-2) * -1); width: var(--adm-space-4); height: var(--adm-space-4); padding: 0; border: calc(var(--adm-border-width) * 2) solid var(--adm-surface); border-radius: var(--adm-radius-pill); background: var(--m-g900); cursor: nwse-resize; touch-action: none; pointer-events: auto; }
+.adm-mgx-size:focus-visible, .adm-mgx-handle:focus-visible { outline: 0; box-shadow: var(--adm-ring); }
+.mgx-quill .ql-editor img { cursor: pointer; }
+.mgx-quill .ql-editor .ql-align-center img { margin-left: auto; margin-right: auto; }
+.mgx-quill .ql-editor .ql-align-right img { margin-left: auto; }

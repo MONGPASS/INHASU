@@ -19,6 +19,7 @@ import {
     IconBook, IconChevronDown, IconChevronLeft, IconChevronUp, IconImage, IconPencil, IconPerson, IconTrash, IconWrite,
 } from '../components/admin/ui';
 import { adminConfirmLeave } from '../components/admin/ui/adminLeaveConfirm';
+import { MagazineImageSizer } from '../components/admin/magazine/MagazineImageSizer';
 
 interface Magazine {
     id: string;
@@ -237,6 +238,9 @@ export const AdminMagazineManage: React.FC = () => {
     const [editorContent, setEditorContent] = useState('');
 
     const quillRef = useRef<ReactQuill>(null);
+    const quillHostRef = useRef<HTMLDivElement>(null);
+    const getQuill = React.useCallback(() => quillRef.current?.getEditor(), []);
+    const findBlot = React.useCallback((node: Node) => (ReactQuill.Quill as any).find(node) as { format: (name: string, value: string | null) => void } | null, []);
     const savedRange = useRef<ReactQuill.Range | null>(null);
 
     // Inline location modal state (for embedded LocationBlot)
@@ -961,7 +965,10 @@ export const AdminMagazineManage: React.FC = () => {
                                 <AdminTextArea className="mgx-title-input" aria-label="제목" minRows={1} value={formData.title || ''} placeholder="제목을 입력하세요" onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value.replace(/\n/g, ' ') }))} />
                                 <span>‘ | ’ 뒤에 쓴 글은 목록에서 부제로 보여요. 예: 월별 날씨 | 지역별 기온과 옷차림</span>
                             </div>
-                            <ReactQuill ref={quillRef} theme="snow" value={editorContent} readOnly={editorLocked} onChange={setEditorContent} modules={modules} className="mg-quill mgx-quill" placeholder="본문을 입력하세요. 사진은 도구 막대의 이미지 버튼으로 넣을 수 있어요." />
+                            <div className="mgx-quill-host" ref={quillHostRef}>
+                                <ReactQuill ref={quillRef} theme="snow" value={editorContent} readOnly={editorLocked} onChange={setEditorContent} modules={modules} className="mg-quill mgx-quill" placeholder="본문을 입력하세요. 사진은 도구 막대의 이미지 버튼으로 넣고, 사진을 누르면 크기를 바꿀 수 있어요." />
+                                <MagazineImageSizer getQuill={getQuill} find={findBlot} hostRef={quillHostRef} disabled={editorLocked} />
+                            </div>
                             <div className="mgx-paper-foot"><span>카테고리 · {formData.category || '없음'}</span><span>글자 수 {textLength.toLocaleString('ko-KR')}</span></div>
                         </section>
 

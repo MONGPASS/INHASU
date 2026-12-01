@@ -76,6 +76,7 @@ import spots from '../../functions/api/tourist-spots';
 import notifications from '../../functions/api/notifications/index';
 import email from '../../functions/api/notifications/email';
 import settings from '../../functions/api/settings';
+import linkPreview from '../../functions/api/link-preview';
 import reviews from '../../functions/api/reviews';
 import tourFaqs from '../../functions/api/tour-faqs';
 const app = new Hono().basePath('/api');
@@ -88,7 +89,7 @@ app.route('/admin/assignments', assignments); app.route('/magazines', magazines)
 app.route('/site-upload', upload); app.route('/images', images);
 app.route('/itinerary-templates', templates); app.route('/tour-guides', guides);
 app.route('/accommodations', accommodations); app.route('/hotels', hotels); app.route('/tourist-spots', spots);
-app.route('/notifications/email', email); app.route('/notifications', notifications); app.route('/settings', settings);
+app.route('/notifications/email', email); app.route('/notifications', notifications); app.route('/settings', settings); app.route('/link-preview', linkPreview);
 // 후기·투어 공통 FAQ(상품 상세 ‘여행 후기’·‘자주 묻는 질문’과 관리자 후기 관리·상품 수정 FAQ 탭을 로컬에서 확인)
 app.route('/reviews', reviews); app.route('/tour-faqs', tourFaqs);
 export default app;`);
@@ -179,6 +180,9 @@ globalThis.fetch = async (input, options = {}) => {
             buttons: [{ buttonType: 'WL', buttonName: '로컬 고객 문서 확인', linkMo: 'https://example.invalid/#{링크}', linkPc: 'https://example.invalid/#{링크}' }],
         })) });
     }
+    // 여행 가이드 관리 ‘제목 불러오기’(api/link-preview): 실제 네이버 대신 합성 글 제목을 돌려준다.
+    const naverPost = url.match(/^https:\/\/m\.blog\.naver\.com\/[\w-]+\/(\d+)$/);
+    if (naverPost) return new Response(`<meta property="og:title" content="로컬 블로그 글 ${naverPost[1]} : 네이버 블로그"><meta property="og:image" content="https://example.invalid/blog.jpg">`, { headers: { 'Content-Type': 'text/html' } });
     if (url !== 'https://api.resend.com/emails') throw new Error('로컬 검증에서 외부 접속을 차단했습니다.');
     outbound.push({ provider: 'local-email-stub' });
     // Synthetic provider only. This script never contacts a real provider or serves production.
