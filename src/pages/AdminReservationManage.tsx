@@ -865,7 +865,8 @@ const ReservationDetailModal = ({ reservation, onClose, onUpdate, onRefresh, upd
     const reservationNumber = (reservation as any).reservationNumber || reservation.id;
     // 보안: 고객 문서 링크는 추측 가능한 예약번호(MNxxx)가 아닌 UUID(reservation.id)로 생성
     const itineraryUrl = `${window.location.origin}/documents/itinerary/${reservation.id}`;
-    const itineraryPreviewUrl = `${itineraryUrl}?preview=1`;
+    // 관리자 ‘확정 일정표 열기’는 고객에게 가는 A4 PDF 모양(m=0)으로 연다. 창이 좁아도 휴대폰용 일정표로 넘어가지 않게 한다.
+    const itineraryPreviewUrl = `${itineraryUrl}?preview=1&m=0`;
     const contractUrl = `${window.location.origin}/documents/contract/${reservation.id}`;
     const selectedTemplate = templatesList.find((t: any) => t.id === editForm.itineraryTemplateId);
     // 일정표 준비됨 = 템플릿 선택 OR 편집기로 직접 작성·저장된 문서 보유
@@ -1299,6 +1300,12 @@ const ReservationDetailModal = ({ reservation, onClose, onUpdate, onRefresh, upd
         setDeliveryRevision(v => v + 1);
         return result;
     };
+    /** 저장된 고객용 문서를 새 창으로 본다. 보기만 하므로 발송 전 검사(canStartDelivery)로 막지 않는다 — 저장 안 한 변경은 알려 주기만 한다. */
+    const openSavedDocument = (url: string) => {
+        if (workspaceIsBusy()) return;
+        if (inlineDirty || docDraftPending) adminNotify('저장하지 않은 변경은 아직 반영되지 않았어요. 저장된 고객용 문서를 엽니다.');
+        window.open(url, '_blank', 'noopener,noreferrer');
+    };
     const canStartDelivery = () => {
         if (workspaceIsBusy()) return false;
         if (inlineDirty || docDraftPending || isEditing || operationsDirty || quickAssignmentDirty) { adminNotify('작성 중인 내용이나 보관된 초안을 먼저 확인하고 저장한 뒤 고객에게 발송해 주세요.'); return false; }
@@ -1706,7 +1713,7 @@ const ReservationDetailModal = ({ reservation, onClose, onUpdate, onRefresh, upd
         if (action === 'send-itinerary') { void sendItineraryToCustomer(); return; }
         if (action === 'edit-itinerary') { const selectedDay = id ? overview.days.find(day => day.id === id)?.day : undefined; if (selectedDay) openInlineDocument('itinerary', selectedDay); else openInlineDocument('itinerary'); return; }
         if (action === 'contract') { openInlineDocument('contract'); return; }
-        if (action === 'itinerary' || action === 'contract-preview') { if (canStartDelivery()) window.open(action === 'itinerary' ? itineraryPreviewUrl : contractUrl, '_blank', 'noopener,noreferrer'); return; }
+        if (action === 'itinerary' || action === 'contract-preview') { openSavedDocument(action === 'itinerary' ? itineraryPreviewUrl : contractUrl); return; }
         if (action === 'guide-pdf') { printGuideSheet(); return; }
         if (['view-info', 'customer-detail', 'flights', 'travelers'].includes(action)) {
             if (inlineDirty || docDraftPending || operationsDirty || isEditing && activeSec === 'pay') { setNavigationNotice('작성 중인 내용을 먼저 저장하거나 취소한 뒤 고객 정보를 확인해 주세요.'); return; }
@@ -1807,7 +1814,7 @@ const ReservationDetailModal = ({ reservation, onClose, onUpdate, onRefresh, upd
                         email={reservation.email} sending={sendingItinerary || sendingContract || sendingAllDocs || publishing || updating || inlineBusy} copied={copiedDocId}
                         templates={templatesList} templateId={editForm.itineraryTemplateId || ''} applyingTemplate={applyingTemplate}
                         onTemplate={applyDocumentTemplate} onEdit={openInlineDocument} onPublish={publishCustomerItinerary}
-                        onPreview={(kind, print) => { if (canStartDelivery()) window.open(kind === 'itinerary' ? itineraryPreviewUrl + (print ? '&autoprint=1' : '') : contractUrl + (print ? '?autoprint=1' : ''), '_blank', 'noopener,noreferrer'); }}
+                        onPreview={(kind, print) => openSavedDocument(kind === 'itinerary' ? itineraryPreviewUrl + (print ? '&autoprint=1' : '') : contractUrl + (print ? '?autoprint=1' : ''))}
                         onDraftPreview={kind => { if (inlineControlRef.current) inlineControlRef.current.preview(kind); else openInlineDocument(kind); }}
                         onSend={kind => kind === 'itinerary' ? sendItineraryToCustomer() : sendContractToCustomer()} onCopy={copyCustomerMessage}
                         onSendAll={sendReadyDocumentsToCustomer} onGuidePdf={printGuideSheet} disabled={workspace.cancelled || isEditing}

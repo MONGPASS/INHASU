@@ -250,13 +250,18 @@ test('요약 버튼들은 실제 기존 업무 제어에 연결되고 저장 중
     for (const name of ['closeWorkspace', 'copyCustomerMessage', 'sendItineraryToCustomer', 'openInlineDocument', 'printGuideSheet', 'setIsEditing', 'setInlineEditorOpen', 'setActiveDocument', 'scrollToSec', 'setNavigationNotice']) context[name] = (...args) => calls.push([name, ...args]);
     const start = source.indexOf('    const overviewAction = (');
     const end = source.indexOf('\n\n    return (<>', start);
-    execute(source.slice(start, end) + '\nglobalThis.action = overviewAction;', context);
+    const openStart = source.indexOf('    const openSavedDocument = ('), openEnd = source.indexOf('    const canStartDelivery = (', openStart);
+    context.adminNotify = (...args) => calls.push(['adminNotify', ...args]);
+    execute(source.slice(openStart, openEnd) + source.slice(start, end) + '\nglobalThis.action = overviewAction;', context);
     for (const action of ['back', 'customer-link', 'send-itinerary', 'edit-itinerary', 'contract', 'itinerary', 'contract-preview', 'guide-pdf', 'edit-info', 'payments', 'assignments', 'operations', 'guide', 'stay', 'vehicle', 'history', 'notes', 'documents']) context.action(action);
     for (const expected of [['closeWorkspace'], ['copyCustomerMessage', 'itinerary'], ['sendItineraryToCustomer'], ['openInlineDocument', 'itinerary'], ['openInlineDocument', 'contract'], ['printGuideSheet'], ['scrollToSec', 'pay'], ['scrollToSec', 'assign'], ['scrollToSec', 'ops'], ['scrollToSec', 'log'], ['scrollToSec', 'docs']]) assert.ok(calls.some(call => JSON.stringify(call) === JSON.stringify(expected)), JSON.stringify(expected));
     const count = calls.length; context.workspaceIsBusy = () => true;
     for (const action of ['back', 'customer-link', 'send-itinerary', 'edit-info', 'guide', 'itinerary']) context.action(action);
     assert.equal(calls.length, count);
-    context.workspaceIsBusy = () => false; context.canStartDelivery = () => false; context.action('itinerary'); assert.equal(calls.length, count);
+    // 문서 보기는 발송 전 검사로 막지 않는다(저장 안 한 초안이 있어도 저장된 고객용 PDF를 연다).
+    context.workspaceIsBusy = () => false; context.canStartDelivery = () => false; context.docDraftPending = true; context.action('itinerary');
+    assert.deepEqual(calls.slice(-2), [['adminNotify', '저장하지 않은 변경은 아직 반영되지 않았어요. 저장된 고객용 문서를 엽니다.'], ['open', '/preview', '_blank', 'noopener,noreferrer']]);
+    assert.ok(source.includes('const itineraryPreviewUrl = `${itineraryUrl}?preview=1&m=0`;'), '확정 일정표는 A4(PDF) 모양으로 연다');
 });
 
 test('남은 문서 업무는 즉시 발송하지 않고 문서 탭의 공개·전달 영역을 연다', () => {

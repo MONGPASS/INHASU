@@ -112,6 +112,8 @@ export const DocumentItinerary: React.FC = () => {
         if (guideMode || !reservationId) return;
         const query = new URLSearchParams({ reservationId });
         if (params.get('preview') === '1') query.set('preview', '1');
+        // m=0: 좁은 창에서도 A4(PDF) 모양으로 연다(관리자 ‘확정 일정표 열기’).
+        if (params.get('m') === '0' || params.get('m') === '1') query.set('m', params.get('m')!);
         if (params.get('autoprint') === '1') { query.set('m', '0'); query.set('print', '1'); }
         window.location.replace(`/확정일정표?${query}`);
     }, [reservationId, params, guideMode]);

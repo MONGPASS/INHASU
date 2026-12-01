@@ -281,7 +281,8 @@ export const AdminQuoteDesk: React.FC = () => {
             const token = typeof customerRecord.token === 'string' ? customerRecord.token : '';
             if (!token) { setEditorNotice('고객 링크가 아직 발급되지 않았습니다. 먼저 견적서를 저장해 주세요.'); return; }
             const page = action === 'quote-preview' ? '견적서' : action === 'itinerary-preview' ? '확정일정표' : '내견적';
-            window.open(`/${page}?t=${encodeURIComponent(token)}`, '_blank', 'noopener'); return;
+            // 확정 일정표는 좁은 창에서도 고객에게 가는 A4(PDF) 모양으로 연다(m=0).
+            window.open(`/${page}?t=${encodeURIComponent(token)}${action === 'itinerary-preview' ? '&m=0' : ''}`, '_blank', 'noopener'); return;
         }
         const booked = quoteCustomerIsBooking(customerRecord);
         if (!booked && ['payments', 'assignments', 'operations'].includes(action)) { setEditorNotice('예약 진행 의사를 기록하고 예약관리를 시작하면 결제·배정·운영을 관리할 수 있습니다.'); return; }
