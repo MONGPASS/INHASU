@@ -1,314 +1,171 @@
-import { useMemo, useState, type CSSProperties } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { SEO } from '../seo/SEO';
-import { MW, MW_FONT_EN } from '../desktop-primitives/mwTokens';
+import { SD } from '../site-seed/seed';
 import { MobileShell } from '../mobile/MobileShell';
-import { useMobileShell } from '../mobile/mobileShellContext';
-import { M_HAIR } from '../mobile/mobileTheme';
-import { MLoading } from '../mobile/mobileUi';
-import { AnimalAvatar } from '../reviews-desktop/AnimalAvatar';
-import { reviewsSeoProps, useDesktopReviews, type DesktopReview } from '../reviews-desktop/reviewsData';
-import { PenIcon, Stars } from '../reviews-desktop/reviewUi';
+import { MPhoto } from '../mobile/mobileUi';
+import { reviewsSeoProps, type DesktopReview } from '../reviews-desktop/reviewsData';
+import { HelpfulButton, RIcon, ReviewAvatar, ReviewStars, StarShape} from '../reviews-seed/ReviewSeedParts';
+import { REVIEW_MINT, filterReviews, srOnly, useHelpfulToggles, useReviewBoard, type ReviewSort } from '../reviews-seed/reviewSeed';
 
-type Sort = 'new' | 'top' | 'photo';
+/** 디자인 ‘여행 후기 — 모바일’: 사진 첫 화면 → 통계 3칸 → 단추 2개 → 포토 후기(옆으로) → 전체 후기(정렬 고르기·투어 칩·카드, 6개씩). */
+const PAGE = 6;
+const HSCROLL = 'mw-review-hscroll';
 
-const SORTS: { key: Sort; label: string }[] = [
-    { key: 'new', label: '최신순' },
-    { key: 'top', label: '평점 높은순' },
-    { key: 'photo', label: '사진 후기' },
-];
-
-/** Mobile review list (Claude Design: "M Reviews Page"). Same data and filters as the PC list. */
 export function UserReviewsMobile() {
-    const navigate = useNavigate();
-    const { reviews, isLoading } = useDesktopReviews();
-    const [sort, setSort] = useState<Sort>('new');
-    const [tour, setTour] = useState('');
-    const [star, setStar] = useState(0);
+    const board = useReviewBoard();
+    const helpful = useHelpfulToggles();
+    const [params] = useSearchParams();
+    const [tour, setTour] = useState(() => params.get('tour') || '');
+    const [sort, setSort] = useState<ReviewSort>('new');
+    const [more, setMore] = useState(false);
 
-    const stats = useMemo(() => {
-        const total = reviews.length;
-        const avg = total ? reviews.reduce((n, r) => n + r.rating, 0) / total : 0;
-        const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
-        return {
-            total,
-            avg,
-            avgLabel: total ? avg.toFixed(1) : '—',
-            dist: [5, 4, 3, 2, 1].map((s) => ({ s, pct: pct(reviews.filter((r) => r.rating === s).length) })),
-            recommend: total ? `${pct(reviews.filter((r) => r.rating >= 4).length)}%` : '—',
-            photos: total ? String(reviews.reduce((n, r) => n + r.images.length, 0)) : '—',
-            tours: [...new Set(reviews.map((r) => r.productName))],
-        };
-    }, [reviews]);
+    const list = filterReviews(board.reviews, tour, sort, helpful.countOf);
+    const shown = more ? list : list.slice(0, PAGE);
+    const tours = tour && !board.tours.includes(tour) ? [...board.tours, tour] : board.tours;
 
-    const items = useMemo(() => {
-        let list = reviews.filter((r) => (!tour || r.productName === tour) && (!star || r.rating === star));
-        if (sort === 'photo') list = list.filter((r) => r.images.length > 0);
-        const byNew = (a: DesktopReview, b: DesktopReview) => b.createdAt - a.createdAt;
-        return [...list].sort(sort === 'top' ? (a, b) => b.rating - a.rating || b.helpful - a.helpful || byNew(a, b) : byNew);
-    }, [reviews, sort, tour, star]);
-
-    const reset = () => {
-        setSort('new');
+    const showAllPhotos = () => {
+        setSort('photo');
         setTour('');
-        setStar(0);
+        document.getElementById('r-all')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
-    const writeReview = () => navigate('/reviews/write');
 
     return (
-        <MobileShell title="여행 후기">
-            <SEO {...reviewsSeoProps(stats.total, stats.avg.toFixed(1))} />
-            <section style={{ padding: '14px 16px 0', display: 'flex', flexDirection: 'column', gap: 18 }}>
-                <nav aria-label="현재 위치" style={{ display: 'flex', gap: 6, fontSize: 12, color: MW.mute, minWidth: 0, whiteSpace: 'nowrap' }}>
-                    <a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }} style={{ color: MW.mute, textDecoration: 'none' }}>홈</a>
-                    <span>›</span>
-                    <span style={{ color: MW.navy, fontWeight: 700 }}>후기</span>
-                </nav>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span style={{ fontFamily: MW_FONT_EN, fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', color: MW.mintDeep }}>REAL REVIEWS</span>
-                    <h1 style={{ margin: 0, fontSize: 26, fontWeight: 900, lineHeight: 1.3, whiteSpace: 'nowrap' }}>실제 여행자들의 후기</h1>
-                    <p style={{ margin: 0, fontSize: 13, lineHeight: 1.75, color: MW.mute }}>한국어 가이드가 동행해 안심할 수 있는 몽골 투어, 고객들의 생생한 후기를 모았습니다.</p>
-                </div>
-
-                <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 24, background: 'linear-gradient(160deg,#0F2A3B 0%,#1C8571 100%)', color: '#FFFFFF', padding: '22px 20px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-                    <span style={{ position: 'absolute', right: -80, top: -80, width: 220, height: 220, borderRadius: '50%', background: 'radial-gradient(circle,rgba(109,219,190,0.35),rgba(109,219,190,0) 70%)', pointerEvents: 'none' }} />
-                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <span style={{ fontFamily: MW_FONT_EN, fontSize: 44, fontWeight: 600, lineHeight: 1 }}>{stats.avgLabel}</span>
-                        <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                            <Stars rating={Math.round(stats.avg)} size={16} spacing={2} color="#F2B544" emptyColor="rgba(255,255,255,0.28)" />
-                            <span style={{ fontSize: 12, color: MW.mintTint, whiteSpace: 'nowrap' }}>누적 후기 {stats.total}건</span>
-                        </span>
-                    </div>
-                    <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        {stats.dist.map((d) => {
-                            const on = star === d.s;
-                            return (
-                                <button
-                                    key={d.s}
-                                    type="button"
-                                    onClick={() => setStar(on ? 0 : d.s)}
-                                    aria-pressed={on}
-                                    aria-label={`★${d.s} 후기만 보기 (${d.pct}%)`}
-                                    style={{ display: 'flex', alignItems: 'center', gap: 10, height: 28, padding: 0, border: 0, background: 'transparent', fontFamily: 'inherit', cursor: 'pointer', color: on ? MW.mintLight : '#FFFFFF' }}
-                                >
-                                    <span style={{ width: 28, fontSize: 12, fontWeight: on ? 900 : 500, textAlign: 'left' }}>★{d.s}</span>
-                                    <span style={{ flex: 1, height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.16)', overflow: 'hidden' }}>
-                                        <span style={{ display: 'block', height: '100%', width: `${d.pct}%`, background: 'linear-gradient(90deg,#27AB8F,#6DDBBE)', borderRadius: 999 }} />
-                                    </span>
-                                    <span style={{ width: 36, fontFamily: MW_FONT_EN, fontSize: 10, textAlign: 'right' }}>{d.pct}%</span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                    {/* The design's per-category scores have no data behind them; the row carries the two figures the PC header shows. */}
-                    <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 6, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.18)' }}>
-                        <CardStat value={stats.recommend} label="★4 이상 평가" />
-                        <CardStat value={stats.photos} label="등록된 사진" />
+        <MobileShell navRow>
+            <SEO {...reviewsSeoProps(board.count, board.average)} />
+            <style>{`.${HSCROLL}{scrollbar-width:none;-ms-overflow-style:none}.${HSCROLL}::-webkit-scrollbar{display:none}`}</style>
+            <section aria-labelledby="r-title" style={{ padding: '12px 16px 0' }}>
+                <div style={{ position: 'relative', height: 280, borderRadius: 22, overflow: 'hidden', background: SD.gray900 }}>
+                    <MPhoto src={board.heroPhotos[0]} priority sizes="100vw" />
+                    <span aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(10,12,15,0.1) 0%, rgba(10,12,15,0.25) 45%, rgba(10,12,15,0.82) 100%)' }} />
+                    <div style={{ position: 'absolute', left: 20, right: 20, bottom: 22, color: SD.white, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <span style={{ alignSelf: 'flex-start', height: 24, padding: '0 10px', borderRadius: 9999, background: 'rgba(255,255,255,0.2)', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>여행 후기</span>
+                        <h1 id="r-title" style={{ margin: 0, fontSize: 25, lineHeight: 1.3, fontWeight: 700, letterSpacing: -0.5 }}>다녀온 분들이 직접 남긴<br />진짜 몽골 이야기</h1>
                     </div>
                 </div>
-
-                <button
-                    type="button"
-                    onClick={writeReview}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, border: `1.5px solid ${MW.navy}`, borderRadius: 999, background: '#fff', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: MW.navy, cursor: 'pointer' }}
-                >
-                    <PenIcon />
-                    후기 쓰기
-                </button>
+                <dl style={{ margin: '16px 4px 0', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', borderRadius: 16, background: SD.gray50 }}>
+                    <Stat label="평균 평점" first>
+                        {board.average}
+                        <StarShape size={15} fill={REVIEW_MINT} />
+                    </Stat>
+                    <Stat label="누적 후기">{board.count}<span style={{ fontSize: 13 }}>건</span></Stat>
+                    <Stat label="등록된 사진">{board.photoCount}<span style={{ fontSize: 13 }}>장</span></Stat>
+                </dl>
+                <div style={{ margin: '14px 4px 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <Link to="/reviews/write" style={{ height: 48, borderRadius: 12, background: REVIEW_MINT, color: SD.white, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, textDecoration: 'none' }}>
+                        <RIcon name="penLine" size={16} />후기 쓰기
+                    </Link>
+                    <Link to="/custom-estimate/intro" style={{ height: 48, borderRadius: 12, border: `1px solid ${SD.gray300}`, color: SD.gray900, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', boxSizing: 'border-box' }}>
+                        맞춤 견적 받기
+                    </Link>
+                </div>
             </section>
 
-            <FilterBar tours={stats.tours} tour={tour} onTour={setTour} count={items.length} sort={sort} onSort={setSort} star={star} onClearStar={() => setStar(0)} />
-
-            <section style={{ padding: '16px 16px 32px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {isLoading ? (
-                    <MLoading />
-                ) : items.length > 0 ? (
-                    items.map((r) => <ReviewCard key={r.id} r={r} />)
-                ) : (
-                    <div style={{ border: `1px dashed ${MW.line2}`, borderRadius: 20, padding: '44px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
-                        {reviews.length > 0 ? (
-                            <>
-                                <p style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>조건에 맞는 후기가 없습니다</p>
-                                <button type="button" onClick={reset} style={outlineBtn}>조건 초기화</button>
-                            </>
-                        ) : (
-                            <>
-                                <p style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>아직 후기가 없습니다</p>
-                                <p style={{ margin: 0, fontSize: 13, color: MW.mute }}>참가하신 투어의 소감을 들려주세요.</p>
-                                <button type="button" onClick={writeReview} style={outlineBtn}>후기 쓰기</button>
-                            </>
-                        )}
+            {board.photos.length > 0 && (
+                <section aria-labelledby="r-photo" style={{ padding: '48px 20px 0' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
+                        <h2 id="r-photo" style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: -0.3, color: SD.gray900 }}>포토 후기</h2>
+                        <button type="button" onClick={showAllPhotos} style={{ flex: 'none', padding: 0, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: SD.gray900, display: 'inline-flex', alignItems: 'center', gap: 2, minHeight: 44, cursor: 'pointer' }}>
+                            {board.photoCount}장 보기<RIcon name="chevronRight" size={16} />
+                        </button>
                     </div>
+                    <div className={HSCROLL} style={{ margin: '0 -20px', padding: '0 20px', display: 'flex', gap: 8, overflowX: 'auto' }}>
+                        {board.photos.slice(0, 6).map((ph, i) => (
+                            <Link key={`${ph.reviewId}-${i}`} to={`/reviews/${ph.reviewId}`} aria-label={`${ph.author} 님 후기 사진`} style={{ position: 'relative', flex: '0 0 112px', height: 112, borderRadius: 14, overflow: 'hidden', background: SD.gray100 }}>
+                                <MPhoto src={ph.img} alt={`${ph.author} 님의 여행 사진`} sizes="112px" />
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            <section aria-labelledby="r-all" style={{ padding: '48px 20px 40px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, height: 40, marginBottom: 14 }}>
+                    <h2 id="r-all" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 22, lineHeight: 1, fontWeight: 700, color: SD.gray900, scrollMarginTop: 120 }}>
+                        전체 후기<span style={{ fontSize: 16, lineHeight: 1, fontWeight: 500, color: SD.gray500 }}>{list.length}</span>
+                    </h2>
+                    <label style={{ position: 'relative', display: 'flex', alignItems: 'center', height: 40 }}>
+                        <span style={srOnly}>정렬</span>
+                        <select value={sort} onChange={(e) => setSort(e.target.value as ReviewSort)} style={{ WebkitAppearance: 'none', appearance: 'none', height: 40, padding: '0 30px 0 14px', borderRadius: 9999, border: `1px solid ${SD.gray300}`, background: SD.white, fontFamily: 'inherit', fontSize: 13, fontWeight: 700, lineHeight: '40px', color: SD.gray900, cursor: 'pointer' }}>
+                            <option value="new">최신순</option>
+                            <option value="helpful">도움 많은순</option>
+                            <option value="photo">사진 후기</option>
+                        </select>
+                        <RIcon name="chevronDown" size={14} stroke={2.2} style={{ position: 'absolute', right: 12, pointerEvents: 'none', color: SD.gray700 }} />
+                    </label>
+                </div>
+                <div role="tablist" aria-label="투어 분류" className={HSCROLL} style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
+                    {['', ...tours].map((name) => {
+                        const on = tour === name;
+                        return (
+                            <button key={name || 'all'} type="button" role="tab" aria-selected={on} onClick={() => { setTour(name); setMore(false); }} style={{ flex: 'none', height: 36, padding: '0 14px', borderRadius: 9999, border: `1px solid ${on ? SD.gray900 : SD.gray300}`, background: on ? SD.gray900 : SD.white, color: on ? SD.white : SD.gray800, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                                {name || '전체 투어'}
+                            </button>
+                        );
+                    })}
+                </div>
+                <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {board.isLoading
+                        ? Array.from({ length: 3 }, (_, i) => <div key={i} style={{ height: 200, borderRadius: 18, background: SD.gray50 }} />)
+                        : shown.map((r) => <ReviewCard key={r.id} review={r} on={helpful.isOn(r)} count={helpful.countOf(r)} busy={helpful.busy === r.id} onHelpful={() => helpful.toggle(r)} />)}
+                </div>
+                {!board.isLoading && list.length === 0 && (
+                    <div style={{ padding: '40px 16px', borderRadius: 16, background: SD.gray50, textAlign: 'center' }}>
+                        <p style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 700, color: SD.gray900 }}>이 투어의 후기를 준비하고 있어요</p>
+                        <button type="button" onClick={() => { setTour(''); setSort('new'); }} style={{ height: 44, padding: '0 18px', borderRadius: 9999, border: `1px solid ${SD.gray300}`, background: SD.white, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: SD.gray900 }}>
+                            전체 후기 보기
+                        </button>
+                    </div>
+                )}
+                {!more && list.length > PAGE && (
+                    <button type="button" onClick={() => setMore(true)} style={{ marginTop: 16, width: '100%', height: 48, borderRadius: 12, border: `1px solid ${SD.gray900}`, background: SD.white, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: SD.gray900 }}>
+                        후기 더 보기
+                    </button>
                 )}
             </section>
         </MobileShell>
     );
 }
 
-function CardStat({ value, label }: { value: string; label: string }) {
+function Stat({ label, first, children }: { label: string; first?: boolean; children: ReactNode }) {
     return (
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'center' }}>
-            <span style={{ fontFamily: MW_FONT_EN, fontSize: 15, fontWeight: 600 }}>{value}</span>
-            <span style={{ fontSize: 11, color: MW.mintTint }}>{label}</span>
-        </span>
-    );
-}
-
-/** Tour chips, result count, sort tabs and the active star filter; sticks under the shell's back bar. */
-function FilterBar({
-    tours, tour, onTour, count, sort, onSort, star, onClearStar,
-}: {
-    tours: string[];
-    tour: string;
-    onTour: (t: string) => void;
-    count: number;
-    sort: Sort;
-    onSort: (s: Sort) => void;
-    star: number;
-    onClearStar: () => void;
-}) {
-    const { stickyTop } = useMobileShell();
-    return (
-        <div style={{ position: 'sticky', top: stickyTop, zIndex: 10, background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(10px)', borderBottom: `1px solid ${M_HAIR}`, padding: '12px 0 10px', marginTop: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {tours.length > 0 && (
-                <div data-noscroll="" style={{ display: 'flex', gap: 6, overflowX: 'auto', scrollbarWidth: 'none', padding: '0 16px' }}>
-                    {['', ...tours].map((t) => {
-                        const on = tour === t;
-                        return (
-                            <button
-                                key={t || 'all'}
-                                type="button"
-                                onClick={() => onTour(t)}
-                                aria-pressed={on}
-                                style={{ flexShrink: 0, height: 36, padding: '0 14px', borderRadius: 999, border: `1px solid ${on ? MW.mint : MW.line}`, background: on ? MW.mintTint : '#FFFFFF', fontFamily: 'inherit', fontSize: 12, fontWeight: 700, color: on ? MW.mintDeep : MW.ink3, cursor: 'pointer', whiteSpace: 'nowrap' }}
-                            >
-                                {t || '전체 투어'}
-                            </button>
-                        );
-                    })}
-                </div>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '0 16px' }}>
-                <span style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>{count}건</span>
-                <div role="tablist" aria-label="정렬" style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 999, background: MW.chip }}>
-                    {SORTS.map((s) => {
-                        const on = sort === s.key;
-                        return (
-                            <button
-                                key={s.key}
-                                type="button"
-                                role="tab"
-                                aria-selected={on}
-                                onClick={() => onSort(s.key)}
-                                style={{ height: 32, padding: '0 11px', border: 0, borderRadius: 999, background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 2px 6px rgba(10,31,46,0.08)' : 'none', fontFamily: 'inherit', fontSize: 11, fontWeight: 700, color: on ? MW.navy : MW.mute, cursor: 'pointer', whiteSpace: 'nowrap' }}
-                            >
-                                {s.label}
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
-            {star > 0 && (
-                <div style={{ padding: '0 16px' }}>
-                    <button type="button" onClick={onClearStar} style={{ height: 32, padding: '0 12px', borderRadius: 999, border: 0, background: MW.navy, fontFamily: 'inherit', fontSize: 12, fontWeight: 700, color: '#FFFFFF', cursor: 'pointer' }}>
-                        ★{star}만 보는 중 ×
-                    </button>
-                </div>
-            )}
+        <div style={{ padding: '14px 0', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2, borderLeft: first ? undefined : `1px solid ${SD.gray200}` }}>
+            <dt style={{ order: 2, fontSize: 12, color: SD.gray600 }}>{label}</dt>
+            <dd style={{ margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: first ? 4 : 0, fontSize: 20, fontWeight: 700, color: SD.gray900 }}>{children}</dd>
         </div>
     );
 }
 
-/** Whole card links to the review (stretched link); the tour chip keeps its own product link. */
-function ReviewCard({ r }: { r: DesktopReview }) {
-    const navigate = useNavigate();
-    const href = `/reviews/${r.id}`;
-    const thumbs = r.images.slice(0, 3);
+function ReviewCard({ review: r, on, count, busy, onHelpful }: { review: DesktopReview; on: boolean; count: number; busy: boolean; onHelpful: () => void }) {
+    const img = r.images[0];
     return (
-        <article style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 12, padding: 18, border: `1px solid ${MW.line}`, borderRadius: 20, background: '#fff', color: MW.navy }}>
-            <a
-                href={href}
-                onClick={(e) => { e.preventDefault(); navigate(href); }}
-                aria-label={`${r.heading} 읽기`}
-                style={{ position: 'absolute', inset: 0, borderRadius: 20 }}
-            />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ width: 40, height: 40, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, display: 'flex' }}>
-                    <AnimalAvatar kind={r.animal} />
-                </span>
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.author} 님</span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <Stars rating={r.rating} size={12} spacing={1} />
-                        <span style={{ fontFamily: MW_FONT_EN, fontSize: 10, color: MW.mute2 }}>{r.date}</span>
+        <article style={{ padding: 16, borderRadius: 18, border: `1px solid ${SD.gray200}`, background: SD.white, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <header style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <ReviewAvatar index={r.order} size={40} />
+                <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <strong style={{ fontSize: 14, color: SD.gray900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.author} 님</strong>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <ReviewStars rating={r.rating} size={11} gap={0} />
+                        <span style={{ fontSize: 11, color: SD.gray500 }}>{r.date}</span>
                     </span>
                 </span>
-            </div>
-            {r.productId ? (
-                <button type="button" onClick={() => navigate(`/products/${r.productId}`)} style={{ ...tourTag, position: 'relative', cursor: 'pointer', fontFamily: 'inherit' }}>
-                    {r.productName}
-                </button>
-            ) : (
-                <span style={tourTag}>{r.productName}</span>
-            )}
-            {r.title && <span style={{ fontSize: 16, fontWeight: 900, lineHeight: 1.45 }}>{r.title}</span>}
-            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: MW.ink3, display: '-webkit-box', WebkitLineClamp: r.title ? 3 : 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                {r.content.replace(/\s+/g, ' ')}
-            </p>
-            {thumbs.length > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6, pointerEvents: 'none' }}>
-                    {thumbs.map((src, i) => (
-                        <span key={src + i} style={{ position: 'relative', display: 'block', aspectRatio: '1/1', borderRadius: 12, overflow: 'hidden', background: MW.chip }}>
-                            <img
-                                src={src}
-                                alt=""
-                                loading="lazy"
-                                decoding="async"
-                                onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
-                                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                            />
-                            {i === 2 && r.images.length > 3 && (
-                                <span style={{ position: 'absolute', inset: 0, background: 'rgba(10,31,46,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MW_FONT_EN, fontSize: 14, fontWeight: 600, color: '#FFFFFF' }}>
-                                    +{r.images.length - 3}
-                                </span>
-                            )}
-                        </span>
-                    ))}
+                <span style={{ flex: 'none', height: 24, padding: '0 8px', borderRadius: 9999, background: SD.gray100, fontSize: 11, fontWeight: 700, color: SD.gray800, display: 'inline-flex', alignItems: 'center', maxWidth: 120, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.productName}</span>
+            </header>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {r.title && <strong style={{ fontSize: 15, lineHeight: 1.4, color: SD.gray900, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.title}</strong>}
+                    <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: SD.gray800, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-line' }}>{r.content}</p>
                 </div>
-            )}
-            <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: MW.mute, paddingTop: 10, borderTop: `1px solid ${M_HAIR}` }}>
-                <span>도움이 됐어요 {r.helpful}</span>
-                <span style={{ fontWeight: 700, color: MW.mintDeep }}>자세히 보기 →</span>
-            </span>
+                {img && (
+                    <Link to={`/reviews/${r.id}`} aria-label={`${r.author} 님 후기 보기`} style={{ position: 'relative', flex: 'none', width: 84, height: 84, borderRadius: 12, overflow: 'hidden', background: SD.gray100 }}>
+                        <MPhoto src={img} alt={`${r.author} 님의 여행 사진`} sizes="84px" />
+                    </Link>
+                )}
+            </div>
+            <footer style={{ paddingTop: 10, borderTop: `1px solid ${SD.gray100}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <HelpfulButton on={on} count={count} busy={busy} onClick={onHelpful} height={36} fontSize={12} iconSize={15} gap={5} />
+                <Link to={`/reviews/${r.id}`} style={{ fontSize: 13, fontWeight: 700, color: SD.gray900, textDecoration: 'none', minHeight: 36, display: 'inline-flex', alignItems: 'center' }}>자세히 보기</Link>
+            </footer>
         </article>
     );
 }
-
-const tourTag: CSSProperties = {
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
-    boxSizing: 'border-box',
-    fontSize: 11,
-    fontWeight: 700,
-    color: MW.mintDeep,
-    background: MW.mintBg,
-    border: `1px solid ${MW.mintTint}`,
-    padding: '3px 9px',
-    borderRadius: 999,
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-};
-
-const outlineBtn: CSSProperties = {
-    height: 44,
-    padding: '0 20px',
-    border: `1px solid ${MW.line}`,
-    borderRadius: 999,
-    background: '#fff',
-    fontFamily: 'inherit',
-    fontSize: 13,
-    fontWeight: 700,
-    color: MW.navy,
-    cursor: 'pointer',
-};

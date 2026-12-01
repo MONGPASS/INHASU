@@ -22,5 +22,5 @@ const ReviewDetailDesktopContainer: React.FC = () => {
 
 const ReviewDetailMobileContainer: React.FC = () => {
     const { id } = useParams<{ id: string }>();
-    return id ? <ReviewDetailMobile id={id} /> : null;
+    return id ? <ReviewDetailMobile key={id} id={id} /> : null;
 };

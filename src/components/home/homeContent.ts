@@ -19,6 +19,8 @@ export const HOME_IMG = {
     pickHeart: `${IMG}/icons/pick-heart.webp`,
     /** ‘몽골 찐 여행 정보 · 몽골 여행 매거진’ 제목 옆 금색 종(오너가 준 SVG를 176px WebP로 줄임). */
     magazineBell: `${IMG}/icons/magazine.webp`,
+    /** ‘믿고 보는 여행 리뷰’ 제목 옆 별 다섯과 엄지척(오너가 준 SVG — 안에 PNG 조각 28장이 들어 있어 601KB라 176px WebP로 줄임). */
+    reviewThumb: `${IMG}/icons/review.webp`,
     /** ‘은하수와 함께한 업체’ 제목 앞 전구 그림(오너가 준 SVG — 안에 큰 PNG가 들어 있어 447KB라 여백을 잘라 높이 144px WebP로 줄임). */
     partnersIcon: `${IMG}/icons/partners-bulb.webp`,
 } as const;
