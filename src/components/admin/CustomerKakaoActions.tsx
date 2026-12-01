@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
-import { AdminTextButton, IconBell, IconChevronDown } from './ui';
+import { AdminTextButton, IconChevronDown } from './ui';
 import './CustomerKakaoActions.css';
 
 type CustomerNoticeKind = 'quote' | 'contract' | 'itinerary' | 'travel_notice';
@@ -122,7 +122,8 @@ export function CustomerKakaoActions({ source, bookingId, disabled = false, disa
         : !notice.available && notice.reason ? notice.reason : notice.description || descriptions[notice.kind];
     return <section id="sec-notice" className="cw-kakao" aria-label="고객 알림" aria-busy={!!sending}>
         <header className="cw-kakao-head">
-            <span className="cw-kakao-tile"><IconBell aria-hidden="true" /></span>
+            {/* 오너가 준 색 그림(public/img/admin/workspace/notice.svg) — 고객 통합 작업의 다른 카드 머리와 같은 모양 */}
+            <span className="cw-kakao-tile is-image"><img src="/img/admin/workspace/notice.svg" alt="" aria-hidden="true" /></span>
             <h2 className="cw-kakao-title">고객 알림</h2>
             <span className="cw-kakao-caption">상태가 바뀌면 자동으로 보내요</span>
             <span className="cw-kakao-grow" />

@@ -14,10 +14,14 @@ import { PRODUCT_STATUS_OPTIONS, statusLabelOf } from './ReservationListV7';
 import { V7Badge, V7Menu, V7Styles, V7Toast, menuAt, type V7MenuItem, type V7MenuState } from './v7Ui';
 import { adminConfirm } from '../ui/adminFeedback';
 import {
-    AdminButton, AdminIconButton, AdminTextButton, AdminTextInput, IconBell, IconCar, IconChat, IconCheckThick, IconChevronDown, IconChevronLeft, IconChevronRight, IconClock, IconCoupon,
-    IconExternal, IconHotel, IconListCategory, IconLocation, IconMap, IconPencil, IconPerson, IconPersons, IconWrite,
+    AdminButton, AdminIconButton, AdminTextButton, AdminTextInput, IconCar, IconChat, IconCheckThick, IconChevronDown, IconChevronLeft, IconChevronRight, IconClock,
+    IconExternal, IconHotel, IconLocation, IconPencil, IconPerson,
 } from '../ui';
 import './reservation-detail-cards.css';
+
+/** 카드 머리의 색 그림(오너가 준 SVG, public/img/admin/workspace/). 없는 카드는 Seed 선 아이콘. */
+const CARD_IMAGES = { payment: '/img/admin/workspace/payment.svg', assignment: '/img/admin/workspace/assignment.svg', category: '/img/admin/workspace/category.svg', documents: '/img/admin/workspace/documents.svg',
+    memo: '/img/admin/workspace/memo.svg', schedule: '/img/admin/workspace/schedule.svg', customer: '/img/admin/workspace/customer.svg', notice: '/img/admin/workspace/notice.svg' } as const;
 
 type Model = CustomerWorkspaceOverviewModel;
 type HistoryKind = NonNullable<Model['recentHistory']>[number]['kind'];
@@ -205,9 +209,11 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
     const leftState = (parts: string[], doneMsg: string, count = parts.length): CardState => parts.length
         ? { n: count, msg: `${count}건 남음 · ${parts.join(' · ')}`, tone: 'urgent' } : { n: <IconCheckThick aria-hidden="true" />, msg: doneMsg, tone: 'done' };
     const countChip = (title: string, s: CardState) => <span className={`cw-count is-${s.tone}`} data-tip={s.msg} tabIndex={0} role="img" aria-label={`${title} · ${s.msg}`}>{s.n}</span>;
-    /** 카드 머리: 34px 회색 아이콘 칸 · 제목 · (설명·건수) · 오른쪽 버튼 */
-    const head = (Icon: CardIcon, title: string, opt: { meta?: ReactNode; state?: CardState; right?: ReactNode } = {}) => <header className="cw-head">
-        <span className="cw-tile"><Icon aria-hidden="true" /></span><h2 className="cw-title">{title}</h2>
+    /** 카드 머리: 34px 아이콘 칸 · 제목 · (설명·건수) · 오른쪽 버튼. 아이콘이 그림 주소(오너가 준 색 그림)면 회색 칸 없이 그림만 그린다. */
+    const head = (Icon: CardIcon | string, title: string, opt: { meta?: ReactNode; state?: CardState; right?: ReactNode } = {}) => <header className="cw-head">
+        {typeof Icon === 'string'
+            ? <span className="cw-tile is-image"><img src={Icon} alt="" aria-hidden="true" /></span>
+            : <span className="cw-tile"><Icon aria-hidden="true" /></span>}<h2 className="cw-title">{title}</h2>
         {opt.meta && <span className="cw-head-meta">{opt.meta}</span>}{opt.state && countChip(title, opt.state)}<span className="cw-grow" />{opt.right}
     </header>;
     /** 카드 제목 줄 끝의 연필 버튼: 그 업무의 편집 화면을 연다(배정은 숙소 배정 화면으로 이동). */
@@ -350,7 +356,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
         {open && <div id={`cw-info-${key}`} className="cw-disc-body">{body}</div>}
     </React.Fragment>; };
     const infoCard = <section id="sec-info" className="cw-card cw-info" aria-label="고객 정보">
-        {head(IconPerson, '고객 정보', { right: <span className="cw-head-actions">
+        {head(CARD_IMAGES.customer, '고객 정보', { right: <span className="cw-head-actions">
             {textBtn('복사', () => void copyInfo(), '고객 정보 복사')}
             <AdminTextButton size="sm" tone="assistive" aria-pressed={!maskOn} aria-label={maskOn ? '개인정보 보기' : '개인정보 가리기'} onClick={() => setMaskOn(!maskOn)}>{maskOn ? '보기' : '가리기'}</AdminTextButton>
             {textBtn('수정', action('edit-info'), '고객 정보 수정')}
@@ -396,7 +402,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
     const planWarn = extraDay ? `예약 기간은 ${tripLabel}(${mmdd(startKey)}–${mmdd(endKey)})인데 ${extraDay.day}일차${dayKeyOf(extraDay) ? `(${mmdd(dayKeyOf(extraDay))})` : ''} 일정이 있어요. 확인해 주세요.`
         : tripDays !== null && m.days.length && m.days.length < tripDays ? `예약 기간은 ${tripLabel}인데 일정은 ${m.days.length}일차까지만 있어요. 확인해 주세요.` : '';
     const planCard = <section id="sec-plan" className="cw-card cw-plan" aria-label="일정">
-        {head(IconMap, '일정', { meta: tripLabel || (m.days.length ? `${m.days.length}일` : ''), right: textBtn('일정표 편집', action('edit-itinerary'), '일정표 편집 열기') })}
+        {head(CARD_IMAGES.schedule, '일정', { meta: tripLabel || (m.days.length ? `${m.days.length}일` : ''), right: textBtn('일정표 편집', action('edit-itinerary'), '일정표 편집 열기') })}
         {(st.daysAll ? m.days : m.days.slice(0, PLAN_PREVIEW_DAYS)).map((day, i) => {
             const last = i === m.days.length - 1, night = row?.stays.find(s => s.day === day.day);
             const stayText = day.stayRequired === false || (last && !night) ? '숙박 없음' : night?.hotel ? `${night.hotel} · ${bookingStatusMeta(night.bookingStatus).label}` : day.stayAssigned && day.stay ? day.stay : '숙소 미정';
@@ -437,7 +443,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
     };
     const payRow = (label: string, amount: string, control: ReactNode) => <div className="cw-row"><span className="cw-row-stack"><span className="cw-row-label is-small">{label}</span><b className="cw-num">{amount}</b></span>{control}</div>;
     const payCard = <section id="sec-pay" className="cw-card cw-quad" aria-label="결제">
-        {head(IconCoupon, '결제', { state: payLocked ? { n: '–', msg: '예약 후 관리할 수 있어요', tone: 'muted' } : leftState(payParts, '결제를 모두 받았어요'), right: !payLocked && cardEdit('결제', { onClick: action('payments') }) })}
+        {head(CARD_IMAGES.payment, '결제', { state: payLocked ? { n: '–', msg: '예약 후 관리할 수 있어요', tone: 'muted' } : leftState(payParts, '결제를 모두 받았어요'), right: !payLocked && cardEdit('결제', { onClick: action('payments') }) })}
         <span className="cw-label">총 매출</span>
         <div className="cw-total"><span className="cw-total-value">{v7Won(pay.total)}</span>{!payLocked && paidPct !== null && <span className="cw-total-pct">입금 {paidPct}%</span>}</div>
         {!payLocked && paidPct !== null && <span className="cw-bar" role="img" aria-label={`입금 ${paidPct}% · 예약금 ${depositPaid ? '입금 완료' : '미입금'} · 잔금 ${balancePaid ? '완납' : '미수'}`}>
@@ -473,7 +479,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
     </div>;
     const firstMissing = missing[0];
     const asgCard = <section id="sec-asg" className="cw-card cw-quad" aria-label="배정">
-        {head(IconPersons, '배정', { state: asgLocked ? { n: '–', msg: '예약 후 배정할 수 있어요', tone: 'muted' } : leftState(missing.length ? [`${missing.join('·')}${hasFinal(missing.at(-1)!) ? '이' : '가'} 아직 배정되지 않았어요`] : [], '배정을 모두 마쳤어요', missing.length), right: !asgLocked && cardEdit('배정', { to: lodgeHref }) })}
+        {head(CARD_IMAGES.assignment, '배정', { state: asgLocked ? { n: '–', msg: '예약 후 배정할 수 있어요', tone: 'muted' } : leftState(missing.length ? [`${missing.join('·')}${hasFinal(missing.at(-1)!) ? '이' : '가'} 아직 배정되지 않았어요`] : [], '배정을 모두 마쳤어요', missing.length), right: !asgLocked && cardEdit('배정', { to: lodgeHref }) })}
         {asgLocked ? mutedNote('예약 후 배정할 수 있어요') : <>
             {asgRow(IconPerson, '가이드', !!guideValue, guideValue || '가이드 미배정', guideValue ? guidePhone : depSub)}
             {asgRow(IconCar, '차량', !!vehicleValue, vehicleValue || '차량 미배정', vehicleValue ? vehicleSub : depSub)}
@@ -502,7 +508,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
     });
     const undecided = clsValues.filter(v => !v.value).map(v => v.label);
     const clsCard = <section id="sec-cls" className="cw-card cw-quad" aria-label="분류">
-        {head(IconListCategory, '분류', { state: undecided.length ? { n: undecided.length, msg: `${undecided.length}개 미정 · ${undecided.join(', ')}${hasFinal(undecided.at(-1)!) ? '을' : '를'} 정해 주세요`, tone: 'muted' } : { n: <IconCheckThick aria-hidden="true" />, msg: '분류를 모두 정했어요', tone: 'done' },
+        {head(CARD_IMAGES.category, '분류', { state: undecided.length ? { n: undecided.length, msg: `${undecided.length}개 미정 · ${undecided.join(', ')}${hasFinal(undecided.at(-1)!) ? '을' : '를'} 정해 주세요`, tone: 'muted' } : { n: <IconCheckThick aria-hidden="true" />, msg: '분류를 모두 정했어요', tone: 'done' },
             right: cardEdit('분류', { onClick: action('operations') }) })}
         <div className="cw-grid2">
             {clsValues.map(v => <button key={v.key} type="button" disabled={busy || saving} className="adm-cw-cell" aria-label={`${v.label} ${v.value || '미정'} · 바꾸기`} onClick={e => opsMenu(e, v.key)}>
@@ -518,7 +524,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
     const agreeAlert = !!m.agreement && /전|필요|미|대기|요청/.test(m.agreement.label);
     const docParts = [...m.documents.filter(d => docAlert(d.status)).map(d => `${d.label} ${d.status}`), ...(agreeAlert ? [/요청됨|대기|기다/.test(m.agreement!.label) ? '계약서에 고객 서명을 기다리고 있어요' : `계약 동의 ${m.agreement!.label}`] : [])];
     const docCard = <section id="sec-doc" className="cw-card cw-quad" aria-label="서류">
-        {head(IconWrite, '서류', { state: leftState(docParts, '서류 준비가 끝났어요'), right: cardEdit('서류', { onClick: action('documents') }) })}
+        {head(CARD_IMAGES.documents, '서류', { state: leftState(docParts, '서류 준비가 끝났어요'), right: cardEdit('서류', { onClick: action('documents') }) })}
         {m.documents.map(doc => <div key={doc.id} className="cw-doc">
             <span className="cw-row-stack"><b className="cw-doc-name">{doc.label}</b><span className={docAlert(doc.status) ? 'cw-doc-state is-warn' : 'cw-doc-state'}>{doc.status || doc.detail || '내용 확인'}</span></span>
             {doc.editAction && textBtn('수정', action(doc.editAction, doc.id), doc.editLabel || `${doc.label} 수정`)}
@@ -550,7 +556,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
     </details>;
     const noticeCard = React.isValidElement(notificationActions) && typeof notificationActions.type !== 'string'
         ? React.cloneElement(notificationActions as React.ReactElement<{ extra?: ReactNode }>, { extra: logSection })
-        : <section id="sec-notice" className="cw-card" aria-label="고객 알림">{head(IconBell, '고객 알림', { right: textBtn('전체 이력', action('history'), '발송 이력 보기') })}{notificationActions}{logSection}</section>;
+        : <section id="sec-notice" className="cw-card" aria-label="고객 알림">{head(CARD_IMAGES.notice, '고객 알림', { right: textBtn('전체 이력', action('history'), '발송 이력 보기') })}{notificationActions}{logSection}</section>;
 
     const element = <section ref={rootRef as React.RefObject<HTMLElement>} className="v7-root cw-overview cw-v8" aria-label="예약 상세" aria-busy={busy || saving}>
         <V7Styles />
@@ -568,7 +574,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
         <div className="cw-row4">{payCard}{asgCard}{clsCard}{docCard}</div>
         <div className="cw-row2 is-even">
             <section id="sec-memo" className="cw-card cw-memo" aria-label="운영 메모">
-                {head(IconWrite, '운영 메모')}
+                {head(CARD_IMAGES.memo, '운영 메모')}
                 {m.notes.length > 0 && <ol className="v7-notes">{m.notes.slice(-4).map(note => <li key={note.id} className="v7-note">
                     <div className="v7-note-meta"><b>{note.author || '관리자 메모'}</b>{note.at && <span>{note.at}</span>}</div>
                     <p className="v7-note-body">{note.body}</p>

@@ -225,6 +225,8 @@
 .cw-tile { display: flex; flex: none; align-items: center; justify-content: center; width: 34px; aspect-ratio: 1; border-radius: var(--adm-radius-md);
   background: var(--adm-gray-100); color: var(--adm-text); font-size: var(--adm-fs-lead); }
 .cw-tile svg { width: 1em; height: 1em; }
+.cw-tile.is-image { background: none; }
+.cw-tile.is-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .cw-head-meta { color: var(--adm-text-2); font-size: var(--adm-fs-small); white-space: nowrap; }
 .cw-head-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--adm-space-1); }
 /* 건수 알약 + 말풍선(Seed HelpBubble 모양, 위쪽) */
