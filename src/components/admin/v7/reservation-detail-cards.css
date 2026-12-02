@@ -124,6 +124,10 @@
 .cw-v8 .adm-cw-pill svg { width: 1em; height: 1em; }
 .cw-pill.is-danger, .cw-v8 .adm-cw-pill.is-danger { background: var(--adm-danger-soft); color: var(--adm-danger); }
 .cw-pill.is-accent, .cw-v8 .adm-cw-pill.is-accent { background: var(--adm-accent-soft); color: var(--adm-accent-strong); }
+/* 패키지 꼬리표 — 고객 사이트 상품 꼬리표(TourTypeBadge)와 같은 모양. 흰 글자가 읽히도록 진한 민트·진한 회색 그라데이션 */
+.cw-pkg-badge { display: inline-flex; align-items: center; gap: var(--adm-space-1); box-sizing: border-box; height: var(--adm-space-6); padding: 0 calc(var(--adm-space-2) + var(--adm-border-width)); border-radius: var(--adm-radius-mid); color: var(--adm-on-dark); font-size: var(--adm-fs-caption); font-weight: var(--adm-fw-bold); white-space: nowrap; vertical-align: middle; }
+.cw-pkg-badge.is-full { background: linear-gradient(135deg, var(--adm-accent-hover) 0%, var(--adm-accent-strong) 55%, var(--adm-accent-deep) 100%); }
+.cw-pkg-badge.is-value { background: linear-gradient(135deg, var(--adm-text-2) 0%, var(--adm-ink) 100%); }
 .cw-v8 .adm-cw-pill:hover:not(:disabled) { box-shadow: inset 0 0 0 var(--adm-border-width) var(--adm-line-strong); }
 .cw-v8 .adm-cw-pill:focus-visible { outline: 0; box-shadow: var(--adm-ring); }
 .cw-v8 .adm-cw-pill:disabled { opacity: .6; cursor: not-allowed; }

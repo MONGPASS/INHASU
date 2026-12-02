@@ -267,7 +267,10 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
                 {nameBlock}
                 {dday && pill(dday.label, dday.tone === 'red' ? 'danger' : 'neutral')}
                 {pill(statusText, 'neutral', links?.onStatus && source?.type === 'product' ? { onClick: statusMenu, label: `진행상황 ${statusText} · 바꾸기` } : {})}
-                {m.packageInfo && pill(m.packageInfo.tier === 'full' ? '풀패키지' : m.packageInfo.tier === 'value' ? '실속형' : '패키지 미지정', 'neutral', { title: m.packageInfo.detail })}
+                {m.packageInfo && (m.packageInfo.tier === 'full' || m.packageInfo.tier === 'value'
+                    // 고객 사이트 상품 꼬리표(TourTypeBadge)와 같은 모양: 풀패키지는 민트 그라데이션 + 별, 실속 패키지는 진한 회색 그라데이션
+                    ? <span className={`cw-pkg-badge is-${m.packageInfo.tier}`} title={m.packageInfo.detail}>{m.packageInfo.tier === 'full' && <span aria-hidden="true">★</span>}{m.packageInfo.tier === 'full' ? '풀패키지' : '실속 패키지'}</span>
+                    : pill('패키지 미지정', 'neutral', { title: m.packageInfo.detail }))}
                 <span className="cw-hero-meta">{m.sourceLabel}{shortNo ? ` · #${shortNo}` : ''}</span>
             </div>
             <div className="cw-hero-facts">
