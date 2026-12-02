@@ -122,6 +122,17 @@ test('새 맞춤 견적은 Google 고객만 요청하고 전달된 소유자·ID
   assert.equal((await quote({request:new Request('https://customer.invalid/api/my/'+saved.token,{headers:owner}),env:{DB},params:{token:saved.token}})).status,200);
 });
 
+test('카카오로 가입한 고객도 새 맞춤 견적을 요청하고 그 계정에 연결된다',async t=>{
+  const DB=requestSQLite(t,null,{skipInsert:true}),kakao=customerIdentity(DB,{user:'kakao-customer',kakao:true});
+  const payload={name:'카카오 고객',phone:'01077778888',email:'kakao-contact@example.invalid',depart:'2026-11-01',return_:'2026-11-03',adult:2,agree:true,
+    tripType:'맞춤',destination:'고비',cityStay:'호텔',gerStay:'게르',vehicle:'전용 차량(4인)',flightIssued:'미발권'};
+  const original=globalThis.fetch;globalThis.fetch=async()=>{throw Error('외부 발송 금지');};t.after(()=>{globalThis.fetch=original;});
+  const response=await createRequest({request:new Request('https://customer.invalid/api/requests',{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://customer.invalid',...kakao},body:JSON.stringify(payload)}),env:{DB}});
+  assert.equal(response.status,200);
+  const saved=await response.json();
+  assert.equal(DB.raw.prepare('SELECT user_id FROM customer_resource_links WHERE source=? AND resource_id=?').get('request',saved.id).user_id,'kakao-customer');
+});
+
 test('관리자 역할의 Google 계정이 고객 견적 양식으로 요청하면 고객 접수로 받아 그 계정에 연결한다',async t=>{
   const DB=requestSQLite(t,null,{skipInsert:true}),staff=customerIdentity(DB,{user:'google-admin',role:'admin'});
   const body={name:'합성 관리자',phone:'01055556666',email:'google-admin@example.invalid',depart:'2026-11-01',return_:'2026-11-03',adult:2,agree:true,

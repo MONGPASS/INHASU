@@ -28,8 +28,9 @@ async function fixture(t) {
     raw.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,google_id TEXT,email TEXT,name TEXT,role TEXT,avatar_url TEXT,password_hash TEXT);
         CREATE TABLE sessions(id TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER);`);
     for (const id of ['admin', 'owner', 'other', 'password-only']) {
-        raw.prepare('INSERT INTO users(id,google_id,email,name,role) VALUES(?,?,?,?,?)').run(id,
-            ['owner', 'other'].includes(id) ? `google-${id}` : null, `${id}@example.invalid`, id, id === 'admin' ? 'admin' : 'user');
+        raw.prepare('INSERT INTO users(id,google_id,email,name,role,password_hash) VALUES(?,?,?,?,?,?)').run(id,
+            ['owner', 'other'].includes(id) ? `google-${id}` : null, `${id}@example.invalid`, id, id === 'admin' ? 'admin' : 'user',
+            ['admin', 'password-only'].includes(id) ? 'synthetic-password-hash' : null);
         raw.prepare('INSERT INTO sessions VALUES(?,?,?)').run(`test-${id}`, id, Date.now() + 86400000);
     }
     for (const [id, owner, email] of [['owned', 'owner', 'other@example.invalid'], ['unlinked', null, 'owner@example.invalid']]) {

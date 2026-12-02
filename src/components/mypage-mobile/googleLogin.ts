@@ -2,8 +2,7 @@ import { BRAND } from '../../constants/company';
 import { safeCustomerReturnPath } from '../../../public/customer-access.js';
 
 /**
- * Google OAuth is the only customer login. These helpers build the start URL for both the
- * PC and the mobile login screen.
+ * 고객 로그인은 Google과 카카오(2026-12-02 추가)다. PC·휴대폰 로그인 화면이 함께 쓰는 시작 주소·안내를 만든다.
  */
 
 /**
@@ -28,8 +27,13 @@ export const loginErrorMessage = (search: string): string | null => {
         google_linked: '기존 계정과 연결을 확인해야 합니다. 처음 이용한 Google 계정으로 로그인하거나 담당자에게 문의해 주세요.',
         account_disabled: '사용이 중지된 계정입니다. 문의해 주세요.',
         google_failed: 'Google 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+        kakao_setup: '카카오 로그인이 아직 준비되지 않았습니다. Google로 로그인하시거나 카카오톡 채널로 문의해 주세요.',
+        kakao_cancelled: '카카오 로그인이 취소되었습니다. 다시 시도해 주세요.',
+        kakao_state: '로그인 시간이 지났습니다. 다시 한 번 시도해 주세요.',
+        kakao_linked: '이 카카오계정의 이메일로 이미 가입한 계정이 있어요. 처음 가입한 방법(Google 등)으로 로그인해 주세요.',
+        kakao_failed: '카카오 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.',
     };
-    return messages[code] || messages.google_failed;
+    return messages[code] || (code.startsWith('kakao') ? messages.kakao_failed : messages.google_failed);
 };
 
 /**
@@ -80,4 +84,17 @@ export const googleLoginUrl = (redirect: string | null, hostname: string = windo
     return redirect
         ? `${authOrigin}/api/auth/login/google?redirect=${encodeURIComponent(redirect)}`
         : `${authOrigin}/api/auth/login/google`;
+};
+
+/** 카카오 로그인 시작 주소. Google과 같은 이유로 www 주소에서는 대표 주소에서 시작한다(카카오에 등록한 Redirect URI가 대표 주소). */
+export const kakaoLoginUrl = (redirect: string | null, hostname: string = window.location.hostname) => {
+    const authOrigin = hostname === `www.${BRAND.domain}` ? BRAND.siteUrl : '';
+    return redirect
+        ? `${authOrigin}/api/auth/login/kakao?redirect=${encodeURIComponent(redirect)}`
+        : `${authOrigin}/api/auth/login/kakao`;
+};
+
+/** 카카오 로그인 시작. 카카오톡 등 앱 안 브라우저에서도 그대로 된다(Google처럼 바깥 브라우저로 넘기지 않는다). */
+export const startKakaoLogin = (redirect: string | null, surface: Pick<Window, 'location'> = window) => {
+    surface.location.href = kakaoLoginUrl(redirect, surface.location.hostname);
 };

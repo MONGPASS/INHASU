@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { accessJson, claimRequestsByGoogleEmail, claimReservationsByGoogleEmail, customerAdminToken, customerResource, customerSession, customerWriteOrigin, isPersonalCustomerRequest,
+import { accessJson, isCustomerAccount, claimRequestsByGoogleEmail, claimReservationsByGoogleEmail, customerAdminToken, customerResource, customerSession, customerWriteOrigin, isPersonalCustomerRequest,
     ensureCustomerAccessTables, readCustomerRequestData, validCustomerResource, type CustomerSource } from '../lib/customerAccess.ts';
 import { sendEmail, baseLayout } from '../lib/mailer';
 import { sendSms, kakaoDeliveryResult } from './_solapi.js';
@@ -9,7 +9,7 @@ const app = new Hono<{ Bindings: { DB: any; [key: string]: any } }>();
 const TTL = 10 * 60_000;
 const MAX_ATTEMPTS = 5;
 const deny = (code: string, error: string, status = 400) => accessJson({ ok: false, code, error }, status);
-const login = () => deny('login_required', 'Google 로그인 후 이용해 주세요.', 401);
+const login = () => deny('login_required', '로그인 후 이용해 주세요.', 401);
 const unavailable = () => deny('verification_unavailable', '기존 연락처로 인증할 수 없습니다. 관리자에게 기록 연결을 문의해 주세요.', 409);
 const secret = (env: any) => env.CUSTOMER_LINK_SECRET || env.GOOGLE_CLIENT_SECRET;
 const emailReady = (env: any) => !!env.RESEND_API_KEY;
@@ -86,7 +86,7 @@ app.get('/status', async c => {
 
 app.post('/challenge', async c => {
     const user = await customerSession(c.req.raw, c.env);
-    if (!user?.googleId) return login();
+    if (!isCustomerAccount(user)) return login();
     let input: any; try { input = await body(c.req.raw); } catch { return deny('invalid_request', '요청을 확인해 주세요.'); }
     const { source, key, channel } = input || {};
     if (!validCustomerResource(source, key) || !['email', 'sms'].includes(channel)) return deny('invalid_request', '기존 안내 링크와 인증 방법을 확인해 주세요.');
@@ -134,7 +134,7 @@ app.post('/challenge', async c => {
 
 app.post('/verify', async c => {
     const user = await customerSession(c.req.raw, c.env);
-    if (!user?.googleId) return login();
+    if (!isCustomerAccount(user)) return login();
     let input: any; try { input = await body(c.req.raw); } catch { return deny('invalid_request', '인증번호를 확인해 주세요.'); }
     if (!/^[a-zA-Z0-9-]{1,80}$/.test(input?.challengeId || '') || !/^\d{8}$/.test(input?.code || '')) return deny('invalid_code', '8자리 인증번호를 입력해 주세요.');
     if (!secret(c.env)) return unavailable();
@@ -184,7 +184,7 @@ app.post('/verify', async c => {
 // booking holder separately can approve it on that specific quote.
 app.post('/staff-request', async c => {
     const user = await customerSession(c.req.raw, c.env);
-    if (!user?.googleId || user.role === 'admin') return login();
+    if (!isCustomerAccount(user) || user?.role === 'admin') return login();
     const input = await body(c.req.raw).catch(() => null);
     if (!validCustomerResource(input?.source, input?.key) || input.source !== 'request') return deny('invalid_request', '견적 링크를 확인해 주세요.');
     const resource = await customerResource(c.env, 'request', input.key);
@@ -212,7 +212,7 @@ app.post('/staff-request', async c => {
 });
 
 const pendingReview = `FROM customer_quote_link_requests s JOIN requests r ON r.id=s.request_id AND r.token=s.resource_key
-    JOIN users u ON u.id=s.user_id AND COALESCE(u.google_id,'')<>'' AND COALESCE(u.role,'user')<>'admin'
+    JOIN users u ON u.id=s.user_id AND (u.google_id IS NOT NULL OR (COALESCE(u.role,'user')<>'admin' AND u.password_hash IS NULL))
     WHERE s.request_id=? AND s.reference=? AND s.expires_at>? AND s.approved_at IS NULL`;
 
 app.post('/staff-review/:action', async c => {
@@ -259,7 +259,7 @@ app.post('/staff-review/:action', async c => {
 
 app.get('/history', async c => {
     const user = await customerSession(c.req.raw, c.env);
-    if (!user?.googleId) return login();
+    if (!isCustomerAccount(user)) return login();
     await ensureCustomerAccessTables(c.env);
     // 마이페이지를 열면 이 Google 이메일로 받은 견적·예약(아직 미연결)을 먼저 연결한다.
     await claimRequestsByGoogleEmail(c.env, user);

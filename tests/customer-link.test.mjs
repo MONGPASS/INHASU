@@ -35,8 +35,9 @@ async function fixture(t) {
     raw.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,google_id TEXT,email TEXT,name TEXT,role TEXT,avatar_url TEXT,password_hash TEXT);
         CREATE TABLE sessions(id TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER);`);
     for (const id of ['owner', 'other', 'password-only', 'staff']) {
-        raw.prepare('INSERT INTO users(id,google_id,email,name,role) VALUES(?,?,?,?,?)').run(id,
-            ['password-only', 'staff'].includes(id) ? null : `google-${id}`, `${id}@account.example.invalid`, id, id === 'staff' ? 'admin' : 'user');
+        raw.prepare('INSERT INTO users(id,google_id,email,name,role,password_hash) VALUES(?,?,?,?,?,?)').run(id,
+            ['password-only', 'staff'].includes(id) ? null : `google-${id}`, `${id}@account.example.invalid`, id, id === 'staff' ? 'admin' : 'user',
+            ['password-only', 'staff'].includes(id) ? 'synthetic-password-hash' : null);
         raw.prepare('INSERT INTO sessions VALUES(?,?,?)').run(`link-session-${id}`, id, Date.now() + 90 * 86400000);
     }
     raw.prepare('INSERT INTO requests(id,name,phone,destination,status,data,token,received_at) VALUES(?,?,?,?,?,?,?,?)').run('legacy-request', 'PRIVATE-CUSTOMER', storedPhone, '공개 가능한 여행지', '신규',

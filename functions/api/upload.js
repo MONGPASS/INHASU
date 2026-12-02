@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
     }
     const legacyAdmin = !!env.ADMIN_TOKEN && token === env.ADMIN_TOKEN;
     if (!isPublic && !legacyAdmin && !await customerSession(request, env)) {
-      return json({ ok:false, code:"login_required", error:"Google 로그인 후 첨부파일을 올려 주세요." }, 401);
+      return json({ ok:false, code:"login_required", error:"로그인 후 첨부파일을 올려 주세요." }, 401);
     }
 
     const form = await request.formData();

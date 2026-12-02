@@ -18,6 +18,15 @@ export function customerWriteOrigin(request: Request): Response | null {
 export const customerAdminToken = (request: Request, env: AccessEnv) =>
     !!env.ADMIN_TOKEN && request.headers.get('x-admin-token') === env.ADMIN_TOKEN;
 
+/**
+ * 고객 로그인 계정인지: Google·카카오처럼 OAuth로 들어온 회원(2026-12-02 카카오 추가).
+ * 관리자 역할이어도 Google로 들어왔으면 고객으로 친다(2026-11-26).
+ * 카카오 회원은 users에 표시 칸이 없어(oauth_accounts에 있다), ‘관리자가 아니고 비밀번호 로그인 계정도 아닌 회원’으로 알아본다.
+ * 비밀번호로 들어오는 계정(관리자용·역할이 바뀐 옛 관리자)은 고객이 아니다.
+ */
+export const isCustomerAccount = (user: { googleId?: string | null; role?: string | null; passwordLogin?: boolean } | null | undefined) =>
+    !!user && (!!user.googleId || ((user.role || 'user') !== 'admin' && !user.passwordLogin));
+
 /** Identity comes only from the validated session, never client JSON or contact matching. */
 export async function customerSession(request: Request, env: AccessEnv) {
     try {
@@ -25,7 +34,7 @@ export async function customerSession(request: Request, env: AccessEnv) {
         const id = lucia.readSessionCookie(request.headers.get('Cookie') || '');
         if (!id) return null;
         const { user } = await lucia.validateSession(id);
-        return user && (user.googleId || user.role === 'admin') ? user : null;
+        return user && (isCustomerAccount(user) || user.role === 'admin') ? user : null;
     } catch { return null; }
 }
 
@@ -68,7 +77,7 @@ const VALID_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
  */
 export async function claimRequestsByGoogleEmail(env: AccessEnv, user: any, requestId?: string): Promise<number> {
     const email = String(user?.email || '').trim().toLowerCase();
-    if (!user?.googleId || user.role === 'admin' || !VALID_EMAIL.test(email)) return 0;
+    if (!isCustomerAccount(user) || user.role === 'admin' || !VALID_EMAIL.test(email)) return 0;
     await ensureCustomerAccessTables(env);
     const unowned = "NOT EXISTS(SELECT 1 FROM customer_resource_links l WHERE l.source='request' AND l.resource_id=r.id)";
     const sameEmail = "lower(trim(COALESCE(json_extract(r.data,'$.email'),'')))=?";
@@ -105,7 +114,7 @@ export const cleanContact = (value: unknown) => {
  */
 export async function claimReservationsByGoogleEmail(env: AccessEnv, user: any, reservationId?: string): Promise<number> {
     const email = String(user?.email || '').trim().toLowerCase();
-    if (!user?.googleId || user.role === 'admin' || !VALID_EMAIL.test(email)) return 0;
+    if (!isCustomerAccount(user) || user.role === 'admin' || !VALID_EMAIL.test(email)) return 0;
     await ensureCustomerAccessTables(env);
     // 연결해도 되는 예약: 계정 없음 · 주문 경로가 적힌 수동 예약 · 이메일 일치 · 다른 계정 연결 기록 없음
     const claimable = (t: string) => `(${t}.user_id IS NULL OR ${t}.user_id='') AND COALESCE(${t}.source,'')<>'' AND lower(trim(COALESCE(${t}.customer_email,'')))=?`
@@ -154,7 +163,7 @@ export async function requireResourceAccess(request: Request, env: AccessEnv, so
     if (options.write) { const invalid = customerWriteOrigin(request); if (invalid) return invalid; }
     const user = await customerSession(request, env);
     const admin = customerAdminToken(request, env) || user?.role === 'admin';
-    if (!user && !admin) return accessJson({ ok: false, code: 'login_required', error: 'Google 로그인 후 확인해 주세요.' }, 401);
+    if (!user && !admin) return accessJson({ ok: false, code: 'login_required', error: '로그인 후 확인해 주세요.' }, 401);
     if (options.adminOnly && !admin) return accessJson({ ok: false, code: 'access_denied', error: '접근 권한이 없습니다.' }, 403);
     const resource = await customerResource(env, source, key);
     if (!resource) return accessJson({ ok: false, code: 'not_found', error: '기록을 찾을 수 없습니다.' }, 404);
