@@ -29,7 +29,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 type Pop = { kind: 'hotel' | 'area' | 'grade' | 'assign' | 'mail' | 'status' | 'category' | 'contractPackage' | 'month' | 'info'; tourId: string; idx?: number; x: number; y: number; top: number; tab?: string; year?: number };
 
 export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, contactOf, serials, lodges, lodgeRegions, resourcesLoading, dirty, pending, savingId, savingAll, clearedAreas, scope,
-    onScope, onAreaCleared, onPatch, onCategory, onPackage, onSave, onSaveAll, onResolveDraft, onAddNight, onRemoveNight, onCardView, loading }: {
+    onScope, onAreaCleared, onPatch, onCategory, onPackage, onSave, onSaveAll, onResolveDraft, onAddNight, onRemoveNight, loading }: {
     tours: LodgeBoardTour[];
     rowsOf: (tour: LodgeBoardTour) => AssignmentAccommodation[];
     /** 계약 일정상 숙박 수 — 이보다 뒤에 추가한 숙박만 지울 수 있다 */
@@ -48,7 +48,6 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
     onSave: (tourId: string) => void; onSaveAll: () => void;
     onResolveDraft: (tourId: string, restore: boolean) => void;
     onAddNight: (tourId: string, fill?: Record<number, string>) => void; onRemoveNight: (tourId: string, index: number) => void;
-    onCardView: () => void;
 }) {
     const now = new Date(), todayK = keyOf(now);
     const [calState, setCal] = useState<{ y: number; m: number } | null>(null);
@@ -193,7 +192,6 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
                 </section>
                 <div className="la-info-links">
                     <a href={href} className="adm-ui-btn is-sm is-primary adm-on-primary"><DashboardIcon name="lc-file-text" size={14} />예약 상세</a>
-                    <AdminButton size="sm" leading={<DashboardIcon name="lc-layers" size={14} />} onClick={() => { setPop(null); onCardView(); }}>카드 보기</AdminButton>
                 </div>
             </div>;
         }
@@ -292,7 +290,6 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
                     options={[{ value: 'confirmed', label: '확정 예약만' }, { value: 'all', label: '전체 예약' }]} />
                 {kf && <AdminChip className="la-filter-chip la-kf" onClick={() => setKf('')}>{kfLabel}만 보기<DashboardIcon name="lc-x" size={14} /></AdminChip>}
                 <span className="la-tools-gap" />
-                <AdminButton size="sm" className="la-ghost" onClick={onCardView}>카드 보기</AdminButton>
                 <AdminButton size="sm" className="la-ghost" onClick={toggleAll} disabled={!visible.length}>{allOpen ? '모두 접기' : '모두 펼치기'}</AdminButton>
             </div>
 
@@ -342,7 +339,7 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
                                 </div>
                                 {open && <div className="la-nights">
                                     <div className="la-grid la-grid-head"><span /><span>예약일자</span><span className="is-c">인원</span><span>숙소지역</span><span>숙소정보</span><span>등급</span><span>방수</span><span>배정 구분</span><span>메일발송</span><span>메일발송일자</span><span>예약상태</span><span>예약메모</span></div>
-                                    {!N && <p className="la-empty is-row">숙박일 확인 필요 · 카드 보기에서 일정을 확인해 주세요</p>}
+                                    {!N && <p className="la-empty is-row">숙박일 확인 필요 · 예약 상세에서 여행 날짜를 확인해 주세요</p>}
                                     {m.nights.map(n => {
                                         const acc = n.acc, hasLodge = !!acc.name?.trim(), status = lodgeReservationStatus(acc.bookingStatus), mail = lodgeMailStatus(acc), d = n.date ? new Date(`${n.date}T00:00:00`) : null;
                                         const added = n.index >= m.planned;

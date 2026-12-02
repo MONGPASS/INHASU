@@ -50,7 +50,8 @@ test('계약 일정 지역 불러오기: 저장된 지역이 없으면 그날 �
     assert.deepEqual(cleared.fill, {});
 });
 
-test('숙소 배정 화면: 배정 보드가 기본이고, 표로 보기·카드 보기와 같은 저장 함수를 쓴다', () => {
+test('숙소 배정 화면: 배정 보드가 기본이고, 표로 보기와 같은 저장 함수를 쓴다(카드 보기 없음)', () => {
+    assert.doesNotMatch(readFileSync('src/pages/AdminAccommodationOps.tsx', 'utf8'), /card-view|CARD_VIEW_ITEMS/, '카드 보기는 뺐다');
     const page = readFileSync('src/pages/AdminAccommodationOps.tsx', 'utf8');
     assert.match(page, /: 'board-view'; \} catch \{ return 'board-view'; \}/, '저장된 보기가 없으면 배정 보드');
     assert.match(page, /<LodgeAssignQueue[\s\S]*onPatch=\{patchDay\}[\s\S]*onSave=/);
