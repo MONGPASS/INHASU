@@ -36,16 +36,27 @@ const bundled = await build({ entryPoints:['functions/api/auth.ts'], bundle:true
       }` }));
   }}] });
 const auth=(await import('data:text/javascript;base64,'+Buffer.from(bundled.outputFiles[0].contents).toString('base64'))).default;
-const env={ENVIRONMENT:'production',GOOGLE_CLIENT_ID:'fixture-id',GOOGLE_CLIENT_SECRET:'fixture-secret',KAKAO_CLIENT_ID:'kakao-fixture-id',KAKAO_CLIENT_SECRET:'kakao-fixture-secret'};
+const env={ENVIRONMENT:'production',GOOGLE_CLIENT_ID:'fixture-id',GOOGLE_CLIENT_SECRET:'fixture-secret',KAKAO_CLIENT_ID:'kakao-fixture-id',KAKAO_CLIENT_SECRET:'kakao-fixture-secret',
+  NAVER_CLIENT_ID:'naver-fixture-id',NAVER_CLIENT_SECRET:'naver-fixture-secret'};
+const naverProfile=(response={})=>({resultcode:'00',message:'success',response:{id:'naver-fixture-subject',nickname:'네이버 합성 고객',profile_image:'https://phinf.naver.invalid/p.png',...response}});
 const validProfile=()=>({sub:'google-fixture-customer',email:'owner@gmail.com',email_verified:true,name:'합성 고객',picture:'https://images.example.invalid/avatar.png'});
 const kakaoProfile=(account={})=>({id:4242,properties:{nickname:'카카오 합성 고객'},kakao_account:{profile:{nickname:'카카오 합성 고객',profile_image_url:'https://k.kakaocdn.invalid/p.jpg',is_default_image:false},...account}});
 function fixture(t){
   const DB=requestSQLite(t,null,{skipInsert:true});
   DB.raw.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,google_id TEXT UNIQUE,email TEXT UNIQUE,name TEXT,role TEXT,avatar_url TEXT,password_hash TEXT);
     CREATE TABLE sessions(id TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER);`);
-  let profile=validProfile(),status=200,calls=0,kakao=kakaoProfile(),kakaoCalls=0;
+  let profile=validProfile(),status=200,calls=0,kakao=kakaoProfile(),kakaoCalls=0,naver=naverProfile(),naverCalls=0;
   const original=globalThis.fetch;
   globalThis.fetch=async(url,init)=>{
+    if(url==='https://nid.naver.com/oauth2.0/token'){
+      naverCalls++;const body=new URLSearchParams(init.body);
+      assert.equal(body.get('state'),'naver-state');assert.equal(body.get('client_secret'),'naver-fixture-secret');
+      return Response.json(body.get('code')==='naver-code'?{access_token:'naver-access-token'}:{error:'invalid_request'});
+    }
+    if(url==='https://openapi.naver.com/v1/nid/me'){
+      naverCalls++;assert.equal(init.headers.Authorization,'Bearer naver-access-token');
+      return Response.json(naver);
+    }
     if(url==='https://kapi.kakao.com/v2/user/me'){
       kakaoCalls++;assert.equal(init.headers.Authorization,'Bearer kakao-access-token');
       return Response.json(kakao);
@@ -60,8 +71,10 @@ function fixture(t){
     'google_oauth_state=fixture-state; google_code_verifier=fixture-verifier; post_login_redirect='+encodeURIComponent(redirect));
   const kakaoCallback=(redirect='/',state='kakao-state')=>request('/login/kakao/callback?code=kakao-code&state='+state,
     'kakao_oauth_state=kakao-state; post_login_redirect='+encodeURIComponent(redirect));
-  return {DB,request,callback,kakaoCallback,get calls(){return calls;},get kakaoCalls(){return kakaoCalls;},
-    setProfile(value,code=200){profile=value;status=code;},setKakao(value){kakao=value;}};
+  const naverCallback=(redirect='/',state='naver-state',code='naver-code')=>request('/login/naver/callback?code='+code+'&state='+state,
+    'naver_oauth_state=naver-state; post_login_redirect='+encodeURIComponent(redirect));
+  return {DB,request,callback,kakaoCallback,naverCallback,get calls(){return calls;},get kakaoCalls(){return kakaoCalls;},get naverCalls(){return naverCalls;},
+    setProfile(value,code=200){profile=value;status=code;},setKakao(value){kakao=value;},setNaver(value){naver=value;}};
 }
 const cleared=(response,name)=>assert.ok(response.headers.getSetCookie().some(value=>value.startsWith(name+'=;')&&value.includes('Max-Age=0')),name);
 
@@ -244,4 +257,68 @@ test('카카오가 인증한 이메일은 저장하되, 같은 이메일의 기�
     assert.equal(g.DB.raw.prepare('SELECT COUNT(*) AS n FROM oauth_accounts').get().n,0);
     assert.equal(g.DB.raw.prepare('SELECT COUNT(*) AS n FROM sessions').get().n,0);
   });
+});
+
+test('네이버 로그인 시작은 state를 주소와 HttpOnly 쿠키에 두고, 키가 없으면 네이버로 보내지 않는다',async t=>{
+  const f=fixture(t);
+  let response=await f.request('/login/naver?redirect='+encodeURIComponent('/mypage'));
+  assert.equal(response.status,302);
+  const location=new URL(response.headers.get('Location'));
+  assert.equal(location.origin+location.pathname,'https://nid.naver.com/oauth2.0/authorize');
+  assert.equal(location.searchParams.get('client_id'),'naver-fixture-id');
+  assert.equal(location.searchParams.get('redirect_uri'),'https://site.invalid/api/auth/login/naver/callback');
+  const state=location.searchParams.get('state');assert.ok(state);
+  const cookie=response.headers.getSetCookie().find(value=>value.startsWith('naver_oauth_state='));
+  assert.equal(cookie.split(';')[0],'naver_oauth_state='+state);assert.match(cookie,/HttpOnly/);assert.match(cookie,/Secure/);
+  response=await auth.request('https://site.invalid/login/naver?redirect=%2Fmypage',{},{...env,NAVER_CLIENT_ID:'',DB:f.DB});
+  assert.equal(response.headers.get('Location'),'/login?error=naver_setup&returnTo=%2Fmypage');
+  assert.equal(f.naverCalls,0);
+});
+
+test('네이버 state 불일치·취소·토큰 실패·실패 응답은 계정과 세션을 만들지 않는다',async t=>{
+  const f=fixture(t);
+  let response=await f.naverCallback('/mypage','other-state');
+  assert.equal(response.headers.get('Location'),'/login?error=naver_state&returnTo=%2Fmypage');cleared(response,'naver_oauth_state');
+  assert.equal(f.naverCalls,0);
+  response=await f.request('/login/naver/callback?error=access_denied&state=naver-state','naver_oauth_state=naver-state');
+  assert.equal(response.headers.get('Location'),'/login?error=naver_cancelled');
+  response=await f.naverCallback('/mypage','naver-state','wrong-code');
+  assert.equal(response.headers.get('Location'),'/login?error=naver_failed&returnTo=%2Fmypage');
+  f.setNaver({resultcode:'024',message:'Authentication failed'});
+  response=await f.naverCallback('/mypage');
+  assert.equal(response.headers.get('Location'),'/login?error=naver_failed&returnTo=%2Fmypage');
+  assert.equal(f.DB.raw.prepare('SELECT COUNT(*) AS n FROM users').get().n,0);
+  assert.equal(f.DB.raw.prepare('SELECT COUNT(*) AS n FROM sessions').get().n,0);
+});
+
+test('네이버 고객은 일반 계정으로 가입·재로그인되고, @naver.com 이 아닌 연락처 이메일은 저장하지 않는다',async t=>{
+  const f=fixture(t);
+  f.setNaver(naverProfile({email:'contact@example.invalid'}));
+  let response=await f.naverCallback('/mypage');
+  assert.equal(response.headers.get('Location'),'/mypage');
+  const user=f.DB.raw.prepare('SELECT * FROM users').get();
+  assert.equal(user.role,'user');assert.equal(user.email,null);assert.equal(user.google_id,null);assert.equal(user.password_hash,null);
+  assert.equal(user.name,'네이버 합성 고객');assert.equal(user.avatar_url,'https://phinf.naver.invalid/p.png');
+  assert.deepEqual({...f.DB.raw.prepare('SELECT provider, subject, user_id FROM oauth_accounts').get()},{provider:'naver',subject:'naver-fixture-subject',user_id:user.id});
+  const cookie=response.headers.getSetCookie().find(value=>value.startsWith('auth_session='));
+  const me=await f.request('/me',cookie.split(';')[0]);assert.equal((await me.json()).user.id,user.id);
+  response=await f.naverCallback('/mypage');
+  assert.equal(response.headers.get('Location'),'/mypage');
+  assert.equal(f.DB.raw.prepare('SELECT COUNT(*) AS n FROM users').get().n,1);
+});
+
+test('네이버 계정 이메일(@naver.com)은 저장하되, 같은 이메일의 기존 카카오·Google 계정과 합치지 않는다',async t=>{
+  const f=fixture(t);
+  f.setNaver(naverProfile({email:'Owner.Naver@Naver.com'}));
+  let response=await f.naverCallback('/mypage');
+  assert.equal(response.headers.get('Location'),'/mypage');
+  assert.equal(f.DB.raw.prepare('SELECT email FROM users').get().email,'owner.naver@naver.com');
+
+  const g=fixture(t);
+  g.DB.raw.prepare('INSERT INTO users(id,email,role) VALUES(?,?,?)').run('kakao-owner','owner.naver@naver.com','user');
+  g.setNaver(naverProfile({email:'owner.naver@naver.com'}));
+  response=await g.naverCallback('/mypage');
+  assert.equal(response.headers.get('Location'),'/login?error=naver_linked&returnTo=%2Fmypage');
+  assert.equal(g.DB.raw.prepare('SELECT COUNT(*) AS n FROM users').get().n,1);
+  assert.equal(g.DB.raw.prepare('SELECT COUNT(*) AS n FROM sessions').get().n,0);
 });

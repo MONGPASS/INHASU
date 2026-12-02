@@ -40,6 +40,8 @@ interface LoginHeroProps {
     onGoogleLogin: () => void;
     /** 카카오 로그인(2026-12-02). 카카오 브랜드 규칙대로 노란 단추 + 검은 말풍선. */
     onKakaoLogin: () => void;
+    /** 네이버 로그인(2026-12-02). 네이버 브랜드 규칙대로 초록 단추 + 흰 N. */
+    onNaverLogin: () => void;
     errorMessage?: string | null;
     /** 오류 위에 보여 줄 안내(휴대폰: 앱 안 브라우저에서 Safari로 열기). */
     notice?: ReactNode;
@@ -48,10 +50,10 @@ interface LoginHeroProps {
 }
 
 /**
- * 고객 로그인 화면(PC·휴대폰 같은 모양): 세 줄로 흐르는 몽골 사진 위에 흰 로고 · ‘내가 꿈꾸던 몽골 여정의 시작’ · 카카오·구글 로그인 단추.
- * 로그인 처리(돌아갈 주소, 앱 안 브라우저 처리)는 쓰는 쪽이 onGoogleLogin으로 넘긴다.
+ * 고객 로그인 화면(PC·휴대폰 같은 모양): 세 줄로 흐르는 몽골 사진 위에 흰 로고 · ‘내가 꿈꾸던 몽골 여정의 시작’ · 카카오·네이버·구글 로그인 단추.
+ * 로그인 처리(돌아갈 주소, 앱 안 브라우저 처리)는 쓰는 쪽이 onGoogleLogin 등으로 넘긴다.
  */
-export function LoginHero({ onGoogleLogin, onKakaoLogin, errorMessage, notice, onBack }: LoginHeroProps) {
+export function LoginHero({ onGoogleLogin, onKakaoLogin, onNaverLogin, errorMessage, notice, onBack }: LoginHeroProps) {
     const { t } = useTranslation();
 
     return (
@@ -110,6 +112,17 @@ export function LoginHero({ onGoogleLogin, onKakaoLogin, errorMessage, notice, o
                         <path d="M12 4c-4.7 0-8.5 3-8.5 6.7 0 2.4 1.6 4.5 4 5.7L6.8 20l4-2.6c.4 0 .8.1 1.2.1 4.7 0 8.5-3 8.5-6.8S16.7 4 12 4z" fill="#000" />
                     </svg>
                     <span>{t('auth.kakao_login')}</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={onNaverLogin}
+                    className="relative z-30 w-full max-w-xs mb-3 hover:brightness-95 active:scale-[0.98] transition-all py-4 rounded-full font-bold flex items-center justify-center gap-3 shadow-2xl animate-fade-in-up-delay"
+                    style={{ background: '#03C75A', color: '#FFFFFF' }}
+                >
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M16.3 12.8 7.5 1.5H1.5v21h6.2V11.2l8.8 11.3h6V1.5h-6.2z" fill="#FFFFFF" />
+                    </svg>
+                    <span>{t('auth.naver_login')}</span>
                 </button>
                 <button
                     type="button"

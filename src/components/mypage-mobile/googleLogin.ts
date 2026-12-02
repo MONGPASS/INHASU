@@ -2,7 +2,7 @@ import { BRAND } from '../../constants/company';
 import { safeCustomerReturnPath } from '../../../public/customer-access.js';
 
 /**
- * 고객 로그인은 Google과 카카오(2026-12-02 추가)다. PC·휴대폰 로그인 화면이 함께 쓰는 시작 주소·안내를 만든다.
+ * 고객 로그인은 Google·카카오·네이버(카카오·네이버는 2026-12-02 추가)다. PC·휴대폰 로그인 화면이 함께 쓰는 시작 주소·안내를 만든다.
  */
 
 /**
@@ -32,8 +32,16 @@ export const loginErrorMessage = (search: string): string | null => {
         kakao_state: '로그인 시간이 지났습니다. 다시 한 번 시도해 주세요.',
         kakao_linked: '이 카카오계정의 이메일로 이미 가입한 계정이 있어요. 처음 가입한 방법(Google 등)으로 로그인해 주세요.',
         kakao_failed: '카카오 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+        naver_setup: '네이버 로그인이 아직 준비되지 않았습니다. 다른 방법으로 로그인하시거나 카카오톡 채널로 문의해 주세요.',
+        naver_cancelled: '네이버 로그인이 취소되었습니다. 다시 시도해 주세요.',
+        naver_state: '로그인 시간이 지났습니다. 다시 한 번 시도해 주세요.',
+        naver_linked: '이 네이버 이메일로 이미 가입한 계정이 있어요. 처음 가입한 방법(Google·카카오 등)으로 로그인해 주세요.',
+        naver_failed: '네이버 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.',
     };
-    return messages[code] || (code.startsWith('kakao') ? messages.kakao_failed : messages.google_failed);
+    if (messages[code]) return messages[code];
+    if (code.startsWith('kakao')) return messages.kakao_failed;
+    if (code.startsWith('naver')) return messages.naver_failed;
+    return messages.google_failed;
 };
 
 /**
@@ -86,15 +94,26 @@ export const googleLoginUrl = (redirect: string | null, hostname: string = windo
         : `${authOrigin}/api/auth/login/google`;
 };
 
-/** 카카오 로그인 시작 주소. Google과 같은 이유로 www 주소에서는 대표 주소에서 시작한다(카카오에 등록한 Redirect URI가 대표 주소). */
-export const kakaoLoginUrl = (redirect: string | null, hostname: string = window.location.hostname) => {
+/**
+ * 카카오·네이버 로그인 시작 주소. Google과 같은 이유로 www 주소에서는 대표 주소에서 시작한다
+ * (카카오·네이버에 등록한 콜백 주소가 대표 주소).
+ */
+const providerLoginUrl = (provider: 'kakao' | 'naver', redirect: string | null, hostname: string) => {
     const authOrigin = hostname === `www.${BRAND.domain}` ? BRAND.siteUrl : '';
     return redirect
-        ? `${authOrigin}/api/auth/login/kakao?redirect=${encodeURIComponent(redirect)}`
-        : `${authOrigin}/api/auth/login/kakao`;
+        ? `${authOrigin}/api/auth/login/${provider}?redirect=${encodeURIComponent(redirect)}`
+        : `${authOrigin}/api/auth/login/${provider}`;
 };
+
+export const kakaoLoginUrl = (redirect: string | null, hostname: string = window.location.hostname) => providerLoginUrl('kakao', redirect, hostname);
+export const naverLoginUrl = (redirect: string | null, hostname: string = window.location.hostname) => providerLoginUrl('naver', redirect, hostname);
 
 /** 카카오 로그인 시작. 카카오톡 등 앱 안 브라우저에서도 그대로 된다(Google처럼 바깥 브라우저로 넘기지 않는다). */
 export const startKakaoLogin = (redirect: string | null, surface: Pick<Window, 'location'> = window) => {
     surface.location.href = kakaoLoginUrl(redirect, surface.location.hostname);
+};
+
+/** 네이버 로그인 시작. 네이버 앱 등 앱 안 브라우저에서도 그대로 된다. */
+export const startNaverLogin = (redirect: string | null, surface: Pick<Window, 'location'> = window) => {
+    surface.location.href = naverLoginUrl(redirect, surface.location.hostname);
 };
