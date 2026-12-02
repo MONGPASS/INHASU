@@ -158,6 +158,7 @@ const env = { DB, BUCKET, ENVIRONMENT: 'production', ADMIN_TOKEN: 'local-workspa
     GOOGLE_CLIENT_SECRET: 'local-only-customer-link-fixture',
     // 카카오 로그인은 아래 가짜 카카오 응답으로만 확인한다(실제 카카오에 접속하지 않는다).
     KAKAO_CLIENT_ID: 'local-kakao-client', KAKAO_CLIENT_SECRET: 'local-kakao-secret',
+    NAVER_CLIENT_ID: 'local-naver-client', NAVER_CLIENT_SECRET: 'local-naver-secret',
     RESEND_API_KEY: 'local-stub-key', ADMIN_EMAIL: 'admin@example.invalid', PAYPAL_ENABLED: 'false' };
 
 // Never delegate to the real fetch. Local mail and opt-in Kakao outcomes are
@@ -196,6 +197,21 @@ globalThis.fetch = async (input, options = {}) => {
         if (!m) return Response.json({ msg: 'this access token does not exist' }, { status: 401 });
         return Response.json({ id: Number(m[1]), kakao_account: { profile: { nickname: `로컬 카카오 ${m[1]}`, is_default_image: true },
             ...(m[2] ? { email: `kakao${m[1]}@example.invalid`, is_email_valid: true, is_email_verified: true } : {}) } });
+    }
+    // 네이버 로그인(가짜): 콜백 주소에 code=local-<회원번호>[-naver]를 넣어 부른다. -naver면 @naver.com 이메일을 준다(로컬 전용 합성 주소).
+    if (url === 'https://nid.naver.com/oauth2.0/token') {
+        const body = new URLSearchParams(String(options.body || ''));
+        const code = body.get('code') || '';
+        if (!body.get('state') || body.get('client_secret') !== 'local-naver-secret') return Response.json({ error: 'invalid_request' });
+        if (!/^local-\d+(-naver)?$/.test(code)) return Response.json({ error: 'invalid_grant', error_description: 'local synthetic' });
+        return Response.json({ access_token: `token-${code}`, token_type: 'bearer', expires_in: 3600 });
+    }
+    if (url === 'https://openapi.naver.com/v1/nid/me') {
+        const auth = String(new Headers(options.headers || {}).get('authorization') || '');
+        const m = auth.match(/^Bearer token-local-(\d+)(-naver)?$/);
+        if (!m) return Response.json({ resultcode: '024', message: 'Authentication failed' }, { status: 401 });
+        return Response.json({ resultcode: '00', message: 'success', response: { id: `local-naver-${m[1]}`, nickname: `로컬 네이버 ${m[1]}`,
+            email: m[2] ? `local-test-${m[1]}@naver.com` : `contact${m[1]}@example.invalid` } });
     }
     // 여행 가이드 관리 ‘제목 불러오기’(api/link-preview): 실제 네이버 대신 합성 글 제목을 돌려준다.
     const naverPost = url.match(/^https:\/\/m\.blog\.naver\.com\/[\w-]+\/(\d+)$/);

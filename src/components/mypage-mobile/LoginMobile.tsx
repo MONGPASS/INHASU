@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMe } from '../mypage-desktop/useMyPageData';
 import { LoginHero } from '../login/LoginHero';
 import { SD } from '../site-seed/seed';
-import { inAppBrowser, loginErrorMessage, loginReturnPath, startGoogleLogin, startKakaoLogin } from './googleLogin';
+import { inAppBrowser, loginErrorMessage, loginReturnPath, startGoogleLogin, startKakaoLogin, startNaverLogin } from './googleLogin';
 
 /**
  * 휴대폰 로그인: PC와 같은 화면(LoginHero — 흐르는 몽골 사진 · 흰 로고 · 카카오·구글 로그인) + 왼쪽 위 뒤로 가기.
@@ -46,7 +46,7 @@ export function LoginMobile() {
     // iOS 앱 안 브라우저 안내는 어두운 사진 위에서도 읽히게 흰 상자로 둔다.
     const notice = safariHint ? (
         <div role="status" className="relative z-30 w-full max-w-xs mb-4 px-4 py-3 rounded-2xl bg-white/95 text-sm font-semibold leading-relaxed shadow-lg text-left" style={{ color: SD.gray900 }}>
-            <span>이 앱 안에서는 Google 로그인이 되지 않아요. 카카오로 로그인하시거나, 오른쪽 위 메뉴에서 ‘Safari로 열기’를 누르거나 주소를 복사해 Safari에서 열어 주세요.</span>
+            <span>이 앱 안에서는 Google 로그인이 되지 않아요. 카카오·네이버로 로그인하시거나, 오른쪽 위 메뉴에서 ‘Safari로 열기’를 누르거나 주소를 복사해 Safari에서 열어 주세요.</span>
             <button type="button" onClick={() => { void copyLink(); }} style={{ display: "block", marginTop: 8, height: 34, padding: "0 14px", border: `1px solid ${SD.gray300}`, borderRadius: 999, background: SD.white, fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: SD.gray900, cursor: "pointer" }}>
                 {copied ? "주소를 복사했어요" : "주소 복사"}
             </button>
@@ -60,6 +60,7 @@ export function LoginMobile() {
             errorMessage={errorMessage}
             onGoogleLogin={() => { if (startGoogleLogin(target) === "ios-app") setSafariHint(true); }}
             onKakaoLogin={() => startKakaoLogin(target)}
+            onNaverLogin={() => startNaverLogin(target)}
         />
     );
 }

@@ -10,6 +10,7 @@ import { users } from '../../src/db/schema/auth';
 import { eq } from 'drizzle-orm';
 import { customerWriteOrigin, safeCustomerReturn } from '../lib/customerAccess';
 import { KAKAO_PROVIDER, KAKAO_USER_ME, kakaoProfileOf } from '../lib/kakaoLogin';
+import { NAVER_AUTHORIZE, NAVER_PROVIDER, NAVER_USER_ME, naverAccessToken, naverProfileOf } from '../lib/naverLogin';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -300,6 +301,34 @@ const finishLogin = async (c: AuthContext, userId: string) => {
     return c.redirect(safeTarget);
 };
 
+/**
+ * 카카오·네이버 공통: 이미 연결한 회원 번호면 그 계정으로, 처음이면 일반 회원으로 가입시켜 로그인한다.
+ * 같은 이메일로 이미 가입한 계정(Google·다른 방법)이 있으면 합치지 않고 `<provider>_linked`로 안내한다 —
+ * 이메일이 같다는 것만으로 다른 로그인 방법의 계정(과 그 예약)을 넘겨주지 않는다(Google 로그인과 같은 규칙, 오너 결정 2026-12-02).
+ */
+const loginOAuthAccount = async (
+    c: AuthContext,
+    provider: string,
+    profile: { id: string; email: string | null; name: string; avatarUrl: string | null },
+) => {
+    await ensureAuthTables(c.env);
+    const linked = await c.env.DB.prepare('SELECT u.id FROM oauth_accounts a JOIN users u ON u.id=a.user_id WHERE a.provider=? AND a.subject=?')
+        .bind(provider, profile.id).first<{ id: string }>();
+    if (linked?.id) return finishLogin(c, linked.id);
+    if (profile.email) {
+        const byEmail = await c.env.DB.prepare('SELECT id FROM users WHERE lower(email)=?').bind(profile.email).first();
+        if (byEmail) return loginError(c, `${provider}_linked`);
+    }
+    const userId = crypto.randomUUID();
+    await c.env.DB.batch([
+        c.env.DB.prepare("INSERT INTO users (id, email, name, avatar_url, role) VALUES (?, ?, ?, ?, 'user')")
+            .bind(userId, profile.email, profile.name, profile.avatarUrl),
+        c.env.DB.prepare('INSERT INTO oauth_accounts (provider, subject, user_id, created_at) VALUES (?, ?, ?, ?)')
+            .bind(provider, profile.id, userId, new Date().toISOString()),
+    ]);
+    return finishLogin(c, userId);
+};
+
 const kakaoClient = (c: AuthContext) => new Kakao(c.env.KAKAO_CLIENT_ID || '', c.env.KAKAO_CLIENT_SECRET || '', `${new URL(c.req.url).origin}/api/auth/login/kakao/callback`);
 
 // GET /api/auth/login/kakao — 카카오톡 앱 안 브라우저에서도 그대로 된다(Google과 달리 바깥 브라우저로 넘기지 않는다).
@@ -330,29 +359,48 @@ app.get('/login/kakao/callback', async (c) => {
         const response = await fetch(KAKAO_USER_ME, { headers: { Authorization: `Bearer ${tokens.accessToken()}` } });
         const profile = response.ok ? kakaoProfileOf(await response.json()) : null;
         if (!profile) return loginError(c, 'kakao_failed');
-
-        await ensureAuthTables(c.env);
-        const linked = await c.env.DB.prepare('SELECT u.id FROM oauth_accounts a JOIN users u ON u.id=a.user_id WHERE a.provider=? AND a.subject=?')
-            .bind(KAKAO_PROVIDER, profile.id).first<{ id: string }>();
-        if (linked?.id) return finishLogin(c, linked.id);
-
-        // 같은 이메일로 이미 가입한 계정(Google 등)이 있으면 합치지 않고 안내한다 — 이메일이 같다는 것만으로
-        // 다른 로그인 방법의 계정(과 그 예약)을 넘겨주지 않는다(Google 로그인과 같은 규칙, 오너 결정 2026-12-02).
-        if (profile.email) {
-            const byEmail = await c.env.DB.prepare('SELECT id FROM users WHERE lower(email)=?').bind(profile.email).first();
-            if (byEmail) return loginError(c, 'kakao_linked');
-        }
-        const userId = crypto.randomUUID();
-        await c.env.DB.batch([
-            c.env.DB.prepare("INSERT INTO users (id, email, name, avatar_url, role) VALUES (?, ?, ?, ?, 'user')")
-                .bind(userId, profile.email, profile.name, profile.avatarUrl),
-            c.env.DB.prepare('INSERT INTO oauth_accounts (provider, subject, user_id, created_at) VALUES (?, ?, ?, ?)')
-                .bind(KAKAO_PROVIDER, profile.id, userId, new Date().toISOString()),
-        ]);
-        return finishLogin(c, userId);
+        return await loginOAuthAccount(c, KAKAO_PROVIDER, profile);
     } catch (e) {
         console.error('Kakao OAuth callback error:', e);
         return loginError(c, 'kakao_failed');
+    }
+});
+
+// GET /api/auth/login/naver — 네이버 앱 안 브라우저에서도 그대로 된다.
+app.get('/login/naver', async (c) => {
+    if (!c.env.NAVER_CLIENT_ID || !c.env.NAVER_CLIENT_SECRET) {
+        console.error('Naver OAuth is not configured: NAVER_CLIENT_ID / NAVER_CLIENT_SECRET missing');
+        return loginError(c, 'naver_setup');
+    }
+    const state = generateState();
+    const url = new URL(NAVER_AUTHORIZE);
+    url.searchParams.set('response_type', 'code');
+    url.searchParams.set('client_id', c.env.NAVER_CLIENT_ID);
+    url.searchParams.set('redirect_uri', `${new URL(c.req.url).origin}/api/auth/login/naver/callback`);
+    url.searchParams.set('state', state);
+    setCookie(c, 'naver_oauth_state', state, oauthCookie(c));
+    stashLoginReturn(c);
+    return c.redirect(url.toString());
+});
+
+// GET /api/auth/login/naver/callback
+app.get('/login/naver/callback', async (c) => {
+    const code = c.req.query('code'), state = c.req.query('state');
+    const storedState = getCookie(c, 'naver_oauth_state');
+    setCookie(c, 'naver_oauth_state', '', { path: '/', maxAge: 0 });
+    if (!c.env.NAVER_CLIENT_ID || !c.env.NAVER_CLIENT_SECRET) return loginError(c, 'naver_setup');
+    if (!code || !state || !storedState || state !== storedState) {
+        return loginError(c, c.req.query('error') ? 'naver_cancelled' : 'naver_state');
+    }
+    try {
+        const accessToken = await naverAccessToken({ clientId: c.env.NAVER_CLIENT_ID, clientSecret: c.env.NAVER_CLIENT_SECRET, code, state });
+        const response = await fetch(NAVER_USER_ME, { headers: { Authorization: `Bearer ${accessToken}` } });
+        const profile = response.ok ? naverProfileOf(await response.json()) : null;
+        if (!profile) return loginError(c, 'naver_failed');
+        return await loginOAuthAccount(c, NAVER_PROVIDER, profile);
+    } catch (e) {
+        console.error('Naver OAuth callback error:', e);
+        return loginError(c, 'naver_failed');
     }
 });
 

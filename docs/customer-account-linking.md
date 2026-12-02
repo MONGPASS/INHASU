@@ -46,6 +46,7 @@
 | --- | --- |
 | Google 로그인 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, 실제 도메인의 OAuth 콜백 URL |
 | 카카오 로그인 | `KAKAO_CLIENT_ID`(REST API 키), `KAKAO_CLIENT_SECRET`(클라이언트 시크릿), Redirect URI `https://mongolia-milkyway.com/api/auth/login/kakao/callback` |
+| 네이버 로그인 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`, Callback URL `https://mongolia-milkyway.com/api/auth/login/naver/callback`, 서비스 URL `https://mongolia-milkyway.com` |
 | 인증번호 HMAC | 선택적으로 `CUSTOMER_LINK_SECRET`; 없으면 `GOOGLE_CLIENT_SECRET`을 용도 분리하여 사용 |
 | 이메일 인증 | `RESEND_API_KEY`, 기존 `MAIL_FROM` 발신 도메인 설정 |
 | 휴대폰 인증 | `SOLAPI_API_KEY`, `SOLAPI_API_SECRET`, 등록된 `SOLAPI_SENDER` |
