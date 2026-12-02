@@ -1,12 +1,12 @@
-/* One-product review sample only; other detail sections and products are unchanged. */
-[data-compact-perks-example] [data-perks-grid] {
+/* Compact layout for the benefits section only, across product detail pages. */
+[data-compact-perks] [data-perks-grid] {
     width: 100%;
     max-width: 610px;
     margin-inline: auto;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 14px !important;
 }
-[data-compact-perks-example] [data-perks-card] {
+[data-compact-perks] [data-perks-card] {
     display: grid;
     grid-template-rows: 106px auto;
     align-content: start;
@@ -18,7 +18,7 @@
     border-radius: 16px !important;
     border: 1px solid #d9f4ed;
 }
-[data-compact-perks-example] [data-perks-card] > [data-df] {
+[data-compact-perks] [data-perks-card] > [data-df] {
     position: relative !important;
     inset: auto !important;
     grid-row: 1;
@@ -27,7 +27,21 @@
     height: 106px !important;
     object-fit: contain !important;
 }
-[data-compact-perks-example] [data-perks-copy] {
+[data-compact-perks] [data-perks-card] > img[data-df] {
+    transform: translateY(-6.25%) scale(0.64);
+}
+/* These six approved sample images already include the inset in the file. */
+[data-compact-perks] [data-perks-card] > img[data-df]:is(
+    [src*="1999d5d4-50b7-4d28-a507-59b6f822ade3"],
+    [src*="ac33212b-5eef-4571-a31c-b07b6a2c5529"],
+    [src*="f8a981a0-3d31-4f6b-8f21-04271744702c"],
+    [src*="ad5d8f4d-bdd0-4c23-8337-6fe3efaad30a"],
+    [src*="f43b5cfc-5b10-46d6-8818-68b0ec00447a"],
+    [src*="98e9dd8a-6dd9-4e44-b1ec-009b1dc899b8"]
+) {
+    transform: none;
+}
+[data-compact-perks] [data-perks-copy] {
     position: relative !important;
     inset: auto !important;
     grid-row: 2;
@@ -35,35 +49,35 @@
     background: none !important;
     color: #00332e !important;
 }
-[data-compact-perks-example] [data-perks-copy] > div {
+[data-compact-perks] [data-perks-copy] > div {
     font-size: 16px !important;
     line-height: 1.3;
     overflow-wrap: anywhere;
 }
-[data-compact-perks-example] [data-perks-copy] > div + div {
+[data-compact-perks] [data-perks-copy] > div + div {
     margin-top: 4px !important;
     color: #315a54;
 }
-[data-compact-perks-example="mobile"] [data-perks-grid] {
+[data-compact-perks="mobile"] [data-perks-grid] {
     max-width: 350px;
     gap: 8px !important;
 }
-[data-compact-perks-example="mobile"] [data-perks-card] {
+[data-compact-perks="mobile"] [data-perks-card] {
     grid-template-rows: 58px auto;
     min-height: 100px;
     border-radius: 10px !important;
 }
-[data-compact-perks-example="mobile"] [data-perks-card] > [data-df] {
+[data-compact-perks="mobile"] [data-perks-card] > [data-df] {
     width: min(84px, 87%) !important;
     height: 58px !important;
 }
-[data-compact-perks-example="mobile"] [data-perks-copy] {
+[data-compact-perks="mobile"] [data-perks-copy] {
     padding: 0 4px 6px !important;
 }
-[data-compact-perks-example="mobile"] [data-perks-copy] > div {
+[data-compact-perks="mobile"] [data-perks-copy] > div {
     font-size: 14px !important;
 }
-[data-compact-perks-example="mobile"] [data-perks-copy] > div + div {
+[data-compact-perks="mobile"] [data-perks-copy] > div + div {
     margin-top: 2px !important;
     font-size: 12px !important;
 }
