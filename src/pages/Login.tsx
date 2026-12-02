@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { LoginHero } from '../components/login/LoginHero';
 import { LoginMobile } from '../components/mypage-mobile/LoginMobile';
-import { loginErrorMessage, loginReturnPath, startGoogleLogin } from '../components/mypage-mobile/googleLogin';
+import { loginErrorMessage, loginReturnPath, startGoogleLogin, startKakaoLogin } from '../components/mypage-mobile/googleLogin';
 
 export const Login: React.FC = () => {
     const isDesktop = useIsDesktop();
@@ -21,5 +21,5 @@ const LoginDesktop: React.FC = () => {
         startGoogleLogin(loginReturnPath(location.state, location.search));
     };
 
-    return <LoginHero onGoogleLogin={handleGoogleLogin} errorMessage={loginErrorMessage(location.search)} />;
+    return <LoginHero onGoogleLogin={handleGoogleLogin} onKakaoLogin={() => startKakaoLogin(loginReturnPath(location.state, location.search))} errorMessage={loginErrorMessage(location.search)} />;
 };

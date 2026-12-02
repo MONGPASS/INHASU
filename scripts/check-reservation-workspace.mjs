@@ -156,6 +156,8 @@ const BUCKET = {
 };
 const env = { DB, BUCKET, ENVIRONMENT: 'production', ADMIN_TOKEN: 'local-workspace-quote-fixture',
     GOOGLE_CLIENT_SECRET: 'local-only-customer-link-fixture',
+    // 카카오 로그인은 아래 가짜 카카오 응답으로만 확인한다(실제 카카오에 접속하지 않는다).
+    KAKAO_CLIENT_ID: 'local-kakao-client', KAKAO_CLIENT_SECRET: 'local-kakao-secret',
     RESEND_API_KEY: 'local-stub-key', ADMIN_EMAIL: 'admin@example.invalid', PAYPAL_ENABLED: 'false' };
 
 // Never delegate to the real fetch. Local mail and opt-in Kakao outcomes are
@@ -179,6 +181,21 @@ globalThis.fetch = async (input, options = {}) => {
             content: '#{고객명}님, #{회사명}의 로컬 검증용 안내입니다. #{링크}',
             buttons: [{ buttonType: 'WL', buttonName: '로컬 고객 문서 확인', linkMo: 'https://example.invalid/#{링크}', linkPc: 'https://example.invalid/#{링크}' }],
         })) });
+    }
+    // 카카오 로그인(가짜): 콜백 주소에 code=local-<회원번호>[-verified]를 넣어 부른다. -verified면 인증된 이메일을 준다.
+    if (url === 'https://kauth.kakao.com/oauth/token') {
+        // arctic은 Request 객체로 부른다 — 본문은 그 요청에서 읽는다.
+        const raw = typeof input?.clone === 'function' ? await input.clone().text() : options.body instanceof Uint8Array ? new TextDecoder().decode(options.body) : String(options.body || '');
+        const code = new URLSearchParams(raw).get('code') || '';
+        if (!/^local-\d+(-verified)?$/.test(code)) return Response.json({ error: 'invalid_grant' }, { status: 400 });
+        return Response.json({ access_token: `token-${code}`, token_type: 'bearer', expires_in: 3600 });
+    }
+    if (url === 'https://kapi.kakao.com/v2/user/me') {
+        const auth = String((typeof input?.clone === 'function' ? input.headers : new Headers(options.headers || {})).get('authorization') || '');
+        const m = auth.match(/^Bearer token-local-(\d+)(-verified)?$/);
+        if (!m) return Response.json({ msg: 'this access token does not exist' }, { status: 401 });
+        return Response.json({ id: Number(m[1]), kakao_account: { profile: { nickname: `로컬 카카오 ${m[1]}`, is_default_image: true },
+            ...(m[2] ? { email: `kakao${m[1]}@example.invalid`, is_email_valid: true, is_email_verified: true } : {}) } });
     }
     // 여행 가이드 관리 ‘제목 불러오기’(api/link-preview): 실제 네이버 대신 합성 글 제목을 돌려준다.
     const naverPost = url.match(/^https:\/\/m\.blog\.naver\.com\/[\w-]+\/(\d+)$/);
@@ -1501,7 +1518,9 @@ if (process.argv.includes('--serve')) {
                         liveCalls: 0,
                     }) : Response.json({ error: 'Unauthorized' }, { status: 401 });
                 } else response = await apiRequest(url.toString(), options);
-                res.writeHead(response.status, { ...Object.fromEntries(response.headers), 'Cache-Control': 'no-store' });
+                // Set-Cookie는 여러 개일 수 있다(OAuth 상태값 + 돌아갈 주소). Object.fromEntries는 마지막 하나만 남기므로 따로 모두 넘긴다.
+                const cookies = response.headers.getSetCookie?.() || [];
+                res.writeHead(response.status, { ...Object.fromEntries(response.headers), ...(cookies.length ? { 'Set-Cookie': cookies } : {}), 'Cache-Control': 'no-store' });
                 res.end(Buffer.from(await response.arrayBuffer())); return;
             }
             let relative = decodeURIComponent(url.pathname).replace(/^\/+/, '');

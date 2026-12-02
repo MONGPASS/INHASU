@@ -39,6 +39,7 @@ function quoteOnlyDatabase() {
     db.raw.exec(`
         CREATE TABLE users (id TEXT PRIMARY KEY, google_id TEXT UNIQUE, email TEXT UNIQUE, name TEXT, role TEXT DEFAULT 'user', avatar_url TEXT, password_hash TEXT);
         CREATE TABLE sessions (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires_at INTEGER NOT NULL);
+        CREATE TABLE oauth_accounts (provider TEXT NOT NULL, subject TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id), created_at TEXT NOT NULL, PRIMARY KEY (provider, subject));
     `);
     return db;
 }

@@ -1,5 +1,5 @@
-import { Hono } from 'hono';
-import { generateState, generateCodeVerifier, Google } from 'arctic';
+import { Hono, type Context } from 'hono';
+import { generateState, generateCodeVerifier, Google, Kakao } from 'arctic';
 import { initializeLucia } from '../lib/auth';
 import { hashPassword, verifyPassword } from '../lib/password';
 import { requireAdmin } from '../lib/adminAuth';
@@ -9,6 +9,7 @@ import { drizzle } from 'drizzle-orm/d1';
 import { users } from '../../src/db/schema/auth';
 import { eq } from 'drizzle-orm';
 import { customerWriteOrigin, safeCustomerReturn } from '../lib/customerAccess';
+import { KAKAO_PROVIDER, KAKAO_USER_ME, kakaoProfileOf } from '../lib/kakaoLogin';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -26,6 +27,17 @@ async function ensureAuthTables(env: Env) {
             role TEXT DEFAULT 'user',
             avatar_url TEXT,
             password_hash TEXT
+        )
+    `).run();
+
+    // 카카오(·앞으로 네이버) 회원 번호 → 우리 회원. users 표에 칸을 더하지 않는 이유는 lib/kakaoLogin.ts 참고.
+    await env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS oauth_accounts (
+            provider TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            user_id TEXT NOT NULL REFERENCES users(id),
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (provider, subject)
         )
     `).run();
 
@@ -124,7 +136,7 @@ app.post('/login', async (c) => {
     }
 });
 
-/** Google 로그인 중 문제가 생기면 날것의 오류 대신 로그인 화면으로 돌려보내 안내한다. */
+/** Google·카카오 로그인 중 문제가 생기면 날것의 오류 대신 로그인 화면으로 돌려보내 안내한다. */
 const loginError = (c: any, code: string) => {
     const returnTo = safeCustomerReturn(c.req.query('redirect') || getCookie(c, 'post_login_redirect'), '');
     return c.redirect(`/login?${new URLSearchParams({ error: code, ...(returnTo ? { returnTo } : {}) })}`);
@@ -264,6 +276,83 @@ app.get('/login/google/callback', async (c) => {
     } catch (e: any) {
         console.error('Google OAuth callback error:', e);
         return loginError(c, 'google_failed');
+    }
+});
+
+/** OAuth 쿠키 공통 속성(10분, 같은 사이트 이동에만 실림). */
+type AuthContext = Context<{ Bindings: Env }>;
+const oauthCookie = (c: AuthContext) => ({ path: '/', secure: c.env.ENVIRONMENT === 'production', httpOnly: true, maxAge: 60 * 10, sameSite: 'Lax' as const });
+
+/** 로그인 뒤 돌아갈 주소를 OAuth 왕복 동안 쿠키에 둔다(같은 사이트 경로만). */
+const stashLoginReturn = (c: AuthContext) => {
+    const redirect = safeCustomerReturn(c.req.query('redirect'), '');
+    if (redirect) setCookie(c, 'post_login_redirect', redirect, oauthCookie(c));
+    else setCookie(c, 'post_login_redirect', '', { path: '/', maxAge: 0 });
+};
+
+/** 세션을 만들고 돌아갈 주소로 보낸다(Google 콜백과 같은 규칙). */
+const finishLogin = async (c: AuthContext, userId: string) => {
+    const lucia = initializeLucia(c.env.DB);
+    const session = await lucia.createSession(userId, {});
+    c.header('Set-Cookie', lucia.createSessionCookie(session.id).serialize(), { append: true });
+    const safeTarget = safeCustomerReturn(getCookie(c, 'post_login_redirect'));
+    setCookie(c, 'post_login_redirect', '', { path: '/', maxAge: 0 });
+    return c.redirect(safeTarget);
+};
+
+const kakaoClient = (c: AuthContext) => new Kakao(c.env.KAKAO_CLIENT_ID || '', c.env.KAKAO_CLIENT_SECRET || '', `${new URL(c.req.url).origin}/api/auth/login/kakao/callback`);
+
+// GET /api/auth/login/kakao — 카카오톡 앱 안 브라우저에서도 그대로 된다(Google과 달리 바깥 브라우저로 넘기지 않는다).
+app.get('/login/kakao', async (c) => {
+    if (!c.env.KAKAO_CLIENT_ID || !c.env.KAKAO_CLIENT_SECRET) {
+        console.error('Kakao OAuth is not configured: KAKAO_CLIENT_ID / KAKAO_CLIENT_SECRET missing');
+        return loginError(c, 'kakao_setup');
+    }
+    const state = generateState();
+    // 동의 항목은 카카오 앱 설정(닉네임 필수 · 프로필 사진 선택 · 비즈 앱이면 이메일)을 그대로 쓴다 — scope를 따로 보내지 않는다.
+    const url = kakaoClient(c).createAuthorizationURL(state, []);
+    setCookie(c, 'kakao_oauth_state', state, oauthCookie(c));
+    stashLoginReturn(c);
+    return c.redirect(url.toString());
+});
+
+// GET /api/auth/login/kakao/callback
+app.get('/login/kakao/callback', async (c) => {
+    const code = c.req.query('code'), state = c.req.query('state');
+    const storedState = getCookie(c, 'kakao_oauth_state');
+    setCookie(c, 'kakao_oauth_state', '', { path: '/', maxAge: 0 });
+    if (!c.env.KAKAO_CLIENT_ID || !c.env.KAKAO_CLIENT_SECRET) return loginError(c, 'kakao_setup');
+    if (!code || !state || !storedState || state !== storedState) {
+        return loginError(c, c.req.query('error') ? 'kakao_cancelled' : 'kakao_state');
+    }
+    try {
+        const tokens = await kakaoClient(c).validateAuthorizationCode(code);
+        const response = await fetch(KAKAO_USER_ME, { headers: { Authorization: `Bearer ${tokens.accessToken()}` } });
+        const profile = response.ok ? kakaoProfileOf(await response.json()) : null;
+        if (!profile) return loginError(c, 'kakao_failed');
+
+        await ensureAuthTables(c.env);
+        const linked = await c.env.DB.prepare('SELECT u.id FROM oauth_accounts a JOIN users u ON u.id=a.user_id WHERE a.provider=? AND a.subject=?')
+            .bind(KAKAO_PROVIDER, profile.id).first<{ id: string }>();
+        if (linked?.id) return finishLogin(c, linked.id);
+
+        // 같은 이메일로 이미 가입한 계정(Google 등)이 있으면 합치지 않고 안내한다 — 이메일이 같다는 것만으로
+        // 다른 로그인 방법의 계정(과 그 예약)을 넘겨주지 않는다(Google 로그인과 같은 규칙, 오너 결정 2026-12-02).
+        if (profile.email) {
+            const byEmail = await c.env.DB.prepare('SELECT id FROM users WHERE lower(email)=?').bind(profile.email).first();
+            if (byEmail) return loginError(c, 'kakao_linked');
+        }
+        const userId = crypto.randomUUID();
+        await c.env.DB.batch([
+            c.env.DB.prepare("INSERT INTO users (id, email, name, avatar_url, role) VALUES (?, ?, ?, ?, 'user')")
+                .bind(userId, profile.email, profile.name, profile.avatarUrl),
+            c.env.DB.prepare('INSERT INTO oauth_accounts (provider, subject, user_id, created_at) VALUES (?, ?, ?, ?)')
+                .bind(KAKAO_PROVIDER, profile.id, userId, new Date().toISOString()),
+        ]);
+        return finishLogin(c, userId);
+    } catch (e) {
+        console.error('Kakao OAuth callback error:', e);
+        return loginError(c, 'kakao_failed');
     }
 });
 

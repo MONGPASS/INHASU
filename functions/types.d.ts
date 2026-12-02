@@ -6,6 +6,9 @@ declare global {
         BUCKET: R2Bucket;
         GOOGLE_CLIENT_ID: string;
         GOOGLE_CLIENT_SECRET: string;
+        /** 카카오 로그인: REST API 키 · 클라이언트 시크릿(Kakao Developers ‘Mongolia-milkyway’). 없으면 카카오 로그인 단추가 안내만 한다. */
+        KAKAO_CLIENT_ID?: string;
+        KAKAO_CLIENT_SECRET?: string;
         ENVIRONMENT: string;
         /** 맞춤 견적 도구의 공유 관리자 비밀번호(x-admin-token). 미설정일 수 있다. */
         ADMIN_TOKEN?: string;

@@ -31,6 +31,8 @@ export function initializeLucia(D1: D1Database) {
                 name: attributes.name,
                 role: attributes.role,
                 avatarUrl: attributes.avatarUrl,
+                // 비밀번호로 로그인하는 계정(관리자용)인지만 알린다 — 해시 자체는 세션 밖으로 내보내지 않는다.
+                passwordLogin: !!attributes.passwordHash,
             };
         },
     });
@@ -45,6 +47,7 @@ declare module 'lucia' {
             name: string;
             role: string;
             avatarUrl: string;
+            passwordHash: string | null;
         };
     }
 }
