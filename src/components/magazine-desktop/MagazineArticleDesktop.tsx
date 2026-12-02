@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useRelatedTourMatches } from '../magazine/relatedTourMatches';
-import { MW, MW_FONT_EN, MW_GRADIENT, MW_SEE_ALL, MW_STICKY_TOP, cleanTitle, isUsableImage, won } from '../desktop-primitives/mwTokens';
-import { EDITORIAL, SITE, categoryLabel, formatDate } from '../magazine/magazineShared';
-import { durationLabel } from '../tours-mobile/tourListFilters';
-import { ArticleCard, type MagazineListItem } from './MagazineListDesktop';
+import { isUsableImage } from '../desktop-primitives/mwTokens';
+import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
+import { categoryLabel } from '../magazine/magazineShared';
+import { GUIDE_MINT, GUIDE_MINT_TEXT, articleView } from '../guide/guideShared';
+import { AUTHOR_BLURB, AUTHOR_FALLBACK, AUTHOR_ROLE, articleHead, articleTags, useArticleShare, useArticleToc } from '../guide/guideArticle';
+import { KAKAO_CHANNEL_CHAT_URL } from '../../constants/company';
+import type { MagazineListItem } from './MagazineListDesktop';
 
 export interface ArticleData {
     id: string;
@@ -23,298 +25,212 @@ interface Props {
     magazine: ArticleData;
     /** Sanitised article body (sliders / location cards already expanded). */
     body: ReactNode;
-    faqs: { question: string; answer: string }[];
+    /** 함께 읽으면 좋은 가이드(같은 분류 먼저) */
     more: MagazineListItem[];
     prev?: { id: string; title: string };
     next?: { id: string; title: string };
+    /** 표지의 ‘TRAVEL MAGAZINE n’ 호수 */
+    issueNo?: number;
 }
 
-interface TocItem {
-    text: string;
-    level: 2 | 3;
-}
+const STICKY = 24;
+const COVER: CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
+const ROUND: CSSProperties = { width: 40, height: 40, padding: 0, borderRadius: 9999, border: `1px solid ${SD.gray200}`, background: SD.white, color: SD.gray800, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' };
 
-export function MagazineArticleDesktop({ magazine, body, faqs, more, prev, next }: Props) {
+/**
+ * PC 여행 가이드 상세(Claude Design ‘여행 가이드 상세 (PC)’, 2026-12-01).
+ * 표지(사진 위 제목·분류·저자) → 본문 + 오른쪽 목차·공유·맞춤 견적 → 태그 · 저자 · 이전/다음 기사 → NEXT READ(큰 칸 1 + 작은 칸 2, 이전·다음).
+ * 제목은 디자인(48)보다 작게 38(2026-12-01 오너 요청).
+ */
+export function MagazineArticleDesktop({ magazine, body, more, prev, next, issueNo }: Props) {
     const navigate = useNavigate();
     const bodyRef = useRef<HTMLDivElement>(null);
-    const barRef = useRef<HTMLDivElement>(null);
-    const [copied, setCopied] = useState(false);
+    const head = articleHead(magazine.title, magazine.description, magazine.createdAt);
+    const cat = categoryLabel(magazine.category) || '여행 가이드';
+    const author = magazine.author?.trim() || AUTHOR_FALLBACK;
+    const tags = articleTags(magazine.tag);
+    const toc = useArticleToc(bodyRef, magazine.id, STICKY);
+    const share = useArticleShare(magazine.id, head.title);
+    const [mi, setMi] = useState(0);
+    const go = (to: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(to); };
 
-    const title = cleanTitle(magazine.title);
-    const authorName = magazine.author?.trim() || EDITORIAL;
-    const date = formatDate(magazine.createdAt);
-    const url = `${SITE}/travel-guide/${magazine.id}`;
-
-    const tours = useRelatedTourMatches({
-        category: magazine.category,
-        tag: magazine.tag,
-        title: magazine.title,
-        description: `${magazine.description} ${magazine.content.replace(/<[^>]+>/g, ' ').slice(0, 500)}`,
-    });
-
-    // Reading progress bar.
-    useEffect(() => {
-        const onScroll = () => {
-            const h = document.documentElement.scrollHeight - window.innerHeight;
-            if (barRef.current) barRef.current.style.width = `${h > 0 ? Math.min(100, (window.scrollY / h) * 100) : 0}%`;
-        };
-        onScroll();
-        window.addEventListener('scroll', onScroll, { passive: true });
-        return () => window.removeEventListener('scroll', onScroll);
-    }, []);
-
-    // Table of contents from the article's own h2/h3 headings.
-    const toc = useMemo<TocItem[]>(() => {
-        const doc = new DOMParser().parseFromString(magazine.content || '', 'text/html');
-        return [...doc.querySelectorAll('h2, h3')]
-            .map((el) => ({ text: (el.textContent || '').trim(), level: (el.tagName === 'H2' ? 2 : 3) as 2 | 3 }))
-            .filter((it) => it.text);
-    }, [magazine.content]);
-
-    /** Scroll to the n-th non-empty heading of the rendered body. */
-    const jump = (n: number) => {
-        const headings = [...(bodyRef.current?.querySelectorAll('h2, h3') ?? [])].filter((el) => (el.textContent || '').trim());
-        const el = headings[n];
-        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - MW_STICKY_TOP - 32, behavior: 'smooth' });
-    };
-
-    const copyLink = async () => {
-        try {
-            await navigator.clipboard.writeText(url);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1800);
-        } catch {
-            /* clipboard blocked — nothing to do */
-        }
-    };
-
-    const share = (href: string) => window.open(href, '_blank', 'noopener,noreferrer');
-    const go = (path: string) => navigate(path);
+    const picks = more.length ? [0, 1, 2].slice(0, Math.min(3, more.length)).map((k) => more[(mi + k) % more.length]) : [];
+    const card = [
+        { w: 'calc(44% - 15px)', h: 320, mt: 0, pad: 0, ir: 22, sh: 'none', lr: 18 },
+        { w: 'calc(27% - 15px)', h: 230, mt: 104, pad: 7, ir: 16, sh: '0 10px 30px rgba(0,0,0,0.12)', lr: 20 },
+        { w: 'calc(29% - 14px)', h: 200, mt: 56, pad: 7, ir: 16, sh: '0 10px 30px rgba(0,0,0,0.12)', lr: 20 },
+    ];
 
     return (
-        <>
-            <div aria-hidden="true" style={{ position: 'fixed', left: 0, top: 0, height: 3, width: '100%', zIndex: 60, pointerEvents: 'none' }}>
-                <div ref={barRef} style={{ height: '100%', width: 0, background: MW_GRADIENT, borderRadius: '0 3px 3px 0' }} />
-            </div>
-
-            <article style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 24px 0' }}>
-                <nav aria-label="현재 위치" style={{ display: 'flex', gap: 8, fontSize: 13, color: MW.mute, flexWrap: 'wrap', minWidth: 0 }}>
-                    <a href="/" onClick={(e) => { e.preventDefault(); go('/'); }} style={crumb}>홈</a>
-                    <span>›</span>
-                    <a href="/travel-guide" onClick={(e) => { e.preventDefault(); go('/travel-guide'); }} style={crumb}>여행 가이드</a>
-                    <span>›</span>
-                    <span style={{ color: MW.navy, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 320 }}>{title}</span>
-                </nav>
-
-                <header style={{ maxWidth: 880, margin: '40px 0 0', display: 'flex', flexDirection: 'column', gap: 18 }}>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                        {magazine.category && <span style={{ fontSize: 12, fontWeight: 700, color: MW.mintDeep, background: MW.mintTint, padding: '5px 12px', borderRadius: 999 }}>{categoryLabel(magazine.category)}</span>}
-                        {date && <time dateTime={magazine.createdAt} style={{ fontFamily: MW_FONT_EN, fontSize: 12, color: MW.mute }}>{date}</time>}
-                    </div>
-                    <h1 style={{ margin: 0, fontSize: 'clamp(28px,3.8vw,46px)', fontWeight: 900, lineHeight: 1.35 }}>{title}</h1>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <Avatar name={authorName} image={magazine.authorImage} size={36} />
-                        <span style={{ fontSize: 14, fontWeight: 700 }}>{authorName}</span>
+        <div style={{ background: SD.white, color: SD.gray900 }}>
+            <article>
+                <header style={{ ...SD_CONTAINER, paddingTop: 20 }}>
+                    <nav aria-label="현재 위치" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: SD.gray600 }}>
+                        <a href="/" onClick={go('/')} style={{ color: SD.gray600, textDecoration: 'none' }}>홈</a><span aria-hidden="true">›</span>
+                        <a href="/travel-guide" onClick={go('/travel-guide')} style={{ color: SD.gray600, textDecoration: 'none' }}>여행 가이드</a><span aria-hidden="true">›</span>
+                        <span style={{ color: SD.gray900, fontWeight: 700 }}>{cat}</span>
+                    </nav>
+                    <div style={{ position: 'relative', marginTop: 20, borderRadius: 28, overflow: 'hidden', minHeight: 520, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: SD.gray900 }}>
+                        {isUsableImage(magazine.image) && <img src={magazine.image} alt={`${head.title} | 몽골 여행 가이드`} fetchPriority="high" style={{ position: 'absolute', inset: 0, ...COVER }} />}
+                        <span aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(10,12,15,0.35) 0%, rgba(10,12,15,0) 30%, rgba(10,12,15,0.15) 50%, rgba(10,12,15,0.8) 100%)' }} />
+                        <div style={{ position: 'relative', padding: '32px 44px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: SD.white }}>
+                            <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: 1 }}>MILKYWAY MONGOLIA</span>
+                                <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1, color: 'rgba(255,255,255,0.75)' }}>TRAVEL MAGAZINE{issueNo ? ` ${issueNo}` : ''}</span>
+                            </span>
+                            {head.date && <time dateTime={magazine.createdAt} style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.85)' }}>{head.date}</time>}
+                        </div>
+                        <div style={{ position: 'relative', padding: '120px 44px 40px', display: 'flex', flexDirection: 'column', gap: 14, color: SD.white, maxWidth: 820 }}>
+                            <span style={{ alignSelf: 'flex-start', height: 28, padding: '0 12px', borderRadius: 9999, background: GUIDE_MINT_TEXT, fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>{cat}</span>
+                            <h1 style={{ margin: 0, fontSize: 38, lineHeight: 1.3, fontWeight: 700, letterSpacing: '-0.8px', wordBreak: 'keep-all' }}>{head.title}</h1>
+                            {head.sub && <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: 'rgba(255,255,255,0.85)' }}>{head.sub}</p>}
+                            <div style={{ marginTop: 8, paddingTop: 20, borderTop: '1px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
+                                <span aria-hidden="true" style={{ flex: 'none', width: 36, height: 36, borderRadius: 9999, background: 'rgba(255,255,255,0.2)', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                    {isUsableImage(magazine.authorImage) ? <img src={magazine.authorImage} alt="" style={COVER} /> : <SIcon name="user" size={18} />}
+                                </span>
+                                <strong style={{ fontWeight: 700 }}>{author}</strong>
+                                <span aria-hidden="true" style={{ width: 3, height: 3, borderRadius: 9999, background: 'rgba(255,255,255,0.6)' }} />
+                                <span style={{ color: 'rgba(255,255,255,0.8)' }}>{AUTHOR_ROLE}</span>
+                            </div>
+                        </div>
                     </div>
                 </header>
 
-                {isUsableImage(magazine.image) && (
-                    <div style={{ marginTop: 36, aspectRatio: '21/9', borderRadius: 32, overflow: 'hidden', background: MW.mintTint }}>
-                        <img src={magazine.image} alt={`${title} | 몽골 여행 가이드`} fetchPriority="high" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    </div>
-                )}
+                <div style={{ ...SD_CONTAINER, paddingTop: 64, display: 'flex', flexWrap: 'wrap', gap: '40px 64px', alignItems: 'flex-start' }}>
+                    <div style={{ flex: '1 1 560px', minWidth: 0, maxWidth: 700 }}>
+                        <div ref={bodyRef} className="mw-article mw-guide">{body}</div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 64, alignItems: 'flex-start', paddingTop: 56 }}>
-                    <div style={{ flex: '1 1 600px', minWidth: 0, maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 26 }}>
-                        {/* No separate lead paragraph: article bodies open with their own intro,
-                            and the owner asked not to repeat it (same as the mobile page). */}
-                        <div ref={bodyRef} className="mw-article">
-                            {body}
-                        </div>
+                        <a href={KAKAO_CHANNEL_CHAT_URL} target="_blank" rel="noopener noreferrer"
+                            style={{ marginTop: 40, display: 'flex', alignItems: 'center', gap: 16, padding: '20px 24px', borderRadius: 16, background: SD.gray900, color: SD.white, textDecoration: 'none' }}>
+                            <span aria-hidden="true" style={{ flex: 'none', width: 44, height: 44, borderRadius: 9999, background: 'rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><SIcon name="kakao" size={22} /></span>
+                            <span style={{ flex: '1 1 auto', display: 'flex', flexDirection: 'column', gap: 2 }}><strong style={{ fontSize: 16 }}>카카오톡으로 상담하기</strong><span style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>몽골리아 은하수 채널 · 한국어 상담</span></span>
+                            <SIcon name="chevronRight" size={20} stroke={2} />
+                        </a>
 
-                        <div style={{ marginTop: 32, border: `1.5px solid ${MW.line}`, borderRadius: 24, padding: 26, display: 'flex', gap: 18, alignItems: 'flex-start' }}>
-                            <Avatar name={authorName} image={magazine.authorImage} size={56} />
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, lineHeight: 1.7 }}>
-                                <span style={{ fontSize: 12, fontWeight: 700, color: MW.mintDeep }}>이 기사의 집필·감수</span>
-                                <span style={{ fontSize: 16, fontWeight: 900, color: MW.navy }}>{authorName}</span>
-                                <span style={{ fontSize: 13, color: MW.mute }}>몽골 현지 여행 정보와 투어 운영 경험을 바탕으로, 여행 전에 도움이 되는 정보를 확인해 전해 드립니다.</span>
+                        {tags.length > 0 && (
+                            <div style={{ marginTop: 40, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                                {tags.map((t) => (
+                                    <a key={t} href={`/travel-guide/all?q=${encodeURIComponent(t)}`} onClick={go(`/travel-guide/all?q=${encodeURIComponent(t)}`)}
+                                        style={{ height: 32, padding: '0 12px', borderRadius: 9999, background: SD.gray100, fontSize: 13, color: SD.gray700, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>#{t}</a>
+                                ))}
                             </div>
-                        </div>
+                        )}
+
+                        <section aria-label="저자" style={{ marginTop: 56, padding: 24, borderRadius: 20, background: SD.gray50, display: 'flex', gap: 16, alignItems: 'center' }}>
+                            <span aria-hidden="true" style={{ flex: 'none', width: 64, height: 64, borderRadius: 9999, background: SD.gray900, color: SD.white, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, fontWeight: 700 }}>
+                                {isUsableImage(magazine.authorImage) ? <img src={magazine.authorImage} alt="" style={COVER} /> : author.slice(0, 1)}
+                            </span>
+                            <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: GUIDE_MINT_TEXT }}><SIcon name="checkMark" size={14} stroke={2.2} />이 기사의 집필 · 감수</span>
+                                <strong style={{ fontSize: 17 }}>{author}</strong>
+                                <span style={{ fontSize: 14, lineHeight: 1.6, color: SD.gray600 }}>{AUTHOR_BLURB}</span>
+                            </span>
+                        </section>
 
                         {(prev || next) && (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-                                {prev && <PagerLink label="← 이전 기사" title={prev.title} align="left" onClick={() => go(`/travel-guide/${prev.id}`)} href={`/travel-guide/${prev.id}`} />}
-                                {next && <PagerLink label="다음 기사 →" title={next.title} align="right" onClick={() => go(`/travel-guide/${next.id}`)} href={`/travel-guide/${next.id}`} />}
-                            </div>
+                            <nav aria-label="이전·다음 기사" style={{ marginTop: 16, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                                {prev ? (
+                                    <a href={`/travel-guide/${prev.id}`} onClick={go(`/travel-guide/${prev.id}`)} style={{ padding: 20, borderRadius: 16, border: `1px solid ${SD.gray200}`, display: 'flex', flexDirection: 'column', gap: 6, textDecoration: 'none', color: SD.gray900 }}>
+                                        <span style={{ fontSize: 13, fontWeight: 700, color: SD.gray600, display: 'inline-flex', alignItems: 'center', gap: 4 }}><SIcon name="chevronLeft" size={14} stroke={2} />이전 기사</span>
+                                        <span style={{ fontSize: 15, lineHeight: 1.45, fontWeight: 700 }}>{articleHead(prev.title, '', '').title}</span>
+                                    </a>
+                                ) : <span />}
+                                {next && (
+                                    <a href={`/travel-guide/${next.id}`} onClick={go(`/travel-guide/${next.id}`)} style={{ padding: 20, borderRadius: 16, border: `1px solid ${SD.gray200}`, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', textAlign: 'right', gap: 6, textDecoration: 'none', color: SD.gray900 }}>
+                                        <span style={{ fontSize: 13, fontWeight: 700, color: SD.gray600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>다음 기사<SIcon name="chevronRight" size={14} stroke={2} /></span>
+                                        <span style={{ fontSize: 15, lineHeight: 1.45, fontWeight: 700 }}>{articleHead(next.title, '', '').title}</span>
+                                    </a>
+                                )}
+                            </nav>
                         )}
                     </div>
 
-                    <aside style={{ flex: '0 1 300px', minWidth: 260, position: 'sticky', top: MW_STICKY_TOP + 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        {toc.length >= 2 && (
-                            <nav aria-label="목차" style={{ ...box, gap: 6, maxHeight: '45vh', overflowY: 'auto' }}>
-                                <span style={{ fontFamily: MW_FONT_EN, fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', color: MW.mintDeep, marginBottom: 6 }}>CONTENTS</span>
-                                {(() => {
-                                    let n = 0;
-                                    return toc.map((it, i) => {
-                                        const h2 = it.level === 2;
-                                        if (h2) n += 1;
+                    <aside style={{ flex: '0 1 330px', minWidth: 300, position: 'sticky', top: STICKY, display: 'flex', flexDirection: 'column', gap: 16 }}>
+                        {toc.items.length >= 2 && (
+                            <nav aria-label="목차" style={{ padding: 24, borderRadius: 20, border: `1px solid ${SD.gray200}` }}>
+                                <p style={{ margin: '0 0 14px', fontSize: 13, fontWeight: 700, color: SD.gray600 }}>목차</p>
+                                <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 2, borderLeft: `2px solid ${SD.gray100}` }}>
+                                    {toc.items.map((t, i) => {
+                                        const on = i === toc.active;
                                         return (
-                                            <button
-                                                key={i}
-                                                type="button"
-                                                onClick={() => jump(i)}
-                                                style={{ display: 'flex', gap: 10, alignItems: 'baseline', border: 0, background: 'transparent', padding: h2 ? '6px 0' : '4px 0 4px 26px', textAlign: 'left', fontSize: h2 ? 14 : 13, fontWeight: h2 ? 700 : 500, color: h2 ? MW.navy : MW.mute, cursor: 'pointer', fontFamily: 'inherit', lineHeight: 1.5 }}
-                                                onMouseEnter={(e) => (e.currentTarget.style.color = MW.mintDeep)}
-                                                onMouseLeave={(e) => (e.currentTarget.style.color = h2 ? MW.navy : MW.mute)}
-                                            >
-                                                {h2 && <span style={{ fontFamily: MW_FONT_EN, fontSize: 11, color: MW.mintDeep }}>{String(n).padStart(2, '0')}</span>}
-                                                {it.text}
-                                            </button>
+                                            <li key={`${i}-${t}`}>
+                                                <a href={`#s${i + 1}`} aria-current={on ? 'true' : undefined} onClick={(e) => { e.preventDefault(); toc.jump(i); }}
+                                                    style={{ display: 'flex', gap: 10, marginLeft: -2, padding: '9px 0 9px 14px', borderLeft: `2px solid ${on ? GUIDE_MINT : 'transparent'}`, fontSize: 14, lineHeight: 1.45, fontWeight: on ? 700 : 500, color: on ? SD.gray900 : SD.gray600, textDecoration: 'none' }}>
+                                                    <span style={{ fontVariantNumeric: 'tabular-nums', color: on ? GUIDE_MINT_TEXT : SD.gray400 }}>{String(i + 1).padStart(2, '0')}</span>{t}
+                                                </a>
+                                            </li>
                                         );
-                                    });
-                                })()}
+                                    })}
+                                </ol>
                             </nav>
                         )}
-                        <div style={{ ...box, gap: 12 }}>
-                            <span style={{ fontSize: 13, fontWeight: 700, color: MW.navy }}>이 기사 공유하기</span>
-                            <div style={{ display: 'flex', gap: 8 }}>
-                                <ShareButton onClick={() => share(`https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`)}>X</ShareButton>
-                                <ShareButton onClick={copyLink}>{copied ? '복사됨' : '링크 복사'}</ShareButton>
-                            </div>
+                        <div style={{ padding: '20px 24px', borderRadius: 20, border: `1px solid ${SD.gray200}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <span style={{ fontSize: 14, fontWeight: 700 }}>공유하기</span>
+                            <span style={{ display: 'flex', gap: 8 }}>
+                                <button type="button" aria-label="카카오톡으로 공유" onClick={share.kakao} style={ROUND}><SIcon name="kakao" size={19} /></button>
+                                <button type="button" aria-label="링크 복사" onClick={share.copy} style={ROUND}><SIcon name="copyBox" size={18} /></button>
+                            </span>
                         </div>
-                        <div style={{ borderRadius: 22, padding: 24, background: 'radial-gradient(260px 180px at 100% 0%,rgba(39,171,143,0.18),rgba(39,171,143,0) 70%),#FFFFFF', border: `1.5px solid ${MW.mintTint}`, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                            <span style={{ fontFamily: MW_FONT_EN, fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', color: MW.mintDeep }}>CUSTOM TOUR</span>
-                            <span style={{ fontSize: 17, fontWeight: 900, lineHeight: 1.5 }}>나만의 특별한 플랜을 1분 만에 요청하세요</span>
-                            <span style={{ fontSize: 13, lineHeight: 1.7, color: MW.mute }}>한국어 스태프가 24시간 이내에 답변드립니다. 견적은 무료입니다.</span>
-                            <a
-                                href="/custom-estimate"
-                                onClick={(e) => { e.preventDefault(); go('/custom-estimate'); }}
-                                style={{ marginTop: 4, textAlign: 'center', background: MW_GRADIENT, color: MW.navy, fontWeight: 700, fontSize: 14, padding: '13px 20px', borderRadius: 999, boxShadow: '0 8px 20px rgba(39,171,143,0.28)', textDecoration: 'none' }}
-                            >
-                                맞춤 견적
+                        {share.copied && <p role="status" style={{ margin: '-8px 0 0', fontSize: 13, color: GUIDE_MINT_TEXT, textAlign: 'right' }}>{share.copied}</p>}
+                        <div style={{ padding: 24, borderRadius: 20, background: '#EEF8F4', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: GUIDE_MINT_TEXT }}>맞춤 견적</p>
+                            <p style={{ margin: 0, fontSize: 17, lineHeight: 1.45, fontWeight: 700, whiteSpace: 'nowrap' }}>몽골 일정, 1분이면 요청 끝</p>
+                            <p style={{ margin: '0 0 6px', fontSize: 13, lineHeight: 1.6, color: SD.gray600, whiteSpace: 'nowrap' }}>한국어로 24시간 안에 답해요. 견적은 무료!</p>
+                            <a href="/custom-estimate/intro" onClick={go('/custom-estimate/intro')} style={{ height: 48, borderRadius: 12, background: GUIDE_MINT, color: SD.white, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, textDecoration: 'none' }}>
+                                맞춤 견적 요청하기<SIcon name="arrowRight" size={16} stroke={2} />
                             </a>
                         </div>
                     </aside>
                 </div>
-
-                {tours.length > 0 && (
-                    <section style={{ marginTop: 96, paddingTop: 56, borderTop: `1px solid ${MW.line}`, display: 'flex', flexDirection: 'column', gap: 24 }}>
-                        <SectionTitle en="TOURS" title="추천 몽골 투어" />
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,240px),1fr))', gap: 24 }}>
-                            {tours.map((t) => (
-                                <a
-                                    key={t.id}
-                                    href={`/products/${t.id}`}
-                                    onClick={(e) => { e.preventDefault(); go(`/products/${t.id}`); }}
-                                    style={{ display: 'flex', flexDirection: 'column', gap: 10, color: MW.navy, transition: 'transform .2s', textDecoration: 'none' }}
-                                    onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-4px)')}
-                                    onMouseLeave={(e) => (e.currentTarget.style.transform = '')}
-                                >
-                                    <div style={{ aspectRatio: '1/1', borderRadius: 22, overflow: 'hidden', background: MW.mintTint }}>
-                                        {isUsableImage(t.mainImages[0]) && (
-                                            <img src={t.mainImages[0]} alt={`${t.name} | ${t.category}`} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                                        )}
-                                    </div>
-                                    <span style={{ fontSize: 12, color: MW.mute, marginTop: 4 }}>{[t.category, durationLabel(t.duration)].filter(Boolean).join(' | ')}</span>
-                                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name}</h3>
-                                    {t.price > 0 && (
-                                        <span style={{ fontSize: 19, fontWeight: 900 }}>
-                                            {won(t.price)}<span style={{ fontSize: 13 }}>~</span>
-                                        </span>
-                                    )}
-                                </a>
-                            ))}
-                        </div>
-                    </section>
-                )}
-
-                {faqs.length > 0 && (
-                    <section aria-labelledby="magazine-faq-heading" style={{ marginTop: 88, display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 880 }}>
-                        <SectionTitle en="FAQ" title="자주 묻는 질문" id="magazine-faq-heading" />
-                        <div style={{ borderTop: `1px solid ${MW.line}` }}>
-                            {faqs.map((f) => (
-                                <details key={f.question} className="mw-faq" style={{ borderBottom: `1px solid ${MW.line}`, padding: '18px 4px' }}>
-                                    <summary style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, cursor: 'pointer', listStyle: 'none', fontSize: 16, fontWeight: 700, color: MW.navy }}>
-                                        <span style={{ display: 'flex', gap: 12 }}>
-                                            <span style={{ fontFamily: MW_FONT_EN, fontSize: 14, color: MW.mintDeep }}>Q</span>
-                                            {f.question}
-                                        </span>
-                                        <span aria-hidden="true" className="mw-faq-mark" style={{ color: MW.mintDeep, fontSize: 18, flexShrink: 0 }}>+</span>
-                                    </summary>
-                                    <p style={{ margin: '12px 0 0 26px', fontSize: 14, lineHeight: 1.9, color: MW.ink2 }}>{f.answer}</p>
-                                </details>
-                            ))}
-                        </div>
-                    </section>
-                )}
-
-                {more.length > 0 && (
-                    <section style={{ margin: '88px 0 104px', display: 'flex', flexDirection: 'column', gap: 24 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
-                            <SectionTitle en="MORE STORIES" title="다른 기사" />
-                            <a href="/travel-guide" onClick={(e) => { e.preventDefault(); go('/travel-guide'); }} style={MW_SEE_ALL}>전체 보기 →</a>
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,260px),1fr))', gap: '40px 24px' }}>
-                            {more.map((m) => (
-                                <ArticleCard key={m.id} m={m} onOpen={() => go(`/travel-guide/${m.id}`)} />
-                            ))}
-                        </div>
-                    </section>
-                )}
-                {more.length === 0 && <div style={{ height: 104 }} />}
             </article>
-        </>
-    );
-}
 
-function Avatar({ name, image, size }: { name: string; image?: string; size: number }) {
-    if (isUsableImage(image)) {
-        return <img src={image} alt={`${name} | 몽골 여행 기사 작성자`} width={size} height={size} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />;
-    }
-    return (
-        <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', background: MW_GRADIENT, color: MW.navy, fontSize: size * 0.38, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            {name.slice(0, 1)}
-        </span>
-    );
-}
-
-function PagerLink({ label, title, align, href, onClick }: { label: string; title: string; align: 'left' | 'right'; href: string; onClick: () => void }) {
-    return (
-        <a
-            href={href}
-            onClick={(e) => { e.preventDefault(); onClick(); }}
-            style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, padding: '20px 22px', border: `1.5px solid ${MW.line}`, borderRadius: 20, color: MW.navy, textAlign: align, textDecoration: 'none' }}
-            onMouseEnter={(e) => (e.currentTarget.style.borderColor = MW.mint)}
-            onMouseLeave={(e) => (e.currentTarget.style.borderColor = MW.line)}
-        >
-            <span style={{ fontSize: 12, fontWeight: 700, color: MW.mintDeep }}>{label}</span>
-            <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{cleanTitle(title)}</span>
-        </a>
-    );
-}
-
-function ShareButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            style={{ flex: 1, height: 44, border: `1.5px solid ${MW.line}`, borderRadius: 12, background: '#fff', fontSize: 13, fontWeight: 700, color: MW.navy, cursor: 'pointer', fontFamily: 'inherit' }}
-            onMouseEnter={(e) => (e.currentTarget.style.borderColor = MW.mint)}
-            onMouseLeave={(e) => (e.currentTarget.style.borderColor = MW.line)}
-        >
-            {children}
-        </button>
-    );
-}
-
-function SectionTitle({ en, title, id }: { en: string; title: string; id?: string }) {
-    return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontFamily: MW_FONT_EN, fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', color: MW.mintDeep }}>{en}</span>
-            <h2 id={id} style={{ margin: 0, fontSize: 26, fontWeight: 900 }}>{title}</h2>
+            {picks.length > 0 ? (
+                <section aria-labelledby="d-more" style={{ ...SD_CONTAINER, padding: '120px 32px', display: 'flex', flexWrap: 'wrap', gap: '40px 56px', alignItems: 'center' }}>
+                    <div style={{ flex: '0 1 300px', minWidth: 260, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 18 }}>
+                        <span style={{ height: 28, padding: '0 12px', borderRadius: 9999, border: `1px solid ${SD.gray300}`, fontSize: 12, fontWeight: 700, color: SD.gray800, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 9999, background: GUIDE_MINT }} />NEXT READ
+                        </span>
+                        <h2 id="d-more" style={{ margin: 0, fontSize: 36, lineHeight: 1.3, fontWeight: 700, letterSpacing: '-0.6px' }}>함께 읽으면<br />좋은 가이드</h2>
+                        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: SD.gray600 }}>{cat} 글을 읽고 있다면 이 글들도 도움이 될 거예요.</p>
+                        <a href="/travel-guide/all" onClick={go('/travel-guide/all')} style={{ marginTop: 6, height: 48, padding: '0 22px', borderRadius: 9999, background: SD.gray900, color: SD.white, fontSize: 15, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
+                            가이드 모두 보기<SIcon name="arrowRight" size={16} stroke={2} />
+                        </a>
+                    </div>
+                    <div style={{ flex: '1 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 22, minHeight: 420 }}>
+                            {picks.map((m, k) => {
+                                const v = articleView(m);
+                                const c = card[k];
+                                return (
+                                    <a key={`${mi}-${m.id}`} href={`/travel-guide/${m.id}`} onClick={go(`/travel-guide/${m.id}`)}
+                                        style={{ flex: `0 0 ${c.w}`, marginTop: c.mt, display: 'flex', flexDirection: 'column', gap: 14, textDecoration: 'none', color: SD.gray900, minWidth: 0 }}>
+                                        <span style={{ position: 'relative', display: 'block', height: c.h, padding: c.pad, borderRadius: 22, background: SD.white, boxShadow: c.sh, boxSizing: 'border-box' }}>
+                                            <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: c.ir, overflow: 'hidden', background: SD.gray100 }}>
+                                                {isUsableImage(m.image) && <img src={m.image} alt={v.title} loading="lazy" style={COVER} />}
+                                            </span>
+                                            <span style={{ position: 'absolute', right: c.lr, bottom: c.lr, fontSize: 12, fontWeight: 700, color: SD.white, textShadow: '0 1px 4px rgba(0,0,0,0.45)' }}>{v.cat}</span>
+                                        </span>
+                                        {k === 0 && (
+                                            <span style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0 2px' }}>
+                                                <span style={{ fontSize: 18, lineHeight: 1.4, fontWeight: 700 }}>{v.title}</span>
+                                                {v.sub && <span style={{ fontSize: 14, lineHeight: 1.5, color: SD.gray600 }}>{v.sub}</span>}
+                                            </span>
+                                        )}
+                                    </a>
+                                );
+                            })}
+                        </div>
+                        {more.length > 1 && (
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                                <button type="button" onClick={() => setMi((mi + more.length - 1) % more.length)} style={PAGER}><SIcon name="chevronLeft" size={16} stroke={2} />이전</button>
+                                <button type="button" onClick={() => setMi((mi + 1) % more.length)} style={PAGER}>다음<SIcon name="chevronRight" size={16} stroke={2} /></button>
+                            </div>
+                        )}
+                    </div>
+                </section>
+            ) : <div aria-hidden="true" style={{ height: 104 }} />}
         </div>
     );
 }
 
-const crumb: CSSProperties = { color: MW.mute, textDecoration: 'none' };
-const box: CSSProperties = { border: `1.5px solid ${MW.line}`, borderRadius: 22, padding: 22, display: 'flex', flexDirection: 'column' };
+const PAGER: CSSProperties = { height: 36, padding: '0 14px', borderRadius: 9999, border: `1px solid ${SD.gray300}`, background: SD.white, color: SD.gray900, fontFamily: 'inherit', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' };

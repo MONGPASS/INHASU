@@ -277,12 +277,19 @@ export const AdminQuoteDesk: React.FC = () => {
         if (action === 'back') { navigate(returnTo); return; }
         if (!customerRecord) return;
         if (QUICK_ACTIONS[action]) { void runQuickAction(action); return; }
-        if (['customer-link', 'quote-preview', 'itinerary-preview'].includes(action)) {
+        if (action === 'itinerary-preview') {
+            // 관리자 미리보기: 공개·배정 전이라도 저장된 예약으로 확정일정표 PDF(A4)를 연다 — 예약 편집기의 ‘PDF’와 같은 방식.
+            const booking = customerRecord.booking as Record<string, unknown> | undefined;
+            if (!customerRecord.quote || !booking || !Array.isArray(booking.days) || !booking.days.length) { setEditorNotice('저장된 확정 일정이 없어 PDF를 만들 수 없어요. 일정표를 먼저 저장해 주세요.'); return; }
+            try { localStorage.setItem('leaders_confirmed_print', JSON.stringify({ ...customerRecord, booking: { ...booking, publishStatus: 'published' } })); }
+            catch { setEditorNotice('브라우저 저장소를 쓸 수 없어 PDF를 열지 못했습니다.'); return; }
+            window.open('/확정일정표?adminPrint=1&m=0', '_blank'); return;
+        }
+        if (['customer-link', 'quote-preview'].includes(action)) {
             const token = typeof customerRecord.token === 'string' ? customerRecord.token : '';
             if (!token) { setEditorNotice('고객 링크가 아직 발급되지 않았습니다. 먼저 견적서를 저장해 주세요.'); return; }
-            const page = action === 'quote-preview' ? '견적서' : action === 'itinerary-preview' ? '확정일정표' : '내견적';
-            // 확정 일정표는 좁은 창에서도 고객에게 가는 A4(PDF) 모양으로 연다(m=0).
-            window.open(`/${page}?t=${encodeURIComponent(token)}${action === 'itinerary-preview' ? '&m=0' : ''}`, '_blank', 'noopener'); return;
+            const page = action === 'quote-preview' ? '견적서' : '내견적';
+            window.open(`/${page}?t=${encodeURIComponent(token)}`, '_blank', 'noopener'); return;
         }
         const booked = quoteCustomerIsBooking(customerRecord);
         if (!booked && ['payments', 'assignments', 'operations'].includes(action)) { setEditorNotice('예약 진행 의사를 기록하고 예약관리를 시작하면 결제·배정·운영을 관리할 수 있습니다.'); return; }
