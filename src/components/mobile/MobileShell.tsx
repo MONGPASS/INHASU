@@ -12,6 +12,7 @@ import { RECOMMENDED_WORDS, SEARCH_PLACEHOLDER } from '../home/homeContent';
 import { DesktopFooter } from '../layout-desktop/DesktopFooter';
 import { useMe } from '../mypage-desktop/useMyPageData';
 import { SD, SD_BRAND_TEXT, SIcon } from '../site-seed/seed';
+import { AppInstallBanner } from './AppInstallBanner';
 import { MobileShellContext } from './mobileShellContext';
 import { MobileMenuSheet } from './MobileMenuSheet';
 import { MobileTabBar } from './MobileTabBar';
@@ -223,6 +224,8 @@ export function MobileShell({ children, home = false, navRow = home, title, onBa
     return (
         <MobileShellContext.Provider value={shell}>
             <div data-mw-actionbar={bottomBar ? '' : undefined} style={{ position: 'relative', minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: SD.white, color: SD.gray900, fontFamily: MW_FONT, WebkitFontSmoothing: 'antialiased' }}>
+                {/* 홈 화면에 추가 띠(2026-12-02) — 로고 머리가 있는 화면에서만, 머리 위에 두어 내리면 함께 사라진다. */}
+                {brandHeader && <AppInstallBanner />}
                 {/* 머리(디자인 ‘홈 · 휴대폰’, 2026-11-25): 이름 · 알림 · 전체 메뉴 → 검색 → 메뉴 줄(홈·투어 상품 목록). 홈이 아닌 화면은 돋보기로 검색을 연다. */}
                 {brandHeader && (<header ref={hdrRef} style={{ position: headerScrolls ? 'relative' : 'sticky', top: 0, zIndex: 20, background: SD.white, borderBottom: navRow ? 'none' : `1px solid ${SD.gray200}` }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, height: 56, padding: '0 8px 0 20px' }}>

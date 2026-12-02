@@ -16,6 +16,10 @@ import { HelmetProvider } from 'react-helmet-async'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { isPublicContentQuery, subscribeContentSaved } from './lib/publicContent'
+import { initAppInstall } from './lib/appInstall'
+
+// 홈 화면에 추가(앱 설치) 신호는 화면보다 먼저 올 수 있어 가장 먼저 듣는다.
+initAppInstall()
 
 
 
