@@ -254,3 +254,14 @@ test('예약 편집기 아래 단계 표시는 고객 통합 작업과 같은 7�
     assert.match(editor, /`\$\{flowAt \+ 1\}\/\$\{flow7\.length\}단계 · \$\{flow7\[flowAt\]\[0\]\}`/);
     assert.doesNotMatch(editor.split('\n').find(row => row.includes('$("bottomStep").textContent')), /wf\.steps/, '아래 줄은 옛 5단계 숫자를 쓰지 않는다');
 });
+
+test('확정 일정표 ‘열기’는 저장된 일정만 있으면 공개·배정 전에도 PDF 미리보기를 연다(일정이 없으면 편집)', () => {
+    const quote = { customer: '고객', price: { deposit: 100000 } };
+    const booked = { ...inquiry, status: '예약확정', decision: { status: 'accepted' }, quote, booking: { days: [{ dest: '첫날' }, { dest: '둘째 날' }] } };
+    const itinerary = record => model(record).documents.find(doc => doc.id === 'itinerary');
+    assert.equal(itinerary(booked).action, 'itinerary-preview', '공개 전·숙소 미배정이어도 PDF');
+    assert.equal(itinerary(booked).status, '준비 중');
+    assert.equal(itinerary({ ...booked, booking: { ...booked.booking, publishStatus: 'published' } }).action, 'itinerary-preview');
+    assert.equal(itinerary({ ...booked, booking: { days: [] } }).action, 'edit-itinerary', '일정이 없으면 편집');
+    assert.equal(itinerary({ ...booked, quote: undefined, booking: { days: [{ dest: '첫날' }] } }).action, 'edit-itinerary', '견적서가 없으면 편집');
+});
