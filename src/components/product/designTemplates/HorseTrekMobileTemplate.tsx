@@ -199,12 +199,12 @@ export default function HorseTrekMobileTemplate({ v, editing, instances }: Desig
                 <section style={{ background: '#fff', padding: '50px 20px 55px' }}>
                     <h2 style={{ margin: 0, textAlign: 'center', fontSize: 28, fontWeight: 800, letterSpacing: '-0.05em', color: DEEP }}><span data-df="perks_title">{v('perks_title')}</span></h2>
                     <div style={{ margin: '11px 0 0', textAlign: 'center', fontSize: 13, fontWeight: 600, color: '#5a5a5a', letterSpacing: '-0.02em' }}><span data-df="perks_sub">{v('perks_sub')}</span></div>
-                    <div style={{ marginTop: 28, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9 }}>
+                    <div data-perks-grid style={{ marginTop: 28, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9 }}>
                         {/* 카드 수는 편집기에서 늘리고 줄인다(perks_count, 1~12) */}
                         {Array.from({ length: itemCountOf(v('perks_count'), PERKS_GROUP) }, (_, i) => i + 1).map(n => (
-                            <div key={n} style={{ position: 'relative', height: 160, borderRadius: 10, overflow: 'hidden', background: '#EFFEF9' }}>
+                            <div key={n} data-perks-card style={{ position: 'relative', height: 160, borderRadius: 10, overflow: 'hidden', background: '#EFFEF9' }}>
                                 <Slot k={`perk${n}_img`} src={v(`perk${n}_img`)} label={`특전 ${n} 사진`} editing={editing} alt={v(`perk${n}_title`)} />
-                                <div style={{ position: 'absolute', inset: 'auto 0 0 0', pointerEvents: 'none', padding: '13px 8px 11px', background: 'linear-gradient(180deg, rgba(0,51,46,0) 0%, rgba(0,51,46,0.72) 100%)', textAlign: 'center', color: '#fff' }}>
+                                <div data-perks-copy style={{ position: 'absolute', inset: 'auto 0 0 0', pointerEvents: 'none', padding: '13px 8px 11px', background: 'linear-gradient(180deg, rgba(0,51,46,0) 0%, rgba(0,51,46,0.72) 100%)', textAlign: 'center', color: '#fff' }}>
                                     <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: '-0.03em' }}><span data-df={`perk${n}_title`}>{v(`perk${n}_title`).trim() ? v(`perk${n}_title`) : (editing ? '제목 입력' : '')}</span></div>
                                     <div style={{ marginTop: 3, fontSize: 13, fontWeight: 600, letterSpacing: '-0.02em' }}><span data-df={`perk${n}_sub`}>{v(`perk${n}_sub`).trim() ? v(`perk${n}_sub`) : (editing ? '설명 입력' : '')}</span></div>
                                 </div>

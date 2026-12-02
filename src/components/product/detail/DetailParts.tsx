@@ -6,6 +6,7 @@ import { ImageLightbox } from '../../common/ImageLightbox';
 import { ResponsiveProductImage } from '../../common/ResponsiveProductImage';
 import { MW, MW_FONT_EN } from '../../desktop-primitives/mwTokens';
 import { durationLabel } from '../../tours-mobile/tourListFilters';
+import './compactPerksExample.css';
 import DesignBlockView from '../designTemplates/DesignBlockView';
 import { DesignItinerary } from '../designTemplates/DesignItinerary';
 import { priceRowsFromOptions } from '../designTemplates/pricing';
@@ -112,7 +113,7 @@ export function DetailBlocks({ product, compact = false, withItinerary = true, p
                     if (b.type === 'design') {
                         if (part && !designBlockHasPart(b.content as DesignBlockContent, part)) return null;
                         return (
-                            <div key={key} style={{ borderRadius: compact ? 0 : 20, overflow: 'hidden' }}>
+                            <div key={key} data-compact-perks-example={product.id === 'prod-1795610580064' ? (compact ? 'mobile' : 'desktop') : undefined} style={{ borderRadius: compact ? 0 : 20, overflow: 'hidden' }}>
                                 <DesignBlockView
                                     content={b.content as DesignBlockContent}
                                     variant={variant}
