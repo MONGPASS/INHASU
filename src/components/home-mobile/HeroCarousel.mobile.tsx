@@ -23,7 +23,44 @@ const slideBox = {
     // 줄의 좌우 여백(SIDE)을 뺀 폭 = 한 장. 그 여백만큼 앞·뒤 장이 보인다.
     flex: '0 0 100%',
 } as const;
-const shade = 'linear-gradient(90deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0.05) 100%)';
+// 왼쪽 위 글자 자리를 조금 더 어둡게(밝은 사진에서도 흰 글자가 읽히게).
+const shade = 'linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 60%), linear-gradient(90deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 60%, rgba(0,0,0,0.05) 100%)';
+
+const TITLE_MAX = 19;
+const TITLE_MIN = 13;
+
+/**
+ * 배너 큰 제목은 늘 한 줄(오너 요청 2026-12-02). 관리자가 넣은 줄 바꿈은 띄어쓰기로 바꾸고,
+ * 칸에 다 들어갈 때까지 글자를 19px에서 13px까지 0.5px씩 줄인다. 13px로도 넘치면 끝을 …로 줄인다.
+ * 글꼴이 늦게 받아지거나 화면 폭이 바뀌면 다시 맞춘다.
+ */
+function FitTitle({ text }: { text: string }) {
+    const ref = useRef<HTMLSpanElement>(null);
+    const line = text.replace(/\s*\n\s*/g, ' ').trim();
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const fit = () => {
+            let size = TITLE_MAX;
+            el.style.fontSize = `${size}px`;
+            while (el.scrollWidth > el.clientWidth + 0.5 && size > TITLE_MIN) {
+                size -= 0.5;
+                el.style.fontSize = `${size}px`;
+            }
+        };
+        fit();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+        ro?.observe(el);
+        let alive = true;
+        void document.fonts?.ready.then(() => { if (alive) fit(); });
+        return () => { alive = false; ro?.disconnect(); };
+    }, [line]);
+    return (
+        <span ref={ref} role="heading" aria-level={2} style={{ display: 'block', width: '100%', fontSize: TITLE_MAX, fontWeight: 700, lineHeight: 1.32, letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {line}
+        </span>
+    );
+}
 
 /**
  * 휴대폰 홈 기획전 배너(디자인 ‘홈 · 휴대폰’ 2026-11-25 2차): 가운데 장 양옆으로 앞·뒤 장이 보이고 끝없이 돈다.
@@ -128,15 +165,13 @@ export function HeroCarouselMobile({ products }: { products: HomeProduct[] }) {
                                     <MPhoto src={s.img} alt={copy ? '' : `${s.title.replace(/\n/g, ' ')} | ${BRAND.tagline} ${BRAND.name}`} priority={k === (loop ? n : 0)} sizes="(max-width: 480px) 86vw, 420px" />
                                 )}
                                 <span style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: shade }} />
-                                {s.eyebrow && (
-                                    <span style={{ position: 'absolute', right: 16, top: 14, maxWidth: '40%', fontSize: 12, fontWeight: 700, color: SD.white, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', pointerEvents: 'none' }}>{s.eyebrow}</span>
-                                )}
-                                <span style={{ position: 'absolute', left: 20, right: 20, top: 22, display: 'flex', flexDirection: 'column', gap: 8, color: SD.white, pointerEvents: 'none' }}>
-                                    {/* 관리자가 적은 줄 바꿈을 그대로 쓰고, 두 줄까지만 보인다. */}
-                                    <span role="heading" aria-level={2} style={{ maxWidth: 'calc(100% - 56px)', fontSize: 21, fontWeight: 700, lineHeight: 1.35, whiteSpace: 'pre-line', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                                        {s.title}
-                                    </span>
-                                    {s.sub && <span style={{ fontSize: 13, lineHeight: 1.5, color: 'rgba(255,255,255,0.92)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.sub}</span>}
+                                <span style={{ position: 'absolute', left: 18, right: 18, top: 18, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, color: SD.white, pointerEvents: 'none', textShadow: '0 1px 6px rgba(0,0,0,0.35)' }}>
+                                    {/* 꼬리표는 제목 위 작은 알약으로 — 오른쪽 위에 두면 긴 제목과 겹친다. */}
+                                    {s.eyebrow && (
+                                        <span style={{ maxWidth: '100%', height: 22, lineHeight: '22px', padding: '0 9px', borderRadius: 9999, background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', fontSize: 11, fontWeight: 700, letterSpacing: '0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textShadow: 'none', marginBottom: 2 }}>{s.eyebrow}</span>
+                                    )}
+                                    <FitTitle text={s.title} />
+                                    {s.sub && <span style={{ maxWidth: '100%', fontSize: 13, lineHeight: 1.45, letterSpacing: '-0.01em', color: 'rgba(255,255,255,0.92)', wordBreak: 'keep-all', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.sub}</span>}
                                 </span>
                             </a>
                         );
