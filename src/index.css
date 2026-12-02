@@ -512,3 +512,44 @@ body:has([data-mw-actionbar]) .floating-line-btn {
 @keyframes mw-band-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .mw-band-in { animation: mw-band-in 450ms ease-out both; }
 @media (prefers-reduced-motion: reduce) { .mw-band-in { animation: none; } }
+
+/* 여행 가이드 상세 본문(Claude Design ‘여행 가이드 상세’, 2026-12-01) — Seed 회색 · 민트 #0A8A6B. .mw-article 위에 덮는다. */
+.mw-article.mw-guide { gap: 22px; font-size: 17px; line-height: 1.9; color: #393a40; }
+.mw-article.mw-guide .mw-prose { color: #393a40; gap: 22px; }
+.mw-article.mw-guide .mw-prose strong, .mw-article.mw-guide strong { color: #212124; }
+.mw-article.mw-guide .mw-lead { font-size: 20px; line-height: 1.8; font-weight: 500; color: #212124; }
+.mw-article.mw-guide h2 { margin: 42px 0 -2px; gap: 12px; font-size: 26px; font-weight: 700; line-height: 1.4; letter-spacing: -0.3px; color: #212124; }
+.mw-article.mw-guide h2::before { font-family: inherit; font-size: 15px; font-weight: 700; color: #0A8A6B; font-variant-numeric: tabular-nums; }
+.mw-article.mw-guide h3 { font-size: 19px; color: #212124; }
+.mw-article.mw-guide h3::before { background: #12B28C; }
+.mw-article.mw-guide img { border-radius: 16px; }
+.mw-article.mw-guide .mw-figure figcaption, .mw-article.mw-guide .mw-caption { color: #adb1ba; }
+.mw-article.mw-guide blockquote.mw-quote { margin: 18px 0; padding: 0; border: 0; font-size: 22px; font-weight: 700; color: #212124; }
+.mw-article.mw-guide .mw-steps li { padding: 16px 0 16px 50px; border-top-color: #eaebee; }
+.mw-article.mw-guide .mw-steps li:last-child { border-bottom-color: #eaebee; }
+.mw-article.mw-guide .mw-steps li::before { left: 0; top: 16px; width: 32px; height: 32px; background: #212124; font-size: 14px; }
+.mw-article.mw-guide .mw-step-t { color: #212124; }
+.mw-article.mw-guide .mw-step-d { color: #868b94; }
+.mw-article.mw-guide .mw-check { padding: 24px 28px; border-radius: 16px; background: #f7f8fa; }
+.mw-article.mw-guide .mw-check-t { color: #212124; }
+.mw-article.mw-guide .mw-check ul { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.mw-article.mw-guide .mw-check li { font-size: 16px; color: #393a40; }
+.mw-article.mw-guide .mw-check li::before { border-color: #12B28C; }
+.mw-article.mw-guide .mw-kv li, .mw-article.mw-guide .mw-kv li:last-child { border-color: #eaebee; }
+.mw-article.mw-guide .mw-kv-v { color: #868b94; }
+.mw-article.mw-guide .mw-icons, .mw-article.mw-guide .mw-sources { background: #f7f8fa; }
+/* 가이드 팁 상자 */
+.mw-article.mw-guide .mw-warn { background: #fff; border: 1px solid #eaebee; border-radius: 16px; padding: 20px 24px; }
+.mw-article.mw-guide .mw-warn li { color: #4d5159; padding-left: 42px; min-height: 28px; }
+.mw-article.mw-guide .mw-warn li::before { width: 28px; height: 28px; top: 0; line-height: 28px; font-size: 15px; background: #E3F6F0; color: #0A8A6B; }
+.mw-article.mw-guide .mw-link { background: #f7f8fa; }
+.mw-article.mw-guide a { color: #0A8A6B; }
+/* 휴대폰 */
+.mw-article.mw-article-m.mw-guide { font-size: 16px; line-height: 1.85; }
+.mw-article.mw-article-m.mw-guide .mw-lead { font-size: 18px; line-height: 1.75; }
+.mw-article.mw-article-m.mw-guide h2 { margin-top: 30px; font-size: 21px; gap: 10px; }
+.mw-article.mw-article-m.mw-guide h2::before { font-size: 15px; }
+.mw-article.mw-article-m.mw-guide blockquote.mw-quote { font-size: 19px; }
+.mw-article.mw-article-m.mw-guide .mw-check { padding: 20px; }
+.mw-article.mw-article-m.mw-guide .mw-check ul { grid-template-columns: 1fr; }
+.mw-article.mw-article-m.mw-guide .mw-steps li { padding-left: 46px; }

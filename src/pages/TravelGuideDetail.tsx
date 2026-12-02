@@ -48,30 +48,6 @@ interface RawMagazine {
     order?: number;
 }
 
-interface MagazineFaq {
-    question: string;
-    answer: string;
-}
-
-const buildMagazineFaqs = (magazine: Magazine): MagazineFaq[] => [
-    {
-        question: `'${magazine.title}' 내용을 여행 계획에 반영할 때 알아 둘 점은 무엇인가요?`,
-        answer: `계절, 이동 시간, 체류 일수에 따라 가장 좋은 구성이 달라집니다. 이 글의 내용을 참고하시되, ${magazine.category || '몽골 여행'} 일정에 무리가 없도록 여유를 두시길 권합니다.`,
-    },
-    {
-        question: '몽골 여행이 처음이어도 참가할 수 있나요?',
-        answer: '네. 한국어 사전 안내와 현지 지원이 제공되는 투어를 고르시면 안심입니다. 체력과 희망 사항에 맞춰 이동 거리와 체험 내용을 조정할 수 있습니다.',
-    },
-    {
-        question: '옷차림과 준비물은 어떻게 챙기면 되나요?',
-        answer: '몽골은 일교차가 크므로 겹쳐 입을 수 있는 옷, 방풍·방한복, 걷기 편한 신발을 준비해 주세요. 계절과 방문 지역에 따른 자세한 내용은 출발 전에 안내해 드립니다.',
-    },
-    {
-        question: '이 글과 관련된 투어 상담이나 견적을 받을 수 있나요?',
-        answer: '네. 인원, 여행 일정, 관심 있는 체험을 알려 주시면 기존 투어를 조정하거나 맞춤 일정을 제안해 드립니다.',
-    },
-];
-
 export const TravelGuideDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
@@ -250,7 +226,7 @@ export const TravelGuideDetail: React.FC = () => {
             <>
                 {/* Empty slot where <SEO> sits once loaded: same tree shape, so the shell is not remounted. */}
                 {null}
-                <MobileShell title="여행 매거진">
+                <MobileShell title="여행 가이드">
                     {loading ? (
                         <MLoading />
                     ) : (
@@ -340,19 +316,6 @@ export const TravelGuideDetail: React.FC = () => {
             { '@type': 'ListItem', position: 3, name: magazine.title, item: absoluteUrl },
         ],
     };
-    const magazineFaqs = buildMagazineFaqs(magazine);
-    const faqLd = {
-        '@context': 'https://schema.org',
-        '@type': 'FAQPage',
-        mainEntity: magazineFaqs.map((faq) => ({
-            '@type': 'Question',
-            name: faq.question,
-            acceptedAnswer: {
-                '@type': 'Answer',
-                text: faq.answer,
-            },
-        })),
-    };
     const seo = (
         <SEO
             title={magazine.title}
@@ -360,19 +323,21 @@ export const TravelGuideDetail: React.FC = () => {
             image={magazine.image}
             keywords={`${magazine.category}, ${magazine.tag || ''}`}
             canonical={canonicalPath}
-            structuredData={[articleLd, breadcrumbLd, faqLd]}
+            structuredData={[articleLd, breadcrumbLd]}
         />
     );
 
     const pos = allMagazines.findIndex((m) => m.id === magazine.id);
     const others = allMagazines.filter((m) => m.id !== magazine.id);
-    // Same-category articles first, then the rest, three in total.
+    // 함께 읽으면 좋은 가이드: 같은 분류 먼저, 최대 6개(PC는 3개씩 넘겨 본다)
     const more = [
         ...others.filter((m) => m.category === magazine.category),
         ...others.filter((m) => m.category !== magazine.category),
-    ].slice(0, 3);
+    ].slice(0, 6);
     const prev = pos > 0 ? allMagazines[pos - 1] : undefined;
     const next = pos >= 0 && pos < allMagazines.length - 1 ? allMagazines[pos + 1] : undefined;
+    // 표지의 ‘TRAVEL MAGAZINE n’: 목록 맨 아래(가장 먼저 둔) 글이 1호
+    const issueNo = pos >= 0 ? allMagazines.length - pos : undefined;
 
     if (isDesktop) {
         return (
@@ -382,10 +347,10 @@ export const TravelGuideDetail: React.FC = () => {
                     <MagazineArticleDesktop
                         magazine={magazine}
                         body={renderContent(magazine.content || '')}
-                        faqs={magazineFaqs}
                         more={more}
                         prev={prev}
                         next={next}
+                        issueNo={issueNo}
                     />
                 </DesktopLayout>
             </>
@@ -395,14 +360,14 @@ export const TravelGuideDetail: React.FC = () => {
     return (
         <>
             {seo}
-            <MobileShell title="여행 매거진">
+            <MobileShell title="여행 가이드">
                 <MagazineArticleMobile
                     magazine={magazine}
                     body={renderContent(magazine.content || '')}
-                    faqs={magazineFaqs}
                     more={more}
                     prev={prev}
                     next={next}
+                    issueNo={issueNo}
                 />
             </MobileShell>
         </>
