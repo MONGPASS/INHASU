@@ -7,7 +7,7 @@ import { cleanTitle, won } from '../desktop-primitives/mwTokens';
 import { ConnectSection } from '../home/ConnectSection';
 import { MobileShell } from '../mobile/MobileShell';
 import { useMobileShell } from '../mobile/mobileShellContext';
-import { DetailBlocks, OverviewBody, PhotoOverlay } from '../product/detail/DetailParts';
+import { DetailBlocks, OverviewBody, PhotoOverlay, ProductComparisonBanner } from '../product/detail/DetailParts';
 import { DesignItinerary } from '../product/designTemplates/DesignItinerary';
 import {
     detailFlags, detailTabs, summariseReviews, tourFacts, tourGallery, tourImageAlt, usePopularTours, useRelatedTours, useSectionTabs, useTourFaqItems, useTourPricing, useTourReviews,
@@ -128,6 +128,7 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
                     <SectionTitle id="td-about" compact marginBottom={14}>투어 소개</SectionTitle>
                     <OverviewBody product={product} compact />
                 </div>
+                <ProductComparisonBanner compact />
                 {flags.hasDetail && (
                     <div style={{ marginTop: 20 }}>
                         <CollapsibleDetail compact open={detailOpen} onToggle={() => setDetailOpen(!detailOpen)}>
