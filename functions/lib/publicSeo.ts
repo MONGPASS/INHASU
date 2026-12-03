@@ -1,3 +1,4 @@
+import { CALENDAR_2027_PATH, CALENDAR_2027_TITLE, CALENDAR_2027_DESCRIPTION, CALENDAR_2027_IMAGE, CALENDAR_2027_ARTICLE_ID, CALENDAR_2027_LINK_LABEL, CALENDAR_2027_HEADING } from '../../src/constants/calendar2027.ts';
 import { SEO_CONSTANTS, isPrivateSeoPath, isPublishedMagazine } from '../../src/constants/seo.ts';
 import { BRAND, COMPANY_INFO, KAKAO_CHANNEL_URL } from '../../src/constants/company.ts';
 import { productSeoDescription, productSeoTitle, type ProductSeoInput } from '../../src/utils/productSeo.ts';
@@ -120,6 +121,7 @@ export const faqJsonLd = (faqs: { q: string; a: string }[], canonical: string): 
 export const PUBLIC_STATIC_META: Record<string, { title: string; description: string }> = {
     '/': { title: SEO_CONSTANTS.TITLE, description: SEO_CONSTANTS.DESCRIPTION },
     '/products': { title: '몽골 여행·몽골 투어 상품 | 몽골리아 은하수', description: '고비사막, 테를지, 홉스굴, 승마 등 몽골 여행 상품을 비교하세요. 상품별 일정, 포함 사항과 원화 가격을 확인하고 한국어로 상담하세요.' },
+    [CALENDAR_2027_PATH]: { title: CALENDAR_2027_TITLE, description: CALENDAR_2027_DESCRIPTION },
     '/travel-guide': { title: '몽골 여행 가이드·준비 정보 | 몽골리아 은하수', description: '몽골 여행 전 알아 둘 명소, 일정, 준비물과 현지 정보를 몽골리아 은하수의 여행 가이드에서 확인하세요.' },
     '/faq': { title: '몽골 여행 자주 묻는 질문 | 몽골리아 은하수', description: '몽골 투어 예약, 준비물, 결제와 취소에 관한 자주 묻는 질문을 확인하세요.' },
     '/reviews': { title: '몽골 여행 고객 후기 | 몽골리아 은하수', description: '몽골리아 은하수 여행 고객의 몽골 투어 후기를 확인하세요.' },
@@ -154,6 +156,11 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
     const meta = PUBLIC_STATIC_META[path] ?? { title: SEO_CONSTANTS.TITLE, description: SEO_CONSTANTS.DESCRIPTION };
     const page: PublicPage = { ...meta, canonical: canonicalUrl(path), image: canonicalUrl(SEO_CONSTANTS.OG_IMAGE), robots: 'index, follow, max-image-preview:large', status: 200, jsonLd: [], body: '' };
     if (isPrivateSeoPath(path)) return { ...page, robots: 'noindex, nofollow' };
+    if (path === CALENDAR_2027_PATH) {
+        page.image = canonicalUrl(CALENDAR_2027_IMAGE);
+        page.body = `<h1>${escapeHtml(CALENDAR_2027_HEADING)}</h1>${paragraphs(page.description)}${imageMarkup(page.image, CALENDAR_2027_HEADING)}`;
+        return page;
+    }
     const missing = () => ({ ...page, title: '페이지를 찾을 수 없습니다 | 몽골리아 은하수', description: '요청하신 페이지를 찾을 수 없습니다.', robots: 'noindex, follow', status: 404, body: '<h1>페이지를 찾을 수 없습니다</h1><p><a href="/products">몽골 투어 상품 보기</a></p>' });
     const decodedId = (match: RegExpMatchArray) => { try { return decodeURIComponent(match[1]); } catch { return ''; } };
     const productMatch = path.match(/^\/products\/([^/]+)$/);
@@ -207,6 +214,9 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
             mainEntityOfPage: { '@type': 'WebPage', '@id': page.canonical }, inLanguage: 'ko',
         }, breadcrumbs(article.title, `/travel-guide/${encodedId(article.id)}`, '몽골 여행 가이드', '/travel-guide')];
         page.body = `<article><h1>${escapeHtml(article.title)}</h1>${paragraphs(article.subtitle || article.description)}${imageMarkup(page.image, article.title)}${article.author ? `<p>글: ${escapeHtml(article.author)}</p>` : ''}${paragraphs(article.content)}</article>`;
+        if (String(article.id) === CALENDAR_2027_ARTICLE_ID) {
+            page.body += `<p><a href="${CALENDAR_2027_PATH}">${escapeHtml(CALENDAR_2027_LINK_LABEL)}</a></p>`;
+        }
         return page;
     }
     const categoryMatch = path.match(/^\/category\/([^/]+)$/);

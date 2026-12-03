@@ -6,6 +6,7 @@ import { BRAND } from '../../constants/company';
 
 interface SEOProps {
     title?: string;
+    exactTitle?: string;
     description?: string;
     keywords?: string;
     image?: string;
@@ -17,6 +18,7 @@ interface SEOProps {
 
 export const SEO: React.FC<SEOProps> = ({
     title,
+    exactTitle,
     description,
     keywords,
     image,
@@ -25,9 +27,9 @@ export const SEO: React.FC<SEOProps> = ({
     robots,
     structuredData
 }) => {
-    const metaTitle = title
+    const metaTitle = exactTitle ?? (title
         ? `${title} | ${BRAND.name}`
-        : SEO_CONSTANTS.TITLE;
+        : SEO_CONSTANTS.TITLE);
 
     const metaDescription = description || SEO_CONSTANTS.DESCRIPTION;
     const metaKeywords = keywords || SEO_CONSTANTS.KEYWORDS;

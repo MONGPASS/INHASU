@@ -293,3 +293,22 @@ test('Cloudflare HTMLRewriter serves real product HTML, safe JSON-LD and noindex
         assert.match(await sitemapResponse.text(), /products\/runtime-tour/);
     } finally { await mf.dispose(); }
 });
+
+test('2027 calendar is crawlable with its own share image and only the matching magazine links to it', async () => {
+    const db = await fixture();
+    try {
+        const id = '6d7fa3d4-d4dd-4c29-8cc7-4d8427327000';
+        db.raw.prepare('INSERT INTO magazines (id,title,is_published) VALUES (?,?,?)').run(id, '2027 은하수 달력', 1);
+        const canonical = 'https://mongolia-milkyway.com/calendar-2027';
+        const page = await readPublicPage(db, '/calendar-2027');
+        assert.equal(page.status, 200);
+        assert.equal(page.canonical, canonical);
+        assert.equal(page.title, '2027 몽골 은하수 달력 | 월별 관측일·날씨·옷차림·준비물 – 몽골리아 은하수');
+        assert.equal(page.image, 'https://mongolia-milkyway.com/img/calendar-2027/bg.jpg');
+        assert.match(page.description, /중앙몽골·남고비·훕스골의 월별 날씨/);
+        assert.match(page.body, /<h1>2027년 몽골리아 은하수 달력<\/h1>/);
+        assert.match(renderSitemap(await readSitemapEntries(db)), /<loc>https:\/\/mongolia-milkyway.com\/calendar-2027<\/loc>/);
+        assert.match((await readPublicPage(db, `/travel-guide/${id}`)).body, /href="\/calendar-2027"/);
+        assert.doesNotMatch((await readPublicPage(db, '/travel-guide/article-one')).body, /href="\/calendar-2027"/);
+    } finally { db.raw.close(); }
+});

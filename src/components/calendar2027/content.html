@@ -1,0 +1,97 @@
+<div class="bgphoto" role="img" aria-label="몽골 초원의 게르 위로 펼쳐진 은하수"></div>
+<header class="hero">
+
+  <div class="wrap">
+    <div class="brand">MILKYWAY MONGOLIA</div>
+    <h1 style="margin-top:40px"><span class="eyebrow" style="display:block;font-size:14px;margin-bottom:14px">Milky Way Calendar 2027</span>2027년 몽골리아<br><em>은하수 달력</em></h1>
+    <p class="lede">달이 없는 밤, 하늘이 완전히 어두워지는 시간과, 그날 밤의 기온까지.<br>달을 눌러 날짜별 밤하늘을 확인하세요.</p>
+    <div class="basis">
+      <span>관측 기준 <b>남고비 달란자드가드 43.6°N</b></span>
+      <span>시간 <b>몽골 표준시 UTC+8</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap calendar-main">
+  <div class="head-row">
+    <div><div class="eyebrow">Month by month</div><h2>월별 은하수 관측 조건</h2></div>
+    <div class="legend" aria-label="범례">
+      <span><i style="background:var(--mint-strong)"></i>중심부 2시간 이상</span>
+      <span><i style="background:#bff1e5"></i>중심부 1시간 이상</span>
+      <span><i style="background:var(--violet-soft)"></i>달 없는 밤(별 관측)</span>
+      <span><i style="background:#f1f0f6;border:1px solid var(--line2)"></i>달빛 밝음</span>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+
+<section class="wx" aria-labelledby="wx-title">
+    <div class="eyebrow">Weather by region</div>
+    <h2 id="wx-title">지역별 월별 날씨</h2>
+    <p>같은 달이라도 지역마다 기온이 크게 달라요. 막대는 하루 중 최저부터 최고 기온까지, 아래 숫자는 월 강수량이에요.</p>
+    <div class="tabs" role="tablist" id="wx-tabs"></div>
+    <div class="wxchart" id="wx-chart" tabindex="0" role="region" aria-labelledby="wx-title"></div>
+    <p class="wxnote" id="wx-note"></p>
+  </section>
+
+  <section class="best" aria-labelledby="best-title">
+  <div class="best-card">
+    <span class="best-tag">★ 몽골리아 은하수 최적의 시기</span>
+    <h2 id="best-title"><em>6월부터 9월까지</em>, 그믐 전후의 밤</h2>
+    <p>달이 진 완전한 어둠 속에서 은하수 중심부가 떠 있는 밤이에요. 6·7월은 그믐 무렵 하룻밤 3시간 넘게, 8·9월은 해 진 뒤 초저녁에 볼 수 있어요. 기간을 누르면 날짜별 밤하늘이 열려요.</p>
+    <div class="yearbar" id="yearbar" role="img" aria-label="2027년 은하수 관측 가능 기간"></div>
+    <div class="yticks"><span>1월</span><span>2월</span><span>3월</span><span>4월</span><span>5월</span><span>6월</span><span>7월</span><span>8월</span><span>9월</span><span>10월</span><span>11월</span><span>12월</span></div>
+    <div class="wins" id="wins"></div>
+  </div>
+</section>
+
+  <section class="cta">
+    <div><h3>은하수 일정에 맞춘 프라이빗 투어</h3><p>100% 단독 차량, 한국어 전용 가이드. 견적은 24시간 안에 보내드려요.</p></div>
+    <a class="btn" href="http://pf.kakao.com/_BSLaxl/chat" target="_blank" rel="noopener">맞춤 견적 받기</a>
+  </section>
+</div>
+
+<footer class="wrap">
+  <h4>자료 출처와 계산 기준</h4>
+  <ul>
+    <li>그믐(신월) 날짜: 미국 해군천문대(USNO) Astronomical Applications, <a href="https://aa.usno.navy.mil/calculated/moon/phases?year=2027" target="_blank" rel="noopener">Dates of Primary Phases of the Moon 2027</a>. 세계시(UT)를 몽골 표준시(UTC+8)로 환산.</li>
+    <li>일몰·밤이 깊어지는 시간(천문박명 종료, 태양 고도 −18°)·달 밝기·은하수 중심부 시간: 달란자드가드(43.57°N, 104.42°E, 해발 1,460m) 기준 PyEphem 천문 계산. 중심부는 달이 진 완전한 어둠 속에서 은하 중심 고도 10° 이상인 시간.</li>
+    <li>기온: 1991–2020 평년값(NOAA 전 세계 관측망 일별 자료 기반), climate-zone.com의 <a href="https://www.climate-zone.com/climate/mn/ulan-bator" target="_blank" rel="noopener">울란바토르</a>·<a href="https://www.climate-zone.com/climate/mn/dalandzadgad" target="_blank" rel="noopener">달란자드가드</a>·<a href="https://www.climate-zone.com/climate/mn/moron" target="_blank" rel="noopener">므릉</a>. 화씨를 섭씨로 환산. 실제 날씨는 해마다 달라요.</li>
+    <li>강수량·하트갈 평균기온: 일본 기상청(JMA) 평년값, <a href="https://www.data.jma.go.jp/cpd/monitor/nrmlist/NrmMonth.php?stn=44292" target="_blank" rel="noopener">울란바토르</a>·<a href="https://www.data.jma.go.jp/cpd/monitor/nrmlist/NrmMonth.php?stn=44373" target="_blank" rel="noopener">달란자드가드</a>·<a href="https://www.data.jma.go.jp/cpd/monitor/nrmlist/NrmMonth.php?stn=44231" target="_blank" rel="noopener">므릉</a>·<a href="https://www.data.jma.go.jp/cpd/monitor/nrmlist/NrmMonth.php?stn=44207" target="_blank" rel="noopener">하트갈</a>.</li>
+    <li>준비물: 미 국무부·영국 외무부·호주 Smartraveller·캐나다 정부 여행정보, WHO, CDC Yellow Book, 세계은행, 브리태니커, Lonely Planet, Eternal Landscapes·Tour2Mongolia·Wendy Wu Tours 준비물 목록. 항목별 출처는 각 달 팝업에 표시했어요.</li>
+    <li>옷차림: 평년 기온에 맞춘 몽골리아 은하수 자체 추천이에요.</li>
+  </ul>
+</footer>
+
+<dialog class="scrim" id="scrim" aria-labelledby="sh-title" hidden>
+  <div class="sheet" tabindex="-1" id="sheet">
+    <div class="sh-top">
+      <div><div class="eyebrow" id="sh-eyebrow"></div><h3 id="sh-title"></h3></div>
+      <div class="nav">
+        <button class="icon-btn" id="prev" aria-label="이전 달">‹</button>
+        <button class="icon-btn" id="next" aria-label="다음 달">›</button>
+        <button class="icon-btn" id="close" aria-label="닫기">✕</button>
+      </div>
+    </div>
+    <div class="sh-banner" id="sh-banner" hidden></div>
+    <p class="summary" id="sh-summary"></p>
+    <div class="tiles two">
+      <div class="tile"><div class="lab">밤이 깊어지는 시간</div><div class="val" id="t-dusk"></div><div class="sub" id="t-dusk-sub"></div></div>
+      <div class="tile"><div class="lab">은하수 중심부</div><div class="val" id="t-core"></div><div class="sub" id="t-core-sub"></div></div>
+    </div>
+    <div class="cal-head"><h4>날짜별 밤하늘</h4><span class="legend" style="font-size:12px">테두리 = 최적의 시기 · 날짜를 눌러 보세요</span></div>
+    <div class="cal" id="cal"></div>
+    <div class="moonkey" id="moonkey"></div>
+    <div class="detail" id="detail"></div>
+    <p class="src">출처: 그믐 날짜 미국 해군천문대(USNO) · 밤 시간·달 모양·은하수 중심부 남고비 달란자드가드 기준 천문 계산(PyEphem)</p>
+    <div class="cal-head"><h4>지역별 평년 날씨</h4><span class="legend" style="font-size:12px">밤 최저 / 낮 최고 · 월 강수량</span></div>
+    <div class="wx-modal" id="wx-modal"></div>
+    <p class="src">출처: climate-zone.com 1991–2020 평년값(NOAA 관측 자료) · 강수량 일본 기상청(JMA) 평년값</p>
+    <div class="cal-head"><h4>지역별 옷차림</h4><span class="legend" style="font-size:12px">평년 기온 기준 추천</span></div>
+    <div class="wx-modal" id="wear-modal"></div>
+    <p class="src">기준: 위 평년 기온에 맞춘 몽골리아 은하수 자체 추천이에요.</p>
+    <div class="cal-head"><h4>월별 준비물</h4><span class="legend" style="font-size:12px">옷 외 필수품 10가지 · 전 지역 공통</span></div>
+    <div class="gear" id="gear"></div>
+    <p class="src" id="gear-src"></p>
+    <p class="calendar-note">시간은 그날 저녁부터 다음 날 새벽까지 이어지는 밤 기준이에요. 날씨와 구름은 반영하지 않았어요.</p>
+  </div>
+</dialog>
