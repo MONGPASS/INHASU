@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useWishlist } from '../../hooks/useWishlist';
 import { MW_STICKY_TOP, cleanTitle } from '../desktop-primitives/mwTokens';
 import { ConnectSection } from '../home/ConnectSection';
-import { OverviewBody, DetailBlocks, PhotoOverlay } from '../product/detail/DetailParts';
+import { OverviewBody, DetailBlocks, PhotoOverlay, ProductComparisonBanner } from '../product/detail/DetailParts';
 import { DesignItinerary } from '../product/designTemplates/DesignItinerary';
 import {
     detailFlags, detailTabs, summariseReviews, useTourReviews, tourFacts, tourGallery, usePopularTours, useRelatedTours, useSectionTabs, useTourFaqItems, useTourPricing,
@@ -155,6 +155,7 @@ export function ProductDetailDesktop({ product, reviews, onBook, onShare, previe
                     <section>
                         <SectionTitle id="td-about">투어 소개</SectionTitle>
                         <OverviewBody product={product} />
+                        <ProductComparisonBanner />
                         {flags.hasDetail && (
                             <div style={{ marginTop: 28 }}>
                                 <CollapsibleDetail open={detailOpen} onToggle={() => setDetailOpen(!detailOpen)}>
