@@ -1,5 +1,6 @@
+import { CALENDAR_2027_ARTICLE_ID, CALENDAR_2027_LINK_LABEL, CALENDAR_2027_PATH } from '../constants/calendar2027';
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import { layoutArticleHtml } from '../components/magazine/articleLayout';
 import { api } from '../lib/api';
@@ -339,6 +340,18 @@ export const TravelGuideDetail: React.FC = () => {
     // 표지의 ‘TRAVEL MAGAZINE n’: 목록 맨 아래(가장 먼저 둔) 글이 1호
     const issueNo = pos >= 0 ? allMagazines.length - pos : undefined;
 
+    const articleBody = <>
+        {magazine.id === CALENDAR_2027_ARTICLE_ID && (
+            <p style={{ margin: '8px 0 28px', textAlign: 'center' }}>
+                <Link to={CALENDAR_2027_PATH} style={{ display: 'inline-block', color: '#fff', background: '#067661',
+                    padding: '12px 20px', borderRadius: 12, fontWeight: 700, textDecoration: 'none' }}>
+                    {CALENDAR_2027_LINK_LABEL}
+                </Link>
+            </p>
+        )}
+        {renderContent(magazine.content || '')}
+    </>;
+
     if (isDesktop) {
         return (
             <>
@@ -346,7 +359,7 @@ export const TravelGuideDetail: React.FC = () => {
                 <DesktopLayout>
                     <MagazineArticleDesktop
                         magazine={magazine}
-                        body={renderContent(magazine.content || '')}
+                        body={articleBody}
                         more={more}
                         prev={prev}
                         next={next}
@@ -363,7 +376,7 @@ export const TravelGuideDetail: React.FC = () => {
             <MobileShell title="여행 가이드">
                 <MagazineArticleMobile
                     magazine={magazine}
-                    body={renderContent(magazine.content || '')}
+                    body={articleBody}
                     more={more}
                     prev={prev}
                     next={next}

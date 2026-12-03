@@ -39,6 +39,7 @@ const TravelMateDetail = lazy(() => import('./pages/TravelMateDetail').then(modu
 const TravelMateWrite = lazy(() => import('./pages/TravelMateWrite').then(module => ({ default: module.TravelMateWrite })))
 const ChatList = lazy(() => import('./pages/ChatList').then(module => ({ default: module.ChatList })))
 const ChatRoom = lazy(() => import('./pages/ChatRoom').then(module => ({ default: module.ChatRoom })))
+const Calendar2027 = lazy(() => import('./pages/Calendar2027').then(module => ({ default: module.Calendar2027 })))
 const TravelGuide = lazy(() => import('./pages/TravelGuide').then(module => ({ default: module.TravelGuide })))
 const GuideAllPage = lazy(() => import('./pages/GuideAllPage'))
 const GuideBlogPage = lazy(() => import('./pages/GuideBlogPage'))
@@ -173,6 +174,7 @@ function App() {
             <Route path="/travel-mates/write" element={<TravelMateWrite />} />
             <Route path="/chats" element={<ChatList />} />
             <Route path="/chats/:id" element={<ChatRoom />} />
+            <Route path="/calendar-2027" element={<Calendar2027 />} />
             <Route path="/travel-guide" element={<TravelGuide />} />
             <Route path="/travel-guide/all" element={<GuideAllPage />} />
             <Route path="/travel-guide/blog" element={<GuideBlogPage />} />
