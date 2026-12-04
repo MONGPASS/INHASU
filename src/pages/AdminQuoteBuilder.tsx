@@ -9,7 +9,7 @@ import { loadFallbackCourses, loadFallbackSnippets, loadFallbackSpots, loadQuote
 import { readQuoteLibrary, type QuoteLibraryKey } from '../components/admin/quoteLibraryStore';
 import {
     ROOM_FULL, applyCourse, autoQuoteNo, buildQuote, customerQuoteLink, dayFromSnippet, emptyContext, emptyDay,
-    emptyQuoteState, importQuoteContent, matchCourse, nightsOf, renumber, restoreFromQuote, savePayload, sortedCourses, stateFromRequest, validEmail,
+    emptyQuoteState, importQuoteContent, matchCourse, nightsOf, renumber, restoreFromQuote, savePayload, sortedCourses, stateFromRequest, validEmail, validPhone,
     type Json, type QuoteDay, type QuoteState, type RequestContext,
 } from '../components/admin/quoteBuilder';
 import {
@@ -357,6 +357,8 @@ export const QuoteBuilderEditor = forwardRef<QuoteBuilderHandle, EditorProps>(fu
         const email = (s.email || '').trim();
         if (!validEmail(email)) { adminNotify('예약자 이메일 주소를 확인해 주세요.', 'error'); goSection('qb-basic'); return; }
         if (!s.customer.trim() && !ctx.anonymousShare) { adminNotify('먼저 고객명을 입력하세요.', 'error'); goSection('qb-basic'); return; }
+        // 알림톡이 휴대폰 번호로만 나가므로 고객 견적은 번호 없이 저장하지 않는다(공유 견적은 고객이 없어 제외).
+        if (!ctx.anonymousShare && !validPhone(s.phone || '')) { adminNotify('고객 휴대폰 번호를 입력해 주세요. 알림톡이 이 번호로 나가요.', 'error'); goSection('qb-basic'); return; }
         if (ctx.anonymousShare && !s.customer.trim()) { s = { ...s, customer: '여행 고객' }; setSt(s); stRef.current = s; }
         if (share && !await adminConfirm({ title: '고객에게 견적 보내기', confirmLabel: '보내기',
             message: '이 견적을 고객에게 보낼까요?\n고객에게 견적서 도착 알림톡이 발송되고, 보낼 링크가 만들어집니다.' })) return;
@@ -468,7 +470,7 @@ export const QuoteBuilderEditor = forwardRef<QuoteBuilderHandle, EditorProps>(fu
             {draftError && !pending && <AdminMessage tone="cautionary" role="alert">{draftError}</AdminMessage>}
             <div className="qbd-layout">
                 <fieldset className="qbd-main" disabled={locked}>
-                    <BasicSection st={st} patch={patch} setDates={setDates} autoNo={autoNo} />
+                    <BasicSection st={st} patch={patch} setDates={setDates} autoNo={autoNo} phoneRequired={!ctx.anonymousShare} />
                     <CourseSection courses={lib.courses} sorted={sorted} picked={pickedCourse} length={length} help={!ctx.fromReq} onPick={loadCourse} onClone={() => void openClone()} />
                     <DaysSection days={st.days} depart={st.depart} snippets={lib.snippets} snippetCats={lib.snippetCats} help={!ctx.fromReq}
                         onField={setDay}

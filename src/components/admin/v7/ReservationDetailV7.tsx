@@ -18,6 +18,7 @@ import {
     IconExternal, IconHotel, IconLocation, IconPencil, IconPerson,
 } from '../ui';
 import './reservation-detail-cards.css';
+import { dayDateWarning } from '../../../utils/dayDateCheck';
 
 /** 카드 머리의 색 그림(오너가 준 SVG, public/img/admin/workspace/). 없는 카드는 Seed 선 아이콘. */
 const CARD_IMAGES = { payment: '/img/admin/workspace/payment.svg', assignment: '/img/admin/workspace/assignment.svg', category: '/img/admin/workspace/category.svg', documents: '/img/admin/workspace/documents.svg',
@@ -402,8 +403,10 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
     const tripDays = startKey && endKey && endKey >= startKey ? dayDiff(startKey, endKey) + 1 : null;
     const tripLabel = period?.sch || (tripDays ? `${tripDays - 1}박 ${tripDays}일` : '');
     const extraDay = tripDays !== null && m.days.length > tripDays ? m.days[tripDays] : null;
-    const planWarn = extraDay ? `예약 기간은 ${tripLabel}(${mmdd(startKey)}–${mmdd(endKey)})인데 ${extraDay.day}일차${dayKeyOf(extraDay) ? `(${mmdd(dayKeyOf(extraDay))})` : ''} 일정이 있어요. 확인해 주세요.`
+    const dateWarn = dayDateWarning(startKey, m.days);
+    const countWarn = extraDay ? `예약 기간은 ${tripLabel}(${mmdd(startKey)}–${mmdd(endKey)})인데 ${extraDay.day}일차${dayKeyOf(extraDay) ? `(${mmdd(dayKeyOf(extraDay))})` : ''} 일정이 있어요. 확인해 주세요.`
         : tripDays !== null && m.days.length && m.days.length < tripDays ? `예약 기간은 ${tripLabel}인데 일정은 ${m.days.length}일차까지만 있어요. 확인해 주세요.` : '';
+    const planWarn = [countWarn, dateWarn].filter(Boolean).join(' ');
     const planCard = <section id="sec-plan" className="cw-card cw-plan" aria-label="일정">
         {head(CARD_IMAGES.schedule, '일정', { meta: tripLabel || (m.days.length ? `${m.days.length}일` : ''), right: textBtn('일정표 편집', action('edit-itinerary'), '일정표 편집 열기') })}
         {(st.daysAll ? m.days : m.days.slice(0, PLAN_PREVIEW_DAYS)).map((day, i) => {

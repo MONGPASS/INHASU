@@ -1,4 +1,4 @@
-import { resolveMailFrom, type MailFromEnv } from './mailConfig';
+import { resolveMailFrom, type MailFromEnv } from './mailConfig.ts';
 
 export async function sendEmail(
     apiKey: string,

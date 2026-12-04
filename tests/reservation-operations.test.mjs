@@ -212,7 +212,7 @@ test('잘못된 JSON·타입·enum·길이·날짜·내부 임의 필드를 거�
 
 test('고객 POST는 관리자 운영 정보 주입을 무시하고 본인의 새 예약만 만든다', async t => {
     const { raw, request } = await fixture(t);
-    const response = await request('/', { role: 'owner', method: 'POST', body: { productName: '고객 접수 상품', customerName: '로컬 고객', email: 'owner@example.invalid', phone: 'fixture-phone',
+    const response = await request('/', { role: 'owner', method: 'POST', body: { productName: '고객 접수 상품', customerName: '로컬 고객', email: 'owner@example.invalid', phone: '01012345678',
         adminOperations: operations, admin_operations: operations, status: 'confirmed' } });
     assert.equal(response.status, 201);
     const { id } = await response.json();

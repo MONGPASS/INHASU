@@ -10,7 +10,7 @@ const load = async (entry) => {
 const m = await load('src/components/admin/quoteBuilder.ts');
 const v = await load('src/components/admin/quoteBuilderView.ts');
 
-const state = (over = {}) => ({ ...m.emptyQuoteState({}), customer: '강민지', destination: '고비', pax: 2, ...over });
+const state = (over = {}) => ({ ...m.emptyQuoteState({}), customer: '강민지', phone: '01012345678', destination: '고비', pax: 2, ...over });
 const day = (over = {}) => ({ ...m.emptyDay(1), ...over });
 
 test('일차 날짜: 시작일에서 채운 날짜만 자리를 따라가고, 직접 적은 날짜는 그대로', () => {
@@ -83,4 +83,14 @@ test('금액 요약은 예약금 + 고른 숙소 잔금, 다른 숙소 총액도
     assert.equal(v.priceSummary({ ...st, pax: 3 }), null);
     assert.equal(v.maskPhone('010-5717-7901'), '010-5717-7***');
     assert.equal(v.periodText({ depart: '2026-11-26', return_: '2026-11-28' }), '2026.11.26 – 11.28');
+});
+
+test('휴대폰 번호(2026-12-04 필수): 고객 견적은 번호가 없거나 틀리면 기본 정보가 할 일, 공유 견적은 제외', () => {
+    assert.equal(m.validPhone('010-1234-5678'), true);
+    assert.equal(m.validPhone('1234'), false);
+    assert.equal(m.validPhone(''), false);
+    const basic = (st, ctx = m.emptyContext()) => v.builderChecks(st, ctx, '').find(c => c.key === 'basic');
+    assert.equal(basic(state({ phone: '' })).state, 'todo');
+    assert.match(basic(state({ phone: '' })).note, /휴대폰 번호/);
+    assert.equal(basic(state({ phone: '' }), { ...m.emptyContext(), anonymousShare: true }).state, 'done');
 });
