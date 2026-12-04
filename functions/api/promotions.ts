@@ -127,8 +127,9 @@ app.get('/', async (c) => {
         const result = await c.env.DB.prepare(sql).all<PromotionRow>();
         return c.json((result.results || []).map(toPromotion));
     } catch (e) {
-        // Before /api/migrate-db has run there is simply nothing to show.
-        if (isMissingTable(e)) return c.json([]);
+        // Before /api/migrate-db has run there is simply nothing to show to customers.
+        // The admin list says so instead, so the admin page needs no write request to find out (2026-12-04).
+        if (isMissingTable(e)) return all ? c.json({ error: MIGRATION_ERROR }, 503) : c.json([]);
         return c.json({ error: errorMessage(e) }, 500);
     }
 });

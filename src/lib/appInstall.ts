@@ -53,6 +53,9 @@ export function initAppInstall(): void {
     if (started || typeof window === 'undefined') return;
     started = true;
     window.addEventListener('beforeinstallprompt', (e) => {
+        // 관리자 화면에는 ‘앱으로 받기’ 단추가 없으므로 브라우저의 설치 안내를 막지 않는다(2026-12-04).
+        const path = window.location.pathname;
+        if (path === '/admin' || path.startsWith('/admin/')) return;
         e.preventDefault();
         deferred = e as InstallPromptEvent;
         notify();

@@ -300,7 +300,7 @@ export const QuoteDetailModal: React.FC<{
         requestAnimationFrame(() => bodyRef.current?.querySelector(`#qsec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     };
     useEffect(() => {
-        api.itineraryTemplates.list().then((d: any) => { if (Array.isArray(d)) setTemplatesList(d); }).catch(() => {});
+        api.itineraryTemplates.list().then((d: any) => { if (Array.isArray(d)) setTemplatesList(d); }).catch(() => adminNotify('일정표 템플릿 목록을 불러오지 못했어요. 화면을 새로 고쳐 주세요.', 'error'));
     }, []);
 
     // --- Added for Centralized UI Integration ---

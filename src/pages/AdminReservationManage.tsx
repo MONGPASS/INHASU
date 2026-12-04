@@ -603,14 +603,14 @@ const ReservationDetailModal = ({ reservation, onClose, onUpdate, onRefresh, upd
     useEffect(() => {
         api.itineraryTemplates.list().then((data: any) => {
             if (Array.isArray(data)) setTemplatesList(data);
-        }).catch(() => {});
+        }).catch(() => adminNotify('일정표 템플릿 목록을 불러오지 못했어요. 화면을 새로 고쳐 주세요.', 'error'));
     }, []);
 
     useEffect(() => {
         if (showGuideModal && guideList.length === 0) {
             api.tourGuides.list().then((data: any) => {
                 if (Array.isArray(data)) setGuideList(data.filter((g: any) => g.status !== 'pending'));
-            }).catch(() => {});
+            }).catch(() => adminNotify('가이드 목록을 불러오지 못했어요. 창을 닫았다가 다시 열어 주세요.', 'error'));
         }
     }, [showGuideModal]);
     useEffect(() => { setGuideSearch(''); setAccommodationSearch(''); setAccommodationRegion(''); }, [reservation?.id]);

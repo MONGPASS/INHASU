@@ -64,7 +64,11 @@ for(let i=0;i<12;i++){
 const scrim=root.getElementById("scrim"), sheet=root.getElementById("sheet");
 let cur=0, opener=null, selDay=null, releaseScroll=null;
 function openMonth(i,from){ if(from) opener=from; cur=i; render(); scrim.hidden=false; if (!scrim.open) { scrim.showModal(); releaseScroll = lockBodyScroll(); } sheet.focus(); }
-function closeSheet(){ scrim.hidden=true; if (scrim.open) scrim.close(); releaseScroll?.(); releaseScroll=null; opener?.focus(); }
+// 창이 어떤 방법으로 닫혀도(닫기 단추·바깥 누르기·Esc·안드로이드 뒤로 가기) 스크롤 잠금을 푼다(2026-12-04).
+// 뒤로 가기는 브라우저가 dialog를 직접 닫아 closeSheet를 거치지 않으므로 close 이벤트에서도 정리한다. 두 번 불려도 한 번만 정리한다.
+function onSheetClosed(){ if (!releaseScroll && scrim.hidden) return; scrim.hidden=true; releaseScroll?.(); releaseScroll=null; opener?.focus(); }
+function closeSheet(){ if (scrim.open) scrim.close(); onSheetClosed(); }
+scrim.addEventListener("close", onSheetClosed);
 root.getElementById("close").onclick=closeSheet;
 root.getElementById("prev").onclick=()=>{cur=(cur+11)%12;render()};
 root.getElementById("next").onclick=()=>{cur=(cur+1)%12;render()};
