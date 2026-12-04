@@ -341,24 +341,16 @@ export const AdminPromotionManage: React.FC = () => {
 
     const load = useCallback(async () => {
         try {
+            // 표가 아직 없으면 관리자 목록이 migrate-db 안내 오류를 돌려준다(빈 순서 저장으로 확인하던 방식 대신, 2026-12-04).
+            let missing = false;
             const [list, productRows] = await Promise.all([
-                api.promotions.listAll(),
+                api.promotions.listAll().catch((e) => { if (!isMigrationError(e)) throw e; missing = true; return []; }),
                 api.products.list().catch(() => []),
             ]);
             const rows = Array.isArray(list) ? list : [];
             setPromos(byOrder(rows));
             setProducts(Array.isArray(productRows) ? productRows.map(toProductLite) : []);
             setLoadError('');
-            // The API also answers with an empty list before the migration has run.
-            // An empty reorder changes nothing but reports the missing table.
-            let missing = false;
-            if (rows.length === 0) {
-                try {
-                    await api.promotions.reorder([]);
-                } catch (e) {
-                    missing = isMigrationError(e);
-                }
-            }
             setNeedsMigration(missing);
         } catch (e) {
             setLoadError(describeError(e));

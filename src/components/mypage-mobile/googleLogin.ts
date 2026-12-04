@@ -24,7 +24,7 @@ export const loginErrorMessage = (search: string): string | null => {
         google_setup: 'Google 로그인이 아직 준비되지 않았습니다. 잠시 후 다시 시도하시거나 카카오톡 채널로 문의해 주세요.',
         google_cancelled: 'Google 로그인이 취소되었습니다. 다시 시도해 주세요.',
         google_state: '로그인 시간이 지났습니다. 다시 한 번 시도해 주세요.',
-        google_linked: '기존 계정과 연결을 확인해야 합니다. 처음 이용한 Google 계정으로 로그인하거나 담당자에게 문의해 주세요.',
+        google_linked: '이 Google 계정의 이메일로 이미 가입한 계정이 있어요. 처음 가입한 방법(카카오·Google 등)으로 로그인하거나 담당자에게 문의해 주세요.',
         account_disabled: '사용이 중지된 계정입니다. 문의해 주세요.',
         google_failed: 'Google 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.',
         kakao_setup: '카카오 로그인이 아직 준비되지 않았습니다. Google로 로그인하시거나 카카오톡 채널로 문의해 주세요.',
