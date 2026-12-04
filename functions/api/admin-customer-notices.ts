@@ -5,7 +5,7 @@ import { productDocumentRevisions, quoteDocumentRevisions } from '../lib/adminDo
 import { hasProductSchedule, loadProductDocument, parseDocumentJson, productItineraryPublished } from '../lib/productItinerary';
 import { isQuoteBooking, summarizeQuoteBooking } from '../lib/quoteBookings';
 import { toTourDateKey } from '../../src/utils/formatDate';
-import { APPROVED_NOTIFICATION_PROFILE_ID, resolveNotificationTemplate, type CustomerNotificationKind } from '../lib/customerNotifications';
+import { APPROVED_NOTIFICATION_PROFILE_ID, customerNoticeChannel, resolveNotificationTemplate, type CustomerNotificationKind } from '../lib/customerNotifications';
 import { ADMIN_DELIVERY_NAMES } from '../../src/types/adminDelivery';
 import { productSignatureRecord } from '../../src/utils/productContractSignature';
 // Reuse configured approved templates; never fall back to an unrelated template or SMS.
@@ -22,6 +22,7 @@ const COOLDOWN_MS = 60_000;
 const text = (value: any) => typeof value === 'string' ? value.trim() : '';
 const object = (value: any) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 const phone = (value: any) => String(value || '').replace(/\D/g, '');
+const mailbox = (value: any) => /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(text(value)) ? text(value) : '';
 const cancelled = (row: any) => /^(cancelled|canceled|deleted|취소|예약취소|삭제)$/i.test(text(row.status)) || row.progress === '예약취소' || !!row.deletedAt || !!row.deleted_at;
 const knownState = (value: any): Attempt['state'] => ['accepted', 'failed', 'sending'].includes(value) ? value : 'unknown';
 
@@ -45,7 +46,7 @@ async function loadRecord(db: any, source: Source, id: string) {
         const row = await db.prepare('SELECT * FROM reservations WHERE id=?').bind(id).first();
         if (!row) return null;
         const contract = parseDocumentJson(row.contract_data, {});
-        return { row, name: text(row.customer_name), phone: phone(row.customer_phone), depart: toTourDateKey(row.start_date), signed: !!productSignatureRecord(contract),
+        return { row, name: text(row.customer_name), phone: phone(row.customer_phone), email: mailbox(row.customer_email), depart: toTourDateKey(row.start_date), signed: !!productSignatureRecord(contract),
             paid: row.deposit_status === 'paid', booking: true, published: productItineraryPublished(row),
             schedule: hasProductSchedule((await loadProductDocument(db, row)).days), token: '', quote: false };
     }
@@ -55,7 +56,7 @@ async function loadRecord(db: any, source: Source, id: string) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid request record');
     const rec = { ...data, id: row.id, status: row.status || data.status, name: row.name ?? data.name, phone: row.phone ?? data.phone, token: row.token ?? data.token };
     const summary = summarizeQuoteBooking(rec);
-    return { row: rec, name: text(rec.name), phone: phone(rec.phone), depart: toTourDateKey(rec.depart), token: text(rec.token), signed: summary.quoteBooking.signed,
+    return { row: rec, name: text(rec.name), phone: phone(rec.phone), email: mailbox(row.email ?? data.email), depart: toTourDateKey(rec.depart), token: text(rec.token), signed: summary.quoteBooking.signed,
         paid: summary.depositStatus === 'paid', booking: isQuoteBooking(rec), published: summary.quoteBooking.published,
         schedule: Array.isArray(rec.booking?.days) && rec.booking.days.some((day: any) => text(day?.dest) || text(day?.title) || text(day?.summary) || (Array.isArray(day?.items) && day.items.some((item: any) => text(item)))),
         quote: Object.keys(object(rec.quote)).length > 0 };
@@ -162,12 +163,14 @@ function automaticNotices(env: Env, source: Source, record: NonNullable<Awaited<
         ? ['contract', 'contract_signed', 'booking_confirmed', 'itinerary', 'travel_notice']
         : ['request_received', 'quote', 'change_requested', 'reservation_requested', 'deposit_requested', 'travelers_requested', 'contract', 'contract_signed', 'booking_confirmed', 'itinerary', 'travel_notice'];
     return { enabled: true, notices: connected.map(kind => {
-        const last = history.find(item => item.kind === kind && ['kakao', 'message'].includes(item.channel));
+        const last = history.find(item => item.kind === kind && ['kakao', 'message', 'email'].includes(item.channel));
         const pending = history.find(item => item.kind === kind && ['sending', 'unknown'].includes(item.state));
         const template = resolveNotificationTemplate(env, kind);
-        const ready = !!template && !!env.SOLAPI_API_KEY && !!env.SOLAPI_API_SECRET;
-        const reason = cancelled(record.row) ? '취소된 예약의 자동 안내는 중지됩니다.' : !/^0\d{8,10}$/.test(record.phone) ? '고객 연락처를 확인해 주세요.'
-            : !ready ? '카카오 발송 설정과 해당 단계의 승인 템플릿을 확인해 주세요.' : undefined;
+        // 휴대폰 번호 없이 이메일만 있으면 자동 안내는 이메일로 간다(customerNotifications, 2026-12-04).
+        const channel = customerNoticeChannel(record);
+        const ready = channel === 'email' ? !!env.RESEND_API_KEY : !!template && !!env.SOLAPI_API_KEY && !!env.SOLAPI_API_SECRET;
+        const reason = cancelled(record.row) ? '취소된 예약의 자동 안내는 중지됩니다.' : !channel ? '고객 연락처를 확인해 주세요.'
+            : !ready ? (channel === 'email' ? '메일 발송 설정이 필요합니다.' : '카카오 발송 설정과 해당 단계의 승인 템플릿을 확인해 주세요.') : undefined;
         const attempt = pending || last;
         return { kind, label: ADMIN_DELIVERY_NAMES[kind], trigger: triggers[kind], state: attempt?.state || (reason ? 'unavailable' : 'not_triggered'),
             ...(reason ? { reason } : attempt?.error ? { reason: attempt.error } : {}), ...(attempt ? { lastAttempt: { state: attempt.state, at: attempt.at, error: attempt.error } } : {}) };

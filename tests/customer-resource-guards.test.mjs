@@ -121,7 +121,7 @@ test('새 견적·예약은 Google 고객 세션에 귀속되고 클라이언트
     const savedQuote = f.raw.prepare('SELECT * FROM quotes WHERE id=?').get(quoteId);
     assert.equal(savedQuote.user_id, 'owner'); assert.equal(savedQuote.status, 'new'); assert.equal(savedQuote.admin_note, null);
     assert.equal(savedQuote.deposit, null); assert.equal(savedQuote.confirmed_price, null); assert.equal(savedQuote.deposit_status, 'unpaid'); assert.notEqual(savedQuote.created_at, '1900-01-01');
-    const booking = await f.request('/reservations', { user: 'owner', method: 'POST', body: { productName: '신규 투어', customerName: '신규 고객', email: 'owner@example.invalid', user_id: 'other', userId: 'other' } });
+    const booking = await f.request('/reservations', { user: 'owner', method: 'POST', body: { productName: '신규 투어', customerName: '신규 고객', email: 'owner@example.invalid', phone: '01012345678', user_id: 'other', userId: 'other' } });
     assert.equal(booking.status, 201); const bookingId = (await booking.json()).id;
     assert.equal(f.raw.prepare('SELECT user_id FROM reservations WHERE id=?').get(bookingId).user_id, 'owner');
 });
@@ -142,4 +142,16 @@ test('고객 견적 목록·상세는 관리자 메모를 제거하고 관리자
         const admin = await f.request(path, { user: 'admin' }); assert.equal(admin.status, 200); assert.match(await admin.text(), /PRIVATE-INTERNAL-NOTE/);
     }
     assert.equal(f.raw.prepare('SELECT admin_note FROM quotes WHERE id=?').get('owned').admin_note, 'PRIVATE-INTERNAL-NOTE');
+});
+
+test('고객 예약은 휴대폰 번호가 없거나 틀리면 저장하지 않는다(2026-12-04, 알림톡 수신 번호)', async t => {
+    const f = await fixture(t);
+    const count = () => f.raw.prepare('SELECT count(*) n FROM reservations').get().n, before = count();
+    for (const phone of [undefined, '', '1234', 'undefined']) {
+        const res = await f.request('/reservations', { user: 'owner', method: 'POST', body: { productName: '신규 투어', customerName: '신규 고객', email: 'owner@example.invalid', ...(phone === undefined ? {} : { phone }) } });
+        assert.equal(res.status, 400, String(phone));
+    }
+    assert.equal(count(), before);
+    const ok = await f.request('/reservations', { user: 'owner', method: 'POST', body: { productName: '신규 투어', customerName: '신규 고객', email: 'owner@example.invalid', customer_info: { phone: '010-1234-5678' } } });
+    assert.equal(ok.status, 201);
 });

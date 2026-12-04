@@ -548,6 +548,10 @@ app.post('/', async (c) => {
     if (!productName || !customerName) {
         return c.json({ error: 'Missing required fields' }, 400);
     }
+    // 고객 예약은 휴대폰 번호가 있어야 한다(2026-12-04): 예약 안내 알림톡이 이 번호로만 나간다.
+    if (!isAdmin && !/^0\d{8,10}$/.test(customerPhone.replace(/\D/g, ''))) {
+        return c.json({ error: '휴대폰 번호를 확인해 주세요.' }, 400);
+    }
 
     // Customers book for themselves as a new, unpaid request; only admins choose these fields.
     const id = (isAdmin && body.id) || crypto.randomUUID();

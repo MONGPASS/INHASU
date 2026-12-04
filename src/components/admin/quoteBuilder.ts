@@ -279,6 +279,8 @@ export function savePayload(st: QuoteState, q: Json, ctx: RequestContext, share:
     } };
 }
 
+/** 고객 휴대폰 번호(2026-12-04 필수): 카카오 알림톡이 나가는 번호 꼴(0으로 시작, 9~11자리). 하이픈·공백은 무시한다. */
+export const validPhone = (phone: string): boolean => /^0\d{8,10}$/.test(String(phone || '').replace(/\D/g, ''));
 export const validEmail = (email: string): boolean => !email || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 
 /** 아래 막대의 예상 총액(인원 × (예약금 + 고른 숙소의 잔금)). 그 인원 잔금이 없으면 null. */

@@ -35,11 +35,11 @@ export function BuilderSection({ id, title, count, help, actions, children }: { 
     );
 }
 
-function Text({ label, value, onChange, hint, placeholder, type = 'text', trailing, maxLength, className }: {
-    label: string; value: string | number; onChange: (value: string) => void; hint?: React.ReactNode; placeholder?: string; type?: string; trailing?: React.ReactNode; maxLength?: number; className?: string;
+function Text({ label, value, onChange, hint, placeholder, type = 'text', trailing, maxLength, className, required }: {
+    label: string; value: string | number; onChange: (value: string) => void; hint?: React.ReactNode; placeholder?: string; type?: string; trailing?: React.ReactNode; maxLength?: number; className?: string; required?: boolean;
 }) {
     return (
-        <AdminField label={label} hint={hint} className={className}>
+        <AdminField label={label} hint={hint} className={className} required={required}>
             {(id, describedBy) => <AdminTextInput id={id} aria-describedby={describedBy} type={type} placeholder={placeholder} trailing={trailing} maxLength={maxLength}
                 value={String(value ?? '')} onChange={e => onChange(e.target.value)} />}
         </AdminField>
@@ -83,7 +83,7 @@ export function BuilderStepNav({ marks, active, onGo }: { marks: Record<BuilderS
 }
 
 // ── 1. 기본 정보 ────────────────────────────────────────────
-export function BasicSection({ st, patch, setDates, autoNo }: { st: QuoteState; patch: Patch; setDates: (depart: string, return_: string) => void; autoNo: string }) {
+export function BasicSection({ st, patch, setDates, autoNo, phoneRequired = true }: { st: QuoteState; patch: Patch; setDates: (depart: string, return_: string) => void; autoNo: string; phoneRequired?: boolean }) {
     const [flightOpen, setFlightOpen] = useState(() => !!(st.flightIn || st.flightOut || st.pickup || st.drop || st.paxNote || st.quoteNo));
     const n = nightsOf(st);
     const length = tripLength(st);
@@ -95,7 +95,7 @@ export function BasicSection({ st, patch, setDates, autoNo }: { st: QuoteState; 
                 <h3>고객</h3>
                 <div className="qbd-fields">
                     <Text label="고객명" value={st.customer} placeholder="예) 강민지" onChange={v => patch({ customer: v })} />
-                    <Text label="연락처" value={st.phone} type="tel" placeholder="01012345678" onChange={v => patch({ phone: v })} />
+                    <Text label="휴대폰 번호" value={st.phone} type="tel" placeholder="01012345678" required={phoneRequired} hint="견적·예약 안내 알림톡이 이 번호로 나가요" onChange={v => patch({ phone: v })} />
                     <Text label="예약자 이메일" value={st.email} type="email" maxLength={120} placeholder="name@example.com" hint="Google 계정이면 고객 마이페이지에 표시돼요" onChange={v => patch({ email: v })} />
                 </div>
             </div>

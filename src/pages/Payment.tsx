@@ -145,6 +145,11 @@ export const Payment: React.FC = () => {
             setFieldError({ field: 'phone', msg: '휴대폰 번호를 입력해 주세요.' });
             return;
         }
+        // 예약 안내 알림톡이 이 번호로 나간다(2026-12-04): 0으로 시작하는 9~11자리만 받는다.
+        if (!/^0\d{8,10}$/.test(customerInfo.phone.replace(/\D/g, ''))) {
+            setFieldError({ field: 'phone', msg: '휴대폰 번호를 확인해 주세요. (예: 010-1234-5678)' });
+            return;
+        }
         if (!customerInfo.email.trim()) {
             setFieldError({ field: 'email', msg: '이메일 주소를 입력해 주세요.' });
             return;

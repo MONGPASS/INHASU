@@ -3,7 +3,7 @@
  * 한 화면에 섹션 6개(기본 정보 · 코스 · 일자별 일정 · 요금 · 대표 명소 · 혜택·비고)를 차례로 두고,
  * 위 단계 줄의 완료 표시 · 오른쪽 ‘보내기 전 확인’ · 고객 요청 반영 여부 · 아래 막대의 확인 알약을 여기서 계산한다.
  */
-import { ROOM_FULL, balEco, balFull, dayDateStr, nightsOf, validEmail, type Json, type QuoteDay, type QuoteState, type RequestContext } from './quoteBuilder';
+import { ROOM_FULL, balEco, balFull, dayDateStr, nightsOf, validEmail, validPhone, type Json, type QuoteDay, type QuoteState, type RequestContext } from './quoteBuilder';
 
 export const BUILDER_SECTIONS = [
     { id: 'qb-basic', label: '기본 정보' },
@@ -198,6 +198,7 @@ export function builderChecks(st: QuoteState, ctx: RequestContext, pickedCourse:
         !st.customer.trim() && !ctx.anonymousShare ? '고객명' : '',
         !st.destination.trim() ? '여행지' : '',
         !(st.pax > 0) ? '인원' : '',
+        !ctx.anonymousShare && !validPhone(st.phone || '') ? '휴대폰 번호' : '',
         !validEmail((st.email || '').trim()) ? '이메일 형식' : '',
     ].filter(Boolean);
     checks.push({ key: 'basic', label: '기본 정보', section: 'qb-basic', state: missing.length ? 'todo' : 'done', note: missing.length ? missing.join('·') + ' 확인' : '' });
