@@ -57,6 +57,7 @@ const BACK_BAR_H = 49;
 const NAV_ROW: { label: string; path: string; match: (p: string) => boolean; dot?: boolean }[] = [
     { label: '홈', path: '/', match: (p) => p === '/' },
     { label: '투어 상품', path: '/products', match: (p) => p.startsWith('/products') || p.startsWith('/category/') },
+    { label: '은하수 가이드', path: '/calendar-2027', match: (p) => p === '/calendar-2027' },
     { label: '동행 찾기', path: '/travel-mates', match: (p) => p.startsWith('/travel-mates') },
     { label: '여행 후기', path: '/reviews', match: (p) => p.startsWith('/reviews') },
     { label: '여행 가이드', path: '/travel-guide', match: (p) => p.startsWith('/travel-guide') },

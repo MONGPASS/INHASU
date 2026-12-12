@@ -18,6 +18,7 @@ const NAV_ITEMS: { id: string; label: string; path: string; match: (p: string) =
     { id: 'mates', label: '동행 찾기', path: '/travel-mates', match: (p) => p.startsWith('/travel-mates') },
     { id: 'reviews', label: '여행 후기', path: '/reviews', match: (p) => p.startsWith('/reviews') },
     { id: 'magazine', label: '여행 가이드', path: '/travel-guide', match: (p) => p.startsWith('/travel-guide') },
+    { id: 'milkyway-guide', label: '은하수 가이드', path: '/calendar-2027', match: (p) => p === '/calendar-2027' },
     { id: 'quote', label: '맞춤 견적', path: '/custom-estimate/intro', match: (p) => p.startsWith('/custom-estimate') || p.startsWith('/estimate') },
 ];
 /** 오른쪽 보조 메뉴(아이콘 + 글자). */
@@ -184,6 +185,7 @@ export function DesktopHeader() {
             items: [
                 { label: '여행 기획전', onClick: () => go('/promotions') },
                 { label: '여행 가이드', onClick: () => go('/travel-guide') },
+                { label: '은하수 가이드', onClick: () => go('/calendar-2027') },
                 { label: '여행 후기', onClick: () => go('/reviews') },
                 { label: '동행 찾기', onClick: () => go('/travel-mates') },
                 { label: '회사 소개', onClick: () => go('/about') },

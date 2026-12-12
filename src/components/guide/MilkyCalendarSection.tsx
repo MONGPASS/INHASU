@@ -2,14 +2,16 @@ import type { CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { MoonDot } from './GuideParts';
-import { GUIDE_BEST_BG, GUIDE_MINT, GUIDE_MINT_TEXT, useMilkyCalendar } from './guideShared';
+import { GUIDE_MINT, useMilkyCalendar } from './guideShared';
 
-const STAR_BG = '#EEF1FA';
-const STAR_TEXT = '#4A5A8C';
+const STAR_BG = '#E2F8F3';
+const STAR_BORDER = '#8CE9D8';
+const STAR_TEXT = '#00665C';
+const MOON_LIGHT = '#8CE9D8';
 
 /**
  * 실시간 은하수 달력(여행 가이드 첫 화면). 계산은 milkyCalendar.ts(남고비 달란자드가드 기준 해·달·은하수 중심부 높이).
- * 칸: 은하수 최적(민트) · 별 보기 좋은 밤(연한 남색) · 오늘(검은 테두리) · 고른 날(민트 테두리). 날짜를 누르면 오른쪽(모바일은 아래)에 그 밤 정보가 나온다.
+ * 날짜에 관측 추천 별표를 표시하고, 선택한 날의 상세 시간을 보여준다.
  */
 export function MilkyCalendarSection({ mobile = false }: { mobile?: boolean }) {
     const navigate = useNavigate();
@@ -40,31 +42,31 @@ export function MilkyCalendarSection({ mobile = false }: { mobile?: boolean }) {
                 {cal.cells.map((c, i) => {
                     if (!c) return <span key={i} />;
                     const n = c.info;
-                    const milky = n.kind === 'milky', stars = n.kind === 'stars';
+                    const recommended = n.recommendation.marked;
                     const picked = cal.isPicked(n.day);
-                    const bg = milky ? GUIDE_BEST_BG : stars ? STAR_BG : 'transparent';
-                    const border = picked ? GUIDE_MINT : c.today ? SD.gray900 : milky ? GUIDE_BEST_BG : stars ? STAR_BG : SD.gray100;
+                    const bg = recommended ? STAR_BG : 'transparent';
+                    const border = picked ? GUIDE_MINT : c.today ? SD.gray900 : recommended ? STAR_BORDER : SD.gray100;
                     return (
                         <button key={i} type="button" onClick={() => cal.pick(n.day)} aria-pressed={picked}
-                            aria-label={`${n.m + 1}월 ${n.day}일${milky ? ' 은하수 최적' : stars ? ' 별 보기 좋은 밤' : ''}${c.today ? ' 오늘' : ''}`}
+                            aria-label={`${n.m + 1}월 ${n.day}일${recommended ? ' 관측 추천일' : ''}${c.today ? ' 오늘' : ''}`}
                             style={{ minHeight: m ? 50 : 72, padding: m ? 0 : 8, borderRadius: m ? 10 : 12, boxSizing: 'border-box', background: bg, border: `${picked ? 2 : 1.5}px solid ${border}`,
-                                display: 'flex', flexDirection: 'column', alignItems: m ? 'center' : 'stretch', justifyContent: m ? 'center' : 'space-between', gap: 4, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
+                                display: 'flex', flexDirection: 'column', alignItems: m ? 'center' : 'stretch', justifyContent: m ? 'center' : 'space-between', gap: 4, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', position: 'relative' }}>
                             <span style={{ display: 'flex', alignItems: 'center', justifyContent: m ? 'center' : 'space-between', flexDirection: m ? 'column' : 'row', gap: 4 }}>
-                                <span style={{ fontSize: m ? 14 : 15, fontWeight: milky || stars || c.today ? 700 : 500, color: milky ? SD.mint800 : stars ? STAR_TEXT : SD.gray900, fontVariantNumeric: 'tabular-nums' }}>{n.day}</span>
-                                <MoonDot phase={n.phase} size={14} />
+                                <span style={{ fontSize: m ? 14 : 15, fontWeight: recommended || c.today ? 700 : 500, color: recommended ? STAR_TEXT : SD.gray900, fontVariantNumeric: 'tabular-nums' }}>{n.day}</span>
+                                <MoonDot phase={n.phase} size={14} light={MOON_LIGHT} />
                             </span>
-                            {!m && <span style={{ fontSize: 11, fontWeight: 700, color: milky ? GUIDE_MINT_TEXT : STAR_TEXT, whiteSpace: 'nowrap' }}>{milky ? '은하수' : stars ? '별' : ''}</span>}
+                            {recommended && <span aria-hidden="true" data-recommendation-star style={{ position: 'absolute', color: STAR_TEXT, fontSize: m ? 10 : 15, fontWeight: 700, lineHeight: 1, top: m ? 2 : undefined, bottom: m ? undefined : 7, right: m ? 2 : 7 }}>★</span>}
                         </button>
                     );
                 })}
             </div>
             <div style={{ marginTop: m ? 12 : 18, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: m ? '6px 14px' : '8px 20px', fontSize: m ? 12 : 13, color: SD.gray600 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: 4, background: GUIDE_BEST_BG }} />은하수 최적</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: 4, background: STAR_BG }} />별 보기 좋은 밤</span>
+                <span style={{ fontWeight: 700, color: STAR_TEXT }}>★ 관측 추천일</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: 4, border: `1.5px solid ${SD.gray900}`, boxSizing: 'border-box' }} />오늘</span>
-                {!m && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 9999, background: '#F2C94C' }} />달 모양</span>}
-                <span>· 날짜를 누르면 그 밤을 볼 수 있어요</span>
+                {!m && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 9999, background: MOON_LIGHT }} />달 모양</span>}
+                <span>날짜를 누르면 그날 밤의 관측 시간을 볼 수 있어요.</span>
             </div>
+            <p style={{ margin: '6px 0 0', fontSize: 12, color: SD.gray600 }}>별표는 달 밝기 25% 이하이고 달 없는 어둠이 3시간 이상인 날에 붙어요.</p>
         </div>
     );
 
@@ -74,7 +76,7 @@ export function MilkyCalendarSection({ mobile = false }: { mobile?: boolean }) {
             <div>
                 <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.7)' }}>{cal.selLabel} · {cal.selText}</p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <MoonDot phase={cal.info.phase} size={40} shade="#3a3d44" />
+                    <MoonDot phase={cal.info.phase} size={40} shade="#3a3d44" light={MOON_LIGHT} />
                     <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <strong style={{ fontSize: m ? 18 : 20, fontWeight: 700 }}>{cal.verdict}</strong>
                         <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>달 밝기 {cal.illumPct}%</span>
@@ -82,24 +84,18 @@ export function MilkyCalendarSection({ mobile = false }: { mobile?: boolean }) {
                 </div>
             </div>
             <div style={{ padding: m ? 14 : 18, borderRadius: 16, background: 'rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {row('완전히 어두운 시간', cal.darkText)}
+                {row('완전히 어두운 시간대', cal.darkText)}
+                {row('달 없는 어둠', cal.moonlessText)}
                 {row('은하수 중심부 보이는 시간', cal.milkyText)}
             </div>
             <button type="button" onClick={cal.goNext} disabled={!cal.nextD}
                 style={{ padding: m ? 14 : 18, borderRadius: 16, border: 'none', background: 'rgba(255,255,255,0.08)', color: SD.white, textAlign: 'left', fontFamily: 'inherit', cursor: cal.nextD ? 'pointer' : 'default' }}>
-                <span style={{ display: 'block', margin: '0 0 4px', fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>다음 은하수 최적일 (누르면 달력에서 보기)</span>
+                <span style={{ display: 'block', margin: '0 0 4px', fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>다음 관측 추천일 (누르면 달력에서 보기)</span>
                 <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
                     <strong style={{ fontSize: m ? 16 : 18, fontWeight: 700 }}>{cal.nextText}</strong>
                     <span style={{ fontSize: m ? 18 : 22, fontWeight: 700, color: '#5FD4B3', fontVariantNumeric: 'tabular-nums' }}>{cal.nextD}</span>
                 </span>
             </button>
-            <div>
-                <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.7)' }}>{cal.rangesTitle}</p>
-                <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {cal.ranges.map((r) => <li key={r} style={{ fontSize: m ? 15 : 16, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{r}</li>)}
-                </ul>
-                <p style={{ margin: '10px 0 0', fontSize: 13, lineHeight: 1.6, color: 'rgba(255,255,255,0.7)' }}>{cal.season}</p>
-            </div>
             <a href="/products" onClick={(e) => { e.preventDefault(); navigate('/products'); }}
                 style={{ marginTop: 'auto', height: 48, borderRadius: m ? 12 : 9999, background: GUIDE_MINT, color: SD.white, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>
                 은하수 투어 보기
@@ -115,7 +111,7 @@ export function MilkyCalendarSection({ mobile = false }: { mobile?: boolean }) {
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, marginBottom: m ? 16 : 24 }}>
                 <div>
                     <h2 id="g-cal" style={{ margin: 0, fontSize: m ? 22 : 30, fontWeight: 700, letterSpacing: m ? '-0.3px' : '-0.4px', color: SD.gray900 }}>실시간 은하수 달력</h2>
-                    <p style={{ margin: m ? '4px 0 0' : '6px 0 0', fontSize: m ? 14 : 15, lineHeight: 1.5, color: SD.gray600 }}>해·달·은하수 위치를 날마다 계산해 은하수 보기 좋은 밤을 알려 드려요.</p>
+                    <p style={{ margin: m ? '4px 0 0' : '6px 0 0', fontSize: m ? 14 : 15, lineHeight: 1.5, color: SD.gray600 }}>현재 달부터 날짜별 관측 조건을 살펴보세요. 계절마다 보이는 은하수의 모습이 달라요.</p>
                 </div>
             </div>
             {m ? <>{grid}{panel}</> : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'stretch' }}>{grid}{panel}</div>}

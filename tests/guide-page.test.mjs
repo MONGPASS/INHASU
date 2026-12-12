@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clockText, monthCells, nextGoodNight, nightInfo, rangesOf, verdictOf } from '../src/components/guide/milkyCalendar.ts';
+import { clockText, mongoliaCalendarDate, monthCells, nextGoodNight, nightInfo, rangesOf, verdictOf } from '../src/components/guide/milkyCalendar.ts';
 import {
     BLOG_TABS, DEFAULT_BLOG_POSTS as BLOG_POSTS, DEFAULT_GUIDE_MEDIA, DEFAULT_SHORTS as SHORTS, DEFAULT_VIDEOS as VIDEOS, blogPhotos, defaultGuideMedia, guideNeedles,
     parseGuideMedia, searchMedia, serializeGuideMedia, splitGuideTitle, visibleGuideMedia, youtubeIdOf,
@@ -132,4 +132,32 @@ test('네이버 블로그 제목 불러오기: 네이버 글 주소만 받고 og
     const html = '<meta property="og:title" content="몽골 &amp; 홉스골 여행후기 : 네이버 블로그"><meta property="og:image" content="https://blogthumb.pstatic.net/a.jpg">';
     assert.equal(cleanNaverTitle(metaContent(html, 'og:title')), '몽골 & 홉스골 여행후기');
     assert.equal(metaContent(html, 'og:image'), 'https://blogthumb.pstatic.net/a.jpg');
+});
+
+test('2027년 두 달력은 모든 날짜의 관측 추천 기준을 공유한다', async () => {
+    const { default: { n } } = await import('../src/components/calendar2027/night-data.json', { with: { type: 'json' } });
+    const { isNightRecommended } = await import('../src/components/calendar2027/night-recommendation.js');
+    assert.equal(n.length, 365);
+    const months = new Set();
+    for (const [md, , , , , illumination, darkMinutes] of n) {
+        const [m, d] = md.split('-').map(Number);
+        const night = nightInfo(2027, m - 1, d);
+        assert.deepEqual(night.recommendation, { illumination, darkMinutes, marked: isNightRecommended(illumination, darkMinutes) }, md);
+        if (night.recommendation.marked) months.add(m);
+    }
+    assert.equal(months.size, 12);
+    assert.equal(nightInfo(2027, 0, 7).recommendation.marked, true);
+    assert.equal(nightInfo(2027, 0, 7).milkyMinutes, 0);
+    assert.equal(nightInfo(2027, 8, 1).recommendation.marked, true);
+    assert.equal(nightInfo(2027, 8, 30).recommendation.marked, true);
+    assert.equal(isNightRecommended(25, 180), true);
+    assert.equal(isNightRecommended(26, 180), false);
+    assert.equal(isNightRecommended(25, 179), false);
+});
+
+test('오늘은 한국이 먼저 자정을 지나도 몽골 날짜를 사용한다', () => {
+    const before = mongoliaCalendarDate(Date.parse('2026-12-31T15:30:00Z'));
+    const after = mongoliaCalendarDate(Date.parse('2026-12-31T16:00:00Z'));
+    assert.deepEqual([before.getFullYear(), before.getMonth(), before.getDate()], [2026, 11, 31]);
+    assert.deepEqual([after.getFullYear(), after.getMonth(), after.getDate()], [2027, 0, 1]);
 });
