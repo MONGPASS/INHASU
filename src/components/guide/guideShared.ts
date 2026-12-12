@@ -3,7 +3,7 @@ import { SD } from '../site-seed/seed';
 import { ALL, categoryLabel, categoryTabs } from '../magazine/magazineShared';
 import { guideNeedles, splitGuideTitle } from './guideMedia';
 export { blogPhotos } from './guideMedia';
-import { SITE, clockText, dayText, durationText, monthCells, nextGoodNight, nightInfo, rangesOf, seasonNote, verdictOf, WEEKDAYS } from './milkyCalendar';
+import { SITE, clockText, dayText, durationText, mongoliaCalendarDate, monthCells, nextGoodNight, nightInfo, verdictOf, WEEKDAYS } from './milkyCalendar';
 
 /** 여행 가이드 화면의 PC·모바일 공통 상태(가이드 목록 거르기 · 은하수 달력). */
 export interface GuideArticle {
@@ -59,7 +59,8 @@ export const articleView = (m: GuideArticle) => {
 export function useMilkyCalendar() {
     const [offset, setOffset] = useState(0);
     const [picked, setPicked] = useState<Date | null>(null);
-    const now = new Date();
+    // 현지 밤에 맞춰 표준시 UTC+8의 날짜를 사용한다.
+    const now = mongoliaCalendarDate();
     const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
     const view = new Date(now.getFullYear(), now.getMonth() + offset, 1);
     const y = view.getFullYear(), m = view.getMonth();
@@ -67,31 +68,28 @@ export function useMilkyCalendar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const cells = useMemo(() => monthCells(y, m, now), [y, m, todayKey]);
     const nights = cells.flatMap((c) => (c ? [c.info] : []));
-    const milky = rangesOf(nights, 'milky');
-    const stars = rangesOf(nights, 'stars');
-    const sel = picked ?? now;
+    const firstRecommended = nights.find(n => n.recommendation.marked);
+    const fallback = offset === 0 ? now : new Date(y, m, firstRecommended?.day ?? 1);
+    const sel = picked?.getFullYear() === y && picked.getMonth() === m ? picked : fallback;
     const selKey = `${sel.getFullYear()}-${sel.getMonth()}-${sel.getDate()}`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const info = useMemo(() => nightInfo(sel.getFullYear(), sel.getMonth(), sel.getDate()), [selKey]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const next = useMemo(() => nextGoodNight(now) ?? null, [todayKey]);
+    const next = useMemo(() => nextGoodNight(now, 'recommended') ?? null, [todayKey]);
     const isToday = selKey === todayKey;
     return {
         title: `${y}년 ${m + 1}월`, monthLabel: `${m + 1}월`, weekdays: WEEKDAYS, site: SITE.name,
         cells,
-        rangesTitle: milky.length ? `${m + 1}월 은하수 최적 기간` : `${m + 1}월 별 보기 좋은 밤`,
-        ranges: milky.length ? milky : stars.length ? stars : ['이번 달은 달이 밝은 밤이 많아요'],
-        prev: () => setOffset(offset - 1), next: () => setOffset(offset + 1),
+        prev: () => { setPicked(null); setOffset(v => v - 1); }, next: () => { setPicked(null); setOffset(v => v + 1); },
         today: () => { setOffset(0); setPicked(null); },
         pick: (day: number) => setPicked(new Date(y, m, day)),
         isPicked: (day: number) => sel.getFullYear() === y && sel.getMonth() === m && sel.getDate() === day,
         selLabel: isToday ? '오늘 밤' : '고른 밤', selText: dayText(sel), info,
-        verdict: verdictOf(info), illumPct: Math.round(info.illum * 100),
+        verdict: info.recommendation.marked ? '은하수·별 관측 추천일' : info.kind === 'milky' ? '은하수 중심부를 살펴볼 수 있는 밤' : verdictOf(info), illumPct: info.recommendation.illumination, moonlessText: info.recommendation.darkMinutes ? durationText(info.recommendation.darkMinutes) : '없음',
         darkText: info.darkFrom === null ? '-' : `${clockText(info.darkFrom)} ~ ${clockText(info.darkTo)}`,
         milkyText: info.milkyFrom === null ? '이 밤엔 은하수 중심부가 어두운 하늘에 뜨지 않아요' : `${clockText(info.milkyFrom)} ~ ${clockText(info.milkyTo)} (${durationText(info.milkyMinutes)})`,
         nextText: next ? dayText(next.date) : '200일 안에 없어요', nextD: next ? (next.days === 0 ? '오늘' : `D-${next.days}`) : '',
         goNext: () => { if (!next) return; const d = next.date; setOffset((d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth()); setPicked(d); },
-        season: seasonNote(m),
     };
 }
 

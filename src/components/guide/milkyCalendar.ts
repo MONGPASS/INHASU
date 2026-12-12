@@ -8,7 +8,17 @@
  * - 은하수 최적 = 셋이 겹치는 시간이 1시간 이상 / 별 보기 좋은 밤 = 어둡고 달 없는 시간이 3시간 이상이고 어두운 시간의 70% 이상
  * 날씨·구름은 넣지 않는다(화면에 그렇게 적는다). 계산식은 천문 연감의 간단한 근사식(오차 몇 분)이다.
  */
+import annual2027 from '../calendar2027/night-data.json' with { type: 'json' };
+import { isNightRecommended } from '../calendar2027/night-recommendation.js';
+
+const annualNights = new Map(annual2027.n.map(n => [n[0], { illumination: Number(n[5]), darkMinutes: Number(n[6]) }]));
+
 export const SITE = { name: '남고비 달란자드가드', lat: 43.57, lng: 104.42, utcOffset: 8 };
+// Return a local calendar-date object with the year/month/day in Mongolia.
+export function mongoliaCalendarDate(epochMs = Date.now()): Date {
+    const shifted = new Date(epochMs + SITE.utcOffset * 3_600_000);
+    return new Date(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate());
+}
 export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 const RAD = Math.PI / 180;
@@ -74,13 +84,15 @@ export interface NightInfo {
     milkyFrom: number | null; milkyTo: number | null; milkyMinutes: number;
     /** 어둡고 달 없는 시간(분) */
     starMinutes: number;
+    /** 별표를 계산하는 데 쓰인 달빛·어두운 시간 (2027년은 연간 달력과 동일) */
+    recommendation: { marked: boolean; illumination: number; darkMinutes: number };
 }
 
 /** 그날 밤(현지 17시 → 다음 날 7시)을 계산한다. m은 0부터(1월 = 0). */
 export function nightInfo(y: number, m: number, day: number): NightInfo {
     const start = Date.UTC(y, m, day, 17 - SITE.utcOffset);
     let darkFrom: number | null = null, darkTo: number | null = null, milkyFrom: number | null = null, milkyTo: number | null = null;
-    let milkyMinutes = 0, starMinutes = 0;
+    let milkyMinutes = 0, starMinutes = 0, actualMoonlessMinutes = 0;
     for (let t = 0; t <= 14 * 60; t += STEP_MIN) {
         const ms = start + t * 60000;
         const d = daysSinceJ2000(ms);
@@ -90,7 +102,9 @@ export function nightInfo(y: number, m: number, day: number): NightInfo {
         if (darkFrom === null) darkFrom = local;
         darkTo = local;
         const moon = moonCoords(d);
-        const moonless = altitude(moon.ra, moon.dec, d) < 0 || moonState(ms).illum < 0.15;
+        const moonDown = altitude(moon.ra, moon.dec, d) < 0;
+        if (moonDown) actualMoonlessMinutes += STEP_MIN;
+        const moonless = moonDown || moonState(ms).illum < 0.15;
         if (!moonless) continue;
         starMinutes += STEP_MIN;
         if (altitude(GALACTIC_CENTER.ra, GALACTIC_CENTER.dec, d) > 10) {
@@ -103,7 +117,11 @@ export function nightInfo(y: number, m: number, day: number): NightInfo {
     const darkMinutes = darkFrom === null || darkTo === null ? 0 : darkTo - darkFrom + STEP_MIN;
     // 별 보기 좋은 밤: 어둡고 달 없는 시간이 3시간 이상이고, 어두운 시간의 70% 이상
     const kind: NightKind = milkyMinutes >= 60 ? 'milky' : starMinutes >= Math.max(180, darkMinutes * 0.7) ? 'stars' : 'none';
-    return { y, m, day, kind, illum, phase, darkFrom, darkTo, milkyFrom, milkyTo, milkyMinutes, starMinutes };
+    const md = `${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const published = y === 2027 ? annualNights.get(md) : undefined;
+    const basis = published ?? { illumination: Math.round(illum * 100), darkMinutes: actualMoonlessMinutes };
+    const recommendation = { ...basis, marked: isNightRecommended(basis.illumination, basis.darkMinutes) };
+    return { y, m, day, kind, illum, phase, darkFrom, darkTo, milkyFrom, milkyTo, milkyMinutes, starMinutes, recommendation };
 }
 
 /** 분 → ‘밤 10시 55분’ / ‘새벽 3시 5분’ */
@@ -147,10 +165,11 @@ export function rangesOf(nights: NightInfo[], kind: NightKind): string[] {
 }
 
 /** from부터 200일 안의 다음 은하수 최적일(겨울에도 봄 새벽 은하수까지 찾는다) */
-export function nextGoodNight(from: Date, kind: NightKind = 'milky'): { date: Date; days: number } | null {
+export function nextGoodNight(from: Date, kind: NightKind | 'recommended' = 'milky'): { date: Date; days: number } | null {
     for (let k = 0; k < 200; k++) {
         const date = new Date(from.getFullYear(), from.getMonth(), from.getDate() + k);
-        if (nightInfo(date.getFullYear(), date.getMonth(), date.getDate()).kind === kind) return { date, days: k };
+        const night = nightInfo(date.getFullYear(), date.getMonth(), date.getDate());
+        if (kind === 'recommended' ? night.recommendation.marked : night.kind === kind) return { date, days: k };
     }
     return null;
 }
