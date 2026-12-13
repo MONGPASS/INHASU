@@ -1,0 +1,118 @@
+/* 매거진 본문 서식 — 글쓰기 화면(관리자 Quill 편집기)과 고객 여행 가이드 상세가 이 한 파일을 함께 쓴다(2026-12-13).
+   작성할 때 보이는 글씨 크기·굵기·정렬·줄 간격·빈 줄이 발행된 글에도 그대로 나오게 하려는 것이다.
+   그래서 고객 화면이 글을 다시 짜거나(예전 articleLayout) 제목에 번호를 붙이지 않는다.
+   ⚠ 여기 값을 바꾸면 편집기와 고객 화면이 함께 바뀐다. 한쪽에만 본문 규칙을 따로 적지 말 것.
+   글꼴은 Pretendard 하나(오너 지정), 색은 Seed 회색 단계와 글자용 민트. */
+
+/* 편집기의 본문 폭을 PC 고객 화면 본문 폭(700px)과 같게 — 줄이 바뀌는 자리까지 같아진다. */
+.mgx-quill .ql-container .ql-editor {
+    box-sizing: border-box;
+    max-width: calc(700px + 64px);
+    margin-inline: auto;
+}
+
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.8;
+    letter-spacing: normal;
+    color: #212124;
+    text-align: left;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    tab-size: 4;
+}
+
+/* 줄 단위 블록: 위아래 여백 없이(빈 줄은 글쓴이가 넣은 빈 문단으로만 생긴다) */
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) :is(p, h1, h2, h3, h4, h5, h6, pre, blockquote) {
+    margin: 0;
+    padding: 0;
+}
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) :is(ol, ul) { margin: 0; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) p:empty::before { content: '\200b'; }
+
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 700;
+    line-height: 1.4;
+    color: inherit;
+    scroll-margin-top: 90px;
+}
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) h1 { font-size: 32px; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) h2 { font-size: 24px; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) h3 { font-size: 20px; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) h4 { font-size: 18px; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) :is(h5, h6) { font-size: 16px; }
+
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) :is(strong, b) { font-weight: 700; color: inherit; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) :is(em, i) { font-style: italic; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) a { color: #0A8A6B; text-decoration: underline; text-underline-offset: 3px; }
+
+/* 인용 */
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) blockquote {
+    margin: 4px 0;
+    padding-left: 16px;
+    border-left: 4px solid #d1d3d8;
+    color: #4d5159;
+}
+
+/* 목록: 고객 화면은 ul/ol, 편집기는 Quill 2 목록(li[data-list]) — 들여쓰기와 표시 모양을 맞춘다 */
+.mgx-quill .ql-container .ql-editor :is(ol, ul) { padding-left: 0; }
+.mw-rich :is(ul, ol) { padding-left: 1.5em; }
+.mw-rich ul { list-style: disc; }
+.mw-rich ul ul { list-style: circle; }
+.mw-rich ul ul ul { list-style: square; }
+.mw-rich ol { list-style: decimal; }
+.mw-rich ol ol { list-style: lower-alpha; }
+.mw-rich ol ol ol { list-style: lower-roman; }
+.mw-rich li > :is(ul, ol) { margin: 0; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) li::marker { color: inherit; }
+
+/* 사진: 줄 안의 사진(가운데·오른쪽 정렬을 따른다), 폭은 글쓰기에서 정한 width(본문 폭 대비 %) */
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) img {
+    display: inline;
+    max-width: 100%;
+    height: auto;
+    border-radius: 16px;
+    vertical-align: bottom;
+}
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) :is(iframe.ql-video, video) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 16px;
+}
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) iframe.ql-video.ql-align-center { margin: 0 auto; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) iframe.ql-video.ql-align-right { margin: 0 0 0 auto; }
+
+/* 구분선 */
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) hr {
+    margin: 16px 0;
+    border: 0;
+    border-top: 1px solid #eaebee;
+}
+
+/* 정렬·들여쓰기 */
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-align-center { text-align: center; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-align-right { text-align: right; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-align-justify { text-align: justify; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-indent-1 { padding-left: 3em; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-indent-2 { padding-left: 6em; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-indent-3 { padding-left: 9em; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-indent-4 { padding-left: 12em; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-indent-5 { padding-left: 15em; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-indent-6 { padding-left: 18em; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-indent-7 { padding-left: 21em; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-indent-8 { padding-left: 24em; }
+
+/* 예전 글의 글자 크기(Quill 크기 단계와 같은 비율) — 글꼴은 Pretendard로 고정 */
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-size-small { font-size: 0.75em; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-size-large { font-size: 1.5em; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) .ql-size-huge { font-size: 2.5em; }
+:is(.mw-rich, .mgx-quill .ql-container .ql-editor) [class*='ql-font-'] { font-family: inherit; }
+
+/* 고객 화면에서 본문 사이에 끼는 사진 넘기기·장소 카드 */
+.mw-article-body > :not(.mw-rich) { margin: 8px 0; }

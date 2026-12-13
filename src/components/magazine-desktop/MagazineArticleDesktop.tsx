@@ -98,7 +98,7 @@ export function MagazineArticleDesktop({ magazine, body, more, prev, next, issue
 
                 <div style={{ ...SD_CONTAINER, paddingTop: 64, display: 'flex', flexWrap: 'wrap', gap: '40px 64px', alignItems: 'flex-start' }}>
                     <div style={{ flex: '1 1 560px', minWidth: 0, maxWidth: 700 }}>
-                        <div ref={bodyRef} className="mw-article mw-guide">{body}</div>
+                        <div ref={bodyRef} className="mw-article-body">{body}</div>
 
                         <a href={KAKAO_CHANNEL_CHAT_URL} target="_blank" rel="noopener noreferrer"
                             style={{ marginTop: 40, display: 'flex', alignItems: 'center', gap: 16, padding: '20px 24px', borderRadius: 16, background: SD.gray900, color: SD.white, textDecoration: 'none' }}>

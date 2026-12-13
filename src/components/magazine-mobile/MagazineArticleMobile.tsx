@@ -85,7 +85,7 @@ export function MagazineArticleMobile({ magazine, body, more, prev, next, issueN
                         </details>
                     )}
 
-                    <div ref={bodyRef} className="mw-article mw-article-m mw-guide" style={{ marginTop: 28 }}>{body}</div>
+                    <div ref={bodyRef} className="mw-article-body" style={{ marginTop: 28 }}>{body}</div>
 
                     <a href={KAKAO_CHANNEL_CHAT_URL} target="_blank" rel="noopener noreferrer"
                         style={{ marginTop: 32, display: 'flex', alignItems: 'center', gap: 14, padding: '18px 20px', borderRadius: 16, background: SD.gray900, color: SD.white, textDecoration: 'none' }}>
