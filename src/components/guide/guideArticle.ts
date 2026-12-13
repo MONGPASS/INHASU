@@ -23,12 +23,12 @@ export function articleHead(title: string, description: string, createdAt: strin
 
 export const articleUrl = (id: string) => `${SITE}/travel-guide/${id}`;
 
-/** 본문 구역 제목(h2) 목차와 지금 읽는 자리. 본문이 그려진 뒤 DOM에서 읽는다. */
+/** 본문 구역 제목(h1·h2 — 글쓰기의 제목 1·2) 목차와 지금 읽는 자리. 본문이 그려진 뒤 DOM에서 읽는다. */
 export function useArticleToc(bodyRef: RefObject<HTMLElement | null>, key: string, offset: number) {
     const [items, setItems] = useState<string[]>([]);
     const [active, setActive] = useState(0);
     useEffect(() => {
-        const read = () => [...(bodyRef.current?.querySelectorAll('h2') ?? [])].filter((el) => !el.closest('.not-prose') && (el.textContent || '').trim());
+        const read = () => [...(bodyRef.current?.querySelectorAll('h1, h2') ?? [])].filter((el) => !el.closest('.not-prose') && (el.textContent || '').trim());
         const timer = window.setTimeout(() => setItems(read().map((el) => (el.textContent || '').trim())), 0);
         const onScroll = () => {
             const hs = read();
@@ -41,7 +41,7 @@ export function useArticleToc(bodyRef: RefObject<HTMLElement | null>, key: strin
         return () => { window.clearTimeout(timer); window.removeEventListener('scroll', onScroll); };
     }, [bodyRef, key, offset]);
     const jump = (n: number) => {
-        const el = [...(bodyRef.current?.querySelectorAll('h2') ?? [])].filter((h) => !h.closest('.not-prose') && (h.textContent || '').trim())[n];
+        const el = [...(bodyRef.current?.querySelectorAll('h1, h2') ?? [])].filter((h) => !h.closest('.not-prose') && (h.textContent || '').trim())[n];
         if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset - 16, behavior: 'smooth' });
     };
     return { items, active, jump };

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
+import '../styles/magazineBody.css';
 import { api } from '../lib/api';
 import { uploadImage } from '../utils/upload';
 import { AdminLayout } from '../components/admin/AdminLayout';

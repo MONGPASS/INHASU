@@ -1,8 +1,9 @@
 import { CALENDAR_2027_ARTICLE_ID, CALENDAR_2027_LINK_LABEL, CALENDAR_2027_PATH } from '../constants/calendar2027';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import DOMPurify from 'dompurify';
-import { layoutArticleHtml } from '../components/magazine/articleLayout';
+import '../styles/magazineBody.css';
+import { prepareArticleHtml } from '../components/magazine/articleHtml';
+import { sanitizeArticleHtml } from '../components/magazine/sanitizeArticle';
 import { api } from '../lib/api';
 import { SEO } from '../components/seo/SEO';
 import { SimpleSlider } from '../components/ui/SimpleSlider';
@@ -79,7 +80,7 @@ export const TravelGuideDetail: React.FC = () => {
                     title: magData.title,
                     description: magData.subtitle || magData.description || '',
                     // 한 줄씩 ‘제목 3’으로 쓴 글을 문단으로 묶는다(목차·본문·관련 상품 계산이 같은 본문을 쓴다)
-                    content: layoutArticleHtml(magData.content || ''),
+                    content: prepareArticleHtml(magData.content || ''),
                     category: magData.category,
                     image: magData.thumbnail || magData.image || '',
                     tag: magData.tag,
@@ -147,7 +148,7 @@ export const TravelGuideDetail: React.FC = () => {
 
         const flushBuffer = (key: string) => {
             if (htmlBuffer) {
-                result.push(<div key={key} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(htmlBuffer) }} />);
+                result.push(<div key={key} className="mw-rich" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(htmlBuffer) }} />);
                 htmlBuffer = '';
             }
         };
@@ -215,7 +216,7 @@ export const TravelGuideDetail: React.FC = () => {
 
         // Flush remaining buffer
         if (htmlBuffer) {
-            result.push(<div key="html-end" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(htmlBuffer) }} />);
+            result.push(<div key="html-end" className="mw-rich" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(htmlBuffer) }} />);
         }
 
         return <>{result}</>;

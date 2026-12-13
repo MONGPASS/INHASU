@@ -18,5 +18,8 @@ test('글쓰기 화면이 사진 크기 도구를 끼우고, 고객 화면이 �
     const { readFileSync } = await import('node:fs');
     const page = readFileSync('src/pages/AdminMagazineManage.tsx', 'utf8');
     assert.match(page, /<MagazineImageSizer getQuill=\{getQuill\} find=\{findBlot\}/);
-    assert.match(readFileSync('src/index.css', 'utf8'), /\.mw-article \.ql-align-center img \{ margin-left: auto; margin-right: auto; \}/);
+    // 사진은 줄 안에 놓여(display: inline) 그 줄의 가운데·오른쪽 정렬을 따른다 — 글쓰기와 고객 화면이 같은 규칙(magazineBody.css)
+    const body = readFileSync('src/styles/magazineBody.css', 'utf8');
+    assert.match(body, /\.ql-align-center \{ text-align: center; \}/);
+    assert.match(body, /\) img \{\s*display: inline;/);
 });
