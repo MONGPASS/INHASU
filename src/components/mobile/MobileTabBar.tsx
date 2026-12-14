@@ -9,7 +9,7 @@ import { SD, SIcon } from '../site-seed/seed';
  */
 const TABS: { key: 'home' | 'tours' | 'quote' | 'mates' | 'my'; label: string; path: string; icon: string; match: (p: string) => boolean }[] = [
     { key: 'home', label: '홈', path: '/', icon: 'homeRoof', match: (p) => p === '/' },
-    { key: 'tours', label: '투어 상품', path: '/products', icon: 'mapFold', match: (p) => p.startsWith('/products') || p.startsWith('/category/') },
+    { key: 'tours', label: '은하수 투어', path: '/products', icon: 'mapFold', match: (p) => p.startsWith('/products') || p.startsWith('/category/') },
     { key: 'quote', label: '맞춤 견적', path: '/custom-estimate/intro', icon: 'pencil', match: (p) => p.startsWith('/custom-estimate') || p.startsWith('/estimate-complete') },
     { key: 'mates', label: '동행 찾기', path: '/travel-mates', icon: 'peopleTwo', match: (p) => p.startsWith('/travel-mates') },
     { key: 'my', label: '마이', path: '/mypage', icon: 'user', match: (p) => p.startsWith('/mypage') || p.startsWith('/my-booking') || p === '/login' },

@@ -50,7 +50,7 @@ export interface QuickMenuItem {
 
 /** Home quick menu and the drawer's MENU grid share these six entries. */
 export const QUICK_MENU: QuickMenuItem[] = [
-    { key: 'tours', label: '투어 상품', path: '/products', icon: qmTours },
+    { key: 'tours', label: '은하수 투어', path: '/products', icon: qmTours },
     { key: 'quote', label: '맞춤 견적', path: '/custom-estimate/intro', icon: qmQuote, tag: 'PICK' },
     { key: 'mates', label: '동행 찾기', path: '/travel-mates', icon: qmMates, isNew: true },
     { key: 'magazine', label: '여행 가이드', path: '/travel-guide', icon: qmMagazine },

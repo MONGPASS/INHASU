@@ -52,7 +52,7 @@ export function ReservationShell({ step, productName, productId, back, children 
                             )}
                             <a href="/" onClick={go('/')} style={crumb}>홈</a>
                             <span aria-hidden="true">›</span>
-                            <a href="/products" onClick={go('/products')} style={crumb}>투어 상품</a>
+                            <a href="/products" onClick={go('/products')} style={crumb}>은하수 투어</a>
                             {name && (
                                 <>
                                     <span aria-hidden="true">›</span>

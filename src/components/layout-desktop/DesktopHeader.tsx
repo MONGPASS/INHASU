@@ -15,7 +15,7 @@ import { HOME_IMG, RECOMMENDED_WORDS, SEARCH_PLACEHOLDER } from '../home/homeCon
 import { GUIDE_TABS, isGuidePath } from '../guide/guideTabs';
 
 const NAV_ITEMS: { id: string; label: string; path: string; match: (p: string) => boolean }[] = [
-    { id: 'tours', label: '투어 상품', path: '/products', match: (p) => p === '/products' || p.startsWith('/category/') || p.startsWith('/products/') },
+    { id: 'tours', label: '은하수 투어', path: '/products', match: (p) => p === '/products' || p.startsWith('/category/') || p.startsWith('/products/') },
     { id: 'mates', label: '동행 찾기', path: '/travel-mates', match: (p) => p.startsWith('/travel-mates') },
     { id: 'reviews', label: '여행 후기', path: '/reviews', match: (p) => p.startsWith('/reviews') },
     // 여행 가이드는 세부 메뉴 세 칸(guideTabs.ts)을 펼친다 — 예전 ‘은하수 가이드’는 그 셋째 칸이 됐다
@@ -189,7 +189,7 @@ export function DesktopHeader() {
     const menu: { en: string; title: string; items: { label: string; onClick: () => void }[] }[] = [
         {
             en: 'TOURS',
-            title: '투어 상품',
+            title: '은하수 투어',
             items: [
                 { label: '전체 투어', onClick: () => go('/products') },
                 ...categories.map((c) => ({ label: c.name, onClick: () => go(`/category/${c.id}`) })),

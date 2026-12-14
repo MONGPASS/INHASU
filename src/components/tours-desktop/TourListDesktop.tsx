@@ -112,7 +112,7 @@ export function TourListDesktop() {
     const pickRegion = (id: string) => setParam('category', id === 'all' ? '' : id);
 
     const regionName = currentCat?.name || '';
-    const bestTitle = regionName ? `${regionName} 판매 BEST` : '몽골 인기 상품 BEST';
+    const bestTitle = regionName ? `${regionName} 인기 은하수 투어` : '인기 은하수 투어';
     const listTitle = query ? `‘${query}’ 검색 결과` : regionName || '몽골 전체 여행';
     const emptyTitle = query
         ? `‘${query}’에 맞는 투어를 찾지 못했어요`
@@ -150,16 +150,16 @@ export function TourListDesktop() {
                     <nav aria-label="현재 위치" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: SD.gray600 }}>
                         <a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }} style={{ color: SD.gray600, textDecoration: 'none' }}>홈</a>
                         <span aria-hidden="true">/</span>
-                        <span style={{ color: SD.gray900 }}>투어 상품</span>
+                        <span style={{ color: SD.gray900 }}>은하수 투어</span>
                     </nav>
-                    <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700, lineHeight: 1.3, color: SD.gray900 }}>몽골 투어 상품</h1>
+                    <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700, lineHeight: 1.3, color: SD.gray900 }}>지역별 은하수 투어</h1>
                 </div>
 
                 <RegionCircles regions={regions} regionId={regionId} onRegion={pickRegion} />
 
                 <section ref={filterRef} aria-label="투어 찾기" style={{ border: `1px solid ${SD.gray200}`, borderRadius: 16, padding: '8px 24px' }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 16px', padding: '14px 0' }}>
-                        <span style={{ flex: 'none', width: 72, fontSize: 14, fontWeight: 700, color: SD.gray900 }}>상품 구분</span>
+                        <span style={{ flex: 'none', fontSize: 14, fontWeight: 700, color: SD.gray900, whiteSpace: 'nowrap' }}>금액별 투어 구분</span>
                         <div style={{ flex: '1 1 auto' }}>
                             <TypePills type={type} onType={setType} />
                         </div>
@@ -171,7 +171,7 @@ export function TourListDesktop() {
                 </section>
 
                 {loaded && !query && best.length > 0 && (
-                    <section aria-label="판매 BEST" style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '8px 0 16px' }}>
+                    <section aria-label="인기 은하수 투어" style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '8px 0 16px' }}>
                         <h2 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: SD.gray900 }}>{bestTitle}</h2>
                         <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 500px), 1fr))', gap: '28px 40px' }}>
                             {best.map((p, i) => (
@@ -415,7 +415,7 @@ function StuckBar({ regions, regionId, onRegion, type, onType, sort, onSort }: {
 
 function TypePills({ type, onType, small = false }: { type: TripKey; onType: (t: TripKey) => void; small?: boolean }) {
     return (
-        <div role="radiogroup" aria-label="상품 구분" style={{ display: 'flex', gap: small ? 6 : 8 }}>
+        <div role="radiogroup" aria-label="금액별 투어 구분" style={{ display: 'flex', gap: small ? 6 : 8 }}>
             {TYPE_OPTIONS.map((o) => {
                 const on = o.key === type;
                 return (
