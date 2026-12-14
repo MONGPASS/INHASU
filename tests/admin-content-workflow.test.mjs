@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 // 우리 관리자 부품·아이콘(components/admin/ui)은 이름 문자열로 바꿔 얕게 그린다(부품 안쪽은 그리지 않는다).
 const PAGES = ['src/pages/AdminBannerManage.tsx', 'src/pages/AdminCategoryManage.tsx'];
 // 홈 화면 관리가 끼워 쓰는 새 홈 편집 부품(테마 줄·PICK·혜택 배너)도 같은 부품 모음을 '../ui'로 가져온다.
-const HOME_PARTS = ['src/components/admin/home/HomeThemeSlotsEditor.tsx', 'src/components/admin/home/HomeBandsEditor.tsx', 'src/components/admin/home/HomeVideosEditor.tsx', 'src/components/admin/category/CategoryQuickPanel.tsx'];
+const HOME_PARTS = ['src/components/admin/home/HomeThemeSlotsEditor.tsx', 'src/components/admin/home/HomeBandsEditor.tsx', 'src/components/admin/home/HomeVideosEditor.tsx', 'src/components/admin/home/SlotProductPicker.tsx', 'src/components/admin/category/CategoryQuickPanel.tsx'];
 const namedImports = (from, files = PAGES) => [...new Set(files.flatMap(file => [...readFileSync(file, 'utf8').matchAll(new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*'${from}'`, 'g'))]
     .flatMap(m => m[1].split(',').map(name => name.trim()).filter(name => name && !name.startsWith('type ')))))];
 const stubModule = names => names.map(name => name === 'cx' ? `export const cx=(...a)=>a.filter(Boolean).join(' ');` : `export const ${name}='${name}';`).join('');
@@ -22,7 +22,7 @@ const result = await build({ stdin: { contents: `
         builder.onResolve({ filter: /\/(AdminLayout|Icon|api|upload|adminFeedback)$/ }, args => ({ path: args.path.split('/').at(-1), namespace: 'fixture' }));
         builder.onResolve({ filter: /\/components\/admin\/ui$|^\.\.\/ui$/ }, () => ({ path: 'admin-ui', namespace: 'fixture' }));
         builder.onLoad({ filter: /.*/, namespace: 'fixture' }, ({ path }) => ({ loader: 'js', contents:
-            path === 'react' ? `export const useState=(...a)=>globalThis.h.useState(...a),useRef=(...a)=>globalThis.h.useRef(...a),useEffect=(...a)=>globalThis.h.useEffect(...a),useCallback=(...a)=>globalThis.h.useCallback(...a);export default {useState,useRef,useEffect,useCallback};`
+            path === 'react' ? `export const useState=(...a)=>globalThis.h.useState(...a),useRef=(...a)=>globalThis.h.useRef(...a),useEffect=(...a)=>globalThis.h.useEffect(...a),useCallback=(...a)=>globalThis.h.useCallback(...a),useMemo=(f)=>f();export default {useState,useRef,useEffect,useCallback,useMemo};`
             : path === 'react/jsx-runtime' ? `export const Fragment='fragment';export const jsx=(type,props,key)=>({type,props,key});export const jsxs=jsx;`
             : path === 'react-router-dom' ? `export const useBlocker=predicate=>{globalThis.h.predicate=predicate;return globalThis.h.blocker};`
             : path === 'AdminLayout' ? `export const AdminLayout='layout';`
@@ -256,13 +256,19 @@ test('홈 화면 관리의 테마 줄·혜택 배너는 설정(home_v2)으로만
     assert.deepEqual(Array.from(slots.props.products, p => p.id), ['p1'], '판매 중 상품만 센다');
     assert.equal(slots.props.rows[1].title, '승마 줄');
     slots.props.onRow(1, 'categoryId', 'horse-riding-tour'); h.render();
+    find(h.tree, n => typeof n.props?.onRowIds === 'function').props.onRowIds(0, ['p1']); h.render();
+    find(h.tree, n => typeof n.props?.onAddTab === 'function').props.onAddTab(); h.render();
+    find(h.tree, n => typeof n.props?.onTab === 'function').props.onTab(1, 'label', '새 탭'); h.render();
+    find(h.tree, n => typeof n.props?.onTabIds === 'function').props.onTabIds(1, ['p1']); h.render();
     assert.equal(saveButton(h.tree).props.disabled, false);
     await saveButton(h.tree).props.onClick(); h.render();
     assert.equal(bannerSaves, 0, '바뀌지 않은 배너 표는 다시 저장하지 않는다');
     assert.equal(settingSaves.length, 1); assert.equal(settingSaves[0][0], 'home_v2');
     const sent = JSON.parse(settingSaves[0][1]);
     assert.equal(sent.themeRows[1].categoryId, 'horse-riding-tour'); assert.equal(sent.themeRows[0].title, '겨울 줄');
-    assert.equal(sent.pickTabs.length, 3, '모자란 탭은 기본값으로 채운다'); assert.equal(sent.bands[0].title, '첫 혜택\n둘째 줄');
+    assert.deepEqual(sent.themeRows[0].productIds, ['p1'], '직접 고른 투어를 저장한다');
+    assert.deepEqual(sent.pickTabs.map(t => t.label), ['탭1', '새 탭'], '더한 PICK 탭도 저장한다'); assert.deepEqual(sent.pickTabs[1].productIds, ['p1']);
+    assert.equal(sent.bands[0].title, '첫 혜택\n둘째 줄');
     // 제목 없는 테마 줄은 저장하지 않는다
     find(h.tree, n => typeof n.props?.onRow === 'function').props.onRow(0, 'title', '  '); h.render();
     await saveButton(h.tree).props.onClick();
