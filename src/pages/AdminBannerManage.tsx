@@ -11,6 +11,7 @@ import { uploadImage } from '../utils/upload';
 import { useAdminContentGuard } from '../hooks/useAdminContentGuard';
 import { createAdminContentTask, withUploadedImage, moveAdminRow } from '../utils/adminContentWorkflow';
 import { HomeBandsEditor, bandLinkBad } from '../components/admin/home/HomeBandsEditor';
+import { durationLabel } from '../components/tours-mobile/tourListFilters';
 import { HomeThemeSlotsEditor, rowPosition, slotStatus, type SlotCategory, type SlotProduct } from '../components/admin/home/HomeThemeSlotsEditor';
 import { HomeVideosEditor, videoStatus } from '../components/admin/home/HomeVideosEditor';
 import { BAND_MAX, VIDEO_MAX, THEME_MAX, PICK_MAX, HOME_SETTING_KEY, rowFallback, themeRowImage, defaultHomeSettings, parseHomeSettings, serializeHomeSettings, videoThumb, type HomeBand, type HomeSettings, type HomeVideo } from '../components/home/homeSettings';
@@ -236,7 +237,7 @@ export const AdminBannerManage: React.FC = () => {
                 setSlotProducts(productRows.filter((p: any) => !p.status || p.status === 'active')
                     .map((p: any) => {
                         const type = p.packageType ?? p.package_type;
-                        return { id: String(p.id), name: (p.name || '').trim(), category: p.category || '', tags: Array.isArray(p.tags) ? p.tags : [], packageType: type === 'full' || type === 'value' ? type : null };
+                        return { id: String(p.id), name: (p.name || '').trim(), category: p.category || '', tags: Array.isArray(p.tags) ? p.tags : [], packageType: type === 'full' || type === 'value' ? type : null, duration: durationLabel(p.duration) };
                     }));
                 setSlotCategories((Array.isArray(categoryRows) ? categoryRows : [])
                     .filter((c: any) => c.is_active !== false && c.is_active !== 0 && c.id !== 'all' && (!c.type || c.type === 'product'))

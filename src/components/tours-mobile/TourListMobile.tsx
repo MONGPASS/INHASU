@@ -13,7 +13,7 @@ import { useMobileShell } from '../mobile/mobileShellContext';
 import { MLoading, MPhoto } from '../mobile/mobileUi';
 import { SD, SIcon } from '../site-seed/seed';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
-import { TOUR_STAY, tourQuotePath } from '../tours-desktop/tourTypes';
+import { TOUR_STAY, regionTypeGroups, tourQuotePath } from '../tours-desktop/tourTypes';
 import { SORT_OPTIONS, durationLabel, matchQuery, sortTours, type Sort } from './tourListFilters';
 
 type TripKey = '' | 'value' | 'full';
@@ -74,6 +74,9 @@ export function TourListMobile() {
     const regionName = currentCat?.name || '';
     const typeName = TYPE_OPTIONS.find((o) => o.key === type && o.key)?.label || '';
     const bestTitle = regionName ? `${regionName} 인기 은하수 투어` : '인기 은하수 투어';
+    // 지역을 고르면 인기 투어·지역 목록 대신 풀패키지·실속 구역으로 나눠 보여 준다(2026-12-14 오너 요청)
+    const regionSplit = !query && !!currentCat;
+    const groups = useMemo(() => (regionSplit ? regionTypeGroups(items, regionName) : []), [regionSplit, items, regionName]);
     const listTitle = query ? `‘${query}’ 검색 결과` : regionName || '몽골 전체 여행';
     const emptyTitle = query ? `‘${query}’에 맞는 투어를 찾지 못했어요` : `${[regionName, typeName].filter(Boolean).join(' ') || '이 조건의'} 투어를 준비하고 있어요`;
     const quotePath = tourQuotePath(type);
@@ -162,7 +165,7 @@ export function TourListMobile() {
 
             {isLoading && <MLoading />}
 
-            {loaded && !query && best.length > 0 && (
+            {loaded && !query && !regionSplit && best.length > 0 && (
                 <section aria-label="인기 은하수 투어" style={{ paddingTop: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
                     <h2 style={{ margin: 0, padding: '0 20px', fontSize: 18, fontWeight: 700, color: SD.gray900 }}>{bestTitle}</h2>
                     <ol style={{ margin: 0, padding: '0 20px', listStyle: 'none', display: 'flex', flexDirection: 'column' }}>
@@ -173,7 +176,21 @@ export function TourListMobile() {
                 </section>
             )}
 
-            {loaded && (
+            {loaded && regionSplit && groups.map((g) => (
+                <section key={g.key} aria-label={g.title} style={{ padding: '32px 20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <h2 style={{ margin: 0, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 700, color: SD.gray900 }}>
+                        <span style={{ minWidth: 0, wordBreak: 'keep-all' }}>{g.title}</span>
+                        <span style={{ flex: 'none', height: 22, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 9999, background: SD.gray100, color: SD.gray600, fontSize: 12, fontWeight: 700 }}>
+                            {g.items.length}개
+                        </span>
+                    </h2>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '24px 12px' }}>
+                        {g.items.map((p) => <GridCard key={p.id} p={p} />)}
+                    </div>
+                </section>
+            ))}
+
+            {loaded && !(regionSplit && groups.length > 0) && (
                 <section aria-label="투어 목록" style={{ padding: '32px 20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                         <h2 style={{ margin: 0, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 700, color: SD.gray900 }}>

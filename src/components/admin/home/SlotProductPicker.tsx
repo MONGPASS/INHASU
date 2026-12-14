@@ -22,10 +22,11 @@ interface Props {
 const TYPE_LABEL = { full: '풀패키지', value: '실속 패키지' } as const;
 const typeLabel = (p: SlotProduct) => (p.packageType ? TYPE_LABEL[p.packageType] : '');
 
-/** 분류 · 상품 구분 한 줄. 상품 구분이 없으면 ‘구분 없음’으로 알려 준다. */
+/** 분류 · 투어 일수 · 상품 구분 한 줄. 같은 이름 투어를 일수로 구분한다(2026-12-14 오너 요청). 상품 구분이 없으면 ‘구분 없음’으로 알려 준다. */
 const Meta: React.FC<{ product: SlotProduct }> = ({ product }) => (
     <span className="hmx-picker-meta">
         <small>{product.category || '분류 없음'}</small>
+        {product.duration && <small>· {product.duration}</small>}
         {product.packageType
             ? <AdminBadge tone={product.packageType === 'full' ? 'info' : 'neutral'}>{typeLabel(product)}</AdminBadge>
             : <small>· 상품 구분 없음</small>}
@@ -37,7 +38,7 @@ export const SlotProductPicker: React.FC<Props> = ({ products, value, onChange, 
     const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
     const full = value.length >= SLOT_PRODUCT_MAX;
     const q = query.trim().toLowerCase();
-    const candidates = products.filter((p) => !value.includes(p.id) && (!q || `${p.name} ${p.category} ${typeLabel(p)} ${p.tags.join(' ')}`.toLowerCase().includes(q)));
+    const candidates = products.filter((p) => !value.includes(p.id) && (!q || `${p.name} ${p.category} ${p.duration || ''} ${typeLabel(p)} ${p.tags.join(' ')}`.toLowerCase().includes(q)));
 
     const move = (index: number, step: number) => {
         const next = [...value];

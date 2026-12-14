@@ -11,7 +11,7 @@ import { categoryCircleImage, discountPct, inCategory, isPublished, useHomeRevie
 import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { durationLabel } from '../tours-mobile/tourListFilters';
 import { TourTypeBadge } from './TourTypeBadge';
-import { TOUR_STAY, tourQuotePath } from './tourTypes';
+import { TOUR_STAY, regionTypeGroups, tourQuotePath } from './tourTypes';
 
 type Sort = 'rec' | 'low' | 'high' | 'rating' | 'reviews';
 type TripKey = '' | 'value' | 'full';
@@ -113,6 +113,9 @@ export function TourListDesktop() {
 
     const regionName = currentCat?.name || '';
     const bestTitle = regionName ? `${regionName} 인기 은하수 투어` : '인기 은하수 투어';
+    // 지역을 고르면 인기 투어·지역 목록 대신 풀패키지·실속 구역으로 나눠 보여 준다(2026-12-14 오너 요청)
+    const regionSplit = !query && !!currentCat;
+    const groups = useMemo(() => (regionSplit ? regionTypeGroups(items, regionName) : []), [regionSplit, items, regionName]);
     const listTitle = query ? `‘${query}’ 검색 결과` : regionName || '몽골 전체 여행';
     const emptyTitle = query
         ? `‘${query}’에 맞는 투어를 찾지 못했어요`
@@ -170,7 +173,7 @@ export function TourListDesktop() {
                     </div>
                 </section>
 
-                {loaded && !query && best.length > 0 && (
+                {loaded && !query && !regionSplit && best.length > 0 && (
                     <section aria-label="인기 은하수 투어" style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '8px 0 16px' }}>
                         <h2 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: SD.gray900 }}>{bestTitle}</h2>
                         <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 500px), 1fr))', gap: '28px 40px' }}>
@@ -181,6 +184,23 @@ export function TourListDesktop() {
                     </section>
                 )}
 
+                {loaded && regionSplit && groups.map((g) => (
+                    <section key={g.key} aria-label={g.title} style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+                        <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10, fontSize: 24, fontWeight: 700, lineHeight: 1.35, color: SD.gray900 }}>
+                            {g.title}
+                            <span style={{ height: 26, padding: '0 10px', display: 'inline-flex', alignItems: 'center', borderRadius: 9999, background: SD.gray100, color: SD.gray600, fontSize: 13, fontWeight: 700 }}>
+                                {g.items.length}개
+                            </span>
+                        </h2>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: '40px 24px' }}>
+                            {g.items.map((p) => (
+                                <TourGridCard key={p.id} p={p} />
+                            ))}
+                        </div>
+                    </section>
+                ))}
+
+                {!(loaded && regionSplit && groups.length > 0) && (
                 <section aria-label="투어 목록" style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
                         <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10, fontSize: 24, fontWeight: 700, lineHeight: 1.35, color: SD.gray900 }}>
@@ -233,6 +253,7 @@ export function TourListDesktop() {
                         </div>
                     )}
                 </section>
+                )}
             </div>
 
             {/* 혜택 배너를 모두 지웠으면 띠가 빠지므로 그 자리의 여백만 둔다 */}
