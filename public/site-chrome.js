@@ -7,10 +7,10 @@
   "use strict";
   var KAKAO = "https://pf.kakao.com/_BSLaxl";
   var LOGO = "/img/brand/site-logo.webp";
-  var NAV = [["투어 상품", "/products"], ["동행 찾기", "/travel-mates"], ["여행 후기", "/reviews"], ["여행 가이드", "/travel-guide"], ["맞춤 견적", "/custom-estimate/intro"]];
+  var NAV = [["은하수 투어", "/products"], ["동행 찾기", "/travel-mates"], ["여행 후기", "/reviews"], ["여행 가이드", "/travel-guide"], ["맞춤 견적", "/custom-estimate/intro"]];
   var SUB = [["여행 기획전", "/promotions"], ["고객센터", "/faq"]];
   var MENU = [
-    ["투어 상품", [["전체 투어", "/products"], ["맞춤 견적", "/custom-estimate"]]],
+    ["은하수 투어", [["전체 투어", "/products"], ["맞춤 견적", "/custom-estimate"]]],
     ["여행 정보", [["여행 기획전", "/promotions"], ["여행 가이드", "/travel-guide"], ["여행 후기", "/reviews"], ["동행 찾기", "/travel-mates"], ["회사 소개", "/about"]]],
     ["고객 지원", [["맞춤 견적", "/custom-estimate"], ["예약 내역 확인", "/mypage/reservations"], ["자주 묻는 질문 (FAQ)", "/faq"], ["문의", KAKAO + "/chat"]]],
   ];
@@ -44,7 +44,7 @@
     youtube: '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9v6l5-3z"/>',
   };
   var SUB_ICON = [ICON.gift, ICON.support];
-  var TABS = [["홈", "/", ICON.home], ["투어 상품", "/products", ICON.map], ["맞춤 견적", "/custom-estimate/intro", ICON.pencil], ["동행 찾기", "/travel-mates", ICON.people]];
+  var TABS = [["홈", "/", ICON.home], ["은하수 투어", "/products", ICON.map], ["맞춤 견적", "/custom-estimate/intro", ICON.pencil], ["동행 찾기", "/travel-mates", ICON.people]];
   var FLAG_MN = '<svg width="32" height="16" viewBox="0 0 48 24" role="img" aria-label="몽골 국기"><rect width="48" height="24" fill="#C4272F"/><rect x="16" width="16" height="24" fill="#015197"/>' +
     '<g fill="#F9CF02"><path d="M8 2.2l0.9 1.8h-1.8z"/><path d="M6.6 3.6l0.7 1.4h-1.4zM9.4 3.6l0.7 1.4h-1.4z"/><circle cx="8" cy="6.8" r="1.3"/><path d="M5.8 8.2a2.2 2.2 0 0 0 4.4 0a2.2 1.4 0 0 1 -4.4 0z"/><path d="M6 10.6h4l-2 1.6z"/><rect x="6" y="12.6" width="4" height="0.8"/>' +
     '<circle cx="8" cy="16" r="2"/><rect x="6" y="18.6" width="4" height="0.8"/><path d="M6 20h4l-2 1.6z"/><rect x="3.6" y="10.6" width="1.2" height="11"/><rect x="11.2" y="10.6" width="1.2" height="11"/></g><path d="M8 14a1 1 0 0 1 0 2a1 1 0 0 0 0 2a2 2 0 0 1 0-4z" fill="#C4272F"/></svg>';

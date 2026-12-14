@@ -94,7 +94,7 @@ export function ProductDetailDesktop({ product, reviews, onBook, onShare, previe
                 <nav aria-label="현재 위치" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, fontSize: 13, color: SD.gray600, whiteSpace: 'nowrap' }}>
                     <a href="/" onClick={go('/')} style={crumb}>홈</a>
                     <span aria-hidden="true">/</span>
-                    <a href="/products" onClick={go('/products')} style={crumb}>투어 상품</a>
+                    <a href="/products" onClick={go('/products')} style={crumb}>은하수 투어</a>
                     <span aria-hidden="true">/</span>
                     <span style={{ minWidth: 0, color: SD.gray900, overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</span>
                 </nav>

@@ -120,7 +120,7 @@ export function CategoryHeader({ slug, content, compact = false }: BlockProps & 
                 <nav aria-label="이동 경로" style={{ display: 'flex', gap: 8, fontSize: 12, color: MW.mute2, whiteSpace: 'nowrap', minWidth: 0 }}>
                     <Go to="/" style={crumb}>홈</Go>
                     <span aria-hidden="true">›</span>
-                    <Go to="/products" style={crumb}>투어 상품</Go>
+                    <Go to="/products" style={crumb}>은하수 투어</Go>
                     <span aria-hidden="true">›</span>
                     <span style={{ color: MW.navy, fontWeight: 700, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{content.name}</span>
                 </nav>

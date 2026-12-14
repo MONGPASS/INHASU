@@ -22,5 +22,5 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     if (pathname === '/') {
         return <MobileShell home>{children}</MobileShell>;
     }
-    return <MobileShell title={pathname === '/about' ? '회사 소개' : '투어 상품'}>{children}</MobileShell>;
+    return <MobileShell title={pathname === '/about' ? '회사 소개' : '은하수 투어'}>{children}</MobileShell>;
 };

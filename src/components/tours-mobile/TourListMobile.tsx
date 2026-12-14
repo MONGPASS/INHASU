@@ -73,7 +73,7 @@ export function TourListMobile() {
 
     const regionName = currentCat?.name || '';
     const typeName = TYPE_OPTIONS.find((o) => o.key === type && o.key)?.label || '';
-    const bestTitle = regionName ? `${regionName} 판매 BEST` : '몽골 여행 판매 BEST';
+    const bestTitle = regionName ? `${regionName} 인기 은하수 투어` : '인기 은하수 투어';
     const listTitle = query ? `‘${query}’ 검색 결과` : regionName || '몽골 전체 여행';
     const emptyTitle = query ? `‘${query}’에 맞는 투어를 찾지 못했어요` : `${[regionName, typeName].filter(Boolean).join(' ') || '이 조건의'} 투어를 준비하고 있어요`;
     const quotePath = tourQuotePath(type);
@@ -100,9 +100,9 @@ export function TourListMobile() {
                 <nav aria-label="현재 위치" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: SD.gray600 }}>
                     <a {...linkTo(go, '/')} style={{ color: SD.gray600, textDecoration: 'none' }}>홈</a>
                     <span aria-hidden="true">/</span>
-                    <span style={{ color: SD.gray900 }}>투어 상품</span>
+                    <span style={{ color: SD.gray900 }}>은하수 투어</span>
                 </nav>
-                <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: SD.gray900 }}>몽골 투어 상품</h1>
+                <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: SD.gray900 }}>지역별 은하수 투어</h1>
             </div>
 
             <div ref={chipsRef} style={{ padding: '8px 0 4px' }}>
@@ -139,7 +139,7 @@ export function TourListMobile() {
                     </nav>
                 )}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '0 20px' }}>
-                    <div role="radiogroup" aria-label="상품 구분" style={{ display: 'flex', gap: 6 }}>
+                    <div role="radiogroup" aria-label="금액별 투어 구분" style={{ display: 'flex', gap: 6 }}>
                         {TYPE_OPTIONS.map((o) => {
                             const on = o.key === type;
                             return (
@@ -163,7 +163,7 @@ export function TourListMobile() {
             {isLoading && <MLoading />}
 
             {loaded && !query && best.length > 0 && (
-                <section aria-label="판매 BEST" style={{ paddingTop: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <section aria-label="인기 은하수 투어" style={{ paddingTop: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
                     <h2 style={{ margin: 0, padding: '0 20px', fontSize: 18, fontWeight: 700, color: SD.gray900 }}>{bestTitle}</h2>
                     <ol style={{ margin: 0, padding: '0 20px', listStyle: 'none', display: 'flex', flexDirection: 'column' }}>
                         {best.map((p, i) => (
