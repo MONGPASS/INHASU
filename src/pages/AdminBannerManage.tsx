@@ -11,9 +11,9 @@ import { uploadImage } from '../utils/upload';
 import { useAdminContentGuard } from '../hooks/useAdminContentGuard';
 import { createAdminContentTask, withUploadedImage, moveAdminRow } from '../utils/adminContentWorkflow';
 import { HomeBandsEditor, bandLinkBad } from '../components/admin/home/HomeBandsEditor';
-import { HomeThemeSlotsEditor, ROW_FALLBACK, rowPosition, slotStatus, type SlotCategory, type SlotProduct } from '../components/admin/home/HomeThemeSlotsEditor';
+import { HomeThemeSlotsEditor, rowPosition, slotStatus, type SlotCategory, type SlotProduct } from '../components/admin/home/HomeThemeSlotsEditor';
 import { HomeVideosEditor, videoStatus } from '../components/admin/home/HomeVideosEditor';
-import { BAND_MAX, VIDEO_MAX, HOME_SETTING_KEY, defaultHomeSettings, parseHomeSettings, serializeHomeSettings, videoThumb, type HomeBand, type HomePickTab, type HomeSettings, type HomeThemeRow, type HomeVideo } from '../components/home/homeSettings';
+import { BAND_MAX, VIDEO_MAX, THEME_MAX, PICK_MAX, HOME_SETTING_KEY, rowFallback, themeRowImage, defaultHomeSettings, parseHomeSettings, serializeHomeSettings, videoThumb, type HomeBand, type HomeSettings, type HomeVideo } from '../components/home/homeSettings';
 import { BandColorBlock } from '../components/home/bandColors';
 import './AdminBannerManage.css';
 import './AdminHomeManage.css';
@@ -148,7 +148,7 @@ const isHex = (value: string) => /^#[0-9a-f]{6}$/i.test(value || '');
 type Sec = 'banner' | 'theme' | 'benefit' | 'video';
 const SECS: { key: Sec; label: string; desc: string }[] = [
     { key: 'banner', label: '메인 배너', desc: '홈 맨 위 슬라이드예요. 위에서부터 순서대로 넘어가요.' },
-    { key: 'theme', label: '테마 줄 · PICK', desc: '자리마다 문구와 카테고리만 정하면 그 카테고리의 판매 중 상품이 나와요.' },
+    { key: 'theme', label: '테마 줄 · PICK', desc: '줄과 탭을 원하는 만큼 더하고, 자리마다 보여 줄 투어를 직접 고르거나 카테고리를 정해요.' },
     { key: 'benefit', label: '혜택 배너', desc: '홈 가운데 띠에서 넘겨 보는 배너예요. 모두 지우면 이 띠가 빠져요.' },
     { key: 'video', label: '영상', desc: '유튜브 링크만 붙여 넣으면 썸네일이 들어가요. 모두 지우면 이 구역이 빠져요.' },
 ];
@@ -234,7 +234,7 @@ export const AdminBannerManage: React.FC = () => {
                 setExtras(loadedExtras); savedExtrasRef.current = loadedExtras; contentDirty.current = false; extrasDirty.current = false;
                 // 판매 중 상품(자리마다 몇 개가 보이는지 세는 데만 쓴다)과 상품 카테고리(홈과 같은 거르기)
                 setSlotProducts(productRows.filter((p: any) => !p.status || p.status === 'active')
-                    .map((p: any) => ({ id: p.id, name: (p.name || '').trim(), category: p.category || '', tags: Array.isArray(p.tags) ? p.tags : [] })));
+                    .map((p: any) => ({ id: String(p.id), name: (p.name || '').trim(), category: p.category || '', tags: Array.isArray(p.tags) ? p.tags : [] })));
                 setSlotCategories((Array.isArray(categoryRows) ? categoryRows : [])
                     .filter((c: any) => c.is_active !== false && c.is_active !== 0 && c.id !== 'all' && (!c.type || c.type === 'product'))
                     .sort((a: any, b: any) => (a.sort_order ?? a.order ?? 0) - (b.sort_order ?? b.order ?? 0))
@@ -254,14 +254,30 @@ export const AdminBannerManage: React.FC = () => {
     const changeExtras = (update: (previous: HomeSettings) => HomeSettings) => { setExtras(update); extrasDirty.current = true; dirty.current = true; setHasUnsavedChanges(true); setNotice(''); };
 
     // 테마 줄 · PICK 탭 · 혜택 배너
-    const changeRow = (index: number, field: keyof HomeThemeRow, value: string) => changeExtras(previous => ({ ...previous, themeRows: previous.themeRows.map((row, i) => i === index ? { ...row, [field]: value } : row) }));
+    const changeRow = (index: number, field: 'title' | 'sub' | 'categoryId', value: string) => changeExtras(previous => ({ ...previous, themeRows: previous.themeRows.map((row, i) => i === index ? { ...row, [field]: value } : row) }));
+    const changeRowIds = (index: number, ids: string[]) => changeExtras(previous => ({ ...previous, themeRows: previous.themeRows.map((row, i) => i === index ? { ...row, productIds: ids } : row) }));
+    const addRow = () => {
+        if (extras.themeRows.length >= THEME_MAX) return;
+        pick('theme', extras.themeRows.length);
+        changeExtras(previous => ({ ...previous, themeRows: [...previous.themeRows, { title: '', sub: '', image: themeRowImage(previous.themeRows.length), categoryId: '', productIds: [] }] }));
+    };
+    const moveRow = (index: number, step: number) => { if (task.current.busy()) return; changeExtras(previous => ({ ...previous, themeRows: moveAdminRow(previous.themeRows, index, step) })); followMove('theme', index, step); };
+    const deleteRow = async (index: number) => {
+        if (await adminConfirm('이 테마 줄을 홈에서 삭제할까요?')) changeExtras(previous => ({ ...previous, themeRows: previous.themeRows.filter((_, i) => i !== index) }));
+    };
+    const changeTabIds = (index: number, ids: string[]) => changeExtras(previous => ({ ...previous, pickTabs: previous.pickTabs.map((tab, i) => i === index ? { ...tab, productIds: ids } : tab) }));
+    const addTab = () => changeExtras(previous => (previous.pickTabs.length >= PICK_MAX ? previous : { ...previous, pickTabs: [...previous.pickTabs, { label: '', categoryId: '', productIds: [] }] }));
+    const moveTab = (index: number, step: number) => changeExtras(previous => ({ ...previous, pickTabs: moveAdminRow(previous.pickTabs, index, step) }));
+    const deleteTab = async (index: number) => {
+        if (await adminConfirm('이 PICK 탭을 삭제할까요?')) changeExtras(previous => ({ ...previous, pickTabs: previous.pickTabs.filter((_, i) => i !== index) }));
+    };
     const addVideo = () => { pick('video', extras.videos.length); changeExtras(previous => ({ ...previous, videos: [...previous.videos, { id: `video-${Date.now()}`, title: '', tags: '', url: '', image: '' }] })); };
     const changeVideo = (id: string, field: keyof HomeVideo, value: string) => changeExtras(previous => ({ ...previous, videos: previous.videos.map(v => v.id === id ? { ...v, [field]: value } : v) }));
     const moveVideo = (index: number, step: number) => { if (task.current.busy()) return; changeExtras(previous => ({ ...previous, videos: moveAdminRow(previous.videos, index, step) })); followMove('video', index, step); };
     const deleteVideo = async (id: string) => {
         if (await adminConfirm('이 영상을 목록에서 삭제할까요?')) changeExtras(previous => ({ ...previous, videos: previous.videos.filter(v => v.id !== id) }));
     };
-    const changeTab = (index: number, field: keyof HomePickTab, value: string) => changeExtras(previous => ({ ...previous, pickTabs: previous.pickTabs.map((tab, i) => i === index ? { ...tab, [field]: value } : tab) }));
+    const changeTab = (index: number, field: 'label' | 'categoryId', value: string) => changeExtras(previous => ({ ...previous, pickTabs: previous.pickTabs.map((tab, i) => i === index ? { ...tab, [field]: value } : tab) }));
     const addBand = () => { pick('benefit', extras.bands.length); changeExtras(previous => ({ ...previous, bands: [...previous.bands, { id: `band-${Date.now()}`, title: '', titleShort: '', tags: '', image: '', image2: '', alt: '', link: '', bg: '' }] })); };
     const changeBand = (id: string, field: keyof HomeBand, value: string) => changeExtras(previous => ({ ...previous, bands: previous.bands.map(b => b.id === id ? { ...b, [field]: value } : b) }));
     const moveBand = (index: number, step: number) => { if (task.current.busy()) return; changeExtras(previous => ({ ...previous, bands: moveAdminRow(previous.bands, index, step) })); followMove('benefit', index, step); };
@@ -403,7 +419,8 @@ export const AdminBannerManage: React.FC = () => {
         // 제목이 없는 혜택 배너는 홈에 그릴 수 없다 — 저장 전에 알려 준다.
         if (extrasRef.current.bands.some(b => !b.title.trim())) { setNotice('혜택 배너의 제목을 입력해 주세요. 쓰지 않는 배너는 삭제해 주세요.'); return; }
         if (extrasRef.current.bands.some(b => b.bg.trim() && !/^#[0-9a-fA-F]{6}$/.test(b.bg.trim()))) { setNotice('혜택 배너 바탕색은 #RRGGBB 형식으로 적어 주세요.'); return; }
-        if (extrasRef.current.themeRows.some(r => !r.title.trim())) { setNotice('테마 줄의 제목을 입력해 주세요.'); return; }
+        if (extrasRef.current.themeRows.some(r => !r.title.trim())) { setNotice('테마 줄의 제목을 입력해 주세요. 쓰지 않는 줄은 삭제해 주세요.'); return; }
+        if (extrasRef.current.pickTabs.some(t => !t.label.trim())) { setNotice('PICK 탭 이름을 입력해 주세요. 쓰지 않는 탭은 삭제해 주세요.'); return; }
         if (extrasRef.current.videos.some(v => !v.title.trim())) { setNotice('영상의 제목을 입력해 주세요. 쓰지 않는 영상은 삭제해 주세요.'); return; }
         if (extrasRef.current.videos.some(v => v.url.trim() && !/^https:\/\//.test(v.url.trim()))) { setNotice('영상 링크는 https:// 로 시작하는 주소를 적어 주세요.'); return; }
         const release = task.current.begin('save'); if (!release) return;
@@ -637,8 +654,9 @@ export const AdminBannerManage: React.FC = () => {
         : sec === 'theme' ? [
             ...extras.themeRows.map((row, i) => ({
                 key: `row-${i}`, title: `테마 줄 ${i + 1} · ${firstLine(row.title) || '제목 없음'}`,
-                meta: `${rowPosition(i)} · ${slotStatus(slotCategories, slotProducts, row.categoryId, ROW_FALLBACK[i]).name}`,
+                meta: `${rowPosition(i)} · ${slotStatus(slotCategories, slotProducts, row.categoryId, rowFallback(i), row.productIds).name}`,
                 thumb: thumbImg(row.image) || '사진 없음',
+                move: { label: '테마 줄', first: i === 0, last: i === extras.themeRows.length - 1, up: () => moveRow(i, -1), down: () => moveRow(i, 1) },
             })),
             { key: 'pick', title: `#${extras.themeRows.length + 1} 이달의 추천 PICK 탭`, meta: `‘전체’ 다음 탭 ${extras.pickTabs.length}개`, thumb: 'PICK' },
         ]
@@ -663,10 +681,11 @@ export const AdminBannerManage: React.FC = () => {
     const counts: Record<Sec, number> = { banner: banners.length, theme: extras.themeRows.length + 1, benefit: extras.bands.length, video: extras.videos.length };
     const isPick = sec === 'theme' && at >= extras.themeRows.length;
     const add = sec === 'banner' ? { label: '배너 추가', run: addBanner }
+        : sec === 'theme' && extras.themeRows.length < THEME_MAX ? { label: '테마 줄 추가', run: addRow }
         : sec === 'benefit' && extras.bands.length < BAND_MAX ? { label: '혜택 배너 추가', run: addBand }
         : sec === 'video' && extras.videos.length < VIDEO_MAX ? { label: '영상 추가', run: addVideo } : null;
     const current = sec === 'banner' ? banners[at] : sec === 'benefit' ? extras.bands[at] : sec === 'video' ? extras.videos[at] : undefined;
-    const remove = !current ? null : sec === 'banner' ? () => void deleteBanner(current.id) : sec === 'benefit' ? () => void deleteBand(current.id) : () => void deleteVideo(current.id);
+    const remove = sec === 'theme' ? (isPick ? null : () => void deleteRow(at)) : !current ? null : sec === 'banner' ? () => void deleteBanner(current.id) : sec === 'benefit' ? () => void deleteBand(current.id) : () => void deleteVideo(current.id);
     const edTitle = isPick ? '이달의 추천 PICK 탭' : sec === 'theme' ? firstLine(extras.themeRows[at]?.title) : firstLine((current as { title?: string } | undefined)?.title);
     const edKicker = `${secInfo.label} · ${isPick ? '탭 설정' : sec === 'theme' ? `테마 줄 ${at + 1}` : `#${at + 1}`}`;
     const emptyText = sec === 'banner' ? { title: '배너가 없어요', desc: '‘배너 추가’로 홈 맨 위 슬라이드를 만들어요.' }
@@ -732,7 +751,7 @@ export const AdminBannerManage: React.FC = () => {
                                     {sec === 'banner' && banners[at] && renderBanner(banners[at])}
                                     {sec === 'theme' && (
                                         <HomeThemeSlotsEditor categories={slotCategories} products={slotProducts} rows={extras.themeRows} tabs={extras.pickTabs} selected={at}
-                                            onRow={changeRow} onTab={changeTab} onRowImage={(file, index) => handleUpload(file, 'row', String(index))} />
+                                            onRow={changeRow} onRowIds={changeRowIds} onTab={changeTab} onTabIds={changeTabIds} onAddTab={addTab} onRemoveTab={(i) => void deleteTab(i)} onMoveTab={moveTab} onRowImage={(file, index) => handleUpload(file, 'row', String(index))} />
                                     )}
                                     {sec === 'benefit' && extras.bands[at] && (
                                         <HomeBandsEditor band={extras.bands[at]} index={at} onChange={changeBand} onUpload={(file, id, field) => handleUpload(file, field === 'image' ? 'band' : 'band2', id)} />

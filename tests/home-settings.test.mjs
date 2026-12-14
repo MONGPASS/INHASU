@@ -24,15 +24,27 @@ test('저장한 적이 없거나 깨진 값이면 기본 문구·배너 3장을 
     }
 });
 
-test('자리 수는 고정이고 빈 제목·이름은 기본값, 제목 없는 혜택 배너는 뺀다', () => {
-    const s = parseHomeSettings({ themeRows: [{ title: ' ', sub: 'x', categoryId: 'gobi-desert' }, null, { title: '넘침' }], pickTabs: [{ label: '', categoryId: 'c' }],
+test('테마 줄·PICK 탭은 개수를 늘리고 줄일 수 있다 — 처음 자리 빈 칸은 기본값, 더한 자리는 제목이 없으면 뺀다', () => {
+    const s = parseHomeSettings({ themeRows: [{ title: ' ', sub: 'x', categoryId: 'gobi-desert' }, null, { title: '넘침' }, { title: ' ' }], pickTabs: [{ label: '', categoryId: 'c' }, { label: '새 탭', productIds: ['a', 'a', 7, 'b'] }],
         bands: [{ id: 'x', title: '' }, { id: 'y', title: '혜택', link: '/a', image: 7 }] });
-    assert.equal(s.themeRows.length, 2); assert.equal(s.themeRows[0].title, '지금 떠나기 좋은 겨울 몽골'); assert.equal(s.themeRows[0].categoryId, 'gobi-desert');
+    assert.equal(s.themeRows.length, 3); assert.equal(s.themeRows[0].title, '지금 떠나기 좋은 겨울 몽골'); assert.equal(s.themeRows[0].categoryId, 'gobi-desert');
     assert.equal(s.themeRows[1].title, '#초원질주 #몽골 승마 투어');
-    assert.equal(s.pickTabs[0].label, '겨울 한정'); assert.equal(s.pickTabs[0].categoryId, 'c');
+    assert.equal(s.themeRows[2].title, '넘침'); assert.ok(s.themeRows[2].image, '더한 줄도 기본 사진'); assert.deepEqual(s.themeRows[2].productIds, []);
+    assert.equal(s.pickTabs.length, 2); assert.equal(s.pickTabs[0].label, '겨울 한정'); assert.equal(s.pickTabs[0].categoryId, 'c');
+    assert.deepEqual(s.pickTabs[1].productIds, ['a', 'b'], '같은 투어는 한 번, 글자만');
     assert.deepEqual(s.bands.map(b => b.id), ['y']); assert.equal(s.bands[0].image, '');
     assert.deepEqual(parseHomeSettings(serializeHomeSettings(s)), s, '저장 후 다시 읽어도 같다');
     assert.equal(parseHomeSettings({ bands: [] }).bands.length, 0, '모두 지운 혜택 배너는 빈 채로 둔다');
+    assert.equal(parseHomeSettings({ themeRows: [], pickTabs: [] }).themeRows.length, 0, '테마 줄을 모두 지우면 빈 채로 둔다');
+    assert.equal(parseHomeSettings({ themeRows: [], pickTabs: [] }).pickTabs.length, 0);
+    assert.equal(parseHomeSettings({ themeRows: Array.from({ length: 20 }, (_, i) => ({ title: `줄 ${i}` })) }).themeRows.length, 8, '최대 8줄');
+    assert.equal(parseHomeSettings({ pickTabs: [{ productIds: Array.from({ length: 40 }, (_, i) => `p${i}`), label: 'x' }] }).pickTabs[0].productIds.length, 24, '한 자리 최대 24개');
+});
+
+test('직접 고른 투어가 있으면 고른 순서대로, 판매 중이 아닌 투어는 빼고 보여 준다', () => {
+    assert.deepEqual(slotProducts(products, categories, { categoryId: 'gobi-desert', productIds: ['c', 'gone', 'a'] }, 'ride').map(p => p.id), ['c', 'a']);
+    assert.deepEqual(slotProducts(products, categories, { categoryId: 'gobi-desert', productIds: ['gone'] }, 'ride').map(p => p.id), ['a'], '고른 투어가 모두 없으면 카테고리');
+    assert.deepEqual(slotProducts(products, categories, { categoryId: '', productIds: [] }), [], '더한 자리(낱말 묶음 없음)는 아무것도 고르지 않으면 비어 있다');
 });
 
 test('카테고리를 고르면 그 카테고리 상품만, 안 고르거나 지워진 카테고리면 낱말로 묶는다', () => {

@@ -4,7 +4,7 @@ import type { HomeProduct } from '../home-desktop/homeDesktopData';
 import { packageLabel } from '../home-desktop/TourCard.desktop';
 import type { Category } from '../../types/category';
 import { HOME_IMG, PICK_TABS } from '../home/homeContent';
-import { PICK_FALLBACK, PICK_TAB_IMAGES, slotProducts, type HomeSettings } from '../home/homeSettings';
+import { pickFallback, pickTabImage, slotProducts, type HomeSettings } from '../home/homeSettings';
 import { MPhoto } from '../mobile/mobileUi';
 import { SD } from '../site-seed/seed';
 import { linkTo, useGo } from './homeMobileData';
@@ -39,11 +39,11 @@ export function MonthlyPickMobile({ products, categories, settings }: { products
     if (products.length === 0) return null;
 
     const ranked = [...products].sort((x, y) => Number(y.isFeatured) * 2 + Number(y.isPopular) - (Number(x.isFeatured) * 2 + Number(x.isPopular)));
-    // 탭: 전체 + 관리자가 정한 탭 3개(이름 · 카테고리, 홈 화면 관리). 카테고리를 고르지 않은 탭은 낱말로 묶는다.
-    const tabs = [{ id: 'all', label: PICK_TABS[0].label, image: PICK_TABS[0].image, categoryId: '', fallback: PICK_FALLBACK[0] },
-        ...settings.pickTabs.map((t, i) => ({ id: String(i), label: t.label, image: PICK_TAB_IMAGES[i] || PICK_TABS[0].image, categoryId: t.categoryId, fallback: PICK_FALLBACK[i] }))];
+    // 탭: 전체 + 관리자가 정한 탭(이름 · 카테고리, 홈 화면 관리). 카테고리를 고르지 않은 탭은 낱말로 묶는다.
+    const tabs = [{ id: 'all', label: PICK_TABS[0].label, image: PICK_TABS[0].image, categoryId: '', productIds: [] as string[], fallback: pickFallback(0) },
+        ...settings.pickTabs.map((t, i) => ({ id: String(i), label: t.label, image: pickTabImage(i), categoryId: t.categoryId, productIds: t.productIds, fallback: pickFallback(i) }))];
     const current = tabs.find((t) => t.id === tab) || tabs[0];
-    const list = (current.id === 'all' ? ranked : slotProducts(ranked, categories, current.categoryId, current.fallback)).slice(0, 8);
+    const list = (current.id === 'all' ? ranked : slotProducts(ranked, categories, current, current.fallback)).slice(0, Math.max(8, current.productIds.length));
 
     return (
         <section aria-label="이달의 추천 PICK" style={{ background: SD.gray50, padding: '40px 0 36px', display: 'flex', flexDirection: 'column', gap: 16 }}>
