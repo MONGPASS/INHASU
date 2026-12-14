@@ -11,6 +11,7 @@ import { categoryCircleImage, discountPct, inCategory, isPublished, useHomeRevie
 import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { durationLabel } from '../tours-mobile/tourListFilters';
 import { TourTypeBadge } from './TourTypeBadge';
+import { SortText } from './SortText';
 import { TOUR_STAY, regionTypeGroups, tourQuotePath } from './tourTypes';
 
 type Sort = 'rec' | 'low' | 'high' | 'rating' | 'reviews';
@@ -30,6 +31,7 @@ const SORTS: { key: Sort; label: string }[] = [
     { key: 'rating', label: '평점 높은 순' },
     { key: 'reviews', label: '후기 많은 순' },
 ];
+const SORT_PAIRS = SORTS.map((s) => [s.key, s.label] as const);
 
 /** 지역 동그라미: 180px, 사이 40px. 다섯 개보다 많으면 양옆 화살표로 넘긴다. */
 const CIRCLE = 180, CIRCLE_GAP = 40;
@@ -128,7 +130,7 @@ export function TourListDesktop() {
     };
 
     // 지역 동그라미 구역이 화면 위로 지나가면 위에 붙는 줄을 보인다.
-    const filterRef = useRef<HTMLElement>(null);
+    const filterRef = useRef<HTMLDivElement>(null);
     const [stuck, setStuck] = useState(false);
     useEffect(() => {
         const onScroll = () => {
@@ -158,16 +160,8 @@ export function TourListDesktop() {
                     <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700, lineHeight: 1.3, color: SD.gray900 }}>지역별 은하수 투어</h1>
                 </div>
 
-                <RegionCircles regions={regions} regionId={regionId} onRegion={pickRegion} />
+                <div ref={filterRef}><RegionCircles regions={regions} regionId={regionId} onRegion={pickRegion} /></div>
 
-                <section ref={filterRef} aria-label="투어 찾기" style={{ border: `1px solid ${SD.gray200}`, borderRadius: 16, padding: '8px 24px' }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: '12px 16px', padding: '14px 0' }}>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, color: SD.gray900 }}>
-                            정렬
-                            <SortSelect sort={sort} onSort={setSort} />
-                        </label>
-                    </div>
-                </section>
 
                 {loaded && !query && !regionSplit && best.length > 0 && (
                     <section aria-label="인기 은하수 투어" style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '8px 0 16px' }}>
@@ -180,14 +174,17 @@ export function TourListDesktop() {
                     </section>
                 )}
 
-                {loaded && regionSplit && groups.map((g) => (
+                {loaded && regionSplit && groups.map((g, gi) => (
                     <section key={g.key} aria-label={g.title} style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
                         <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10, fontSize: 24, fontWeight: 700, lineHeight: 1.35, color: SD.gray900 }}>
                             {g.title}
                             <span style={{ height: 26, padding: '0 10px', display: 'inline-flex', alignItems: 'center', borderRadius: 9999, background: SD.gray100, color: SD.gray600, fontSize: 13, fontWeight: 700 }}>
                                 {g.items.length}개
                             </span>
                         </h2>
+                        {gi === 0 && <SortText value={sort} options={SORT_PAIRS} onChange={setSort} />}
+                        </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: '40px 24px' }}>
                             {g.items.map((p) => (
                                 <TourGridCard key={p.id} p={p} />
@@ -207,6 +204,7 @@ export function TourListDesktop() {
                                 </span>
                             )}
                         </h2>
+                        {loaded && items.length > 1 && <SortText value={sort} options={SORT_PAIRS} onChange={setSort} />}
                         {query && (
                             <button type="button" onClick={() => setParam('q', '')}
                                 style={{ display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 44, padding: 0, border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 14, color: SD.gray700, cursor: 'pointer' }}>
