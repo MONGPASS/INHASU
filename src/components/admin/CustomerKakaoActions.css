@@ -21,6 +21,10 @@
 .cw-kakao-row-text small { color: var(--adm-text-2); font-size: var(--adm-fs-caption); overflow-wrap: anywhere; }
 .cw-kakao-row-text small.cw-kakao-reason, .cw-kakao-last.is-failed, .cw-kakao-last.is-unknown { color: var(--adm-warn-strong); }
 .cw-kakao-send { flex: none; }
+/* 카카오 실제 도착 결과(2026-12-14): 도착은 민트 글자, 확인 중은 회색, 도착 안 함은 주의 색 */
+.cw-kakao-last.is-receipt-delivered { color: var(--adm-accent-strong); }
+.cw-kakao-last.is-receipt-pending { color: var(--adm-text-3); }
+.cw-kakao-last.is-receipt-failed { color: var(--adm-warn-strong); font-weight: var(--adm-fw-bold); }
 
 /* 자동 안내: 기본 접힘 */
 .cw-automation { border-top: var(--adm-border-width) solid var(--adm-line-subtle); }
@@ -41,7 +45,8 @@
 .cw-automation li small { display: block; margin-top: var(--adm-space-0-5); color: var(--adm-text-3); font-size: var(--adm-fs-micro); overflow-wrap: anywhere; }
 .cw-automation-state { flex: none; padding: var(--adm-space-0-5) var(--adm-space-2); border-radius: var(--adm-radius-pill); background: var(--adm-gray-100); color: var(--adm-text-2);
   font-size: var(--adm-fs-caption); font-weight: var(--adm-fw-bold); white-space: nowrap; }
-.cw-automation-state.is-accepted { background: var(--adm-accent-soft); color: var(--adm-accent-strong); }
+.cw-automation-state.is-accepted, .cw-automation-state.is-receipt-delivered { background: var(--adm-accent-soft); color: var(--adm-accent-strong); }
+.cw-automation-state.is-receipt-failed { background: var(--adm-warn-soft); color: var(--adm-warn-strong); }
 .cw-automation-state.is-failed, .cw-automation-state.is-unknown, .cw-automation-state.is-unavailable { background: var(--adm-warn-soft); color: var(--adm-warn-strong); }
 
 /* 알림·오류·안내 문구(.cw-overview p { margin: 0 }보다 구체적으로) */

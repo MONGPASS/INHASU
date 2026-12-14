@@ -8,6 +8,7 @@ import { toTourDateKey } from '../../src/utils/formatDate';
 import { APPROVED_NOTIFICATION_PROFILE_ID, customerNoticeChannel, resolveNotificationTemplate, type CustomerNotificationKind } from '../lib/customerNotifications';
 import { ADMIN_DELIVERY_NAMES } from '../../src/types/adminDelivery';
 import { productSignatureRecord } from '../../src/utils/productContractSignature';
+import { readDeliveryReceipts, type DeliveryReceipt } from '../lib/deliveryReceipt';
 // Reuse configured approved templates; never fall back to an unrelated template or SMS.
 // @ts-ignore Existing shared JavaScript notification module.
 import { sendKakaoAlimtalk, kakaoDeliveryResult, customerPath, GUIDEBOOK_PATH } from './_solapi.js';
@@ -15,7 +16,7 @@ import { sendKakaoAlimtalk, kakaoDeliveryResult, customerPath, GUIDEBOOK_PATH } 
 type Source = 'product' | 'quote_booking';
 type Kind = 'quote' | 'contract' | 'itinerary' | 'travel_notice';
 type Env = { DB: any; [key: string]: any };
-type Attempt = { id?: string; state: DeliveryOutcome['state']; at: string; channel: string; error?: string };
+type Attempt = { id?: string; state: DeliveryOutcome['state']; at: string; channel: string; error?: string; receipt?: DeliveryReceipt };
 type Notice = { kind: Kind; label: string; description: string; available: boolean; reason?: string; lastAttempt?: Attempt; cooldownUntil?: string };
 const kinds: Kind[] = ['quote', 'contract', 'itinerary', 'travel_notice'];
 const COOLDOWN_MS = 60_000;
@@ -80,6 +81,9 @@ async function attempts(db: any, source: Source, id: string): Promise<Array<Atte
         for (const row of [...(result.results || []), ...(unresolved.results || [])]) if (!found.some(item => item.kind === 'itinerary' && item.key === row.dispatch_key)) found.push({ kind: 'itinerary', channel: 'kakao', state: knownState(row.state), at: row.created_at, key: row.dispatch_key,
             error: ['sending', 'unknown'].includes(row.state) ? '이전 일정표 발송 결과를 먼저 확인해 주세요.' : undefined });
     }
+    // 카카오 접수 기록에는 실제 수신 결과(있으면)를 붙인다 — 읽지 못해도 이력은 그대로 보인다.
+    const receipts = await readDeliveryReceipts(db, found.filter(item => item.id && item.channel === 'kakao').map(item => item.id as string));
+    for (const item of found) { const receipt = item.id ? receipts.get(item.id) : undefined; if (receipt) item.receipt = receipt; }
     return found.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
 }
 
@@ -149,7 +153,7 @@ function noticeState(env: Env, source: Source, record: NonNullable<Awaited<Retur
     else if (!templateFor(env, kind)) reason = '해당 알림의 전용 카카오 템플릿 설정을 확인해 주세요.';
     else if (pending) reason = pending.state === 'sending' ? '이전 발송 요청을 처리 중입니다. 이력을 확인해 주세요.' : '이전 발송 결과를 확인해야 합니다. 중복 발송을 중지했습니다.';
     else if (cooldown) reason = '방금 접수된 알림입니다. 1분 후 다시 보낼 수 있습니다.';
-    return { kind, ...describe(kind), available: !reason, ...(reason ? { reason } : {}), ...(last ? { lastAttempt: { id: last.id, state: last.state, at: last.at, channel: last.channel, error: last.error } } : {}), ...(cooldown ? { cooldownUntil: cooldown } : {}) };
+    return { kind, ...describe(kind), available: !reason, ...(reason ? { reason } : {}), ...(last ? { lastAttempt: { id: last.id, state: last.state, at: last.at, channel: last.channel, error: last.error, ...(last.receipt ? { receipt: last.receipt } : {}) } } : {}), ...(cooldown ? { cooldownUntil: cooldown } : {}) };
 }
 
 function automaticNotices(env: Env, source: Source, record: NonNullable<Awaited<ReturnType<typeof loadRecord>>>, history: Awaited<ReturnType<typeof attempts>>) {
@@ -173,7 +177,7 @@ function automaticNotices(env: Env, source: Source, record: NonNullable<Awaited<
             : !ready ? (channel === 'email' ? '메일 발송 설정이 필요합니다.' : '카카오 발송 설정과 해당 단계의 승인 템플릿을 확인해 주세요.') : undefined;
         const attempt = pending || last;
         return { kind, label: ADMIN_DELIVERY_NAMES[kind], trigger: triggers[kind], state: attempt?.state || (reason ? 'unavailable' : 'not_triggered'),
-            ...(reason ? { reason } : attempt?.error ? { reason: attempt.error } : {}), ...(attempt ? { lastAttempt: { state: attempt.state, at: attempt.at, error: attempt.error } } : {}) };
+            ...(reason ? { reason } : attempt?.error ? { reason: attempt.error } : {}), ...(attempt ? { lastAttempt: { state: attempt.state, at: attempt.at, channel: attempt.channel, error: attempt.error, ...(attempt.receipt ? { receipt: attempt.receipt } : {}) } } : {}) };
     }) };
 }
 

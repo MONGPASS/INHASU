@@ -3,6 +3,7 @@ import { ADMIN_DELIVERY_NAMES } from '../../src/types/adminDelivery';
 import { summarizeQuoteBooking } from './quoteBookings';
 import { hasProductSchedule, loadProductDocument, productItineraryPublished } from './productItinerary';
 import { productDocumentRevisions, quoteDocumentRevisions } from './adminDocumentRevision';
+import { readDeliveryReceipts } from './deliveryReceipt';
 
 const parse = (value: any, fallback: any = {}) => { try { return typeof value === 'string' ? JSON.parse(value) : value || fallback; } catch { return fallback; } };
 const list = (value: any): any[] => Array.isArray(value) ? value : [];
@@ -74,6 +75,8 @@ export async function readAdminDeliveries(db: any, source: 'product' | 'quote_bo
                 (row.dispatch_key === noticeKey || (item.providerId && row.provider_id === item.providerId)));
             return !item.legacy || !tracked.some(t => t.kind === item.kind && Math.abs(Date.parse(t.at) - Date.parse(item.at)) < 120000);
         });
+        const receipts = await readDeliveryReceipts(db, tracked.map(item => item.id));
+        for (const item of tracked) { const receipt = receipts.get(item.id); if (receipt) item.receipt = receipt; }
         items.splice(0, items.length, ...tracked, ...legacy);
     } catch { warnings.push('새 발송 이력을 불러오지 못했습니다. 기존 기록만 표시합니다.'); }
     items.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));

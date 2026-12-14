@@ -24,7 +24,8 @@ interface TableDef {
 
 /** 표·칸 정의를 바꾸면 올린다. 올리면 각 서버 인스턴스가 한 번씩 다시 맞춘다. */
 // v10(2026-11-30): magazines에 sort_order·is_featured·tag — 관리자 매거진 순서·인기 게시물·태그 저장
-export const SITE_SCHEMA_VERSION = 10;
+// v11(2026-12-14): admin_delivery_receipts — 카카오 알림톡의 실제 수신 결과(Solapi 조회) 보관
+export const SITE_SCHEMA_VERSION = 11;
 
 /** Shared definition also used by legacy quote write routes outside the Hono middleware. */
 export const ADMIN_DELIVERY_TABLE: TableDef = {
@@ -34,6 +35,12 @@ export const ADMIN_DELIVERY_TABLE: TableDef = {
         'created_at TEXT NOT NULL', 'updated_at TEXT NOT NULL', 'document_revision TEXT'],
     constraints: ['UNIQUE(source, booking_id, kind, dispatch_key)'],
     indexes: ['CREATE INDEX IF NOT EXISTS idx_admin_delivery_booking ON admin_delivery_attempts(source, booking_id, created_at)'],
+};
+
+/** 발송 기록(admin_delivery_attempts) 한 줄의 실제 수신 결과. 발송 기록 표는 바꾸지 않고 옆 표에 둔다. */
+export const ADMIN_DELIVERY_RECEIPT_TABLE: TableDef = {
+    name: 'admin_delivery_receipts',
+    columns: ['attempt_id TEXT PRIMARY KEY', 'status TEXT NOT NULL', 'via TEXT', 'code TEXT', 'reason TEXT', 'received_at TEXT', 'checked_at TEXT NOT NULL'],
 };
 
 const NOW = "DEFAULT (datetime('now'))";
@@ -64,6 +71,7 @@ export const CUSTOMER_ACCESS_TABLES: TableDef[] = [
 
 export const SITE_TABLES: TableDef[] = [
     ADMIN_DELIVERY_TABLE,
+    ADMIN_DELIVERY_RECEIPT_TABLE,
     ...CUSTOMER_ACCESS_TABLES,
     {
         name: 'products',

@@ -134,10 +134,11 @@ test('v2 상품 표는 대표 명소 칸을 자동 추가하고 기존 판매 �
     const productBefore = db.raw.prepare('SELECT id,name,highlights FROM products').get();
     const documentBefore = db.raw.prepare('SELECT document_content FROM reservations').get().document_content;
     await siteSchemaReady(db);
-    assert.equal(SITE_SCHEMA_VERSION, 10);
+    assert.equal(SITE_SCHEMA_VERSION, 11);
     assert.equal(db.raw.prepare("SELECT inclusions_configured FROM products WHERE id = 'old-product'").get().inclusions_configured, 0);
     assert.equal(db.raw.prepare("SELECT v FROM schema_meta WHERE k = 'site'").get().v, String(SITE_SCHEMA_VERSION));
     assert.ok(columnsOf(db.raw, 'admin_delivery_attempts').includes('provider_id'));
+    assert.deepEqual(columnsOf(db.raw, 'admin_delivery_receipts'), ['attempt_id', 'status', 'via', 'code', 'reason', 'received_at', 'checked_at']);
     assert.deepEqual(db.raw.prepare('SELECT id,name,highlights FROM products').get(), productBefore);
     assert.equal(db.raw.prepare('SELECT representative_spots FROM products').get().representative_spots, '[]');
     assert.equal(db.raw.prepare('SELECT document_content FROM reservations').get().document_content, documentBefore);

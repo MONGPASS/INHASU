@@ -116,6 +116,19 @@ async function solapiGet(env, path) {
   return { ok: r.ok, httpStatus: r.status, ...j };
 }
 
+/* 실제 수신 결과 조회 — 발송 접수 번호(messageId 또는 groupId)로 Solapi 메시지 목록을 읽습니다.
+   읽기만 하며 다시 보내지 않습니다. 대체 문자 발송은 같은 그룹의 다른 메시지로 남습니다. */
+export async function solapiMessageList(env, params) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params || {})) if (value) query.set(key, String(value));
+  if (![...query.keys()].length) return SKIP("no message id");
+  query.set("limit", "20");
+  const res = await solapiGet(env, "/messages/v4/list?" + query.toString());
+  if (!res.ok) return { ok: false, reason: sendFailReason(res), httpStatus: res.httpStatus };
+  const list = res.messageList && typeof res.messageList === "object" ? Object.values(res.messageList) : [];
+  return { ok: true, messages: list };
+}
+
 /* 계정에 등록된 카카오 알림톡 템플릿 목록 —
    "유효한 템플릿 아이디가 아닙니다" 오류가 날 때 어떤 ID를 넣어야 하는지 확인용입니다. */
 export async function listKakaoTemplates(env) {

@@ -105,7 +105,7 @@ test('명시적 한 번 발송은 종류·예약별 endpoint와 요청 키를 �
     assert.equal(noticeButton(h).props.disabled, true); assert.equal(noticeButton(h, '확정 일정표').props.disabled, true);
     assert.deepEqual(busy, [false, true]);
     gate.resolve(Response.json({ ok: true, state: 'accepted' })); await h.settle(); assert.deepEqual(busy, [false, true, false]);
-    assert.match(text(h.tree), /카카오 발송을 접수했습니다\. 실제 수신 여부/); assert.doesNotMatch(text(h.tree), /수신 완료|전달 완료/);
+    assert.match(text(h.tree), /카카오 발송을 접수했습니다\. 도착 여부는/); assert.doesNotMatch(text(h.tree), /수신 완료|전달 완료/);
 });
 
 test('응답 불명과 네트워크 실패 뒤에는 같은 종류의 키를 보존하고 다른 문서와 키를 공유하지 않는다', async t => {
@@ -130,7 +130,7 @@ test('명확한 실패는 성공으로 표시하지 않으며 재시도 키를 �
     await h.settle(); noticeButton(h).props.onClick(); await h.settle(); assert.match(text(h.tree), /승인 템플릿 설정을 확인하세요/);
     assert.doesNotMatch(text(h.tree), /카카오 발송을 접수했습니다/); assert.equal(changed, 1);
     state = 'accepted'; noticeButton(h).props.onClick(); await h.settle(); assert.notEqual(posts(h)[0].body.idempotencyKey, posts(h)[1].body.idempotencyKey);
-    assert.equal(nodes(h.tree).filter(node => node.props.role === 'alert').length, 0); assert.match(text(h.tree), /실제 수신 여부는 발송 서비스에서/);
+    assert.equal(nodes(h.tree).filter(node => node.props.role === 'alert').length, 0); assert.match(text(h.tree), /도착 여부는 잠시 뒤 이 카드에/);
     duplicate = true; noticeButton(h).props.onClick(); await h.settle(); assert.notEqual(posts(h)[1].body.idempotencyKey, posts(h)[2].body.idempotencyKey);
     assert.match(text(h.tree), /이미 접수된 발송입니다/); assert.equal(changed, 3);
 });
@@ -209,7 +209,7 @@ test('발송 후 대기 시간은 비활성 버튼과 handler 양쪽에서 차�
         { kind: 'contract', label: '여행 계약서', available: true, cooldownUntil: new Date(Date.now() + 60000).toISOString(), lastAttempt: { state: 'accepted', at: '2026-10-20T01:00:00Z' } },
     ] }) : undefined);
     await h.settle(); assert.equal(noticeButton(h).props.disabled, true); assert.match(text(noticeButton(h)), /초 후 재발송/);
-    noticeButton(h).props.onClick(); assert.equal(posts(h).length, 0); assert.match(text(h.tree), /발송 서비스 접수/);
+    noticeButton(h).props.onClick(); assert.equal(posts(h).length, 0); assert.match(text(h.tree), /도착 확인 중/);
     const historyButton = nodes(h.tree).find(node => BUTTON_TYPES.has(node.type) && text(node).includes('발송 이력'));
     assert.ok(historyButton); historyButton.props.onClick(); assert.equal(history, 1); assert.equal(posts(h).length, 0);
 });
@@ -229,7 +229,7 @@ test('고객 알림 카드는 알림 줄을 보이고 자동 안내는 기본 �
     assert.match(text(summary), /발송 상태 확인 1건/);
     assert.ok(noticeButton(h), '알림 줄의 보내기 버튼은 접힘 없이 보인다');
     const html = renderToStaticMarkup(h.tree);
-    for (const value of ['자동 안내', '수동 재안내', '문의 접수 안내', '신규 문의 저장 시', '자동 발송 기록 없음', '발송 설정 필요', '전용 승인 템플릿이 없습니다.', '발송 서비스 접수']) assert.ok(html.includes(value), value);
+    for (const value of ['자동 안내', '수동 재안내', '문의 접수 안내', '신규 문의 저장 시', '자동 발송 기록 없음', '발송 설정 필요', '전용 승인 템플릿이 없습니다.', '도착 확인 중']) assert.ok(html.includes(value), value);
     assert.doesNotMatch(html, /수신 완료<|전달 완료<|자동발송 켜기/); assert.equal(posts(h).length, 0);
 });
 
