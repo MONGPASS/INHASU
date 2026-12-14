@@ -178,7 +178,7 @@ export function DesignItinerary({ product, variant = 'desktop', collapsible = fa
                                     <svg width={S.rowIcon} height={S.rowIcon} viewBox="0 0 24 24" fill="none" stroke="#9aa3a0" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', transform: isOpen ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }}><path d="M6 9l6 6 6-6" /></svg>
                                 </button>
                             )}
-                            {isOpen && <DaySection day={day} index={i} all={groups} S={S} onOpen={open} />}
+                            {isOpen && <DaySection day={day} index={i} all={groups} S={S} onOpen={open} titled={!collapsible} />}
                         </div>
                     );
                 })}
@@ -188,9 +188,14 @@ export function DesignItinerary({ product, variant = 'desktop', collapsible = fa
     );
 }
 
-function DaySection({ day, index, all, S, onOpen }: {
+/**
+ * titled=false: 상품 상세의 접는 일정 — 일차·지역 이름은 바로 위 접기 줄에만 두고,
+ * 사진 위 제목과 사진 아래 큰 제목은 그리지 않는다 (2026-12-14 오너 요청: 같은 글이 세 번 보였다).
+ */
+function DaySection({ day, index, all, S, onOpen, titled = true }: {
     day: DayGroup; index: number; all: DayGroup[]; S: Sizes;
     onOpen: (images: string[], startIndex: number) => void;
+    titled?: boolean;
 }) {
     const d = day.dayInfo;
     // 「1日目（いちにちめ）」처럼 저장된 후리가나는 표시하지 않고, 옛 일본어 자동 라벨(「1日目」)은 「1일차」로 바꿔 표시한다
@@ -216,6 +221,9 @@ function DaySection({ day, index, all, S, onOpen }: {
     const fixedHero = S.heroFixed > 0;
     const route = fixedHero ? dayRoute(d, index > 0 ? all[index - 1].dayInfo : undefined) : null;
     const progress = multi ? (index / (all.length - 1)) * 80 : 0;
+    const showStrip = multi && !fixedHero;
+    // 사진 위에 글이 하나도 없으면 사진을 어둡게 덮지 않는다
+    const heroText = titled || !!route || showStrip;
 
     const dot: React.CSSProperties = { position: 'absolute', left: S.dotLeft, top: S.dotTop, width: S.dotSize, height: S.dotSize, borderRadius: '50%', background: INK, boxShadow: `0 0 0 ${S.ring}px #fff` };
     const spine: React.CSSProperties = { position: 'absolute', left: S.spineLeft, top: S.spineTop, bottom: 0, width: 2, background: LINE };
@@ -239,13 +247,13 @@ function DaySection({ day, index, all, S, onOpen }: {
                         <ResponsiveProductImage src={img(hero)} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                     )}
                 </div>
-                <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0.5) 100%)' }} />
-                <div style={{ position: 'relative', textAlign: 'center', ...(fixedHero ? { width: '100%', boxSizing: 'border-box', padding: '0 24px' } : { padding: S.heroPad, paddingBottom: S.heroBottom }) }}>
-                    <h2 style={{ margin: 0, fontSize: S.h2, fontWeight: 800, letterSpacing: '-0.04em', color: '#fff', textShadow: '0 2px 18px rgba(0,0,0,0.4)', ...(fixedHero ? { lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' } : null) }}>
+ {heroText && <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0.5) 100%)' }} />}
+                {heroText && <div style={{ position: 'relative', textAlign: 'center', ...(fixedHero ? { width: '100%', boxSizing: 'border-box', padding: '0 24px' } : { padding: S.heroPad, paddingBottom: S.heroBottom }) }}>
+                    {titled && <h2 style={{ margin: 0, fontSize: S.h2, fontWeight: 800, letterSpacing: '-0.04em', color: '#fff', textShadow: '0 2px 18px rgba(0,0,0,0.4)', ...(fixedHero ? { lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' } : null) }}>
                         {dayLabel}{d.title ? `. ${d.title}` : ''}
-                    </h2>
+                    </h2>}
                     {route && (
-                        <div data-itinerary-route style={{ marginTop: S.routeTop, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: S.routeFont, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
+                        <div data-itinerary-route style={{ marginTop: titled ? S.routeTop : 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: S.routeFont, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em' }}>
                             <span style={{ minWidth: 0, maxWidth: '40%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{route[0]}</span>
                             <span aria-hidden="true" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 0 }}>
                                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#fff' }} />
@@ -255,8 +263,8 @@ function DaySection({ day, index, all, S, onOpen }: {
                             <span style={{ minWidth: 0, maxWidth: '40%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{route[1]}</span>
                         </div>
                     )}
-                    {multi && !fixedHero && (
-                        <div style={{ marginTop: S.stripTop, position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${all.length}, 1fr)`, gap: S.stripGap }}>
+                    {showStrip && (
+                        <div style={{ marginTop: titled ? S.stripTop : 0, position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${all.length}, 1fr)`, gap: S.stripGap }}>
                             <div style={{ position: 'absolute', left: '10%', right: '10%', top: S.lineTop, height: 2, background: 'rgba(255,255,255,0.28)' }} />
                             <div style={{ position: 'absolute', left: '10%', width: `${progress}%`, top: S.lineTop, height: 2, background: MINT }} />
                             {all.map((other, j) => {
@@ -273,18 +281,18 @@ function DaySection({ day, index, all, S, onOpen }: {
                             })}
                         </div>
                     )}
-                </div>
+                </div>}
             </div>
 
             {/* ── 흰 카드 ── */}
             <div style={{ margin: `0 ${S.cardMargin}px`, position: 'relative', background: '#fff', borderRadius: `${S.cardRadius}px ${S.cardRadius}px 0 0`, padding: S.cardPad }}>
                 <div style={{ textAlign: 'center' }}>
-                    {(d.dayDate || dayLabel) && (
-                        <div style={{ fontSize: S.label, fontWeight: 800, color: INK, letterSpacing: '-0.03em' }}>{d.dayDate || dayLabel}</div>
+                    {(titled ? (d.dayDate || dayLabel) : d.dayDate) && (
+                        <div style={{ fontSize: S.label, fontWeight: 800, color: INK, letterSpacing: '-0.03em' }}>{titled ? (d.dayDate || dayLabel) : d.dayDate}</div>
                     )}
-                    <h3 style={{ margin: `${S.h3Top}px 0 0`, fontSize: S.h3, fontWeight: 800, letterSpacing: '-0.045em', color: TEAL }}>{d.title || dayLabel}</h3>
+                    {titled && <h3 style={{ margin: `${S.h3Top}px 0 0`, fontSize: S.h3, fontWeight: 800, letterSpacing: '-0.045em', color: TEAL }}>{d.title || dayLabel}</h3>}
                     {d.description && (
-                        <div style={{ margin: `${S.descTop}px auto 0`, maxWidth: S.descMax, fontSize: S.desc, lineHeight: 1.7, fontWeight: 600, color: '#3a3a3a', letterSpacing: '-0.02em', whiteSpace: 'pre-line' }}>{d.description}</div>
+                        <div style={{ margin: `${titled || d.dayDate ? S.descTop : 0}px auto 0`, maxWidth: S.descMax, fontSize: S.desc, lineHeight: 1.7, fontWeight: 600, color: '#3a3a3a', letterSpacing: '-0.02em', whiteSpace: 'pre-line' }}>{d.description}</div>
                     )}
                 </div>
 
