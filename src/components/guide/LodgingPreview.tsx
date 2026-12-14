@@ -6,11 +6,10 @@ import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { MPhoto } from '../mobile/mobileUi';
 import { lockBodyScroll } from '../../utils/bodyScrollLock';
 import { useGuideMedia } from '../../hooks/useGuideMedia';
-import { LODGE_GRADE_GROUPS, type LodgeGradeGroup } from '../../utils/lodgeZones';
 import { shortLink, shortThumb, videoThumb } from './guideMedia';
 import { chipStyle } from './guideShared';
 import { PlayBadge } from './GuideParts';
-import { amenityList, facilityItems, gradeLabel, typeLabel, lodgeZoneGroups, previewLodges, type PreviewLodge } from './lodgingPreview';
+import { amenityList, facilityItems, typeLabel, lodgeZoneGroups, previewLodges, type PreviewLodge } from './lodgingPreview';
 
 const ALL = '전체';
 const COVER: CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
@@ -67,14 +66,11 @@ export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
     const zones = useMemo(() => lodgeZoneGroups(lodges), [lodges]);
     const [zone, setZone] = useState(ALL);
     const [region, setRegion] = useState(ALL);
-    const [grade, setGrade] = useState<LodgeGradeGroup | typeof ALL>(ALL);
     const [open, setOpen] = useState<PreviewLodge | null>(null);
 
     const zoneInfo = zones.find((z) => z.title === zone);
-    const gradeChips = LODGE_GRADE_GROUPS.filter((g) => lodges.some((l) => l.types.includes(g.value)));
     const shown = lodges.filter((l) => (zone === ALL || l.zone === zone)
-        && (region === ALL || (l.region || '지역 미정') === region)
-        && (grade === ALL || l.types.includes(grade)));
+        && (region === ALL || (l.region || '지역 미정') === region));
     const sections = zone === ALL
         ? zones.map((z) => ({ title: z.title, items: shown.filter((l) => l.zone === z.title) })).filter((s) => s.items.length)
         : [{ title: '', items: shown }];
@@ -93,11 +89,6 @@ export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
                 style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: mobile ? 8 : 12, padding: 0, border: 'none', background: 'none', textAlign: 'left', fontFamily: 'inherit', color: SD.gray900, cursor: 'pointer' }}>
                 <span style={{ position: 'relative', display: 'block', width: '100%', aspectRatio: '4 / 3', borderRadius: mobile ? 12 : 16, overflow: 'hidden', background: SD.gray100 }}>
                     <Photo src={l.photos[0]} alt="" mobile={mobile} sizes="(max-width: 480px) 50vw, 280px" />
-                    {l.types.length > 1 && (
-                        <span style={{ position: 'absolute', left: 8, top: 8, height: 24, padding: '0 8px', borderRadius: 9999, background: SD.white, color: SD.mint700, fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>
-                            {l.types.length}가지 객실
-                        </span>
-                    )}
                     {l.photos.length > 1 && (
                         <span style={{ position: 'absolute', right: 8, bottom: 8, height: 22, padding: '0 8px', borderRadius: 9999, background: 'rgba(15,17,20,0.6)', color: SD.white, fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>
                             사진 {l.photos.length}
@@ -106,7 +97,12 @@ export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
                 </span>
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0 2px' }}>
                     <span style={{ fontSize: mobile ? 15 : 17, lineHeight: 1.4, fontWeight: 700, wordBreak: 'keep-all', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{l.name}</span>
-                    <span style={{ fontSize: 13, color: SD.gray600 }}>{gradeLabel(l)}{l.region ? ` · ${l.region}` : ''}</span>
+                    {l.region && <span style={{ fontSize: 13, color: SD.gray600 }}>{l.region}</span>}
+                    <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
+                        {l.types.map((t) => (
+                            <span key={t} style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', borderRadius: 9999, background: SD.mint50, color: SD.mint700, fontSize: 12, fontWeight: 700 }}>{typeLabel(t, l.grade)}</span>
+                        ))}
+                    </span>
                 </span>
             </button>
         </li>
@@ -143,21 +139,6 @@ export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
                                     style={{ flex: 'none', height: 32, padding: '0 12px', borderRadius: 9999, border: `1px solid ${on ? SD.gray900 : SD.gray300}`, background: SD.white,
                                         color: on ? SD.gray900 : SD.gray700, fontFamily: 'inherit', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
                                     {r.name}<span style={{ marginLeft: 4, fontWeight: 500, color: SD.gray500 }}>{r.count}</span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                )}
-                {gradeChips.length > 1 && (
-                    <div aria-label="숙소 종류" style={{ display: 'flex', gap: mobile ? 14 : 20, marginTop: 16, flexWrap: 'wrap' }}>
-                        {[{ value: ALL, label: '모든 숙소' }, ...gradeChips].map((g) => {
-                            const on = grade === g.value;
-                            return (
-                                <button key={g.value} type="button" aria-pressed={on} onClick={() => setGrade(g.value as LodgeGradeGroup | typeof ALL)}
-                                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: 0, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: 14,
-                                        fontWeight: on ? 700 : 500, color: on ? SD.gray900 : SD.gray600, cursor: 'pointer' }}>
-                                    <span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: 9999, boxSizing: 'border-box', border: on ? `5px solid ${SD.gray900}` : `1.5px solid ${SD.gray400}` }} />
-                                    {g.value === '고급게르' ? '고급 게르' : g.value === '일반게르' ? '일반 게르' : g.label}
                                 </button>
                             );
                         })}
@@ -269,7 +250,6 @@ function LodgeDetail({ lodge, mobile, onClose }: { lodge: PreviewLodge; mobile: 
                         {lodge.types.map((t) => (
                             <span key={t} style={{ display: 'inline-flex', alignItems: 'center', height: 26, padding: '0 10px', borderRadius: 9999, background: SD.mint50, color: SD.mint700, fontSize: 12, fontWeight: 700 }}>{typeLabel(t, lodge.grade)}</span>
                         ))}
-                        {lodge.types.length > 1 && <span style={{ fontSize: 13, color: SD.gray600 }}>두 가지 중 골라 묵을 수 있어요</span>}
                     </div>
                     <h2 id="lp-detail-title" style={{ margin: '10px 0 0', fontSize: mobile ? 22 : 28, lineHeight: 1.35, fontWeight: 700, letterSpacing: '-0.3px', wordBreak: 'keep-all' }}>{lodge.name}</h2>
                     {lodge.region && (

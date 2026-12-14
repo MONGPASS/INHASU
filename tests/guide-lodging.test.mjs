@@ -27,7 +27,7 @@ test('등록 숙소를 지역 목록 순서로 고객용 목록으로 바꾸고,
     const gobi = list.find((l) => l.name === 'Gobi Camp');
     assert.deepEqual(gobi.tags, ['사막', '낙타']);
     assert.equal(m.gradeLabel(gobi), '일반 게르');
-    assert.equal(m.gradeLabel(list.find((l) => l.name === 'Khuvsgul Ger')), '고급 게르');
+    assert.equal(m.gradeLabel(list.find((l) => l.name === 'Khuvsgul Ger')), '고급 게르 · 일반 게르');
     assert.deepEqual(m.previewLodges(null, CATS), []);
     assert.deepEqual(m.previewLodges([], CATS), []);
 });
@@ -77,17 +77,31 @@ test('객실(게르) 비치품은 관리자 ‘객실 비품’ 칸이나 소개
     assert.equal(fromDesc.intro, '도심 호텔');
 });
 
-test('한 캠프에 고급·일반 게르가 함께 있으면 두 종류로 읽고, 종류 고르기에 둘 다 걸린다', () => {
+test('게르 캠프는 지역별로 고급·일반 게르 꼬리표를 함께 달고, 남고비 일반 게르 계약 캠프·차강소브락만 일반 게르', () => {
     assert.deepEqual(m.lodgeTypesOf('고급게르, 일반게르'), ['고급게르', '일반게르']);
     assert.deepEqual(m.lodgeTypesOf('고급/일반 게르'), ['고급게르', '일반게르']);
-    assert.deepEqual(m.lodgeTypesOf('고급·일반 게르'), ['고급게르', '일반게르']);
-    assert.deepEqual(m.lodgeTypesOf('일반게르', ['고급게르', '사막']), ['고급게르', '일반게르']);
-    assert.deepEqual(m.lodgeTypesOf('고급게르'), ['고급게르']);
     assert.deepEqual(m.lodgeTypesOf('5성급 호텔'), ['호텔']);
     assert.deepEqual(m.lodgeTypesOf('게스트하우스'), ['기타']);
-    const [camp] = m.previewLodges({ C: { name: 'C', grade: '고급게르, 일반게르' } }, []);
-    assert.deepEqual(camp.types, ['고급게르', '일반게르']);
-    assert.equal(m.gradeLabel(camp), '고급 게르 · 일반 게르');
-    const [guest] = m.previewLodges({ G: { name: 'G', grade: '게스트하우스' } }, []);
-    assert.equal(m.gradeLabel(guest), '게스트하우스');
+    const list = m.previewLodges({
+        T: { name: '테를지 캠프', region: '테를지', grade: '일반게르' },
+        H: { name: '홉스골 캠프', region: '홉스골', grade: '고급게르' },
+        S1: { name: '욜링암 캠프', region: '남고비', grade: '일반게르' },
+        S2: { name: '고비 럭셔리', region: '남고비', grade: '고급게르' },
+        C: { name: '차강소브락 캠프', region: '남고비', grade: '고급게르' },
+        M: { name: '바가가즈 캠프', region: '중고비', grade: '일반게르' },
+        U: { name: '시내 호텔', region: '울란바타르', grade: '4성급 호텔' },
+        G: { name: 'G', grade: '게스트하우스' },
+    }, []);
+    const by = Object.fromEntries(list.map((l) => [l.name, l.types]));
+    assert.deepEqual(by['테를지 캠프'], ['고급게르', '일반게르']);
+    assert.deepEqual(by['홉스골 캠프'], ['고급게르', '일반게르']);
+    assert.deepEqual(by['욜링암 캠프'], ['일반게르']);
+    assert.deepEqual(by['고비 럭셔리'], ['고급게르', '일반게르']);
+    assert.deepEqual(by['차강소브락 캠프'], ['일반게르']);
+    assert.deepEqual(by['바가가즈 캠프'], ['고급게르', '일반게르']);
+    assert.deepEqual(by['시내 호텔'], ['호텔']);
+    assert.equal(m.gradeLabel(list.find((l) => l.name === 'G')), '게스트하우스');
+    const ui = readFileSync(new URL('../src/components/guide/LodgingPreview.tsx', import.meta.url), 'utf8');
+    assert.ok(!ui.includes('aria-label="숙소 종류"'), '등급으로 나누는 고르기는 없다');
 });
+

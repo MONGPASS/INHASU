@@ -58,6 +58,22 @@ export function lodgeTypesOf(grade: string, tags: string[] = []): LodgeGradeGrou
     return TYPE_ORDER.filter((t) => found.has(t));
 }
 
+const ONLY_STANDARD = /차강\s*소브?르?가?\s*락|차강\s*소와르가|tsagaan\s*s[uo]v?[ae]?rga/i;
+const MIDDLE_GOBI = /중고비|중앙\s*고비|바가\s*가즈|baga\s*gaz|dundgo[bv]i|middle\s*gobi/i;
+/** 남고비 숙소인지(지역 묶음 ‘고비 · 남부’에서 중고비를 뺀 곳) */
+export const isSouthGobi = (region: string) => lodgeZoneOf(region) === '고비 · 남부' && !MIDDLE_GOBI.test(region);
+/**
+ * 고객 화면의 게르 꼬리표(2026-12-14 오너 결정): 게르 캠프는 어느 지역이든 고급 게르·일반 게르를 모두 고를 수 있으므로
+ * 두 꼬리표를 함께 단다. 단 남고비는 일반 게르로 계약한 캠프(관리자 등급에 고급 게르가 없는 곳)를 일반 게르로 두고,
+ * 차강소브락은 늘 일반 게르뿐이다. 호텔·그 밖의 숙소는 등급 그대로.
+ */
+export function displayTypes(name: string, region: string, types: LodgeGradeGroup[]): LodgeGradeGroup[] {
+    if (!types.some((t) => t === '고급게르' || t === '일반게르')) return types;
+    if (ONLY_STANDARD.test(name) || ONLY_STANDARD.test(region)) return ['일반게르'];
+    if (isSouthGobi(region) && !types.includes('고급게르')) return ['일반게르'];
+    return ['고급게르', '일반게르'];
+}
+
 /** 등록 정보 한 덩어리(이름 → 숙소)를 고객용 목록으로. 지역 목록 순서 → 이름 순. */
 export function previewLodges(data: unknown, cats: unknown): PreviewLodge[] {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return [];
@@ -71,7 +87,7 @@ export function previewLodges(data: unknown, cats: unknown): PreviewLodge[] {
         const region = text(raw.region);
         const grade = text(raw.grade);
         const tags = text(raw.tags).split(/[,#\n]/).map((t) => t.trim()).filter(Boolean);
-        const types = lodgeTypesOf(grade, tags);
+        const types = displayTypes(name, region, lodgeTypesOf(grade, tags));
         return [{
             name, region, zone: lodgeZoneOf(region), grade, gradeGroup: types[0], types,
             photos: lodgingPhotos(raw), intro: text(d.desc), roomAmenities: text(d.roomAmenities), sharedFacilities: text(d.sharedFacilities),
