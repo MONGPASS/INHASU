@@ -3,7 +3,7 @@
  * 숙소 지역 목록(`/api/data/lodge_cats`)을 고객 화면용으로 묶는다. 공개 응답(`publicLodge`)만 읽고, 전화번호·운영 메모·출처는 보여 주지 않는다.
  */
 import { displayDetails, lodgingPhotos, type LodgingRecord } from '../../utils/lodgingDisplay';
-import { lodgeGradeGroupOf, lodgeZoneOf, type LodgeGradeGroup } from '../../utils/lodgeZones';
+import { lodgeGradeGroupOf, type LodgeGradeGroup } from '../../utils/lodgeZones';
 
 export interface PreviewLodge {
     name: string;
@@ -24,49 +24,44 @@ export interface PreviewLodge {
     adminRegion: string;
 }
 
-/** ‘중앙몽골’·‘중부’처럼 넓게만 적힌 지역 */
-const BROAD_REGION = /^(중앙\s*몽골|중부|중부\s*몽골|central(\s*mongolia)?)$/i;
 /**
- * 고객 화면의 지역 분류(2026-12-14 오너 요청): 구 홈페이지(mongoliasky.co.kr)의 여행지 이름 기준으로 한 줄만 나눈다(세부 분류 없음).
- * 구 홈페이지 메뉴 ‘몽골여행 전체’의 중부 투어 · 고비 사막 · 훕스골 호수에 울란바타르 시내 호텔 칸을 더했다.
+ * 고객 화면의 지역 탭(2026-12-14 오너 결정): 구 홈페이지(mongoliasky.co.kr) 숙소 게시판의 탭 그대로, 이 순서로 한 줄.
+ * 큰 묶음(중부·남고비)은 만들지 않는다. 숙소마다 관리자 지역 → 이름 → 태그 → 주소 → 소개 순서로 찾아 처음 걸리는 탭에 넣는다.
  */
-export const OLD_SITE_REGIONS = ['울란바타르', '중부', '고비 사막', '훕스골 호수'] as const;
-export const OTHER_REGION = '그 밖의 지역';
-export function oldSiteRegionOf(area: string): string {
-    const zone = lodgeZoneOf(area);
-    if (zone === '울란바타르 · 근교') return /테를지|terelj|호스타이|후스타이|hustai|khustai/i.test(area) ? '중부' : '울란바타르';
-    if (zone === '중부') return '중부';
-    if (zone === '고비 · 남부') return '고비 사막';
-    if (zone === '북부') return '훕스골 호수';
-    return OTHER_REGION;
-}
-
-/** 정확한 지역명과 찾는 낱말(숙소 이름 → 태그 → 주소 → 소개 순서로 처음 걸리는 것) */
-const EXACT_AREAS: ReadonlyArray<[string, RegExp]> = [
-    ['테를지', /테를지|terelj/i],
-    ['호스타이', /호스타이|후스타이|hustai|khustai/i],
-    ['엘승타사르해', /엘승\s*타사르해|엘승|미니\s*사막|elsen\s*tasarkhai|elsen|mini\s*gobi|미니\s*고비/i],
-    ['하르호린', /하르호린|하라호름|카라코룸|kharkhorin|karakorum|에르덴\s*조|erdene\s*zuu/i],
-    ['쳉헤르', /쳉헤르|챙헤르|tsenkher|tsenher|tsenkh/i],
-    ['오르홍 폭포', /오르홍|orkhon/i],
-    ['어기 호수', /어기\s*(호수|누르)|어기|ugii|ogii/i],
-    ['쳉헤르', /온천|hot\s*spring/i],
-    ['테르힝 차강 호수', /테르힝|terkhiin|차강\s*호수/i],
-    ['체체를렉', /체체를렉|tsetserleg/i],
+export const LODGE_TABS: ReadonlyArray<{ title: string; area: string; re: RegExp }> = [
+    { title: '울란바타르 숙소', area: '울란바타르', re: /울란바타르|울란바토르|ulaan\s*baatar|ulan\s*bator/i },
+    { title: '테를지 국립 공원 숙소', area: '테를지 국립 공원', re: /테를지|테렐지|terelj/i },
+    { title: '미니사막 숙소', area: '미니사막', re: /미니\s*사막|미니\s*고비|엘승|elsen|mini\s*(gobi|desert)/i },
+    { title: '하르허링 숙소', area: '하르허링', re: /하르허링|하르호린|하라호름|카라코룸|kharkhorin|karakorum|에르덴\s*조|erdene\s*zuu/i },
+    { title: '쳉헤르 온천 숙소', area: '쳉헤르 온천', re: /쳉헤르|챙헤르|tsenkher|tsenher|온천|hot\s*spring/i },
+    { title: '어르헝 폭포 숙소', area: '어르헝 폭포', re: /어르헝|오르홍|orkhon|울란\s*츠트갈랑|ulaan\s*tsutgalan/i },
+    { title: '호스타이 국립 공원 숙소', area: '호스타이 국립 공원', re: /호스타이|후스타이|hustai|khustai/i },
+    { title: '우기 호수 숙소', area: '우기 호수', re: /우기\s*(호수|누르)|어기\s*(호수|누르)|^우기$|^어기$|ugii|ogii\s*(lake|nuur)/i },
+    { title: '차간소브락 숙소', area: '차간소브락', re: /차[간강]\s*소[브와]?[르]?[가]?\s*락|차강\s*소와르가|tsagaan\s*s[uo]v?[ae]?rga/i },
+    { title: '바양작 숙소', area: '바양작', re: /바양\s*작|bayan\s*zag/i },
+    { title: '욜린암 숙소', area: '욜린암', re: /욜[린링]\s*암|yol(yn|iin)?\s*am\b/i },
+    { title: '홍고린 엘스 숙소', area: '홍고린 엘스', re: /홍고[린르]\s*엘스|khongor|hongor/i },
+    { title: '바그가즈린촐로 숙소', area: '바그가즈린촐로', re: /바[그가]\s*가즈|baga\s*gaz/i },
+    { title: '옹기 사원 숙소', area: '옹기 사원', re: /옹기|ongi/i },
+    { title: '홉스골', area: '홉스골', re: /[홉훕]스[골굴]|khuvsgul|kh?ovsgol|무릉|m[oö]r[oö]n|하트갈|khatgal/i },
+    { title: '신에데르', area: '신에데르', re: /신\s*에데르|shine[-\s]*ider/i },
+    { title: '차강노르', area: '차강노르', re: /차강\s*노르|tsagaan\s*nuur|테르힝|terkhiin/i },
+    { title: '볼강', area: '볼강', re: /볼강|bulgan/i },
+    { title: '에르덴트', area: '에르덴트', re: /에르데네?트|erdenet/i },
 ];
+/** 어느 탭에도 넣지 못한 숙소(전체 보기에만 이 제목으로 모아 보인다) */
+export const OTHER_REGION = '지역 확인 중';
+/** 남고비 탭(일반 게르로 계약한 캠프는 일반 게르만 — 2026-12-14 오너 결정) */
+const SOUTH_GOBI_TABS = new Set(['차간소브락 숙소', '바양작 숙소', '욜린암 숙소', '홍고린 엘스 숙소', '옹기 사원 숙소']);
 
-/**
- * 고객 화면에 보이는 지역(2026-12-14 오너 요청): 관리자 지역이 ‘중앙몽골’처럼 넓으면 숙소 이름·태그·주소·소개에서
- * 정확한 지역명을 찾아 쓴다. 찾지 못하면 관리자 지역 그대로 둔다. 관리자 자료는 바꾸지 않는다.
- */
-export function exactAreaOf(region: string, ...texts: string[]): string {
-    if (!BROAD_REGION.test(region.trim())) return region;
+/** 관리자 지역 → 이름 → 태그 → 주소 → 소개 순서로 처음 걸리는 탭(없으면 OTHER_REGION) */
+export function lodgeTabOf(...texts: string[]): string {
     for (const t of texts) {
         if (!t) continue;
-        const hit = EXACT_AREAS.find(([, re]) => re.test(t));
-        if (hit) return hit[0];
+        const hit = LODGE_TABS.find((tab) => tab.re.test(t));
+        if (hit) return hit.title;
     }
-    return region;
+    return OTHER_REGION;
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -105,28 +100,22 @@ export function lodgeTypesOf(grade: string, tags: string[] = []): LodgeGradeGrou
     return TYPE_ORDER.filter((t) => found.has(t));
 }
 
-const ONLY_STANDARD = /차강\s*소브?르?가?\s*락|차강\s*소와르가|tsagaan\s*s[uo]v?[ae]?rga/i;
-const MIDDLE_GOBI = /중고비|중앙\s*고비|바가\s*가즈|baga\s*gaz|dundgo[bv]i|middle\s*gobi/i;
-/** 남고비 숙소인지(지역 묶음 ‘고비 · 남부’에서 중고비를 뺀 곳) */
-export const isSouthGobi = (region: string) => lodgeZoneOf(region) === '고비 · 남부' && !MIDDLE_GOBI.test(region);
+const ONLY_STANDARD = /차[간강]\s*소[브와]?[르]?[가]?\s*락|차강\s*소와르가|tsagaan\s*s[uo]v?[ae]?rga/i;
 /**
  * 고객 화면의 게르 꼬리표(2026-12-14 오너 결정): 게르 캠프는 어느 지역이든 고급 게르·일반 게르를 모두 고를 수 있으므로
- * 두 꼬리표를 함께 단다. 단 남고비는 일반 게르로 계약한 캠프(관리자 등급에 고급 게르가 없는 곳)를 일반 게르로 두고,
- * 차강소브락은 늘 일반 게르뿐이다. 호텔·그 밖의 숙소는 등급 그대로.
+ * 두 꼬리표를 함께 단다. 단 남고비(차간소브락·바양작·욜린암·홍고린 엘스·옹기 사원 탭)는 일반 게르로 계약한 캠프
+ * (관리자 등급에 고급 게르가 없는 곳)를 일반 게르로 두고, 차간소브락은 늘 일반 게르뿐이다. 호텔·그 밖의 숙소는 등급 그대로.
  */
-export function displayTypes(name: string, region: string, types: LodgeGradeGroup[]): LodgeGradeGroup[] {
+export function displayTypes(name: string, tab: string, types: LodgeGradeGroup[]): LodgeGradeGroup[] {
     if (!types.some((t) => t === '고급게르' || t === '일반게르')) return types;
-    if (ONLY_STANDARD.test(name) || ONLY_STANDARD.test(region)) return ['일반게르'];
-    if (isSouthGobi(region) && !types.includes('고급게르')) return ['일반게르'];
+    if (ONLY_STANDARD.test(name) || tab === '차간소브락 숙소') return ['일반게르'];
+    if (SOUTH_GOBI_TABS.has(tab) && !types.includes('고급게르')) return ['일반게르'];
     return ['고급게르', '일반게르'];
 }
 
-/** 등록 정보 한 덩어리(이름 → 숙소)를 고객용 목록으로. 지역 목록 순서 → 이름 순. */
-export function previewLodges(data: unknown, cats: unknown): PreviewLodge[] {
+/** 등록 정보 한 덩어리(이름 → 숙소)를 고객용 목록으로. 탭 순서 → 이름 순. */
+export function previewLodges(data: unknown, _cats?: unknown): PreviewLodge[] {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return [];
-    const order = Array.isArray(cats) ? cats.map(text).filter(Boolean) : [];
-    const zoneRank = (z: string) => { const i = (OLD_SITE_REGIONS as readonly string[]).indexOf(z); return i < 0 ? OLD_SITE_REGIONS.length : i; };
-    const rank = (region: string) => { const i = order.indexOf(region); return i < 0 ? order.length : i; };
     const list = Object.entries(data as Record<string, LodgingRecord>).flatMap(([key, raw]) => {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
         const name = text(raw.name) || text(key);
@@ -135,23 +124,25 @@ export function previewLodges(data: unknown, cats: unknown): PreviewLodge[] {
         const adminRegion = text(raw.region);
         const grade = text(raw.grade);
         const tags = text(raw.tags).split(/[,#\n]/).map((t) => t.trim()).filter(Boolean);
-        const region = exactAreaOf(adminRegion, name, tags.join(' '), text(d.address), text(d.desc));
-        const types = displayTypes(name, region, lodgeTypesOf(grade, tags));
+        const zone = lodgeTabOf(adminRegion, name, tags.join(' '), text(d.address), text(d.desc));
+        const region = LODGE_TABS.find((t) => t.title === zone)?.area ?? adminRegion;
+        const types = displayTypes(name, zone, lodgeTypesOf(grade, tags));
         return [{
-            name, region, zone: oldSiteRegionOf(region), grade, gradeGroup: types[0], types,
+            name, region, zone, grade, gradeGroup: types[0], types,
             photos: lodgingPhotos(raw), intro: text(d.desc), roomAmenities: text(d.roomAmenities), sharedFacilities: text(d.sharedFacilities),
             address: text(d.address),
             tags, adminRegion,
         }];
     });
-    return list.sort((a, b) => zoneRank(a.zone) - zoneRank(b.zone) || rank(a.adminRegion) - rank(b.adminRegion) || a.region.localeCompare(b.region, 'ko') || a.name.localeCompare(b.name, 'ko'));
+    const tabRank = (z: string) => { const i = LODGE_TABS.findIndex((t) => t.title === z); return i < 0 ? LODGE_TABS.length : i; };
+    return list.sort((a, b) => tabRank(a.zone) - tabRank(b.zone) || a.name.localeCompare(b.name, 'ko'));
 }
 
 export interface LodgeZoneGroup { title: string; count: number }
 
-/** 지역 탭(구 홈페이지 지역 이름 순서, 숙소가 있는 곳만) */
+/** 지역 탭(숙소가 있는 탭만, LODGE_TABS 순서 — 못 넣은 숙소 묶음은 맨 뒤) */
 export function lodgeZoneGroups(lodges: PreviewLodge[]): LodgeZoneGroup[] {
-    return [...OLD_SITE_REGIONS, OTHER_REGION].flatMap((title) => {
+    return [...LODGE_TABS.map((t) => t.title), OTHER_REGION].flatMap((title) => {
         const count = lodges.filter((l) => l.zone === title).length;
         return count ? [{ title, count }] : [];
     });

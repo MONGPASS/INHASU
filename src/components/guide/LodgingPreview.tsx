@@ -9,9 +9,9 @@ import { useGuideMedia } from '../../hooks/useGuideMedia';
 import { shortLink, shortThumb, videoThumb } from './guideMedia';
 import { chipStyle } from './guideShared';
 import { PlayBadge } from './GuideParts';
-import { amenityList, facilityItems, typeLabel, lodgeZoneGroups, previewLodges, type PreviewLodge } from './lodgingPreview';
+import { amenityList, facilityItems, typeLabel, lodgeZoneGroups, previewLodges, LODGE_TABS, type PreviewLodge } from './lodgingPreview';
 
-const ALL = '전체';
+const ALL = '전체 보기';
 const COVER: CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
 const SHORT_KIND = '숙소 인증';
 
@@ -94,7 +94,6 @@ export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
                 </span>
                 <span style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0 2px' }}>
                     <span style={{ fontSize: mobile ? 15 : 17, lineHeight: 1.4, fontWeight: 700, wordBreak: 'keep-all', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{l.name}</span>
-                    {l.region && <span style={{ fontSize: 13, color: SD.gray600 }}>{l.region}</span>}
                     <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
                         {l.types.map((t) => (
                             <span key={t} style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', borderRadius: 9999, background: SD.mint50, color: SD.mint700, fontSize: 12, fontWeight: 700 }}>{typeLabel(t, l.grade)}</span>
@@ -121,7 +120,7 @@ export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
             {/* 지역 · 숙소 종류 */}
             <section aria-label="숙소 고르기" style={{ ...wrap, paddingTop: mobile ? 24 : 40 }}>
                 <div role="tablist" aria-label="지역" style={chipRow}>
-                    {[{ title: ALL, count: lodges.length }, ...zones].map((z) => (
+                    {[{ title: ALL, count: lodges.length }, ...LODGE_TABS.map((t) => ({ title: t.title, count: lodges.filter((l) => l.zone === t.title).length }))].map((z) => (
                         <button key={z.title} type="button" role="tab" aria-selected={zone === z.title} onClick={() => pickZone(z.title)} style={chipStyle(zone === z.title, chipH)}>
                             {z.title}<span style={{ marginLeft: 4, fontWeight: 500, opacity: 0.7 }}>{z.count}</span>
                         </button>
@@ -140,7 +139,7 @@ export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
                     </div>
                 ) : !shown.length ? (
                     <div style={{ marginTop: 24, padding: '40px 16px', borderRadius: 16, background: SD.gray50, textAlign: 'center' }}>
-                        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{lodges.length ? '조건에 맞는 숙소가 없어요' : '숙소 정보를 준비하고 있어요'}</p>
+                        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{lodges.length ? '이 지역 숙소는 준비하고 있어요' : '숙소 정보를 준비하고 있어요'}</p>
                     </div>
                 ) : sections.map((s) => (
                     <div key={s.title || 'list'} style={{ marginTop: mobile ? 28 : 40 }}>
