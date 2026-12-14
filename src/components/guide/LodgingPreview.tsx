@@ -65,16 +65,13 @@ export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
     const lodgeShorts = shorts[SHORT_KIND] || [];
     const zones = useMemo(() => lodgeZoneGroups(lodges), [lodges]);
     const [zone, setZone] = useState(ALL);
-    const [region, setRegion] = useState(ALL);
     const [open, setOpen] = useState<PreviewLodge | null>(null);
 
-    const zoneInfo = zones.find((z) => z.title === zone);
-    const shown = lodges.filter((l) => (zone === ALL || l.zone === zone)
-        && (region === ALL || (l.region || '지역 미정') === region));
+    const shown = lodges.filter((l) => zone === ALL || l.zone === zone);
     const sections = zone === ALL
         ? zones.map((z) => ({ title: z.title, items: shown.filter((l) => l.zone === z.title) })).filter((s) => s.items.length)
         : [{ title: '', items: shown }];
-    const pickZone = (z: string) => { setZone(z); setRegion(ALL); };
+    const pickZone = (z: string) => setZone(z);
 
     const pad = mobile ? '0 16px' : undefined;
     const wrap: CSSProperties = mobile ? { padding: pad } : SD_CONTAINER;
@@ -130,20 +127,6 @@ export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
                         </button>
                     ))}
                 </div>
-                {zoneInfo && zoneInfo.regions.length > 1 && (
-                    <div aria-label="세부 지역" style={{ ...chipRow, marginTop: 12 }}>
-                        {[{ name: ALL, count: zoneInfo.count }, ...zoneInfo.regions].map((r) => {
-                            const on = region === r.name;
-                            return (
-                                <button key={r.name} type="button" aria-pressed={on} onClick={() => setRegion(r.name)}
-                                    style={{ flex: 'none', height: 32, padding: '0 12px', borderRadius: 9999, border: `1px solid ${on ? SD.gray900 : SD.gray300}`, background: SD.white,
-                                        color: on ? SD.gray900 : SD.gray700, fontFamily: 'inherit', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                                    {r.name}<span style={{ marginLeft: 4, fontWeight: 500, color: SD.gray500 }}>{r.count}</span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                )}
             </section>
 
             {/* 숙소 목록 */}

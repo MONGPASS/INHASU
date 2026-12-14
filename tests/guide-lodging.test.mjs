@@ -21,7 +21,7 @@ const CATS = ['홉스골', '테를지', '홍고린엘스'];
 
 test('등록 숙소를 지역 목록 순서로 고객용 목록으로 바꾸고, 전화번호는 넣지 않는다', () => {
     const list = m.previewLodges(LODGES, CATS);
-    assert.deepEqual(list.map((l) => l.name), ['Khuvsgul Ger', 'Terelj Lodge', 'Gobi Camp', 'Mystery']);
+    assert.deepEqual(list.map((l) => l.name), ['Terelj Lodge', 'Gobi Camp', 'Khuvsgul Ger', 'Mystery']);
     for (const l of list) assert.equal('phone' in l, false);
     assert.equal(JSON.stringify(list).includes('99112233'), false);
     const gobi = list.find((l) => l.name === 'Gobi Camp');
@@ -36,10 +36,19 @@ test('지역 묶음은 숙소가 있는 묶음만, 숫자는 묶음 안 숙소 �
     const groups = m.lodgeZoneGroups(m.previewLodges(LODGES, CATS));
     const total = groups.reduce((n, g) => n + g.count, 0);
     assert.equal(total, 4);
-    for (const g of groups) {
-        assert.ok(g.count > 0);
-        assert.equal(g.regions.reduce((n, r) => n + r.count, 0), g.count);
-    }
+    for (const g of groups) assert.ok(g.count > 0);
+    assert.deepEqual(groups.map((g) => g.title), ['중부', '고비 사막', '훕스골 호수', '그 밖의 지역']);
+});
+
+test('지역은 구 홈페이지 이름 한 줄로 나눈다(세부 분류 없음)', () => {
+    assert.equal(m.oldSiteRegionOf('울란바타르'), '울란바타르');
+    assert.equal(m.oldSiteRegionOf('테를지'), '중부');
+    assert.equal(m.oldSiteRegionOf('엘승타사르해'), '중부');
+    assert.equal(m.oldSiteRegionOf('남고비'), '고비 사막');
+    assert.equal(m.oldSiteRegionOf('중고비'), '고비 사막');
+    assert.equal(m.oldSiteRegionOf('홉스골'), '훕스골 호수');
+    const ui = readFileSync(new URL('../src/components/guide/LodgingPreview.tsx', import.meta.url), 'utf8');
+    assert.ok(!ui.includes('세부 지역'));
 });
 
 test('시설 칸은 쉼표·가운뎃점·줄바꿈으로 나눈다', () => {
@@ -105,3 +114,15 @@ test('게르 캠프는 지역별로 고급·일반 게르 꼬리표를 함께 �
     assert.ok(!ui.includes('aria-label="숙소 종류"'), '등급으로 나누는 고르기는 없다');
 });
 
+
+test('‘중앙몽골’로만 적힌 숙소는 이름·태그·주소·소개에서 정확한 지역명을 찾아 보여 준다', () => {
+    assert.equal(m.exactAreaOf('중앙몽골', 'Elsen Tasarkhai Camp'), '엘승타사르해');
+    assert.equal(m.exactAreaOf('중앙몽골', '은하수 캠프', '', '우브르항가이 하르호린 솜'), '하르호린');
+    assert.equal(m.exactAreaOf('중앙몽골', '캠프', '', '', '쳉헤르 온천 옆 캠프'), '쳉헤르');
+    assert.equal(m.exactAreaOf('중앙몽골', '이름만 있는 캠프'), '중앙몽골');
+    assert.equal(m.exactAreaOf('남고비', 'Elsen camp'), '남고비', '넓은 지역명이 아니면 그대로');
+    const [l] = m.previewLodges({ A: { name: '어기 호수 캠프', region: '중앙몽골', grade: '일반게르' } }, ['중앙몽골']);
+    assert.equal(l.region, '어기 호수');
+    assert.equal(l.adminRegion, '중앙몽골');
+    assert.equal(l.zone, '중부');
+});
