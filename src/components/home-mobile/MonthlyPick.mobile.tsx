@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { isUsableImage, won } from '../desktop-primitives/mwTokens';
 import type { HomeProduct } from '../home-desktop/homeDesktopData';
-import { packageLabel } from '../home-desktop/TourCard.desktop';
+import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import type { Category } from '../../types/category';
 import { HOME_IMG, PICK_TABS } from '../home/homeContent';
 import { pickFallback, pickTabImage, slotProducts, type HomeSettings } from '../home/homeSettings';
@@ -15,12 +15,12 @@ function PickCard({ p }: { p: HomeProduct }) {
     const go = useGo();
     const images = p.mainImages.filter(isUsableImage);
     const [a, b = a, c = b] = images;
-    const tags = [p.duration, packageLabel(p.packageType), ...p.tags.slice(0, 1)].filter(Boolean).map((t) => `#${t}`).join(' ');
+    const tags = [p.duration, ...p.tags.slice(0, 1)].filter(Boolean).map((t) => `#${t}`).join(' ');
     const cell = { position: 'relative', borderRadius: 8, overflow: 'hidden', background: SD.gray200 } as const;
     return (
         <a {...linkTo(go, `/products/${p.id}`)} style={{ flex: '0 0 280px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, color: SD.gray900, textDecoration: 'none' }}>
             <span style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateRows: 'repeat(2, minmax(0, 1fr))', gap: 6, height: 170, marginBottom: 8 }}>
-                <span style={{ ...cell, gridRow: 'span 2' }}><MPhoto src={a} alt={`${p.name} | ${p.category}`} sizes="140px" /></span>
+                <span style={{ ...cell, gridRow: 'span 2' }}><MPhoto src={a} alt={`${p.name} | ${p.category}`} sizes="140px" /><TourTypeBadge type={p.packageType} size="sm" /></span>
                 <span style={cell}><MPhoto src={b} sizes="140px" /></span>
                 <span style={cell}><MPhoto src={c} sizes="140px" /></span>
             </span>

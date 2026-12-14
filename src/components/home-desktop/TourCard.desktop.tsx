@@ -1,22 +1,12 @@
-import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ResponsiveProductImage } from '../common/ResponsiveProductImage';
 import { useWishlist } from '../../hooks/useWishlist';
 import { isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { SD, SIcon } from '../site-seed/seed';
 import { discountPct, type HomeProduct } from './homeDesktopData';
+import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 
 export const packageLabel = (type: HomeProduct['packageType']) => (type === 'full' ? '풀패키지' : type === 'value' ? '실속형' : '');
-
-/** 사진 위 왼쪽의 흰 꼬리표(풀패키지·실속형). */
-export function CardBadge({ children }: { children: ReactNode }) {
-    return (
-        <span style={{ position: 'absolute', left: 10, top: 10, height: 24, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 6, background: SD.white,
-            color: SD.gray900, fontSize: 12, fontWeight: 700, pointerEvents: 'none' }}>
-            {children}
-        </span>
-    );
-}
 
 /** 사진 위 오른쪽의 찜 버튼(누르는 칸 44px, 보이는 원 32px). 로그인하지 않았으면 로그인으로 보낸다(useWishlist). */
 export function HeartButton({ product, inset = 10, small = false }: { product: HomeProduct; inset?: number; small?: boolean }) {
@@ -41,7 +31,6 @@ export function TourCardDesktop({ p, ratio = '4 / 3', sizes = '(max-width: 700px
     const navigate = useNavigate();
     const img = p.mainImages[0];
     const off = discountPct(p);
-    const badge = packageLabel(p.packageType);
     const href = `/products/${p.id}`;
     return (
         <a href={href} onClick={(e) => { e.preventDefault(); navigate(href); }}
@@ -51,7 +40,7 @@ export function TourCardDesktop({ p, ratio = '4 / 3', sizes = '(max-width: 700px
                     <ResponsiveProductImage src={img} sizes={sizes} alt={`${p.name} | ${p.category}`} loading="lazy" decoding="async"
                         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 )}
-                {badge && <CardBadge>{badge}</CardBadge>}
+                <TourTypeBadge type={p.packageType} size="md" />
                 <HeartButton product={p} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

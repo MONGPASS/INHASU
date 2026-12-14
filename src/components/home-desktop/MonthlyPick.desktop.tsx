@@ -6,7 +6,7 @@ import type { Category } from '../../types/category';
 import { HOME_IMG, PICK_TABS } from '../home/homeContent';
 import { pickFallback, pickTabImage, slotProducts, type HomeSettings } from '../home/homeSettings';
 import type { HomeProduct } from './homeDesktopData';
-import { packageLabel } from './TourCard.desktop';
+import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 
 const CARD = 384, GAP = 28;
 
@@ -15,14 +15,17 @@ function PickCard({ p }: { p: HomeProduct }) {
     const navigate = useNavigate();
     const images = p.mainImages.filter(isUsableImage);
     const [a, b = a, c = b] = images;
-    const tags = [p.duration, packageLabel(p.packageType), ...p.tags.slice(0, 2)].filter(Boolean).map((t) => `#${t}`).join(' ');
+    const tags = [p.duration, ...p.tags.slice(0, 2)].filter(Boolean).map((t) => `#${t}`).join(' ');
     const href = `/products/${p.id}`;
     const img = { width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8, display: 'block', background: SD.gray200 } as const;
     return (
         <a href={href} onClick={(e) => { e.preventDefault(); navigate(href); }}
             style={{ flex: `0 0 ${CARD}px`, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 10, color: SD.gray900, textDecoration: 'none' }}>
             <span style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateRows: 'repeat(2, minmax(0, 1fr))', gap: 8, height: 230, marginBottom: 16 }}>
-                {a ? <img src={a} alt={`${p.name} | ${p.category}`} loading="lazy" decoding="async" style={{ ...img, gridRow: 'span 2' }} /> : <span style={{ ...img, gridRow: 'span 2' }} />}
+                <span style={{ position: 'relative', gridRow: 'span 2', borderRadius: 8, overflow: 'hidden', minHeight: 0 }}>
+                    {a ? <img src={a} alt={`${p.name} | ${p.category}`} loading="lazy" decoding="async" style={img} /> : <span style={img} />}
+                    <TourTypeBadge type={p.packageType} size="md" />
+                </span>
                 {b ? <img src={b} alt="" loading="lazy" decoding="async" style={img} /> : <span style={img} />}
                 {c ? <img src={c} alt="" loading="lazy" decoding="async" style={img} /> : <span style={img} />}
             </span>
