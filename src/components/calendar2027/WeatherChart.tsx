@@ -22,7 +22,7 @@ export function WeatherChart() {
                 <defs><linearGradient id="mwc27-temp" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#7fb0ff" /><stop offset="1" stopColor="#ffc27a" /></linearGradient></defs>
                 {GRID.map(v => <g key={v}>
                     <line x1={L} x2={W - RR} y1={y(v)} y2={y(v)} stroke={v === 0 ? '#adb1ba' : '#eaebee'} strokeWidth="1" />
-                    <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#868b94" fontFamily={NUM}>{v}°</text>
+                    <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize="12" fill="#868b94" fontFamily={NUM}>{v}°</text>
                 </g>)}
                 {r.t.map(([lo, hi], m) => {
                     const x = L + CW * m + CW / 2;
