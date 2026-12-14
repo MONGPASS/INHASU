@@ -177,11 +177,8 @@ export function TourListDesktop() {
                 {loaded && regionSplit && groups.map((g, gi) => (
                     <section key={g.key} aria-label={g.title} style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-                        <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10, fontSize: 24, fontWeight: 700, lineHeight: 1.35, color: SD.gray900 }}>
+                        <h2 style={{ margin: 0, minWidth: 0, fontSize: 24, fontWeight: 700, lineHeight: 1.35, color: SD.gray900 }}>
                             {g.title}
-                            <span style={{ height: 26, padding: '0 10px', display: 'inline-flex', alignItems: 'center', borderRadius: 9999, background: SD.gray100, color: SD.gray600, fontSize: 13, fontWeight: 700 }}>
-                                {g.items.length}개
-                            </span>
                         </h2>
                         {gi === 0 && <SortText value={sort} options={SORT_PAIRS} onChange={setSort} />}
                         </div>
@@ -196,13 +193,8 @@ export function TourListDesktop() {
                 {!(loaded && regionSplit && groups.length > 0) && (
                 <section aria-label="투어 목록" style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-                        <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 10, fontSize: 24, fontWeight: 700, lineHeight: 1.35, color: SD.gray900 }}>
+                        <h2 style={{ margin: 0, minWidth: 0, fontSize: 24, fontWeight: 700, lineHeight: 1.35, color: SD.gray900 }}>
                             {listTitle}
-                            {loaded && (
-                                <span style={{ height: 26, padding: '0 10px', display: 'inline-flex', alignItems: 'center', borderRadius: 9999, background: SD.gray100, color: SD.gray600, fontSize: 13, fontWeight: 700 }}>
-                                    {items.length}개
-                                </span>
-                            )}
                         </h2>
                         {loaded && items.length > 1 && <SortText value={sort} options={SORT_PAIRS} onChange={setSort} />}
                         {query && (

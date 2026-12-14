@@ -160,11 +160,8 @@ export function TourListMobile() {
             {loaded && regionSplit && groups.map((g, gi) => (
                 <section key={g.key} aria-label={g.title} style={{ padding: gi === 0 ? '20px 20px 0' : '32px 20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <h2 style={{ margin: 0, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 700, color: SD.gray900 }}>
-                        <span style={{ minWidth: 0, wordBreak: 'keep-all' }}>{g.title}</span>
-                        <span style={{ flex: 'none', height: 22, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 9999, background: SD.gray100, color: SD.gray600, fontSize: 12, fontWeight: 700 }}>
-                            {g.items.length}개
-                        </span>
+                    <h2 style={{ margin: 0, minWidth: 0, flex: '1 1 auto', fontSize: 17, fontWeight: 700, lineHeight: 1.4, color: SD.gray900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {g.title}
                     </h2>
                     {gi === 0 && <SortText value={sort} options={SORT_OPTIONS} onChange={setSort} size={13} />}
                     </div>
@@ -177,11 +174,8 @@ export function TourListMobile() {
             {loaded && !(regionSplit && groups.length > 0) && (
                 <section aria-label="투어 목록" style={{ padding: '32px 20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                        <h2 style={{ margin: 0, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 700, color: SD.gray900 }}>
-                            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{listTitle}</span>
-                            <span style={{ flex: 'none', height: 22, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 9999, background: SD.gray100, color: SD.gray600, fontSize: 12, fontWeight: 700 }}>
-                                {items.length}개
-                            </span>
+                        <h2 style={{ margin: 0, minWidth: 0, flex: '1 1 auto', fontSize: 17, fontWeight: 700, lineHeight: 1.4, color: SD.gray900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {listTitle}
                         </h2>
                         {items.length > 1 && <SortText value={sort} options={SORT_OPTIONS} onChange={setSort} size={13} />}
                         {query && (
