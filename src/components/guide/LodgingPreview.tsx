@@ -10,7 +10,7 @@ import { LODGE_GRADE_GROUPS, type LodgeGradeGroup } from '../../utils/lodgeZones
 import { shortLink, shortThumb, videoThumb } from './guideMedia';
 import { chipStyle } from './guideShared';
 import { PlayBadge } from './GuideParts';
-import { facilityItems, gradeLabel, lodgeZoneGroups, previewLodges, type PreviewLodge } from './lodgingPreview';
+import { amenityList, facilityItems, gradeLabel, lodgeZoneGroups, previewLodges, type PreviewLodge } from './lodgingPreview';
 
 const ALL = '전체';
 const COVER: CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
@@ -56,7 +56,7 @@ function Photo({ src, alt, mobile, sizes }: { src?: string; alt: string; mobile:
 
 /**
  * 여행 숙소 미리보기(여행 가이드 둘째 탭, 2026-12-14 오너 요청). 구 홈페이지(mongoliasky.co.kr)의 ‘은하수 숙소’처럼
- * 숙소 카드(사진 · 이름 · 숙소 종류)를 지역별로 보여 주고, 누르면 등급·게르(객실) 내부 시설·부대시설·소개·사진을 연다.
+ * 숙소 카드(사진 · 이름 · 숙소 종류)를 지역별로 보여 주고, 누르면 등급·게르(객실) 비치품·부대시설·소개·사진을 연다.
  * 아래는 ‘숙소 인증’ 쇼츠(관리자 ‘여행 가이드 관리’).
  */
 export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
@@ -238,10 +238,11 @@ function LodgeDetail({ lodge, mobile, onClose }: { lodge: PreviewLodge; mobile: 
     const rows: { label: string; items: string[] }[] = [
         { label: '등급', items: [gradeLabel(lodge)] },
         { label: '지역', items: [lodge.region].filter(Boolean) },
-        { label: lodge.gradeGroup === '호텔' ? '객실 내부 시설' : '게르 내부 시설', items: facilityItems(lodge.roomAmenities) },
         { label: '부대시설', items: facilityItems(lodge.sharedFacilities) },
         { label: '위치', items: [lodge.address].filter(Boolean) },
     ].filter((r) => r.items.length);
+    const amenities = amenityList(lodge.roomAmenities);
+    const amenityTitle = lodge.gradeGroup === '고급게르' || lodge.gradeGroup === '일반게르' ? '게르에 비치된 것' : '객실에 비치된 것';
     const main = lodge.photos[Math.min(photo, lodge.photos.length - 1)];
 
     return createPortal(
@@ -283,6 +284,22 @@ function LodgeDetail({ lodge, mobile, onClose }: { lodge: PreviewLodge; mobile: 
                             </div>
                         )}
                     </div>
+
+                    {amenities.items.length > 0 && (
+                        <section aria-labelledby="lp-amenity-title" style={{ marginTop: 24, padding: mobile ? '16px' : '20px 24px', borderRadius: 16, background: SD.gray50 }}>
+                            <h3 id="lp-amenity-title" style={{ margin: 0, fontSize: 16, fontWeight: 700, color: SD.gray900 }}>
+                                {amenityTitle}{amenities.note && <span style={{ marginLeft: 6, fontSize: 13, fontWeight: 400, color: SD.gray600 }}>{amenities.note}</span>}
+                            </h3>
+                            <ul style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'grid', gridTemplateColumns: mobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
+                                {amenities.items.map((it) => (
+                                    <li key={it} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 14, lineHeight: 1.5, color: SD.gray900, wordBreak: 'keep-all' }}>
+                                        <span style={{ flex: 'none', marginTop: 2, color: SD.mint700, display: 'inline-flex' }}><SIcon name="checkMark" size={16} stroke={2} /></span>{it}
+                                    </li>
+                                ))}
+                            </ul>
+                            <p style={{ margin: '12px 0 0', fontSize: 12, color: SD.gray600 }}>숙소 사정에 따라 달라질 수 있어요.</p>
+                        </section>
+                    )}
 
                     {rows.length > 0 && (
                         <dl style={{ margin: '24px 0 0', padding: 0, borderTop: `1px solid ${SD.gray200}` }}>

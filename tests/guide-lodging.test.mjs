@@ -67,3 +67,12 @@ test('숙소 미리보기 주소가 라우터·검색 메타에 있고 매거진
     const ui = readFileSync('src/components/guide/LodgingPreview.tsx', 'utf8');
     assert.equal(/\.phone\b/.test(ui), false, '고객 화면에 숙소 전화번호를 쓰지 않는다');
 });
+
+test('객실(게르) 비치품은 관리자 ‘객실 비품’ 칸이나 소개 글의 ‘객실 비치용품:’ 줄에서 읽는다', () => {
+    assert.deepEqual(m.amenityList('(게르) 수건, 샴푸 · 드라이기'), { note: '게르', items: ['수건', '샴푸', '드라이기'] });
+    assert.deepEqual(m.amenityList('수건\n슬리퍼'), { note: '', items: ['수건', '슬리퍼'] });
+    assert.deepEqual(m.amenityList(''), { note: '', items: [] });
+    const [fromDesc] = m.previewLodges({ A: { name: 'A', grade: '호텔', desc: '도심 호텔\n객실 비치용품: 수건, 칫솔' } }, []);
+    assert.equal(fromDesc.roomAmenities, '수건, 칫솔');
+    assert.equal(fromDesc.intro, '도심 호텔');
+});

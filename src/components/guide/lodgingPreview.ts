@@ -72,3 +72,10 @@ export function lodgeZoneGroups(lodges: PreviewLodge[]): LodgeZoneGroup[] {
 
 /** ‘게르 내부 시설’ 같은 줄을 낱말 목록으로(쉼표·가운뎃점·줄바꿈) */
 export const facilityItems = (value: string) => value.split(/[,·ㆍ\n/]+/).map((s) => s.trim()).filter(Boolean);
+
+/** 객실(게르) 비치품: 앞의 ‘(게르)’ 같은 괄호 표기는 설명으로 떼고, 나머지를 낱말 목록으로 */
+export function amenityList(value: string): { note: string; items: string[] } {
+    const m = value.trim().match(/^\(([^)]*)\)\s*/);
+    const note = m ? m[1].trim() : '';
+    return { note, items: facilityItems(m ? value.trim().slice(m[0].length) : value) };
+}
