@@ -8,6 +8,7 @@ import { DesktopLayout } from '../components/layout-desktop/DesktopLayout';
 import { GuideDesktop } from '../components/guide/GuideDesktop';
 import { MobileShell } from '../components/mobile/MobileShell';
 import { GuideMobile } from '../components/guide/GuideMobile';
+import { GuideTabs } from '../components/guide/GuideTabs';
 import { BRAND } from '../constants/company';
 import { SEO_CONSTANTS, isPublishedMagazine } from '../constants/seo';
 
@@ -147,6 +148,7 @@ export const TravelGuide: React.FC = () => {
             <>
                 {seo}
                 <DesktopLayout>
+                    <GuideTabs />
                     <GuideDesktop magazines={magazines} categories={magazineCategories} />
                 </DesktopLayout>
             </>
@@ -157,6 +159,7 @@ export const TravelGuide: React.FC = () => {
         <>
             {seo}
             <MobileShell title="여행 가이드">
+                <GuideTabs mobile />
                 <GuideMobile magazines={magazines} categories={magazineCategories} loading={loading} />
             </MobileShell>
         </>

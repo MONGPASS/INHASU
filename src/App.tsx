@@ -44,6 +44,7 @@ const TravelGuide = lazy(() => import('./pages/TravelGuide').then(module => ({ d
 const GuideAllPage = lazy(() => import('./pages/GuideAllPage'))
 const GuideBlogPage = lazy(() => import('./pages/GuideBlogPage'))
 const GuideVideosPage = lazy(() => import('./pages/GuideVideosPage'))
+const GuideLodgingPage = lazy(() => import('./pages/GuideLodgingPage'))
 const TravelGuideDetail = lazy(() => import('./pages/TravelGuideDetail').then(module => ({ default: module.TravelGuideDetail })))
 const FAQPage = lazy(() => import('./pages/FAQ').then(module => ({ default: module.FAQPage })))
 const TermsOfService = lazy(() => import('./pages/TermsOfService').then(module => ({ default: module.TermsOfService })))
@@ -179,6 +180,7 @@ function App() {
             <Route path="/travel-guide/all" element={<GuideAllPage />} />
             <Route path="/travel-guide/blog" element={<GuideBlogPage />} />
             <Route path="/travel-guide/videos" element={<GuideVideosPage />} />
+            <Route path="/travel-guide/lodging" element={<GuideLodgingPage />} />
             <Route path="/travel-guide/:id" element={<TravelGuideDetail />} />
             <Route path="/mypage" element={<AuthGuard><MyPage /></AuthGuard>} />
             <Route path="/mypage/travel-mates" element={<AuthGuard><MyTravelMates /></AuthGuard>} />
