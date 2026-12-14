@@ -13,6 +13,7 @@ import { useMobileShell } from '../mobile/mobileShellContext';
 import { MLoading, MPhoto } from '../mobile/mobileUi';
 import { SD, SIcon } from '../site-seed/seed';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
+import { SortText } from '../tours-desktop/SortText';
 import { TOUR_STAY, regionTypeGroups, tourQuotePath } from '../tours-desktop/tourTypes';
 import { SORT_OPTIONS, durationLabel, matchQuery, sortTours, type Sort } from './tourListFilters';
 
@@ -126,9 +127,9 @@ export function TourListMobile() {
                 </div>
             </div>
 
-            <div style={{ position: 'sticky', top: stickyTop, zIndex: 8, background: SD.white, borderBottom: `1px solid ${SD.gray200}`, padding: stuck ? '0 0 12px' : '10px 0 12px' }}>
+            <div style={{ position: 'sticky', top: stickyTop, zIndex: 8, background: SD.white, borderBottom: stuck ? `1px solid ${SD.gray200}` : 'none' }}>
                 {stuck && (
-                    <nav aria-label="여행 지역 바로가기" data-noscroll="" style={{ display: 'flex', gap: 22, overflowX: 'auto', scrollbarWidth: 'none', padding: '0 20px', marginBottom: 10, borderBottom: `1px solid ${SD.gray100}` }}>
+                    <nav aria-label="여행 지역 바로가기" data-noscroll="" style={{ display: 'flex', gap: 22, overflowX: 'auto', scrollbarWidth: 'none', padding: '0 20px', }}>
                         {regions.map((r) => {
                             const on = r.id === regionId;
                             return (
@@ -141,14 +142,6 @@ export function TourListMobile() {
                         })}
                     </nav>
                 )}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, padding: '0 20px' }}>
-                    <select aria-label="정렬" value={sort} onChange={(e) => setSort(e.target.value as Sort)}
-                        style={{ height: 34, minWidth: 0, padding: '0 26px 0 10px', border: `1px solid ${SD.gray200}`, borderRadius: 9999, backgroundColor: SD.white, fontFamily: 'inherit', fontSize: 13, color: SD.gray900,
-                            appearance: 'none', backgroundImage: `linear-gradient(45deg,transparent 50%,${SD.gray700} 50%),linear-gradient(135deg,${SD.gray700} 50%,transparent 50%)`,
-                            backgroundPosition: 'calc(100% - 15px) 15px,calc(100% - 10px) 15px', backgroundSize: '5px 5px', backgroundRepeat: 'no-repeat' }}>
-                        {SORT_OPTIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-                    </select>
-                </div>
             </div>
 
             {isLoading && <MLoading />}
@@ -164,14 +157,14 @@ export function TourListMobile() {
                 </section>
             )}
 
-            {loaded && regionSplit && groups.map((g) => (
-                <section key={g.key} aria-label={g.title} style={{ padding: '32px 20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    <h2 style={{ margin: 0, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 700, color: SD.gray900 }}>
-                        <span style={{ minWidth: 0, wordBreak: 'keep-all' }}>{g.title}</span>
-                        <span style={{ flex: 'none', height: 22, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 9999, background: SD.gray100, color: SD.gray600, fontSize: 12, fontWeight: 700 }}>
-                            {g.items.length}개
-                        </span>
+            {loaded && regionSplit && groups.map((g, gi) => (
+                <section key={g.key} aria-label={g.title} style={{ padding: gi === 0 ? '20px 20px 0' : '32px 20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <h2 style={{ margin: 0, minWidth: 0, flex: '1 1 auto', fontSize: 17, fontWeight: 700, lineHeight: 1.4, color: SD.gray900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {g.title}
                     </h2>
+                    {gi === 0 && <SortText value={sort} options={SORT_OPTIONS} onChange={setSort} size={13} />}
+                    </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '24px 12px' }}>
                         {g.items.map((p) => <GridCard key={p.id} p={p} />)}
                     </div>
@@ -181,12 +174,10 @@ export function TourListMobile() {
             {loaded && !(regionSplit && groups.length > 0) && (
                 <section aria-label="투어 목록" style={{ padding: '32px 20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                        <h2 style={{ margin: 0, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 700, color: SD.gray900 }}>
-                            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{listTitle}</span>
-                            <span style={{ flex: 'none', height: 22, padding: '0 8px', display: 'inline-flex', alignItems: 'center', borderRadius: 9999, background: SD.gray100, color: SD.gray600, fontSize: 12, fontWeight: 700 }}>
-                                {items.length}개
-                            </span>
+                        <h2 style={{ margin: 0, minWidth: 0, flex: '1 1 auto', fontSize: 17, fontWeight: 700, lineHeight: 1.4, color: SD.gray900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {listTitle}
                         </h2>
+                        {items.length > 1 && <SortText value={sort} options={SORT_OPTIONS} onChange={setSort} size={13} />}
                         {query && (
                             <button type="button" onClick={() => setParam('q', '')} aria-label={`검색어 ‘${query}’ 지우기`}
                                 style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 2, minHeight: 44, padding: 0, border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 13, color: SD.gray700, cursor: 'pointer' }}>
