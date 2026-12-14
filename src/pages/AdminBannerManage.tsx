@@ -234,7 +234,10 @@ export const AdminBannerManage: React.FC = () => {
                 setExtras(loadedExtras); savedExtrasRef.current = loadedExtras; contentDirty.current = false; extrasDirty.current = false;
                 // 판매 중 상품(자리마다 몇 개가 보이는지 세는 데만 쓴다)과 상품 카테고리(홈과 같은 거르기)
                 setSlotProducts(productRows.filter((p: any) => !p.status || p.status === 'active')
-                    .map((p: any) => ({ id: String(p.id), name: (p.name || '').trim(), category: p.category || '', tags: Array.isArray(p.tags) ? p.tags : [] })));
+                    .map((p: any) => {
+                        const type = p.packageType ?? p.package_type;
+                        return { id: String(p.id), name: (p.name || '').trim(), category: p.category || '', tags: Array.isArray(p.tags) ? p.tags : [], packageType: type === 'full' || type === 'value' ? type : null };
+                    }));
                 setSlotCategories((Array.isArray(categoryRows) ? categoryRows : [])
                     .filter((c: any) => c.is_active !== false && c.is_active !== 0 && c.id !== 'all' && (!c.type || c.type === 'product'))
                     .sort((a: any, b: any) => (a.sort_order ?? a.order ?? 0) - (b.sort_order ?? b.order ?? 0))
