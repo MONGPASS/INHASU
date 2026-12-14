@@ -38,8 +38,8 @@ export function TourListMobile() {
 
     const query = (params.get('q') || '').trim();
     const cat = params.get('category') || 'all';
-    const rawType = params.get('type');
-    const type: TripKey = rawType === 'full' || rawType === 'value' ? rawType : '';
+    // 금액별 구분 버튼은 뺐다(2026-12-14) — 예전 ?type= 주소도 전체를 보여 준다
+    const type: TripKey = '';
     const [sort, setSort] = useState<Sort>('rec');
 
     const setParam = (key: string, value: string) => {
@@ -74,8 +74,8 @@ export function TourListMobile() {
     const regionName = currentCat?.name || '';
     const typeName = TYPE_OPTIONS.find((o) => o.key === type && o.key)?.label || '';
     const bestTitle = regionName ? `${regionName} 인기 은하수 투어` : '인기 은하수 투어';
-    // 지역을 고르면 인기 투어·지역 목록 대신 풀패키지·실속 구역으로 나눠 보여 준다(2026-12-14 오너 요청)
-    const regionSplit = !query && !!currentCat;
+    // 인기 투어·지역 목록 대신 풀패키지·실속 구역으로 나눠 보여 준다(2026-12-14 오너 요청)
+    const regionSplit = !query; // 전체도 같은 규칙(2026-12-14 오너 요청: 금액별 구분 버튼은 뺀다)
     const groups = useMemo(() => (regionSplit ? regionTypeGroups(items, regionName) : []), [regionSplit, items, regionName]);
     const listTitle = query ? `‘${query}’ 검색 결과` : regionName || '몽골 전체 여행';
     const emptyTitle = query ? `‘${query}’에 맞는 투어를 찾지 못했어요` : `${[regionName, typeName].filter(Boolean).join(' ') || '이 조건의'} 투어를 준비하고 있어요`;
@@ -141,19 +141,7 @@ export function TourListMobile() {
                         })}
                     </nav>
                 )}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '0 20px' }}>
-                    <div role="radiogroup" aria-label="금액별 투어 구분" style={{ display: 'flex', gap: 6 }}>
-                        {TYPE_OPTIONS.map((o) => {
-                            const on = o.key === type;
-                            return (
-                                <button key={o.key || 'all'} type="button" role="radio" aria-checked={on} onClick={() => setParam('type', o.key)}
-                                    style={{ height: 34, padding: '0 12px', borderRadius: 9999, border: `1px solid ${on ? SD.gray900 : SD.gray200}`, background: on ? SD.gray900 : SD.white, fontFamily: 'inherit',
-                                        fontSize: 13, fontWeight: on ? 700 : 400, color: on ? SD.white : SD.gray700, whiteSpace: 'nowrap', cursor: 'pointer' }}>
-                                    {o.label}
-                                </button>
-                            );
-                        })}
-                    </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, padding: '0 20px' }}>
                     <select aria-label="정렬" value={sort} onChange={(e) => setSort(e.target.value as Sort)}
                         style={{ height: 34, minWidth: 0, padding: '0 26px 0 10px', border: `1px solid ${SD.gray200}`, borderRadius: 9999, backgroundColor: SD.white, fontFamily: 'inherit', fontSize: 13, color: SD.gray900,
                             appearance: 'none', backgroundImage: `linear-gradient(45deg,transparent 50%,${SD.gray700} 50%),linear-gradient(135deg,${SD.gray700} 50%,transparent 50%)`,

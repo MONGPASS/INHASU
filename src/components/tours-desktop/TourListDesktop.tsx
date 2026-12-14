@@ -113,8 +113,8 @@ export function TourListDesktop() {
 
     const regionName = currentCat?.name || '';
     const bestTitle = regionName ? `${regionName} 인기 은하수 투어` : '인기 은하수 투어';
-    // 지역을 고르면 인기 투어·지역 목록 대신 풀패키지·실속 구역으로 나눠 보여 준다(2026-12-14 오너 요청)
-    const regionSplit = !query && !!currentCat;
+    // 인기 투어·지역 목록 대신 풀패키지·실속 구역으로 나눠 보여 준다(2026-12-14 오너 요청)
+    const regionSplit = !query; // 전체도 같은 규칙(2026-12-14 오너 요청: 금액별 구분 버튼은 뺀다)
     const groups = useMemo(() => (regionSplit ? regionTypeGroups(items, regionName) : []), [regionSplit, items, regionName]);
     const listTitle = query ? `‘${query}’ 검색 결과` : regionName || '몽골 전체 여행';
     const emptyTitle = query
@@ -161,11 +161,7 @@ export function TourListDesktop() {
                 <RegionCircles regions={regions} regionId={regionId} onRegion={pickRegion} />
 
                 <section ref={filterRef} aria-label="투어 찾기" style={{ border: `1px solid ${SD.gray200}`, borderRadius: 16, padding: '8px 24px' }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 16px', padding: '14px 0' }}>
-                        <span style={{ flex: 'none', fontSize: 14, fontWeight: 700, color: SD.gray900, whiteSpace: 'nowrap' }}>금액별 투어 구분</span>
-                        <div style={{ flex: '1 1 auto' }}>
-                            <TypePills type={type} onType={setType} />
-                        </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: '12px 16px', padding: '14px 0' }}>
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, color: SD.gray900 }}>
                             정렬
                             <SortSelect sort={sort} onSort={setSort} />
@@ -426,7 +422,6 @@ function StuckBar({ regions, regionId, onRegion, type, onType, sort, onSort }: {
                     })}
                 </div>
                 <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <TypePills type={type} onType={onType} small />
                     <SortSelect sort={sort} onSort={onSort} small />
                 </div>
             </div>
