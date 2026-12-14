@@ -8,10 +8,9 @@ import { isUsableImage } from '../desktop-primitives/mwTokens';
 import { SD, SIcon } from '../site-seed/seed';
 import { ReviewCardsMobile } from '../home-mobile/ReviewCards.mobile';
 import { useHomeReviews } from '../home-desktop/homeDesktopData';
-import { BLOG_TABS, GUIDE_TOPICS, SHORT_TABS, VIDEO_TABS, shortLink, shortThumb, videoLink, videoThumb, type ShortKind, type VideoKind } from './guideMedia';
+import { BLOG_TABS, GUIDE_TOPICS, VIDEO_TABS, videoLink, videoThumb, type VideoKind } from './guideMedia';
 import { BLOG_TILE_BG, GUIDE_HERO_MOBILE, blogPhotos, GUIDE_MINT, GUIDE_MINT_TEXT, articleView, chipStyle, useGuideList, type GuideArticle } from './guideShared';
 import { PlayBadge } from './GuideParts';
-import { MilkyCalendarSection } from './MilkyCalendarSection';
 import { GuideSearchResults } from './GuideSearchResults';
 
 interface Props {
@@ -31,17 +30,12 @@ const HSCROLL: CSSProperties = { margin: '0 -20px', padding: '0 20px', display: 
 const COVER: CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
 const WIDE_BUTTON: CSSProperties = { width: '100%', height: 48, borderRadius: 12, border: `1px solid ${SD.gray300}`, background: SD.white, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, color: SD.gray900, cursor: 'pointer' };
 
-const fallbackThumb = (id: string) => (e: React.SyntheticEvent<HTMLImageElement>) => {
-    const img = e.currentTarget;
-    if (!img.dataset.fallback) { img.dataset.fallback = '1'; img.src = videoThumb(id); }
-};
-
 /**
  * 모바일 여행 가이드(Claude Design ‘여행 가이드 (모바일)’, 2026-12-01). PC와 같은 자료·순서를 한 줄로 쌓는다.
- * 사진 첫 화면 + 떠 있는 검색 + 주제 동그라미 → 최신 가이드 → 블로그 여행기(3열) → 영상·쇼츠(옆으로 넘김) → 은하수 달력 → 후기 → 맞춤 견적 띠.
+ * 사진 첫 화면 + 떠 있는 검색 + 주제 동그라미 → 최신 가이드 → 블로그 여행기(3열) → 영상(옆으로 넘김) → 후기 → 맞춤 견적 띠.
  */
 export function GuideMobile({ magazines, categories, loading }: Props) {
-    const { blogs: BLOG_POSTS, shorts: SHORTS, videos: VIDEOS } = useGuideMedia();
+    const { blogs: BLOG_POSTS, videos: VIDEOS } = useGuideMedia();
 
     const navigate = useNavigate();
     const { pick } = useSpotImages();
@@ -50,7 +44,6 @@ export function GuideMobile({ magazines, categories, loading }: Props) {
     const list = useGuideList(magazines, categories);
     const [blogTab, setBlogTab] = useState<string>('전체');
     const [videoTab, setVideoTab] = useState<VideoKind>(VIDEO_TABS[0]);
-    const [shortTab, setShortTab] = useState<ShortKind>(SHORT_TABS[0]);
     const [text, setText] = useState('');
 
     const open = (id: string) => navigate(`/travel-guide/${id}`);
@@ -230,25 +223,7 @@ export function GuideMobile({ magazines, categories, loading }: Props) {
                         </a>
                     ))}
                 </div>
-                <h3 style={{ margin: '32px 0 12px', fontSize: 18, fontWeight: 700 }}>짧게 보는 쇼츠</h3>
-                <div role="tablist" aria-label="쇼츠 분류" style={{ ...HSCROLL, gap: 8 }}>
-                    {SHORT_TABS.map((k) => <button key={k} type="button" role="tab" aria-selected={shortTab === k} onClick={() => setShortTab(k)} style={chipStyle(shortTab === k, 36)}>{k}</button>)}
-                </div>
-                <div style={{ ...HSCROLL, marginTop: 14, gap: 10 }}>
-                    {SHORTS[shortTab].map((v) => (
-                        <a key={v.id} href={shortLink(v.id)} target="_blank" rel="noopener noreferrer" style={{ flex: '0 0 150px', display: 'flex', flexDirection: 'column', gap: 8, textDecoration: 'none', color: SD.gray900 }}>
-                            <span style={{ position: 'relative', display: 'block', aspectRatio: '9 / 16', borderRadius: 14, overflow: 'hidden', background: SD.gray800 }}>
-                                <img src={shortThumb(v.id)} onError={fallbackThumb(v.id)} alt="" loading="lazy" style={COVER} />
-                                <PlayBadge size={40} />
-                            </span>
-                            <span style={{ fontSize: 14, lineHeight: 1.4, fontWeight: 700, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{v.title}</span>
-                        </a>
-                    ))}
-                </div>
             </section>
-
-            {/* 실시간 은하수 달력 */}
-            <MilkyCalendarSection mobile />
 
             {/* 후기 */}
             {reviews.length > 0 ? <div style={{ paddingTop: 24 }}><ReviewCardsMobile reviews={reviews} products={[]} /></div> : <div aria-hidden="true" style={{ height: 64 }} />}

@@ -12,13 +12,14 @@ import { isPublishedMagazine } from '../../constants/seo';
 import { isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { SD, SD_BRAND_TEXT, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { HOME_IMG, RECOMMENDED_WORDS, SEARCH_PLACEHOLDER } from '../home/homeContent';
+import { GUIDE_TABS, isGuidePath } from '../guide/guideTabs';
 
 const NAV_ITEMS: { id: string; label: string; path: string; match: (p: string) => boolean }[] = [
     { id: 'tours', label: '투어 상품', path: '/products', match: (p) => p === '/products' || p.startsWith('/category/') || p.startsWith('/products/') },
     { id: 'mates', label: '동행 찾기', path: '/travel-mates', match: (p) => p.startsWith('/travel-mates') },
     { id: 'reviews', label: '여행 후기', path: '/reviews', match: (p) => p.startsWith('/reviews') },
-    { id: 'magazine', label: '여행 가이드', path: '/travel-guide', match: (p) => p.startsWith('/travel-guide') },
-    { id: 'milkyway-guide', label: '은하수 가이드', path: '/calendar-2027', match: (p) => p === '/calendar-2027' },
+    // 여행 가이드는 세부 메뉴 세 칸(guideTabs.ts)을 펼친다 — 예전 ‘은하수 가이드’는 그 셋째 칸이 됐다
+    { id: 'magazine', label: '여행 가이드', path: '/travel-guide', match: (p) => isGuidePath(p) },
     { id: 'quote', label: '맞춤 견적', path: '/custom-estimate/intro', match: (p) => p.startsWith('/custom-estimate') || p.startsWith('/estimate') },
 ];
 /** 오른쪽 보조 메뉴(아이콘 + 글자). */
@@ -78,10 +79,25 @@ export function DesktopHeader() {
     const [searchTab, setSearchTab] = useState<'rec' | 'recent'>('rec');
     const [menuOpen, setMenuOpen] = useState(false);
     const { user } = useUser();
+    // ‘여행 가이드’ 세부 메뉴 펼침(마우스·키보드 초점). left는 메뉴 줄 기준 위치
+    const headerRef = useRef<HTMLElement>(null);
+    const guideTimer = useRef<number | undefined>(undefined);
+    const [guideMenu, setGuideMenu] = useState<{ left: number } | null>(null);
+    const openGuideMenu = (anchor: HTMLElement) => {
+        window.clearTimeout(guideTimer.current);
+        const box = headerRef.current?.getBoundingClientRect();
+        setGuideMenu({ left: anchor.getBoundingClientRect().left - (box?.left || 0) });
+    };
+    const closeGuideMenu = () => {
+        window.clearTimeout(guideTimer.current);
+        guideTimer.current = window.setTimeout(() => setGuideMenu(null), 150);
+    };
+    useEffect(() => () => window.clearTimeout(guideTimer.current), []);
 
     // Close the full menu whenever the route changes.
     useEffect(() => {
         setMenuOpen(false);
+        setGuideMenu(null);
     }, [location.pathname]);
 
     // Search suggestions only load once the user opens the search box.
@@ -184,8 +200,7 @@ export function DesktopHeader() {
             title: '여행 정보',
             items: [
                 { label: '여행 기획전', onClick: () => go('/promotions') },
-                { label: '여행 가이드', onClick: () => go('/travel-guide') },
-                { label: '은하수 가이드', onClick: () => go('/calendar-2027') },
+                ...GUIDE_TABS.map((t) => ({ label: t.label, onClick: () => go(t.path) })),
                 { label: '여행 후기', onClick: () => go('/reviews') },
                 { label: '동행 찾기', onClick: () => go('/travel-mates') },
                 { label: '회사 소개', onClick: () => go('/about') },
@@ -379,18 +394,29 @@ export function DesktopHeader() {
             </div>
 
             {/* 메뉴 줄: 스크롤해도 위에 붙는다 */}
-            <header style={{ position: 'sticky', top: 0, zIndex: 50, background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(8px)', borderBottom: `1px solid ${SD.gray200}` }}>
+            <header ref={headerRef} style={{ position: 'sticky', top: 0, zIndex: 50, background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(8px)', borderBottom: `1px solid ${SD.gray200}` }}>
                 <div style={{ ...SD_CONTAINER, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0 32px', minHeight: 56 }}>
                     <nav aria-label="주 메뉴" style={{ display: 'flex', alignItems: 'center', gap: '0 clamp(16px,2.6vw,36px)', minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
                         <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen}
                             style={{ display: 'inline-flex', alignItems: 'center', gap: 10, height: 56, padding: 0, border: 'none', background: 'transparent', color: SD.mint700, fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0, whiteSpace: 'nowrap' }}>
                             <SIcon name="menu" size={24} stroke={2} />전체 메뉴
                         </button>
-                        {NAV_ITEMS.map((it) => (
-                            <a key={it.id} href={it.path} onClick={(e) => { e.preventDefault(); navigate(it.path); }} aria-current={it.match(location.pathname) ? 'page' : undefined} className="home-gnb" style={gnbLink}>
-                                {it.label}
-                            </a>
-                        ))}
+                        {NAV_ITEMS.map((it) => {
+                            const guide = it.id === 'magazine';
+                            return (
+                                <a key={it.id} href={it.path} onClick={(e) => { e.preventDefault(); setGuideMenu(null); navigate(it.path); }} aria-current={it.match(location.pathname) ? 'page' : undefined} className="home-gnb" style={gnbLink}
+                                    {...(guide ? {
+                                        'aria-haspopup': true, 'aria-expanded': !!guideMenu,
+                                        onMouseEnter: (e: React.MouseEvent<HTMLAnchorElement>) => openGuideMenu(e.currentTarget),
+                                        onMouseLeave: closeGuideMenu,
+                                        onFocus: (e: React.FocusEvent<HTMLAnchorElement>) => openGuideMenu(e.currentTarget),
+                                        onBlur: closeGuideMenu,
+                                        onKeyDown: (e: React.KeyboardEvent<HTMLAnchorElement>) => { if (e.key === 'Escape') setGuideMenu(null); },
+                                    } : {})}>
+                                    {it.label}
+                                </a>
+                            );
+                        })}
                     </nav>
                     <nav aria-label="보조 메뉴" style={{ display: 'flex', alignItems: 'center', gap: '0 28px', flexShrink: 0 }}>
                         {SUB_NAV_ITEMS.map((it) => (
@@ -402,6 +428,26 @@ export function DesktopHeader() {
                         ))}
                     </nav>
                 </div>
+
+                {guideMenu && !menuOpen && (
+                    <div onMouseEnter={() => window.clearTimeout(guideTimer.current)} onMouseLeave={closeGuideMenu}
+                        style={{ position: 'absolute', top: '100%', left: Math.max(0, guideMenu.left - 16), minWidth: 220, padding: 8, background: SD.white, border: `1px solid ${SD.gray200}`,
+                            borderRadius: 12, boxShadow: '0 12px 28px rgba(0,0,0,0.10)', display: 'flex', flexDirection: 'column' }}>
+                        {GUIDE_TABS.map((t) => {
+                            const on = t.match(location.pathname);
+                            return (
+                                <a key={t.path} href={t.path} aria-current={on ? 'page' : undefined}
+                                    onFocus={() => window.clearTimeout(guideTimer.current)} onBlur={closeGuideMenu}
+                                    onClick={(e) => { e.preventDefault(); setGuideMenu(null); navigate(t.path); }}
+                                    className="home-gnb-sub"
+                                    style={{ display: 'flex', alignItems: 'center', height: 44, padding: '0 12px', borderRadius: 8, fontSize: 15, fontWeight: 700, textDecoration: 'none',
+                                        color: on ? SD.mint700 : SD.gray800, whiteSpace: 'nowrap' }}>
+                                    {t.label}
+                                </a>
+                            );
+                        })}
+                    </div>
+                )}
 
                 {menuOpen && (
                     <div style={{ position: 'absolute', left: 0, right: 0, top: '100%', background: SD.white, borderBottom: `1px solid ${SD.gray200}`, boxShadow: '0 20px 40px rgba(0,0,0,0.10)' }}>

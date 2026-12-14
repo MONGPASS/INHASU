@@ -123,6 +123,7 @@ export const PUBLIC_STATIC_META: Record<string, { title: string; description: st
     '/products': { title: '몽골 여행·몽골 투어 상품 | 몽골리아 은하수', description: '고비사막, 테를지, 홉스굴, 승마 등 몽골 여행 상품을 비교하세요. 상품별 일정, 포함 사항과 원화 가격을 확인하고 한국어로 상담하세요.' },
     [CALENDAR_2027_PATH]: { title: CALENDAR_2027_TITLE, description: CALENDAR_2027_DESCRIPTION },
     '/travel-guide': { title: '몽골 여행 가이드·준비 정보 | 몽골리아 은하수', description: '몽골 여행 전 알아 둘 명소, 일정, 준비물과 현지 정보를 몽골리아 은하수의 여행 가이드에서 확인하세요.' },
+    '/travel-guide/lodging': { title: '몽골 여행 숙소 미리보기 | 몽골리아 은하수', description: '몽골리아 은하수 여행에서 묵는 호텔과 게르 캠프를 지역별로 사진과 시설로 미리 둘러보세요.' },
     '/faq': { title: '몽골 여행 자주 묻는 질문 | 몽골리아 은하수', description: '몽골 투어 예약, 준비물, 결제와 취소에 관한 자주 묻는 질문을 확인하세요.' },
     '/reviews': { title: '몽골 여행 고객 후기 | 몽골리아 은하수', description: '몽골리아 은하수 여행 고객의 몽골 투어 후기를 확인하세요.' },
     '/custom-estimate': { title: '몽골 여행 맞춤 견적 | 몽골리아 은하수', description: '몽골 여행 일정과 인원, 희망 지역을 알려 주세요. 요청에 맞춘 몽골 투어 일정과 견적을 상담해 드립니다.' },
@@ -200,7 +201,7 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
         return page;
     }
     const articleMatch = path.match(/^\/travel-guide\/([^/]+)$/);
-    if (articleMatch) {
+    if (articleMatch && !PUBLIC_STATIC_META[path]) {
         const article = await db.prepare('SELECT * FROM magazines WHERE id = ?').bind(decodedId(articleMatch)).first();
         if (!article || !isPublishedMagazine(article)) return missing();
         page.title = `${article.title} | ${BRAND.name} 여행 가이드`;

@@ -8,10 +8,9 @@ import { isUsableImage } from '../desktop-primitives/mwTokens';
 import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { ReviewCardsDesktop } from '../home-desktop/ReviewCards.desktop';
 import { useHomeReviews } from '../home-desktop/homeDesktopData';
-import { BLOG_TABS, GUIDE_TOPICS, NAVER_BLOG_URL, SHORT_TABS, VIDEO_TABS, YOUTUBE_CHANNEL_URL, shortLink, shortThumb, videoLink, videoThumb, type ShortKind, type VideoKind } from './guideMedia';
+import { BLOG_TABS, GUIDE_TOPICS, NAVER_BLOG_URL, VIDEO_TABS, YOUTUBE_CHANNEL_URL, videoLink, videoThumb, type VideoKind } from './guideMedia';
 import { BLOG_TILE_BG, GUIDE_HERO_IMAGES, blogPhotos, GUIDE_MINT, GUIDE_MINT_TEXT, articleView, chipStyle, useGuideList, type GuideArticle } from './guideShared';
 import { PlayBadge } from './GuideParts';
-import { MilkyCalendarSection } from './MilkyCalendarSection';
 import { GuideSearchResults } from './GuideSearchResults';
 
 interface Props {
@@ -27,19 +26,13 @@ const PILL_LINK: CSSProperties = { flex: 'none', height: 40, padding: '0 16px', 
 const HEAD: CSSProperties = { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, marginBottom: 24 };
 const COVER: CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
 
-/** 유튜브 쇼츠 세로 썸네일이 없으면 보통 썸네일로 바꾼다 */
-const fallbackThumb = (id: string) => (e: React.SyntheticEvent<HTMLImageElement>) => {
-    const img = e.currentTarget;
-    if (!img.dataset.fallback) { img.dataset.fallback = '1'; img.src = videoThumb(id); }
-};
-
 /**
  * PC 여행 가이드(Claude Design ‘여행 가이드 (PC)’, 2026-12-01).
- * 첫 화면(제목·검색·많이 찾는 주제·사진 네 장) → 최신 가이드(분류 탭 · 큰 글 1 + 작은 글 3) → 네이버 블로그 → 유튜브 영상·쇼츠
- * → 실시간 은하수 달력 → 여행 후기 → 맞춤 견적 띠. 가이드 글은 관리자 매거진, 블로그·영상은 guideMedia.ts, 후기는 실제 후기다.
+ * 첫 화면(제목·검색·많이 찾는 주제·사진 네 장) → 최신 가이드(분류 탭 · 큰 글 1 + 작은 글 3) → 네이버 블로그 → 유튜브 영상(쇼츠는 ‘여행 숙소 미리보기’·영상 화면)
+ * → 여행 후기 → 맞춤 견적 띠. 가이드 글은 관리자 매거진, 블로그·영상은 guideMedia.ts, 후기는 실제 후기다.
  */
 export function GuideDesktop({ magazines, categories }: Props) {
-    const { blogs: BLOG_POSTS, shorts: SHORTS, videos: VIDEOS } = useGuideMedia();
+    const { blogs: BLOG_POSTS, videos: VIDEOS } = useGuideMedia();
 
     const navigate = useNavigate();
     const { pick } = useSpotImages();
@@ -48,7 +41,6 @@ export function GuideDesktop({ magazines, categories }: Props) {
     const list = useGuideList(magazines, categories);
     const [blogTab, setBlogTab] = useState<string>('전체');
     const [videoTab, setVideoTab] = useState<VideoKind>(VIDEO_TABS[0]);
-    const [shortTab, setShortTab] = useState<ShortKind>(SHORT_TABS[0]);
     const [text, setText] = useState('');
 
     const open = (id: string) => navigate(`/travel-guide/${id}`);
@@ -73,8 +65,6 @@ export function GuideDesktop({ magazines, categories }: Props) {
     const blogPhotoList = blogPhotos(pick, BLOG_POSTS);
     const blogAll = BLOG_POSTS.filter((b) => blogTab === '전체' || b.kind === blogTab);
     const blogShown = blogAll.slice(0, 12);
-    const shorts = SHORTS[shortTab];
-    const shortShown = shorts.slice(0, 4);
 
     const articleLink = (m: GuideArticle, style: CSSProperties, children: React.ReactNode) => (
         <a href={`/travel-guide/${m.id}`} onClick={(e) => { e.preventDefault(); open(m.id); }} style={style}>{children}</a>
@@ -255,33 +245,7 @@ export function GuideDesktop({ magazines, categories }: Props) {
                         </a>
                     ))}
                 </div>
-                <div style={{ marginTop: 64, marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-                    <h3 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>짧게 보는 쇼츠</h3>
-                    <div role="tablist" aria-label="쇼츠 분류" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        {SHORT_TABS.map((k) => <button key={k} type="button" role="tab" aria-selected={shortTab === k} onClick={() => setShortTab(k)} style={chipStyle(shortTab === k)}>{k}</button>)}
-                    </div>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '24px 16px' }}>
-                    {shortShown.map((v) => (
-                        <a key={v.id} href={shortLink(v.id)} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', flexDirection: 'column', gap: 10, textDecoration: 'none', color: SD.gray900 }}>
-                            <span style={{ position: 'relative', display: 'block', aspectRatio: '9 / 16', borderRadius: 16, overflow: 'hidden', background: SD.gray800 }}>
-                                <img src={shortThumb(v.id)} onError={fallbackThumb(v.id)} alt="" loading="lazy" style={COVER} />
-                                <span style={{ position: 'absolute', top: 12, left: 12, height: 24, padding: '0 10px', borderRadius: 9999, background: 'rgba(15,17,20,0.72)', color: SD.white, fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>Shorts</span>
-                                <PlayBadge size={48} />
-                            </span>
-                            <span style={{ fontSize: 15, lineHeight: 1.45, fontWeight: 700, padding: '0 2px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{v.title}</span>
-                        </a>
-                    ))}
-                </div>
-                {shorts.length > 4 && (
-                    <div style={{ marginTop: 28, display: 'flex', justifyContent: 'center' }}>
-                        <a href="/travel-guide/videos" onClick={(e) => { e.preventDefault(); navigate('/travel-guide/videos'); }} style={{ ...PILL_LINK, height: 48, padding: '0 28px' }}>쇼츠 모두 보기<SIcon name="arrowRight" size={16} stroke={2} /></a>
-                    </div>
-                )}
             </section>
-
-            {/* 실시간 은하수 달력 */}
-            <MilkyCalendarSection />
 
             {/* 여행 후기(홈과 같은 실제 후기) */}
             {reviews.length > 0 ? <ReviewCardsDesktop reviews={reviews} products={[]} /> : <div aria-hidden="true" style={{ height: 104 }} />}
