@@ -1,6 +1,7 @@
 import { isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { discountPct, type HomeProduct } from '../home-desktop/homeDesktopData';
-import { HeartButton, packageLabel } from '../home-desktop/TourCard.desktop';
+import { HeartButton } from '../home-desktop/TourCard.desktop';
+import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import { MPhoto } from '../mobile/mobileUi';
 import { SD } from '../site-seed/seed';
 import { linkTo, useGo } from './homeMobileData';
@@ -10,15 +11,11 @@ export function TourCardMobile({ p, width = 160 }: { p: HomeProduct; width?: num
     const go = useGo();
     const img = p.mainImages[0];
     const off = discountPct(p);
-    const badge = packageLabel(p.packageType);
     return (
         <a {...linkTo(go, `/products/${p.id}`)} style={{ position: 'relative', flex: `0 0 ${width}px`, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8, color: SD.gray900, textDecoration: 'none' }}>
             <div style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 10, overflow: 'hidden', background: SD.gray100 }}>
                 <MPhoto src={isUsableImage(img) ? img : undefined} alt={`${p.name} | ${p.category}`} sizes={`${width}px`} />
-                {badge && (
-                    <span style={{ position: 'absolute', left: 8, top: 8, height: 22, padding: '0 6px', display: 'inline-flex', alignItems: 'center', borderRadius: 5, background: SD.white, color: SD.gray900,
-                        fontSize: 11, fontWeight: 700, pointerEvents: 'none' }}>{badge}</span>
-                )}
+                <TourTypeBadge type={p.packageType} size="sm" />
                 <HeartButton product={p} inset={8} small />
             </div>
             {p.duration && <p style={{ margin: 0, fontSize: 12, color: SD.gray600 }}>{p.duration}</p>}

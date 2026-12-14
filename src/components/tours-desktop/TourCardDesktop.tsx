@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useWishlist } from '../../hooks/useWishlist';
 import { MW, isUsableImage, won } from '../desktop-primitives/mwTokens';
-import { TypePill } from '../desktop-primitives/TypePill';
+import { TourTypeBadge } from './TourTypeBadge';
 import { FavButton } from '../home-desktop/TourTabsSection.desktop';
 import { discountPct, type HomeProduct, type ReviewStat } from '../home-desktop/homeDesktopData';
 import { durationLabel } from '../tours-mobile/tourListFilters';
@@ -32,11 +32,7 @@ export function TourCardDesktop({ p, stat }: Props) {
                     <img src={img} alt={`${p.name} | ${p.category}`} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 )}
                 <FavButton on={wishlist.has(p.id)} onToggle={() => wishlist.toggle(p)} />
-                {p.packageType && (
-                    <div style={{ position: 'absolute', left: 12, top: 12, right: 56, display: 'flex', gap: 4, pointerEvents: 'none' }}>
-                        <TypePill type={p.packageType} lg />
-                    </div>
-                )}
+                <TourTypeBadge type={p.packageType} size="md" />
             </div>
             <span style={{ fontSize: 12, color: MW.mute, marginTop: 4 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' | ')}</span>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 400, lineHeight: 1.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</h3>

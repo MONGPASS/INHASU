@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { MW, isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { discountPct, type HomeProduct, type ReviewStat } from '../home-desktop/homeDesktopData';
-import { HeartButton, MPhoto, TypeBadge } from '../mobile/mobileUi';
+import { HeartButton, MPhoto } from '../mobile/mobileUi';
+import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import { durationLabel } from './tourListFilters';
 
 interface Props {
@@ -30,7 +31,7 @@ export function TourCardMobile({ p, eager = false, fav, onFav, stat }: Props) {
             <div style={{ position: 'relative', aspectRatio: '1/1', borderRadius: 18, overflow: 'hidden', background: MW.chip, marginBottom: 6 }}>
                 <MPhoto src={isUsableImage(img) ? img : undefined} alt={`${p.name} | ${p.category}`} eager={eager} />
                 <HeartButton on={fav} onClick={onFav} style={{ position: 'absolute', right: 6, top: 6 }} />
-                <TypeBadge type={p.packageType} style={{ position: 'absolute', left: 8, bottom: 8 }} />
+                <TourTypeBadge type={p.packageType} size="sm" />
             </div>
             <span style={{ fontSize: 11, color: MW.mute, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {p.category}
