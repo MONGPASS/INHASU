@@ -9,7 +9,7 @@ import { SlotProductPicker } from './SlotProductPicker';
 export interface SlotCategory { id: string; name: string }
 /** 상품 수를 세는 데 쓰는 최소 정보(판매 중 상품만 넘긴다). */
 /** packageType: 상품 수정의 상품 구분(풀패키지·실속). 고르는 목록에 꼬리표로 보여 준다(2026-12-14 오너 요청). */
-export interface SlotProduct { id: string; name: string; category: string; tags: string[]; packageType?: 'full' | 'value' | null }
+export interface SlotProduct { id: string; name: string; category: string; tags: string[]; packageType?: 'full' | 'value' | null; duration?: string }
 
 interface Props {
     categories: SlotCategory[];
