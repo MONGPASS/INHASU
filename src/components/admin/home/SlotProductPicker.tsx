@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AdminButton, AdminIconButton, AdminSearch, AdminTextButton, IconArrowDown, IconArrowUp, IconClose, IconPlus } from '../ui';
+import { AdminBadge, AdminButton, AdminIconButton, AdminSearch, AdminTextButton, IconArrowDown, IconArrowUp, IconClose, IconPlus } from '../ui';
 import { SLOT_PRODUCT_MAX } from '../../home/homeSettings';
 import type { SlotProduct } from './HomeThemeSlotsEditor';
 
@@ -18,12 +18,26 @@ interface Props {
  * 위: 고른 투어(순서대로, 위아래로 옮기기 · 빼기) / 아래: 이름·분류로 찾아 추가.
  * 고른 투어가 판매 중이 아니게 되면 홈에서는 빠지고, 여기서는 ‘판매 중 아님’으로 남아 뺄 수 있다.
  */
+/** 상품 구분 꼬리표 글자(고객 화면 TourTypeBadge와 같은 이름) */
+const TYPE_LABEL = { full: '풀패키지', value: '실속 패키지' } as const;
+const typeLabel = (p: SlotProduct) => (p.packageType ? TYPE_LABEL[p.packageType] : '');
+
+/** 분류 · 상품 구분 한 줄. 상품 구분이 없으면 ‘구분 없음’으로 알려 준다. */
+const Meta: React.FC<{ product: SlotProduct }> = ({ product }) => (
+    <span className="hmx-picker-meta">
+        <small>{product.category || '분류 없음'}</small>
+        {product.packageType
+            ? <AdminBadge tone={product.packageType === 'full' ? 'info' : 'neutral'}>{typeLabel(product)}</AdminBadge>
+            : <small>· 상품 구분 없음</small>}
+    </span>
+);
+
 export const SlotProductPicker: React.FC<Props> = ({ products, value, onChange, label }) => {
     const [query, setQuery] = useState('');
     const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
     const full = value.length >= SLOT_PRODUCT_MAX;
     const q = query.trim().toLowerCase();
-    const candidates = products.filter((p) => !value.includes(p.id) && (!q || `${p.name} ${p.category} ${p.tags.join(' ')}`.toLowerCase().includes(q)));
+    const candidates = products.filter((p) => !value.includes(p.id) && (!q || `${p.name} ${p.category} ${typeLabel(p)} ${p.tags.join(' ')}`.toLowerCase().includes(q)));
 
     const move = (index: number, step: number) => {
         const next = [...value];
@@ -44,7 +58,7 @@ export const SlotProductPicker: React.FC<Props> = ({ products, value, onChange, 
                         return (
                             <li key={id} className={p ? undefined : 'is-off'}>
                                 <span className="hmx-picker-no">{i + 1}</span>
-                                <span className="hmx-picker-name"><b>{p ? p.name || '이름 없는 투어' : '판매 중이 아닌 투어'}</b><small>{p ? p.category || '분류 없음' : '홈에 보이지 않아요'}</small></span>
+                                <span className="hmx-picker-name"><b>{p ? p.name || '이름 없는 투어' : '판매 중이 아닌 투어'}</b>{p ? <Meta product={p} /> : <small>홈에 보이지 않아요</small>}</span>
                                 <span className="hmx-picker-acts">
                                     <AdminIconButton size="sm" label={`${i + 1}번 투어 위로`} disabled={i === 0} onClick={() => move(i, -1)}><IconArrowUp /></AdminIconButton>
                                     <AdminIconButton size="sm" label={`${i + 1}번 투어 아래로`} disabled={i === value.length - 1} onClick={() => move(i, 1)}><IconArrowDown /></AdminIconButton>
@@ -57,12 +71,12 @@ export const SlotProductPicker: React.FC<Props> = ({ products, value, onChange, 
             ) : (
                 <p className="hmx-help">고른 투어가 없으면 아래 ‘보여 줄 카테고리’ 기준으로 보여 줘요.</p>
             )}
-            <AdminSearch wide value={query} onChange={setQuery} placeholder="투어 이름·분류로 찾기" aria-label={`${label} 투어 찾기`} />
+            <AdminSearch wide value={query} onChange={setQuery} placeholder="투어 이름·분류·실속/풀패키지로 찾기" aria-label={`${label} 투어 찾기`} />
             <ul className="hmx-picker-pool" aria-label={`${label} 추가할 수 있는 투어`}>
                 {candidates.length === 0 && <li className="hmx-picker-empty">{q ? '찾는 투어가 없어요.' : '추가할 판매 중 투어가 없어요.'}</li>}
                 {candidates.map((p) => (
                     <li key={p.id}>
-                        <span className="hmx-picker-name"><b>{p.name || '이름 없는 투어'}</b><small>{p.category || '분류 없음'}</small></span>
+                        <span className="hmx-picker-name"><b>{p.name || '이름 없는 투어'}</b><Meta product={p} /></span>
                         <AdminButton size="sm" variant="secondary" leading={<IconPlus />} disabled={full} onClick={() => onChange([...value, p.id])}>추가</AdminButton>
                     </li>
                 ))}

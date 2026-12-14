@@ -157,6 +157,7 @@
 .hmx-picker-name { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
 .hmx-picker-name b { overflow: hidden; color: var(--h-g900); font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); white-space: nowrap; text-overflow: ellipsis; }
 .hmx-picker-name small { color: var(--h-g500); font-size: var(--adm-fs-caption); }
+.hmx-picker-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--adm-space-1-5); margin-top: var(--adm-space-0-5); }
 .hmx-picker-acts { display: flex; flex: none; gap: var(--adm-space-1); }
 .hmx-picker-empty { color: var(--h-g500); font-size: var(--adm-fs-small); }
 
