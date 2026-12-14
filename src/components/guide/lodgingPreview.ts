@@ -12,6 +12,8 @@ export interface PreviewLodge {
     /** 관리자에 적힌 등급 그대로(비면 '') */
     grade: string;
     gradeGroup: LodgeGradeGroup;
+    /** 이 숙소에서 고를 수 있는 숙소 종류(한 캠프에 고급·일반 게르가 함께 있으면 둘 다) */
+    types: LodgeGradeGroup[];
     photos: string[];
     intro: string;
     roomAmenities: string;
@@ -22,13 +24,39 @@ export interface PreviewLodge {
 
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
-/** 화면에 쓰는 등급 이름(‘고급게르’ → ‘고급 게르’) */
-export const gradeLabel = (l: Pick<PreviewLodge, 'grade' | 'gradeGroup'>) => {
-    if (l.gradeGroup === '고급게르') return '고급 게르';
-    if (l.gradeGroup === '일반게르') return '일반 게르';
-    if (l.gradeGroup === '호텔') return '호텔';
-    return l.grade || '숙소';
-};
+const TYPE_LABEL: Record<LodgeGradeGroup, string> = { 고급게르: '고급 게르', 일반게르: '일반 게르', 호텔: '호텔', 기타: '' };
+const TYPE_ORDER: LodgeGradeGroup[] = ['고급게르', '일반게르', '호텔', '기타'];
+
+/** 숙소 종류 하나의 화면 이름(‘고급게르’ → ‘고급 게르’, 기타는 관리자 등급 그대로) */
+export const typeLabel = (type: LodgeGradeGroup, grade = '') => TYPE_LABEL[type] || grade || '숙소';
+
+/** 화면에 쓰는 등급 이름. 종류가 여럿이면 ‘고급 게르 · 일반 게르’ */
+export const gradeLabel = (l: Pick<PreviewLodge, 'grade' | 'gradeGroup'> & { types?: LodgeGradeGroup[] }) =>
+    (l.types?.length ? l.types : [l.gradeGroup]).map((t) => typeLabel(t, l.grade)).join(' · ');
+
+const LUX = /고급|디럭스|럭셔리|프리미엄|luxury|deluxe|premium/i;
+const STD = /일반|스탠다드|스탠더드|기본|standard/i;
+/**
+ * 관리자 등급 칸(과 태그)에서 이 숙소의 숙소 종류를 모두 읽는다.
+ * ‘고급게르, 일반게르’·‘고급/일반 게르’·‘고급·일반 게르’처럼 적거나 태그에 ‘고급게르’·‘일반게르’를 달면 두 종류로 본다.
+ */
+export function lodgeTypesOf(grade: string, tags: string[] = []): LodgeGradeGroup[] {
+    const found = new Set<LodgeGradeGroup>();
+    const parts = grade.split(/[,/·ㆍ&+\n]|및|그리고/).map((p) => p.trim()).filter(Boolean);
+    const ger = /게르|ger\b|yurt/i.test(grade);
+    for (const p of parts) {
+        if (ger && !/게르|ger\b|yurt|호텔|hotel/i.test(p) && (LUX.test(p) || STD.test(p))) found.add(LUX.test(p) ? '고급게르' : '일반게르');
+        else found.add(lodgeGradeGroupOf(p));
+    }
+    for (const t of tags) {
+        const k = t.replace(/\s/g, '');
+        if (/^(고급|디럭스|럭셔리|프리미엄)게르$/.test(k)) found.add('고급게르');
+        if (/^(일반|스탠다드|스탠더드|기본)게르$/.test(k)) found.add('일반게르');
+    }
+    if (found.size > 1) found.delete('기타');
+    if (!found.size) found.add(lodgeGradeGroupOf(grade));
+    return TYPE_ORDER.filter((t) => found.has(t));
+}
 
 /** 등록 정보 한 덩어리(이름 → 숙소)를 고객용 목록으로. 지역 목록 순서 → 이름 순. */
 export function previewLodges(data: unknown, cats: unknown): PreviewLodge[] {
@@ -42,11 +70,13 @@ export function previewLodges(data: unknown, cats: unknown): PreviewLodge[] {
         const d = displayDetails(raw);
         const region = text(raw.region);
         const grade = text(raw.grade);
+        const tags = text(raw.tags).split(/[,#\n]/).map((t) => t.trim()).filter(Boolean);
+        const types = lodgeTypesOf(grade, tags);
         return [{
-            name, region, zone: lodgeZoneOf(region), grade, gradeGroup: lodgeGradeGroupOf(grade),
+            name, region, zone: lodgeZoneOf(region), grade, gradeGroup: types[0], types,
             photos: lodgingPhotos(raw), intro: text(d.desc), roomAmenities: text(d.roomAmenities), sharedFacilities: text(d.sharedFacilities),
             address: text(d.address),
-            tags: text(raw.tags).split(/[,#\n]/).map((t) => t.trim()).filter(Boolean),
+            tags,
         }];
     });
     return list.sort((a, b) => rank(a.region) - rank(b.region) || a.region.localeCompare(b.region, 'ko') || a.name.localeCompare(b.name, 'ko'));

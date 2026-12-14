@@ -10,7 +10,7 @@ import { LODGE_GRADE_GROUPS, type LodgeGradeGroup } from '../../utils/lodgeZones
 import { shortLink, shortThumb, videoThumb } from './guideMedia';
 import { chipStyle } from './guideShared';
 import { PlayBadge } from './GuideParts';
-import { amenityList, facilityItems, gradeLabel, lodgeZoneGroups, previewLodges, type PreviewLodge } from './lodgingPreview';
+import { amenityList, facilityItems, gradeLabel, typeLabel, lodgeZoneGroups, previewLodges, type PreviewLodge } from './lodgingPreview';
 
 const ALL = '전체';
 const COVER: CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
@@ -71,10 +71,10 @@ export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
     const [open, setOpen] = useState<PreviewLodge | null>(null);
 
     const zoneInfo = zones.find((z) => z.title === zone);
-    const gradeChips = LODGE_GRADE_GROUPS.filter((g) => lodges.some((l) => l.gradeGroup === g.value));
+    const gradeChips = LODGE_GRADE_GROUPS.filter((g) => lodges.some((l) => l.types.includes(g.value)));
     const shown = lodges.filter((l) => (zone === ALL || l.zone === zone)
         && (region === ALL || (l.region || '지역 미정') === region)
-        && (grade === ALL || l.gradeGroup === grade));
+        && (grade === ALL || l.types.includes(grade)));
     const sections = zone === ALL
         ? zones.map((z) => ({ title: z.title, items: shown.filter((l) => l.zone === z.title) })).filter((s) => s.items.length)
         : [{ title: '', items: shown }];
@@ -93,6 +93,11 @@ export function LodgingPreview({ mobile = false }: { mobile?: boolean }) {
                 style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: mobile ? 8 : 12, padding: 0, border: 'none', background: 'none', textAlign: 'left', fontFamily: 'inherit', color: SD.gray900, cursor: 'pointer' }}>
                 <span style={{ position: 'relative', display: 'block', width: '100%', aspectRatio: '4 / 3', borderRadius: mobile ? 12 : 16, overflow: 'hidden', background: SD.gray100 }}>
                     <Photo src={l.photos[0]} alt="" mobile={mobile} sizes="(max-width: 480px) 50vw, 280px" />
+                    {l.types.length > 1 && (
+                        <span style={{ position: 'absolute', left: 8, top: 8, height: 24, padding: '0 8px', borderRadius: 9999, background: SD.white, color: SD.mint700, fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>
+                            {l.types.length}가지 객실
+                        </span>
+                    )}
                     {l.photos.length > 1 && (
                         <span style={{ position: 'absolute', right: 8, bottom: 8, height: 22, padding: '0 8px', borderRadius: 9999, background: 'rgba(15,17,20,0.6)', color: SD.white, fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>
                             사진 {l.photos.length}
@@ -236,13 +241,13 @@ function LodgeDetail({ lodge, mobile, onClose }: { lodge: PreviewLodge; mobile: 
     }, [onClose]);
 
     const rows: { label: string; items: string[] }[] = [
-        { label: '등급', items: [gradeLabel(lodge)] },
+        { label: lodge.types.length > 1 ? '숙소 종류' : '등급', items: lodge.types.map((t) => typeLabel(t, lodge.grade)) },
         { label: '지역', items: [lodge.region].filter(Boolean) },
         { label: '부대시설', items: facilityItems(lodge.sharedFacilities) },
         { label: '위치', items: [lodge.address].filter(Boolean) },
     ].filter((r) => r.items.length);
     const amenities = amenityList(lodge.roomAmenities);
-    const amenityTitle = lodge.gradeGroup === '고급게르' || lodge.gradeGroup === '일반게르' ? '게르에 비치된 것' : '객실에 비치된 것';
+    const amenityTitle = lodge.types.some((t) => t === '고급게르' || t === '일반게르') ? '게르에 비치된 것' : '객실에 비치된 것';
     const main = lodge.photos[Math.min(photo, lodge.photos.length - 1)];
 
     return createPortal(
@@ -260,7 +265,12 @@ function LodgeDetail({ lodge, mobile, onClose }: { lodge: PreviewLodge; mobile: 
                     </button>
                 </div>
                 <div style={{ padding: mobile ? '20px 16px 40px' : '28px 32px 40px' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', height: 26, padding: '0 10px', borderRadius: 9999, background: SD.mint50, color: SD.mint700, fontSize: 12, fontWeight: 700 }}>{gradeLabel(lodge)}</span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                        {lodge.types.map((t) => (
+                            <span key={t} style={{ display: 'inline-flex', alignItems: 'center', height: 26, padding: '0 10px', borderRadius: 9999, background: SD.mint50, color: SD.mint700, fontSize: 12, fontWeight: 700 }}>{typeLabel(t, lodge.grade)}</span>
+                        ))}
+                        {lodge.types.length > 1 && <span style={{ fontSize: 13, color: SD.gray600 }}>두 가지 중 골라 묵을 수 있어요</span>}
+                    </div>
                     <h2 id="lp-detail-title" style={{ margin: '10px 0 0', fontSize: mobile ? 22 : 28, lineHeight: 1.35, fontWeight: 700, letterSpacing: '-0.3px', wordBreak: 'keep-all' }}>{lodge.name}</h2>
                     {lodge.region && (
                         <p style={{ margin: '6px 0 0', display: 'flex', alignItems: 'center', gap: 4, fontSize: 14, color: SD.gray600 }}>

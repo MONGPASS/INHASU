@@ -76,3 +76,18 @@ test('객실(게르) 비치품은 관리자 ‘객실 비품’ 칸이나 소개
     assert.equal(fromDesc.roomAmenities, '수건, 칫솔');
     assert.equal(fromDesc.intro, '도심 호텔');
 });
+
+test('한 캠프에 고급·일반 게르가 함께 있으면 두 종류로 읽고, 종류 고르기에 둘 다 걸린다', () => {
+    assert.deepEqual(m.lodgeTypesOf('고급게르, 일반게르'), ['고급게르', '일반게르']);
+    assert.deepEqual(m.lodgeTypesOf('고급/일반 게르'), ['고급게르', '일반게르']);
+    assert.deepEqual(m.lodgeTypesOf('고급·일반 게르'), ['고급게르', '일반게르']);
+    assert.deepEqual(m.lodgeTypesOf('일반게르', ['고급게르', '사막']), ['고급게르', '일반게르']);
+    assert.deepEqual(m.lodgeTypesOf('고급게르'), ['고급게르']);
+    assert.deepEqual(m.lodgeTypesOf('5성급 호텔'), ['호텔']);
+    assert.deepEqual(m.lodgeTypesOf('게스트하우스'), ['기타']);
+    const [camp] = m.previewLodges({ C: { name: 'C', grade: '고급게르, 일반게르' } }, []);
+    assert.deepEqual(camp.types, ['고급게르', '일반게르']);
+    assert.equal(m.gradeLabel(camp), '고급 게르 · 일반 게르');
+    const [guest] = m.previewLodges({ G: { name: 'G', grade: '게스트하우스' } }, []);
+    assert.equal(m.gradeLabel(guest), '게스트하우스');
+});
