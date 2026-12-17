@@ -30,6 +30,22 @@
 .qv-rec dt { color: #52635E; }
 .qv-rec dd { margin: 0; font-weight: 600; }
 
+/* PC 견적서에 차량이 6대 이상이면 세 칸 격자로 — 9대까지 한 페이지 */
+.qv-grid.is-dense { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.is-dense .qv-card { grid-template-columns: minmax(0, 1fr); align-items: start; align-content: start; gap: 10px; padding: 8px 8px 12px; border-radius: 12px; }
+.is-dense .qv-shots { gap: 4px; }
+.is-dense .qv-shot { height: 104px; border-radius: 7px; }
+.is-dense .qv-shot figcaption { left: 4px; top: 4px; padding: 1px 6px; }
+.is-dense .qv-info { padding: 0 4px; }
+.is-dense .qv-title h3 { font-size: 14px; }
+.is-dense .qv-selected { padding: 1px 7px; font-size: 10px; }
+.is-dense .qv-meta { margin-top: 2px; font-size: 11.5px; }
+.is-dense .qv-rate { margin-top: 4px; font-size: 11px; }
+.is-dense .qv-rate b { font-size: 11px; }
+.is-dense .qv-stars i { width: 12px; height: 12px; }
+.is-dense .qv-rec { margin-top: 6px; padding-top: 6px; font-size: 11.5px; line-height: 1.5; }
+.is-dense .qv-rec div { grid-template-columns: 56px minmax(0, 1fr); gap: 4px; }
+
 /* 휴대폰 견적서·/estimate/:id 좁은 화면: 사진 두 장을 위에, 정보를 아래에 */
 .qv-mobile .qv-card { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 10px 10px 14px; }
 .qv-mobile .qv-info { padding: 0 4px; }
