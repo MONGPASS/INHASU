@@ -5,10 +5,28 @@ export async function loadQuoteVehicles(signal) {
     const response = await fetch('/api/data/vehicles?view=quote', { credentials: 'omit', cache: 'no-store', signal: signal ?? globalThis.AbortSignal?.timeout?.(8000) });
     if (!response.ok) return [];
     const result = await response.json();
-    return result.ok && Array.isArray(result.vehicles) ? result.vehicles : [];
+    return result.ok && Array.isArray(result.vehicles) ? sortQuoteVehiclesBySeats(result.vehicles) : [];
   } catch {
     return [];
   }
+}
+
+/** 탑승 인원 칸의 숫자(가장 작은 수, 가장 큰 수). '6~8인승' → [6, 8], 숫자가 없으면 null. */
+const seatRange = seats => {
+  const nums = String(seats ?? '').match(/\d+/g)?.map(Number).filter(n => n > 0) ?? [];
+  return nums.length ? [Math.min(...nums), Math.max(...nums)] : null;
+};
+
+/** 견적서 차량 순서: 탑승 인원이 적은 차부터. '6~8인승'처럼 범위면 작은 수로, 같으면 큰 수가 작은 쪽 먼저,
+ *  그래도 같으면 등록 순서. 인원을 적지 않은 차는 맨 뒤. */
+export function sortQuoteVehiclesBySeats(vehicles) {
+  return vehicles
+    .map((v, i) => ({ v, i, r: seatRange(v?.seats) }))
+    .sort((a, b) => {
+      if (!a.r || !b.r) return (a.r ? 0 : 1) - (b.r ? 0 : 1) || a.i - b.i;
+      return a.r[0] - b.r[0] || a.r[1] - b.r[1] || a.i - b.i;
+    })
+    .map(x => x.v);
 }
 
 const modelKey = name => String(name || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();

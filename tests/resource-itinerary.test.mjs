@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { onRequestGet as getData } from "../functions/api/data/[key].js";
-import { quoteVehicleCards } from "../public/quote-vehicles.js";
+import { quoteVehicleCards, sortQuoteVehiclesBySeats } from "../public/quote-vehicles.js";
 
 const read = name => readFileSync(new URL(`../public/${name}`, import.meta.url), "utf8");
 
@@ -138,4 +138,14 @@ test("예약관리에서 현재 저장본으로 가이드용 PDF 인쇄를 시�
   assert.match(admin, /leaders_confirmed_print/);
   assert.match(schedule, /_adminPrint/);
   assert.match(schedule, /scheduleLayoutReady\.then\(\(\) => window\.printSchedule\(\)\)/);
+});
+
+test("견적서 차량은 탑승 인원이 적은 차부터 보여 주고, 범위는 작은 수로, 인원이 없으면 맨 뒤", () => {
+  const rows = [
+    { name: "대형버스", seats: "45 인승" }, { name: "푸르공", seats: "" }, { name: "하이에스", seats: "6~8인승" },
+    { name: "Starex", seats: "6인승" }, { name: "랜드크루저", seats: "4" }, { name: "알파트", seats: "6" },
+    { name: "소형버스", seats: "12인승" },
+  ];
+  assert.deepEqual(sortQuoteVehiclesBySeats(rows).map(v => v.name),
+    ["랜드크루저", "Starex", "알파트", "하이에스", "소형버스", "대형버스", "푸르공"]);
 });

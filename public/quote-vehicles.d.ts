@@ -9,5 +9,6 @@ export interface QuoteVehicle {
   recommendPlaces?: string;
 }
 export function loadQuoteVehicles(signal?: AbortSignal): Promise<QuoteVehicle[]>;
+export function sortQuoteVehiclesBySeats(vehicles: QuoteVehicle[]): QuoteVehicle[];
 export function quoteVehicleCards(vehicles: QuoteVehicle[], quoteModel?: string): string;
 export function quoteVehicleComfort(value: unknown): number;
