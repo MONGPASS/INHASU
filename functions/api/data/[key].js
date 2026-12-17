@@ -39,6 +39,8 @@ function quoteVehicleCatalog(library) {
       luggage: text(row.luggage), description: text(row.desc ?? row.description),
       // 견적서 차량 안내: 편의성 별점(1~5)·추천 대상·추천 여행지.
       comfort: comfortScore(row.comfort), recommendFor: text(row.recommendFor), recommendPlaces: text(row.recommendPlaces),
+      // 몽골리아 은하수 기본 차량(관리자 등록 정보에서 지정) — 모든 견적서에 표시.
+      standard: row.standard === true || row.standard === "1",
       // 리소스 관리 화면에서 고객용으로 지정한 대표 사진과 추가 사진 두 장.
       photos: [...new Set(photos.map(text).filter(Boolean))].slice(0, 3),
     }];

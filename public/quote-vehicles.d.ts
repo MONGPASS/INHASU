@@ -5,6 +5,8 @@ export interface QuoteVehicle {
   description: string;
   photos: string[];
   comfort?: number | string;
+  /** 몽골리아 은하수 기본 차량 */
+  standard?: boolean;
   recommendFor?: string;
   recommendPlaces?: string;
 }

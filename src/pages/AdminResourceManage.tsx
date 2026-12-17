@@ -70,6 +70,7 @@ const ChipPicker: React.FC<{ label: string; values: string[]; value: string; onC
     );
 
 /** 차량 편의성 별점(견적서 차량 안내). 빈 값이면 별을 그리지 않는다. */
+const STANDARD_ITEMS = [{ value: '', label: '아니요' }, { value: '1', label: '기본 차량' }];
 const COMFORT_ITEMS = [{ value: '', label: '표시 안 함' }, ...['1', '2', '3', '4', '5'].map((value) => ({ value, label: `★ ${value}` }))];
 
 /**
@@ -486,6 +487,9 @@ const ResourceRegistry: React.FC<{ initialKind: ResourceKind; onKindChange: (kin
                                 </div>
                                 <ChipPicker id="rs-seats" label="탑승 인원" hint="견적서·확정 일정표에 보여요." values={chipValues('vehicles', vehicles.map, f.seats)} value={f.seats} onChange={(v) => setField('seats', v)} free placeholder="예: 6인" />
                                 <AdminField id="rs-luggage" label="수하물" hint="견적서·확정 일정표에 보여요."><AdminTextInput id="rs-luggage" placeholder="대형 캐리어 4개 적재 가능" value={f.luggage} onChange={(e) => setField('luggage', e.target.value)} /></AdminField>
+                                <AdminField id="rs-standard" label="몽골리아 은하수 기본 차량" hint="모든 견적서 차량 안내에 ‘기본 차량’ 표시가 붙어요.">
+                                    <AdminSegmented label="몽골리아 은하수 기본 차량" items={STANDARD_ITEMS} value={f.standard === '1' ? '1' : ''} onChange={(v) => setField('standard', v)} />
+                                </AdminField>
                                 <AdminField id="rs-comfort" label="편의성 별점" hint="견적서 차량 안내에 5점 만점 별로 보여요.">
                                     <AdminSegmented label="편의성 별점" items={COMFORT_ITEMS} value={f.comfort || ''} onChange={(v) => setField('comfort', v)} />
                                 </AdminField>

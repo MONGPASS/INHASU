@@ -58,11 +58,13 @@ export function quoteVehicleCards(vehicles, quoteModel) {
     const photos = Array.isArray(v.photos) ? v.photos : [];
     const score = quoteVehicleComfort(v.comfort);
     const isSelected = selected && selected === modelKey(v.name);
+    const isStandard = v.standard === true;
     const meta = [seats && `탑승 <b>${esc(seats)}</b>`, v.luggage && `수하물 <b>${esc(v.luggage)}</b>`].filter(Boolean).join('<span class="qv-dot"></span>');
     const rec = [['추천 대상', v.recommendFor], ['추천 여행지', v.recommendPlaces]].filter(([, text]) => text);
-    return `<article class="qv-card${isSelected ? ' is-selected' : ''}">
+    return `<article class="qv-card${isStandard ? ' is-standard' : ''}${isSelected ? ' is-selected' : ''}">
       <div class="qv-shots">${shot(photos[0], v.name, '외관')}${shot(photos[1], v.name, '내부')}</div>
       <div class="qv-info">
+        ${isStandard ? '<span class="qv-standard">몽골리아 은하수 기본 차량</span>' : ''}
         <div class="qv-title"><h3>${esc(v.name)}</h3>${isSelected ? '<span class="qv-selected">견적 기재 차량</span>' : ''}</div>
         ${meta ? `<div class="qv-meta">${meta}</div>` : ''}
         ${score ? `<div class="qv-rate"><span>편의성</span>${stars(score)}<b>${score}.0</b></div>` : ''}

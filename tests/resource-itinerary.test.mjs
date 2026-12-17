@@ -53,8 +53,8 @@ test("발송 견적서용 차량 목록은 모든 등록 차종의 고객용 항
     const response = await getData({ request: new Request("https://example.com/api/data/vehicles?view=quote", { headers }), params: { key: "vehicles" }, env });
     assert.equal(response.status, 200);
     assert.deepEqual((await response.json()).vehicles, [
-      { name: '하이에스 6인승', seats: '6', luggage: '캐리어 4개', description: '여유로운 좌석', comfort: 4, recommendFor: '소규모 가족', recommendPlaces: '고비사막', photos: ['/a.webp','/b.webp','/c.webp'] },
-      { name: 'Starex', seats: '', luggage: '', description: '', comfort: 0, recommendFor: '', recommendPlaces: '', photos: [] },
+      { name: '하이에스 6인승', seats: '6', luggage: '캐리어 4개', description: '여유로운 좌석', comfort: 4, recommendFor: '소규모 가족', recommendPlaces: '고비사막', standard: false, photos: ['/a.webp','/b.webp','/c.webp'] },
+      { name: 'Starex', seats: '', luggage: '', description: '', comfort: 0, recommendFor: '', recommendPlaces: '', standard: false, photos: [] },
     ]);
   }
 });
@@ -148,4 +148,16 @@ test("견적서 차량은 탑승 인원이 적은 차부터 보여 주고, 범�
   ];
   assert.deepEqual(sortQuoteVehiclesBySeats(rows).map(v => v.name),
     ["랜드크루저", "Starex", "알파트", "하이에스", "소형버스", "대형버스", "푸르공"]);
+});
+
+test('견적서 차량 안내: 몽골리아 은하수 기본 차량 표시', () => {
+  const html = quoteVehicleCards([
+    { name: '하이에스', seats: '6~8인승', standard: true, photos: [] },
+    { name: 'Starex', seats: '6', photos: [] },
+  ], '하이에스');
+  const [hiace, starex] = html.split('</article>');
+  assert.match(hiace, /qv-card is-standard is-selected/);
+  assert.match(hiace, /몽골리아 은하수 기본 차량/);
+  assert.match(hiace, /견적 기재 차량/);
+  assert.doesNotMatch(starex, /기본 차량|is-standard/);
 });
