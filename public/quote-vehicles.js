@@ -18,15 +18,23 @@ const seatRange = seats => {
 };
 
 /** 견적서 차량 순서: 탑승 인원이 적은 차부터. '6~8인승'처럼 범위면 작은 수로, 같으면 큰 수가 작은 쪽 먼저,
- *  그래도 같으면 등록 순서. 인원을 적지 않은 차는 맨 뒤. */
+ *  그래도 같으면 등록 순서. 인원을 적지 않은 차는 맨 뒤.
+ *  몽골리아 은하수 기본 차량(standard)은 한데 묶어, 같은 인원대의 다른 차들 바로 뒤에 둔다. */
 export function sortQuoteVehiclesBySeats(vehicles) {
-  return vehicles
+  const sorted = vehicles
     .map((v, i) => ({ v, i, r: seatRange(v?.seats) }))
     .sort((a, b) => {
       if (!a.r || !b.r) return (a.r ? 0 : 1) - (b.r ? 0 : 1) || a.i - b.i;
       return a.r[0] - b.r[0] || a.r[1] - b.r[1] || a.i - b.i;
-    })
-    .map(x => x.v);
+    });
+  const standard = sorted.filter(x => x.v?.standard === true);
+  if (!standard.length) return sorted.map(x => x.v);
+  const others = sorted.filter(x => x.v?.standard !== true);
+  const low = x => (x.r ? x.r[0] : Infinity);
+  const top = Math.max(...standard.map(low));
+  const at = others.findIndex(x => low(x) > top);
+  others.splice(at < 0 ? others.length : at, 0, ...standard);
+  return others.map(x => x.v);
 }
 
 const modelKey = name => String(name || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();

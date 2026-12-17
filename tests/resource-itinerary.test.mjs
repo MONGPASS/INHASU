@@ -161,3 +161,13 @@ test('견적서 차량 안내: 몽골리아 은하수 기본 차량 표시', () 
   assert.match(hiace, /견적 기재 차량/);
   assert.doesNotMatch(starex, /기본 차량|is-standard/);
 });
+
+test('견적서 차량 순서: 기본 차량은 묶어서 같은 인원대 다른 차 뒤에', () => {
+  const order = sortQuoteVehiclesBySeats([
+    { name: 'Starex', seats: '6' }, { name: '토요타 벨파이어', seats: '6' },
+    { name: '하이에스', seats: '6~8인승', standard: true }, { name: '토요타 알파트', seats: '6', standard: true },
+    { name: '소형버스', seats: '15인승(최대 12인)' }, { name: '대형버스', seats: '45 인승' },
+    { name: '하이에스(12인승)', seats: '12인승' }, { name: '푸르공', seats: '6' }, { name: '토요타 랜드크루저', seats: '4' },
+  ]).map(v => v.name);
+  assert.deepEqual(order, ['토요타 랜드크루저', 'Starex', '토요타 벨파이어', '푸르공', '토요타 알파트', '하이에스', '하이에스(12인승)', '소형버스', '대형버스']);
+});
