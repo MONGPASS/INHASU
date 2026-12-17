@@ -22,7 +22,7 @@ function QuoteVehicles({ model }: { model?: string }) {
         return () => controller.abort();
     }, []);
     if (!vehicles.length) return null;
-    return <section className="qv-estimate"><h2 className="qv-heading">투어 차량 안내</h2>
+    return <section className="qv-estimate"><div className="qv-eyebrow">TOUR VEHICLES</div><h2 className="qv-heading">투어 차량 안내</h2>
         {/* PC·모바일 견적서와 동일하게 텍스트와 이미지 주소를 이스케이프한 카드만 사용한다. */}
         <div className="qv-grid" dangerouslySetInnerHTML={{ __html: quoteVehicleCards(vehicles, model) }} />
     </section>;

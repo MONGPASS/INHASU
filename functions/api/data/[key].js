@@ -24,6 +24,11 @@ const json = (obj, status = 200) =>
 
 const ALLOWED = ["spots", "spot_cats", "courses", "snippets", "snippet_cats", "guides", "drivers", "lodges", "lodge_cats", "vehicles"];
 
+const comfortScore = value => {
+  const n = Math.round(Number(value));
+  return value !== "" && value != null && Number.isFinite(n) && n >= 1 && n <= 5 ? n : 0;
+};
+
 function quoteVehicleCatalog(library) {
   const text = value => typeof value === "string" ? value.trim() : "";
   return Object.entries(library || {}).flatMap(([name, row]) => {
@@ -32,6 +37,8 @@ function quoteVehicleCatalog(library) {
     return [{
       name: name.trim(), seats: typeof row.seats === "number" ? String(row.seats) : text(row.seats),
       luggage: text(row.luggage), description: text(row.desc ?? row.description),
+      // 견적서 차량 안내: 편의성 별점(1~5)·추천 대상·추천 여행지.
+      comfort: comfortScore(row.comfort), recommendFor: text(row.recommendFor), recommendPlaces: text(row.recommendPlaces),
       // 리소스 관리 화면에서 고객용으로 지정한 대표 사진과 추가 사진 두 장.
       photos: [...new Set(photos.map(text).filter(Boolean))].slice(0, 3),
     }];

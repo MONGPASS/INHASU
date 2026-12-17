@@ -69,6 +69,9 @@ const ChipPicker: React.FC<{ label: string; values: string[]; value: string; onC
         </AdminField>
     );
 
+/** 차량 편의성 별점(견적서 차량 안내). 빈 값이면 별을 그리지 않는다. */
+const COMFORT_ITEMS = [{ value: '', label: '표시 안 함' }, ...['1', '2', '3', '4', '5'].map((value) => ({ value, label: `★ ${value}` }))];
+
 /**
  * 가이드·숙소·차량(/admin/quote-desk/resources) — ‘등록 정보’는 옛 견적 도구 `public/리소스관리.html`을 React로 옮긴 화면이고,
  * ‘가이드 배정 현황’은 기존 React 화면(GuideSchedule)이다. 저장은 옛 도구와 같은 `/api/data/guides`·`lodges`·`lodge_cats`·`vehicles`(충돌 확인 포함).
@@ -333,7 +336,7 @@ const ResourceRegistry: React.FC<{ initialKind: ResourceKind; onKindChange: (kin
         { value: NEW_REGION, label: '＋ 새 지역 추가…' },
     ] : [];
     const photoHint = ed?.kind === 'guides' ? '고객 확정 안내에 보여요.'
-        : ed?.kind === 'vehicles' ? `견적서와 확정 일정표에는 대표 사진을 포함해 최대 3장이 보여요.${ed.extraPhotos.length ? ` 추가 사진 ${ed.extraPhotos.length}장은 그대로 보관돼요.` : ''}`
+        : ed?.kind === 'vehicles' ? `1번은 외관, 2번은 내부 사진으로 견적서에 보여요. 확정 일정표에는 최대 3장이 보여요.${ed.extraPhotos.length ? ` 추가 사진 ${ed.extraPhotos.length}장은 그대로 보관돼요.` : ''}`
         : '첫 사진이 대표 사진이고, 확정 일정표에는 최대 3장이 보여요.';
 
     return (
@@ -483,7 +486,12 @@ const ResourceRegistry: React.FC<{ initialKind: ResourceKind; onKindChange: (kin
                                 </div>
                                 <ChipPicker id="rs-seats" label="탑승 인원" hint="견적서·확정 일정표에 보여요." values={chipValues('vehicles', vehicles.map, f.seats)} value={f.seats} onChange={(v) => setField('seats', v)} free placeholder="예: 6인" />
                                 <AdminField id="rs-luggage" label="수하물" hint="견적서·확정 일정표에 보여요."><AdminTextInput id="rs-luggage" placeholder="대형 캐리어 4개 적재 가능" value={f.luggage} onChange={(e) => setField('luggage', e.target.value)} /></AdminField>
-                                <AdminField id="rs-desc" label="차량 특징" hint="견적서·확정 일정표에 보여요." aside={`${(f.desc || '').length}자`}>
+                                <AdminField id="rs-comfort" label="편의성 별점" hint="견적서 차량 안내에 5점 만점 별로 보여요.">
+                                    <AdminSegmented label="편의성 별점" items={COMFORT_ITEMS} value={f.comfort || ''} onChange={(v) => setField('comfort', v)} />
+                                </AdminField>
+                                <AdminField id="rs-recommend-for" label="추천 대상" hint="견적서에 보여요."><AdminTextInput id="rs-recommend-for" placeholder="예: 부모님 동반 가족, 4~5인 소규모 여행" value={f.recommendFor} onChange={(e) => setField('recommendFor', e.target.value)} /></AdminField>
+                                <AdminField id="rs-recommend-places" label="추천 여행지" hint="견적서에 보여요."><AdminTextInput id="rs-recommend-places" placeholder="예: 중앙몽골, 테를지" value={f.recommendPlaces} onChange={(e) => setField('recommendPlaces', e.target.value)} /></AdminField>
+                                <AdminField id="rs-desc" label="차량 특징" hint="확정 일정표에 보여요." aside={`${(f.desc || '').length}자`}>
                                     <AdminTextArea id="rs-desc" minRows={3} placeholder="예: 몽골 장거리 이동에 적합한 차량입니다." value={f.desc} onChange={(e) => setField('desc', e.target.value)} />
                                 </AdminField>
                             </>

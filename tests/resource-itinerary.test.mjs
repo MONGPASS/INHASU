@@ -46,21 +46,21 @@ test("차량 공개 조회는 기사 이름·연락처를 숨기고 관리자 �
 
 test("발송 견적서용 차량 목록은 모든 등록 차종의 고객용 항목과 대표 사진 세 장만 반환한다", async () => {
   const env = dataEnv({
-    '하이에스 6인승': { seats: 6, luggage: '캐리어 4개', desc: '여유로운 좌석', img: '/a.webp', imgs: ['/a.webp','/b.webp','/c.webp','/archive.webp'], plate: '내부 번호', driver: '내부 기사', phone: '내부 전화', memo: '내부 메모' },
+    '하이에스 6인승': { seats: 6, luggage: '캐리어 4개', desc: '여유로운 좌석', comfort: '4', recommendFor: '소규모 가족', recommendPlaces: '고비사막', img: '/a.webp', imgs: ['/a.webp','/b.webp','/c.webp','/archive.webp'], plate: '내부 번호', driver: '내부 기사', phone: '내부 전화', memo: '내부 메모' },
     'Starex': {},
   });
   for (const headers of [{}, { 'x-admin-token': env.ADMIN_TOKEN }]) {
     const response = await getData({ request: new Request("https://example.com/api/data/vehicles?view=quote", { headers }), params: { key: "vehicles" }, env });
     assert.equal(response.status, 200);
     assert.deepEqual((await response.json()).vehicles, [
-      { name: '하이에스 6인승', seats: '6', luggage: '캐리어 4개', description: '여유로운 좌석', photos: ['/a.webp','/b.webp','/c.webp'] },
-      { name: 'Starex', seats: '', luggage: '', description: '', photos: [] },
+      { name: '하이에스 6인승', seats: '6', luggage: '캐리어 4개', description: '여유로운 좌석', comfort: 4, recommendFor: '소규모 가족', recommendPlaces: '고비사막', photos: ['/a.webp','/b.webp','/c.webp'] },
+      { name: 'Starex', seats: '', luggage: '', description: '', comfort: 0, recommendFor: '', recommendPlaces: '', photos: [] },
     ]);
   }
 });
 
 test("견적서 차량 카드는 동일한 차종만 표시하고 등록 문구를 텍스트로 그린다", () => {
-  const row = { name: 'Starex', seats: '6', luggage: '캐리어 4개', description: '<b>차량 소개</b>', photos: ['javascript:invalid'] };
+  const row = { name: 'Starex', seats: '6', luggage: '캐리어 4개', description: '', recommendFor: '<b>차량 소개</b>', photos: ['javascript:invalid'] };
   const cards = quoteVehicleCards([row, { ...row, name: 'Starex Plus' }], 'starex');
   assert.equal((cards.match(/견적 기재 차량/g) || []).length, 1);
   assert.match(cards, /Starex Plus/);
@@ -68,6 +68,21 @@ test("견적서 차량 카드는 동일한 차종만 표시하고 등록 문구�
   assert.match(cards, /&lt;b&gt;차량 소개&lt;\/b&gt;/);
   assert.doesNotMatch(cards, /<img|<b>차량 소개/);
   assert.equal(quoteVehicleCards([], ''), '');
+});
+
+test("견적서 차량 카드는 외관·내부 사진, 편의성 별점, 추천 대상·여행지를 보여 주고 긴 소개는 넣지 않는다", () => {
+  globalThis.location ??= { href: 'https://example.com/견적서?t=x' };
+  const cards = quoteVehicleCards([{ name: '랜드크루저', seats: '4', luggage: '캐리어 4개', description: '긴 소개 문장', comfort: 4, recommendFor: '3~4인 소규모', recommendPlaces: '고비사막', photos: ['/out.webp', '/in.webp'] }], '');
+  assert.match(cards, /alt="랜드크루저 외관 사진"/);
+  assert.match(cards, /alt="랜드크루저 내부 사진"/);
+  assert.match(cards, /편의성 5점 만점에 4점/);
+  assert.equal((cards.match(/<i class="on">/g) || []).length, 4);
+  assert.match(cards, /추천 대상<\/dt><dd>3~4인 소규모/);
+  assert.match(cards, /추천 여행지<\/dt><dd>고비사막/);
+  assert.doesNotMatch(cards, /긴 소개 문장/);
+  const empty = quoteVehicleCards([{ name: 'Starex', seats: '', luggage: '', description: '', comfort: 0, photos: [] }], '');
+  assert.match(empty, /사진 준비 중/);
+  assert.doesNotMatch(empty, /qv-stars|qv-rec/);
 });
 
 test("예약관리는 인증된 리소스를 읽고 차량·숙소의 PDF 필드를 저장한다", () => {
