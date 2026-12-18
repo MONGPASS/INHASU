@@ -98,7 +98,7 @@ export function BasicSection({ st, patch, setDates, autoNo, phoneRequired = true
                         onChange={v => patch({ docType: v === 'corporate' ? 'corporate' : undefined })}
                         items={[{ value: 'personal', label: '개인 고객' }, { value: 'corporate', label: '단체 · 기업' }]} />
                     <span className="qbd-muted">{st.docType === 'corporate'
-                        ? '일정표를 앞에, 견적서 및 세부내역서를 한 장으로 보여 줘요 · 대표 명소는 고른 경우에만 나와요'
+                        ? '표지 다음에 견적서 및 세부내역서가 와요 · 대표 명소는 고른 경우에만 나와요'
                         : '지금까지 쓰던 개인 고객 견적서예요'}</span>
                 </div>
             </div>
@@ -288,7 +288,7 @@ function CostItemsBlock({ st, patch }: { st: QuoteState; patch: Patch }) {
     return (
         <div className="qbd-block">
             <h3>세부 견적 내역</h3>
-            <p className="qbd-muted">단체·기업 견적서의 ‘견적서 및 세부내역서’에 표로 들어가요. 공급가액은 수량 × 단가로 자동 계산돼요. 줄이 없으면 인원별 요금 표가 대신 나와요.</p>
+            <p className="qbd-muted">단체·기업 견적서의 ‘견적서 및 세부내역서’에 표로 들어가요. 공급가액은 수량 × 단가로 자동 계산돼요.</p>
             <div className="qbd-cost-top">
                 <div className="qbd-basis">
                     <span className="qbd-label">부가세</span>
@@ -316,6 +316,20 @@ function CostItemsBlock({ st, patch }: { st: QuoteState; patch: Patch }) {
                     <div className="is-total"><dt>합계 <small>({vat === 'include' ? '부가세 포함' : '부가세 불포함'})</small></dt><dd>{wonText(sum.total)}</dd></div>
                 </dl>}
             </div>
+            <h3>1인당 비용 <small className="qbd-muted">({st.pax || 0}인 기준)</small></h3>
+            <p className="qbd-muted">입력한 인원 기준의 1인당 비용이에요. 값이 있으면 견적서에 인원별(2~6인) 요금 표 대신 이 표가 들어가요.</p>
+            <div className="qbd-cost-per">
+                <AdminField label="실속형 1인당 비용">
+                    <AdminTextInput type="number" min={0} step={1000} trailing="원" value={String(st.costPerEco || 0)} onChange={e => patch({ costPerEco: num(e.target.value) })} />
+                </AdminField>
+                <AdminField label="풀패키지 1인당 비용">
+                    <AdminTextInput type="number" min={0} step={1000} trailing="원" value={String(st.costPerFull || 0)} onChange={e => patch({ costPerFull: num(e.target.value) })} />
+                </AdminField>
+            </div>
+            {(st.costPerEco || st.costPerFull) ? <dl className="qbd-cost-sum">
+                <div><dt>실속형 총액 <small>({st.pax || 0}인)</small></dt><dd>{wonText((st.costPerEco || 0) * (st.pax || 0))}</dd></div>
+                <div><dt>풀패키지 총액 <small>({st.pax || 0}인)</small></dt><dd>{wonText((st.costPerFull || 0) * (st.pax || 0))}</dd></div>
+            </dl> : null}
         </div>
     );
 }

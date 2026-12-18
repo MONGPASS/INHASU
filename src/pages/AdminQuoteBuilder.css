@@ -125,6 +125,8 @@
 .qbd-cost-sum .is-total { padding-top: var(--adm-space-1-5); border-top: var(--adm-border-width) solid var(--adm-line-subtle); color: var(--adm-ink); font-weight: var(--adm-fw-bold); }
 .qbd-cost-sum .is-total dd { color: var(--adm-accent-strong); font-size: var(--adm-fs-large); }
 .qbd-cost-sum small { color: var(--adm-text-2); font-size: var(--adm-fs-caption); font-weight: var(--adm-fw-regular); }
+.qbd-cost-per { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--adm-space-3); margin-bottom: var(--adm-space-3); }
+.qbd-block h3 small { font-size: var(--adm-fs-caption); font-weight: var(--adm-fw-regular); }
 .qbd-option { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--adm-space-8) * 6.25)) var(--adm-h-40); align-items: center; gap: var(--adm-space-3); min-height: var(--adm-h-48); padding: 0 var(--adm-space-4); }
 .qbd-option + .qbd-option { border-top: var(--adm-border-width) solid var(--adm-line-subtle); }
 .qbd-option span { color: var(--adm-ink); font-size: var(--adm-fs-body); }

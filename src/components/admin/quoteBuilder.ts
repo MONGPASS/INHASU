@@ -26,6 +26,9 @@ export interface QuoteState {
     costItems?: CostItem[];
     /** 세부 견적의 부가세: 'include'면 공급가액의 10%를 세액으로 더한다 */
     costVat?: 'include' | 'exclude';
+    /** 단체·기업 견적서의 1인당 비용(입력한 인원 기준) — 실속형·풀패키지. 값이 있으면 인원별 요금 표 대신 쓴다 */
+    costPerEco?: number;
+    costPerFull?: number;
     /** 세부 견적 위에 적는 연락처 */
 }
 
@@ -172,6 +175,9 @@ export function buildQuote(st: QuoteState, base: Json, ctx: { quoteNo: string; r
         Q.costSheet = { vat: st.costVat === 'include' ? 'include' : 'exclude',
             items: costItems.map(it => ({ name: it.name.trim(), qty: Number(it.qty) || 0, unit: Number(it.unit) || 0, note: it.note.trim() })) };
     } else delete Q.costSheet;
+    const perEco = Number(st.costPerEco) || 0, perFull = Number(st.costPerFull) || 0;
+    if (st.docType === 'corporate' && (perEco > 0 || perFull > 0)) Q.corpPerPerson = { pax: st.pax, eco: perEco, full: perFull };
+    else delete Q.corpPerPerson;
     if (st.depart && st.return_) {
         Q.period = `${korDate(st.depart)} ~ ${korDate(st.return_)}`;
         Q.periodShort = `${st.depart.replace(/-/g, '. ')} — ${st.return_.slice(5).replace(/-/g, '. ')}`;
@@ -217,6 +223,9 @@ export function restoreFromQuote(st: QuoteState, q: Json, base: Json): { st: Quo
         next.costItems = cs.items.map((it: Json) => ({ name: String(it.name || ''), qty: Number(it.qty) || 0, unit: Number(it.unit) || 0, note: String(it.note || '') }));
         next.costVat = cs.vat === 'include' ? 'include' : 'exclude';
     } else { delete next.costItems; delete next.costVat; }
+    const pp = q.corpPerPerson && typeof q.corpPerPerson === 'object' ? q.corpPerPerson : null;
+    if (pp) { next.costPerEco = Number(pp.eco) || 0; next.costPerFull = Number(pp.full) || 0; }
+    else { delete next.costPerEco; delete next.costPerFull; }
     const noTbd = (v: unknown) => (v && v !== '미정') ? String(v) : '';
     next.flightIn = noTbd(q.flight && q.flight.in);
     next.flightOut = noTbd(q.flight && q.flight.out);

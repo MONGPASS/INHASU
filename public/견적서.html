@@ -730,15 +730,19 @@ const pgBreakdown = (() => {
   /* 관리자가 적은 세부 견적 내역(Q.costSheet)이 있으면 금액 세부내역·인원별 요금 대신 그 표를 보여 준다.
      공급가액 = 수량 × 단가, 세액 = 부가세 포함이면 공급가액의 10% — admin quoteBuilder.ts costTotals와 같다 */
   const cs = Q.costSheet && Array.isArray(Q.costSheet.items) && Q.costSheet.items.length ? Q.costSheet : null;
-  const showBals = cs ? 0 : bals.length;
-  const costPart = (() => {
+  /* 관리자가 적은 1인당 비용(실속형·풀패키지, 입력한 인원 기준)이 있으면 인원별 요금(2~6인) 표 대신 그 표를 보여 준다 */
+  const pp = Q.corpPerPerson && (Number(Q.corpPerPerson.eco) > 0 || Number(Q.corpPerPerson.full) > 0) ? Q.corpPerPerson : null;
+  const ppPax = pp ? (Number(pp.pax) || pax) : pax;
+  let secNo = 1;
+  const nextNo = () => String(++secNo).padStart(2, "0");
+  const costPart = () => {
     if (!cs) return "";
     const vatOn = cs.vat === "include";
     const rows = cs.items.map(it => { const supply = Math.round((Number(it.qty) || 0) * (Number(it.unit) || 0)); return { ...it, supply, tax: vatOn ? Math.round(supply / 10) : 0 }; });
     const sup = rows.reduce((a, r) => a + r.supply, 0), tax = rows.reduce((a, r) => a + r.tax, 0), total = sup + tax;
     const num = n => (Number(n) || 0).toLocaleString("ko-KR");
     const sumRow = (k, v, strong) => `<div style="grid-column:span 4; background:${strong ? "#F1FCF8" : "#F7FAF9"}; color:#0A1F2E; font-weight:${strong ? 800 : 700}; padding:${strong ? 8 : 6}px 12px; text-align:right;">${k}</div><div style="background:${strong ? "#F1FCF8" : "#fff"}; color:${strong ? "#1C8571" : "#0A1F2E"}; font-weight:800; ${strong ? "font-size:14px;" : ""} padding:${strong ? 8 : 6}px 12px; text-align:right; white-space:nowrap;">${v}</div><div style="background:${strong ? "#F1FCF8" : "#fff"};"></div>`;
-    return `${head("02", "세부 견적")}
+    return `${head(nextNo(), "세부 견적")}
   <div style="${T} grid-template-columns:90px 1fr 70px 1fr;">
     ${tl("견적일자")}<div style="grid-column:span 3; background:#fff; color:#0A1F2E; font-weight:700; padding:6px 12px;">${esc(Q.issueDate)}</div>
     ${tl("합계금액")}<div style="grid-column:span 3; background:#F1FCF8; color:#0A1F2E; font-weight:800; font-size:13px; padding:8px 12px;">일금 ${koreanWon(total)}원정 <span style="color:#1C8571;">(₩${num(total)})</span> <span style="color:#5C6B75; font-weight:600; font-size:11px;">· 부가세 ${vatOn ? "포함" : "불포함"}</span></div>
@@ -749,16 +753,28 @@ const pgBreakdown = (() => {
     ${sumRow("공급가 소계", num(sup))}${sumRow("부가세 소계", vatOn ? num(tax) : "-")}${sumRow("합계", `${num(total)}원`, true)}
   </div>
   <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">공급가액 = 수량 × 단가${vatOn ? " · 세액 = 공급가액의 10%" : " · 부가세 불포함 금액입니다"}.</div>`;
-  })();
-  const moneyPart = `
-  ${head("02", "견적 금액 세부내역")}
+  };
+  const ppPart = () => {
+    if (!pp) return "";
+    const eco = Number(pp.eco) || 0, full = Number(pp.full) || 0;
+    const cell = v => v ? won(v) : "-";
+    return `${head(nextNo(), `1인당 비용 <span style="color:#8A9895; font-size:12px; font-weight:600;">(${esc(ppPax)}인 기준)</span>`)}
+  <div style="${T} grid-template-columns:1.3fr 1fr 1fr;">
+    ${th("구분", "left")}${th("실속형 <span style=\"font-weight:500;\">(3성급 호텔 + 일반 게르)</span>")}${th("풀패키지 <span style=\"font-weight:500;\">(4성급 호텔 + 고급 게르)</span>")}
+    ${tl("1인당 비용")}${td(cell(eco))}${td(cell(full))}
+    <div style="background:#F1FCF8; color:#0A1F2E; font-weight:800; padding:8px 12px;">총액 <span style="color:#8A9895; font-weight:500;">(${esc(ppPax)}인)</span></div>${totalCell(cell(eco * ppPax))}${totalCell(cell(full * ppPax))}
+  </div>
+  <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">총액 = 1인당 비용 × ${esc(ppPax)}인. 최종 인원이 바뀌면 다시 계산합니다.</div>`;
+  };
+  const moneyPart = () => `
+  ${head(nextNo(), "견적 금액 세부내역")}
   <div style="${T} grid-template-columns:1.3fr 1fr 1fr;">
     ${th("구분", "left")}${th("실속형 <span style=\"font-weight:500;\">(3성급 호텔 + 일반 게르)</span>")}${th("풀패키지 <span style=\"font-weight:500;\">(4성급 호텔 + 고급 게르)</span>")}
     ${money.map(([k, a, b]) => tl(k) + td(a) + td(b)).join("")}
     <div style="background:#F1FCF8; color:#0A1F2E; font-weight:800; padding:8px 12px;">총 견적액</div>${totalCell(won((dep + per.eco) * pax))}${totalCell(won((dep + per.full) * pax))}
   </div>
 
-  ${bals.length ? `${head("03", "인원별 1인 요금")}
+  ${bals.length ? `${head(nextNo(), "인원별 1인 요금")}
   <div style="${T} grid-template-columns:110px repeat(${bals.length},1fr); font-size:11px;">
     ${th("인원", "left")}${bals.map(b => th(`${esc(b.pax)}인${row && Number(b.pax) === Number(row.pax) ? " · 적용" : ""}`)).join("")}
     ${tl("실속형")}${bals.map(b => td(won(dep + balEco(b)), "center")).join("")}
@@ -787,29 +803,29 @@ const pgBreakdown = (() => {
     ${tl("여행 기간")}${td(`${esc(Q.period || "-")} (${esc(Q.nights)})`, "left")}${tl("차량")}${td(esc(Q.vehicle || "-"), "left")}
   </div>
 
-  ${cs ? costPart : moneyPart}
+  ${cs ? costPart() : ""}${pp ? ppPart() : (cs ? "" : moneyPart())}
 
-  ${opts.length ? `${head(showBals ? "04" : "03", "추가 및 할인 사항")}
+  ${opts.length ? `${head(nextNo(), "추가 및 할인 사항")}
   <div style="${T} grid-template-columns:1fr 200px;">
     ${th("항목", "left")}${th("계산")}
     ${opts.map(o => td(esc(o.label), "left") + td(esc(o.calc || "-"), "center")).join("")}
   </div>
-  <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">추가 및 할인 사항은 위 ${cs ? "합계" : "총 견적액"}에 포함되지 않았습니다.</div>` : ""}
+  <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">추가 및 할인 사항은 위 ${cs ? "합계" : pp ? "총액" : "총 견적액"}에 포함되지 않았습니다.</div>` : ""}
 
   <div data-bd-rest>
-  ${head(String((showBals ? 4 : 3) + (opts.length ? 1 : 0)).padStart(2, "0"), "포함 · 불포함 사항")}
+  ${head(nextNo(), "포함 · 불포함 사항")}
   <div style="${T} grid-template-columns:80px 1fr 80px 1fr;">
     ${groups.map(([g, v], i) => tl(g) + td(v.map(esc).join(" · "), "left", i === groups.length - 1 && groups.length % 2 ? "grid-column:span 3;" : "")).join("")}
     <div style="background:#F7FAF9; color:#33434F; font-weight:700; padding:6px 12px;">불포함</div>${td(quoteExclusions.map(esc).join(" · "), "left", "grid-column:span 3; color:#5C6B75;")}
   </div>
 
-  ${head(String((showBals ? 5 : 4) + (opts.length ? 1 : 0)).padStart(2, "0"), "결제 조건")}
+  ${head(nextNo(), "결제 조건")}
   <div style="${T} grid-template-columns:80px 1.5fr 70px 1fr;">
     ${tl("결제 방법")}${td(esc(pr.payment || "-"), "left")}${tl("부가세")}${td(cs ? `부가세 ${cs.vat === "include" ? "포함" : "불포함"}` : esc(pr.paymentNote || "-"), "left")}
     ${tl("입금 계좌")}${td(esc(B.account || "-"), "left")}${tl("유효기간")}${td(`${esc(pr.validUntil || "-")}까지`, "left")}
   </div>
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 견적서 및 세부내역서</span><span>04</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 견적서 및 세부내역서</span><span>01</span></div>
 </div>`;
 })();
 
@@ -1014,7 +1030,7 @@ for (let i = 0; i < vehicles.length; i += VEHICLES_PER_PAGE) {
 }
 document.getElementById("root").innerHTML = CORP
   // 단체·기업: 표지 → 견적서 → 차량 → 일정표 → 견적서 및 세부내역서 → (고른 경우) 대표 명소 → 안내 페이지
-  ? pgCover + pgQuote + vehiclePages.join('') + pgSchedule + pgBreakdown + ((Q.highlights || []).length ? pgSpots : "") + pgLodge + pgMeals + pgInsurance + pgArrival + pgCompany + pgCerts + pgCard
+  ? pgCover + pgBreakdown + vehiclePages.join('') + pgSchedule + ((Q.highlights || []).length ? pgSpots : "") + pgLodge + pgCompany + pgCerts + pgCard
   : pgCover + pgQuote + vehiclePages.join('') + pgInclusions + pgSchedule + pgSpots + pgLodge + pgTeam + pgMeals + pgInsurance + pgArrival + pgCert;
 /* 페이지 번호 자동 재부여 — 일정·명소 페이지가 늘어나도 번호가 이어지도록 (표지는 푸터 없음) */
 const renumberPages = () => document.querySelectorAll("#root .page .pfoot > span:last-child").forEach((el, i) => {
