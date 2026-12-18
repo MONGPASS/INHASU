@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { requireAdmin } from '../lib/adminAuth';
 import { ensureSiteSchema } from '../lib/siteSchema';
+// @ts-ignore — 같은 내용을 테스트(node)가 바로 읽도록 .mjs
+import { applyQuoteVehicleSeed, QUOTE_VEHICLE_SEED_MARK } from '../lib/quoteVehicleSeed.mjs';
 
 type Env = {
     DB: any;
@@ -623,6 +625,31 @@ app.get('/', requireAdmin, async (c) => {
         if (removed?.meta?.changes) migrationResults.push('settings: removed unused bank_account');
     } catch (e: any) {
         migrationResults.push(`Skipped bank_account cleanup: ${e.message}`);
+    }
+
+    // ── 견적서 투어 차량 안내 9대(2026-12-18 오너 승인) ────────────────
+    // 등록 정보 kv 'vehicles'에 편의성·추천·기본 차량·사진을 한 번만 넣는다(표식이 있으면 건너뜀).
+    // 읽은 뒤 다른 화면이 저장했으면(updated_at 다름) 덮어쓰지 않는다.
+    try {
+        const mark = await c.env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind(QUOTE_VEHICLE_SEED_MARK).first();
+        if (mark) {
+            migrationResults.push('quote vehicles: already applied');
+        } else {
+            const row: any = await c.env.DB.prepare("SELECT v, updated_at FROM kv WHERE k = 'vehicles'").first();
+            const next = applyQuoteVehicleSeed(row?.v ? JSON.parse(row.v) : {});
+            const now = new Date().toISOString();
+            const saved = row
+                ? await c.env.DB.prepare("UPDATE kv SET v = ?, updated_at = ? WHERE k = 'vehicles' AND updated_at IS ?").bind(JSON.stringify(next), now, row.updated_at ?? null).run()
+                : await c.env.DB.prepare("INSERT INTO kv (k, v, updated_at) VALUES ('vehicles', ?, ?)").bind(JSON.stringify(next), now).run();
+            if (saved?.meta?.changes) {
+                await c.env.DB.prepare('INSERT INTO kv (k, v, updated_at) VALUES (?, ?, ?)').bind(QUOTE_VEHICLE_SEED_MARK, JSON.stringify({ vehicles: Object.keys(next) }), now).run();
+                migrationResults.push(`quote vehicles: updated ${Object.keys(next).length} vehicles`);
+            } else {
+                migrationResults.push('quote vehicles: skipped, vehicles changed while running — run again');
+            }
+        }
+    } catch (e: any) {
+        migrationResults.push(`Skipped quote vehicles: ${e.message}`);
     }
 
     return c.json({
