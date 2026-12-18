@@ -861,12 +861,13 @@ const pgCompany = (() => {
     ["2024", "부스전시", "울란바타르 코리아위크 부스 설치"],
     ["2024", "행사", "안티드론 시스템 실장비 시연회 운영지원"],
   ];
-  // 홈 하단과 같은 협력 업체 로고(오너가 준 그림, public/img/home/v2/partners/ — homeContent.ts의 PARTNERS와 같은 목록)
+  // 홈 하단과 같은 협력 업체 로고(오너가 준 그림, public/img/home/v2/partners/ — homeContent.ts의 PARTNERS와 같은 목록) + 견적서 전용 로고(public/img/quote/partners/, 셋째 값 "quote")
   const partners = [
     ["ku-anam", "고려대학교안암병원"], ["ts", "한국교통안전공단"], ["airvisa", "에어비자"], ["dream-alpine", "드림여성산악회"],
     ["dymstec", "다임스텍"], ["kiast", "KIAST"], ["ain-global", "ain global"], ["xcrew", "X CREW"],
     ["mongolian-disciple-church", "Mongolian Disciple Church"], ["anhyun-church", "안현교회"], ["kchg", "한국문화역사지리학회"],
     ["molit", "국토교통부"], ["jeju", "제주특별자치도"],
+    ["yumchang-church", "염창교회", "quote"], ["mkvision", "MKVission", "quote"],
   ];
   const photos = ["mkvision", "ts", "medical", "mission", "meeting", "conference", "booth", "antidrone"];
   const thumb = i => photos[i]
@@ -895,7 +896,7 @@ const pgCompany = (() => {
   <div style="border-top:1px solid #E3E6E2; border-bottom:1px solid #E3E6E2;">${events.map(ev).join("")}</div>
   <div style="margin-top:44px;">${head("03", "함께한 기관·기업")}</div>
   <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:14px 16px;">
-    ${partners.map(([k, n]) => `<div style="width:calc((100% - 96px) / 7); height:28px; display:flex; align-items:center; justify-content:center;"><img src="/img/home/v2/partners/${k}.webp" alt="${n}" style="max-width:100%; max-height:28px; object-fit:contain;"></div>`).join("")}
+    ${partners.map(([k, n, from]) => `<div style="width:calc((100% - 112px) / 8); height:28px; display:flex; align-items:center; justify-content:center;"><img src="/img/${from === "quote" ? "quote" : "home/v2"}/partners/${k}.webp" alt="${n}" style="max-width:100%; max-height:28px; object-fit:contain;"></div>`).join("")}
   </div>
   <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 회사 소개</span><span></span></div>
 </div>`;
