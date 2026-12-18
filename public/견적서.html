@@ -1027,17 +1027,16 @@ const renumberPages = () => document.querySelectorAll("#root .page .pfoot > span
 });
 renumberPages(); // 폰트 로드 전 임시 번호
 /* 일정이 길어 한 장을 넘치면 자동으로 다음 장으로 분할. 웹폰트 로드 후 측정해야 행 높이가 정확 */
-/* 단체·기업 세부내역서가 한 장을 넘치면 포함·불포함과 결제 조건을 다음 장으로 넘긴다.
-   세부 견적이 길어 추가 및 할인 사항까지 넘치면 그 표도 함께 다음 장 맨 위로 옮긴다 */
+/* 단체·기업 세부내역서: 추가 및 할인 사항이 있으면 늘 다음 장 맨 위에 둔다(오너 지정 2026-12-18).
+   그 밖에는 한 장을 넘칠 때만 포함·불포함과 결제 조건을 다음 장으로 넘긴다 */
 const splitBreakdown = () => {
   const page = document.querySelector("#root .page[data-breakdown]");
   const rest = page && page.querySelector("[data-bd-rest]");
   const foot = page && page.querySelector(".pfoot");
   if (!rest || !foot) return;
-  const limit = foot.getBoundingClientRect().top - 8;
-  if (rest.getBoundingClientRect().bottom <= limit) return;
   const opts = page.querySelector("[data-bd-opts]");
-  const moveOpts = opts && opts.getBoundingClientRect().bottom > limit;
+  const moveOpts = !!opts;
+  if (!moveOpts && rest.getBoundingClientRect().bottom <= foot.getBoundingClientRect().top - 8) return;
   const next = document.createElement("div");
   next.className = "page"; next.style.cssText = page.style.cssText;
   next.innerHTML = `<div class="eyebrow">QUOTATION &amp; COST BREAKDOWN</div><div style="color:#0A1F2E; font-size:22px; font-weight:800; letter-spacing:-0.02em; margin:6px 0 4px;">견적서 및 세부내역서 (계속)</div>`;
