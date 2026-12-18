@@ -543,7 +543,8 @@ const secCert = card(`
 /* ── 렌더 (디자인 순서) ── */
 const customerActions = _token ? `<section class="card customer-actions"><div class="eyebrow">NEXT STEP</div><h2>이 일정으로 여행을 준비할까요?</h2><p>수정하고 싶은 부분이나 예약 진행 의사를 카카오톡으로 말씀해 주시면<br>담당자가 예약 절차를 바로 도와드립니다.</p><a class="accept" href="https://pf.kakao.com/_BSLaxl" target="_blank" rel="noopener">💬 카카오톡으로 예약 진행하기 <span>→</span></a></section>` : "";
 const vehicles = await vehicleCatalog;
-const secVehicles = vehicles.length ? `<section class="card qv-mobile"><div class="pad"><h2 class="qv-heading">투어 차량 안내</h2>
+const secVehicles = vehicles.length ? `<section class="card qv-mobile"><div class="pad"><div class="qv-eyebrow">TOUR VEHICLES</div><h2 class="qv-heading">투어 차량 안내</h2>
+  <p class="qv-lead">편의성은 좌석·승차감·실내 공간을 5점 만점으로 표시했어요.</p>
   <div class="qv-grid">${quoteVehicleCards(vehicles, Q.vehicle)}</div></div></section>` : '';
 root.innerHTML = secCover + secQuote + secVehicles + secSchedule + secInclusions + secSpots + secLodge + secTeam + secMeals + secInsurance + secArrival + secCert + customerActions;
 document.title = `${B.company}_${Q.customer}님_맞춤견적서_${Q.quoteNo}`;

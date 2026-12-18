@@ -751,9 +751,13 @@ const pgCert = `
    ※ 견적 단계에선 안전정보/위험고지/약관(pgSafety·pgRisk·pgTerms) 제외 — 계약 단계에서 별도 안내 */
 const vehicles = await vehicleCatalog;
 const vehiclePages = [];
-for (let i = 0; i < vehicles.length; i += 4) {
-  vehiclePages.push(`<section class="page qv-page"><h2 class="qv-heading">투어 차량 안내</h2>
-    <div class="qv-grid">${quoteVehicleCards(vehicles.slice(i, i + 4), Q.vehicle)}</div>
+// 5대까지는 한 줄에 한 대, 6대 이상이면 세 칸 격자로 9대까지 한 페이지에 넣는다
+const VEHICLE_DENSE = vehicles.length > 5;
+const VEHICLES_PER_PAGE = VEHICLE_DENSE ? 9 : 5;
+for (let i = 0; i < vehicles.length; i += VEHICLES_PER_PAGE) {
+  vehiclePages.push(`<section class="page qv-page"><div class="qv-eyebrow">TOUR VEHICLES</div><h2 class="qv-heading">투어 차량 안내</h2>
+    <p class="qv-lead">인원과 여행지에 맞는 차량을 확인해 보세요. 편의성은 좌석·승차감·실내 공간을 5점 만점으로 표시했어요.</p>
+    <div class="qv-grid${VEHICLE_DENSE ? " is-dense" : ""}">${quoteVehicleCards(vehicles.slice(i, i + VEHICLES_PER_PAGE), Q.vehicle)}</div>
     <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서 · 투어 차량 안내</span><span></span></div></section>`);
 }
 document.getElementById("root").innerHTML =

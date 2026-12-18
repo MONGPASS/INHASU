@@ -1,26 +1,66 @@
-.qv-heading { margin: 0 0 18px; color: #0a1f2e; font-size: 22px; font-weight: 800; line-height: 1.4; }
-.qv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.qv-card { min-width: 0; background: #fff; border: 1px solid #dfe7e4; border-radius: 14px; color: #0a1f2e; break-inside: avoid; }
-.qv-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 6px; }
-.qv-photos img { width: 100%; height: 72px; display: block; object-fit: contain; }
-.qv-photos img:first-child { grid-column: 1 / -1; height: 145px; }
-.qv-details { padding: 14px 16px; overflow-wrap: anywhere; }
-.qv-details h3 { margin: 0; font-size: 17px; line-height: 1.4; font-weight: 750; }
-.qv-selected { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 6px; background: #e4f6f0; color: #176957; font-size: 12px; font-weight: 700; }
-.qv-details dl { margin: 10px 0 0; font-size: 13px; line-height: 1.6; }
-.qv-details dl div { display: grid; grid-template-columns: 65px 1fr; gap: 6px; }
-.qv-details dt { color: #52635e; }
-.qv-details dd { margin: 0; font-weight: 650; }
-.qv-details p { margin: 10px 0 0; font-size: 13px; line-height: 1.65; white-space: pre-line; }
-.qv-mobile .qv-grid { grid-template-columns: minmax(0, 1fr); }
-.page.qv-page { height: auto; min-height: 1123px; padding: 48px 54px 80px; overflow: visible; }
+/* 견적서 ‘투어 차량 안내’ — 차량 한 대가 한 줄(외관 · 내부 사진 + 정보), 모든 차량을 한 페이지에. 민트는 별점·견적 기재 차량·기본 차량에만. */
+.qv-eyebrow { color: #1C8571; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; }
+.qv-heading { margin: 6px 0 0; color: #0A1F2E; font-size: 22px; font-weight: 800; line-height: 1.35; letter-spacing: -0.02em; }
+.qv-lead { margin: 6px 0 0; color: #52635E; font-size: 13px; line-height: 1.6; }
+.qv-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 18px; }
+.qv-card { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: center; min-width: 0; padding: 12px 18px 12px 12px; background: #fff; border: 1px solid #E3E6E2; border-radius: 14px; color: #0A1F2E; break-inside: avoid; }
+.qv-card.is-selected { border-color: #27AB8F; box-shadow: inset 0 0 0 1px #27AB8F; }
+.qv-card.is-standard { background: #F2FAF7; border-color: #27AB8F; }
+.qv-card.is-standard.is-selected { border-color: #27AB8F; }
+.qv-standard { display: inline-flex; align-self: flex-start; margin-bottom: 6px; padding: 2px 8px; border-radius: 5px; background: #27AB8F; color: #fff; font-size: 11px; font-weight: 700; line-height: 1.6; letter-spacing: -0.01em; }
+.qv-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.qv-shot { position: relative; margin: 0; height: 120px; border-radius: 9px; overflow: hidden; background: #F4F6F5; }
+.qv-shot:first-child { background: #fff; box-shadow: inset 0 0 0 1px #EEF1EF; }
+.qv-shot img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.qv-shot:first-child img { object-fit: contain; }
+.qv-shot figcaption { position: absolute; left: 6px; top: 6px; padding: 2px 7px; border-radius: 5px; background: rgba(10, 31, 46, 0.72); color: #fff; font-size: 10px; font-weight: 700; line-height: 1.5; }
+.qv-empty { display: flex; height: 100%; align-items: center; justify-content: center; color: #8A9792; font-size: 11px; }
+.qv-info { min-width: 0; overflow-wrap: anywhere; }
+.qv-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.qv-title h3 { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 800; letter-spacing: -0.01em; }
+.qv-selected { padding: 2px 8px; border-radius: 999px; background: #E4F6F0; color: #176957; font-size: 11px; font-weight: 700; line-height: 1.6; }
+.qv-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; margin-top: 4px; color: #52635E; font-size: 12.5px; line-height: 1.6; }
+.qv-meta b { color: #0A1F2E; font-weight: 700; }
+.qv-dot { width: 3px; height: 3px; border-radius: 50%; background: #B9C2BF; }
+.qv-rate { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: #52635E; }
+.qv-rate b { color: #0A1F2E; font-size: 12px; font-weight: 700; }
+.qv-stars { display: inline-flex; gap: 1px; }
+.qv-stars i { display: block; width: 14px; height: 14px; }
+.qv-stars svg { width: 100%; height: 100%; display: block; fill: #DDE3E0; }
+.qv-stars i.on svg { fill: #27AB8F; }
+.qv-rec { display: grid; gap: 2px; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid #EEF1EF; font-size: 12.5px; line-height: 1.55; }
+.qv-rec div { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 8px; }
+.qv-rec dt { color: #52635E; }
+.qv-rec dd { margin: 0; font-weight: 600; }
+
+/* PC 견적서에 차량이 6대 이상이면 세 칸 격자로 — 9대까지 한 페이지 */
+.qv-grid.is-dense { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.is-dense .qv-card { grid-template-columns: minmax(0, 1fr); align-items: start; align-content: start; gap: 10px; padding: 8px 8px 12px; border-radius: 12px; }
+.is-dense .qv-shots { gap: 4px; }
+.is-dense .qv-shot { height: 104px; border-radius: 7px; }
+.is-dense .qv-shot figcaption { left: 4px; top: 4px; padding: 1px 6px; }
+.is-dense .qv-info { padding: 0 4px; }
+.is-dense .qv-title h3 { font-size: 14px; }
+.is-dense .qv-standard { margin-bottom: 4px; padding: 1px 7px; font-size: 10px; }
+.is-dense .qv-selected { padding: 1px 7px; font-size: 10px; }
+.is-dense .qv-meta { margin-top: 2px; font-size: 11.5px; }
+.is-dense .qv-rate { margin-top: 4px; font-size: 11px; }
+.is-dense .qv-rate b { font-size: 11px; }
+.is-dense .qv-stars i { width: 12px; height: 12px; }
+.is-dense .qv-rec { margin-top: 6px; padding-top: 6px; font-size: 11.5px; line-height: 1.5; }
+.is-dense .qv-rec div { grid-template-columns: 56px minmax(0, 1fr); gap: 4px; }
+
+/* 휴대폰 견적서·/estimate/:id 좁은 화면: 사진 두 장을 위에, 정보를 아래에 */
+.qv-mobile .qv-card { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 10px 10px 14px; }
+.qv-mobile .qv-info { padding: 0 4px; }
+
+/* PC 견적서 A4 한 장 */
+.page.qv-page { height: auto; min-height: 1123px; padding: 52px 54px 80px; overflow: visible; }
 .qv-page .qv-heading { font-size: 30px; }
 .qv-estimate { padding: 30px clamp(18px,5vw,56px); }
 @media (max-width: 640px) {
-  .qv-estimate .qv-grid { grid-template-columns: minmax(0, 1fr); }
+  .qv-estimate .qv-card { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 10px 10px 14px; }
 }
 @media print {
   .card.qv-mobile { overflow: visible; }
-  .qv-mobile .qv-grid { display: block; }
-  .qv-mobile .qv-card + .qv-card { margin-top: 12px; }
 }

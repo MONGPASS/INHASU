@@ -160,7 +160,7 @@ export interface ResourceForm {
 const FIELD_KEYS: Record<ResourceKind, string[]> = {
     guides: ['nameEn', 'phone', 'role', 'qr', 'desc'],
     lodges: ['region', 'grade', 'tags', 'desc', ...LODGING_FIELDS],
-    vehicles: ['plate', 'driver', 'phone', 'seats', 'luggage', 'desc'],
+    vehicles: ['plate', 'driver', 'phone', 'seats', 'luggage', 'standard', 'comfort', 'recommendFor', 'recommendPlaces', 'desc'],
 };
 
 /** 사진 초기값: 숙소는 대표 사진 + 보관 사진 풀, 차량은 4번째 이후 사진을 따로 보관, 가이드는 img 한 장 */
