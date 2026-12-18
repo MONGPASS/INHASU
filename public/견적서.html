@@ -881,6 +881,40 @@ const pgCompany = (() => {
 </div>`;
 })();
 
+/* 단체·기업 견적서: 몽골 단체행사 포트폴리오 (mongoliasky.co.kr 행사 포트폴리오 + 2026 협업) */
+const pgPortfolio = (() => {
+  if (!CORP) return "";
+  const years = [
+    { y: "2026", items: [["현지 행사", "염창교회 및 MKVission과 협업한 몽골 현지 행사 운영"]] },
+    { y: "2025", items: [
+      ["행사지원", "TS, K-모빌리티 중소기업 해외 진출 행사 운영 용역"],
+      ["의료행사", "한국-몽골 국제협력 진료상담 행사 지원"],
+      ["선교행사", "교회 몽골선교 투어 지원"],
+    ] },
+    { y: "2024", items: [
+      ["회의 지원", "몽골 정부부처 민관 협력회의 지원"],
+      ["콘퍼런스", "‘한-몽 드론 협력 컨퍼런스 드론로드쇼’"],
+      ["부스전시", "울란바타르 코리아위크 부스 설치"],
+      ["행사", "안티드론 시스템 실장비 시연회 운영지원"],
+    ] },
+  ];
+  const fields = ["정부·공공 회의", "기업 해외 진출 행사", "콘퍼런스·전시", "의료 협력 행사", "교회·선교 투어"];
+  const row = ([cat, title]) => `<div style="display:grid; grid-template-columns:96px 1fr; align-items:center; gap:14px; padding:20px 0; border-top:1px solid #EEF0EE;"><span style="justify-self:start; font-size:11px; font-weight:700; color:#33434F; background:#F2F4F3; border-radius:999px; padding:3px 10px;">${cat}</span><span style="font-size:14px; font-weight:600; color:#0A1F2E; line-height:1.6;">${title}</span></div>`;
+  return `
+<div class="page" style="padding:40px 52px;">
+  <div style="color:#1C8571; font-size:12px; font-weight:800; letter-spacing:0.12em;">EVENT PORTFOLIO</div>
+  <div style="color:#0A1F2E; font-size:30px; font-weight:800; letter-spacing:-0.02em; margin-top:6px;">몽골 단체행사 포트폴리오</div>
+  <div style="font-size:12px; color:#33434F; line-height:1.85; margin-top:12px;">정부·공공기관 회의부터 기업 행사, 콘퍼런스와 전시, 의료 협력, 교회 선교 투어까지 몽골 현지에서 단체 행사를 운영하고 지원해 왔습니다.</div>
+  <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:14px;">${fields.map(f => `<span style="font-size:11px; font-weight:700; color:#33434F; border:1px solid #E3E6E2; border-radius:999px; padding:4px 11px;">${f}</span>`).join("")}</div>
+  <div style="height:1px; background:#E3E6E2; margin-top:22px;"></div>
+  ${years.map(g => `<div style="display:grid; grid-template-columns:84px 1fr; gap:18px; margin-top:30px;">
+    <div style="font-size:24px; font-weight:800; color:${g.y === "2026" ? "#1C8571" : "#0A1F2E"}; letter-spacing:-0.02em; line-height:1.2;">${g.y}</div>
+    <div style="border-bottom:1px solid #EEF0EE;">${g.items.map(row).join("")}</div>
+  </div>`).join("")}
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 몽골 단체행사 포트폴리오</span><span></span></div>
+</div>`;
+})();
+
 /* ── 렌더 ──
    ※ 견적 단계에선 안전정보/위험고지/약관(pgSafety·pgRisk·pgTerms) 제외 — 계약 단계에서 별도 안내 */
 const vehicles = await vehicleCatalog;
@@ -896,7 +930,7 @@ for (let i = 0; i < vehicles.length; i += VEHICLES_PER_PAGE) {
 }
 document.getElementById("root").innerHTML = CORP
   // 단체·기업: 표지 → 견적서 → 차량 → 일정표 → 견적서 및 세부내역서 → (고른 경우) 대표 명소 → 안내 페이지
-  ? pgCover + pgQuote + vehiclePages.join('') + pgSchedule + pgBreakdown + ((Q.highlights || []).length ? pgSpots : "") + pgLodge + pgMeals + pgInsurance + pgArrival + pgCompany
+  ? pgCover + pgQuote + vehiclePages.join('') + pgSchedule + pgBreakdown + ((Q.highlights || []).length ? pgSpots : "") + pgLodge + pgMeals + pgInsurance + pgArrival + pgCompany + pgPortfolio
   : pgCover + pgQuote + vehiclePages.join('') + pgInclusions + pgSchedule + pgSpots + pgLodge + pgTeam + pgMeals + pgInsurance + pgArrival + pgCert;
 /* 페이지 번호 자동 재부여 — 일정·명소 페이지가 늘어나도 번호가 이어지도록 (표지는 푸터 없음) */
 const renumberPages = () => document.querySelectorAll("#root .page .pfoot > span:last-child").forEach((el, i) => {
