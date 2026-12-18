@@ -20,6 +20,27 @@ export interface QuoteState {
     spots: string[]; days: QuoteDay[]; intensity: number;
     /** 아래 총액 계산 기준: ROOM_ECO(실속형) | ROOM_FULL(풀패키지). 견적서에는 들어가지 않는다 */
     roomType: string;
+    /** 견적서 종류: 'corporate'면 단체·기업 전용 견적서. 없으면 개인 고객 견적서(견적 문서에 칸을 넣지 않는다) */
+    docType?: 'corporate';
+    /** 단체·기업 견적서의 세부 견적 내역(품명·수량·단가·비고). 단체·기업이고 줄이 있을 때만 견적 문서에 넣는다 */
+    costItems?: CostItem[];
+    /** 세부 견적의 부가세: 'include'면 공급가액의 10%를 세액으로 더한다 */
+    costVat?: 'include' | 'exclude';
+    /** 단체·기업 견적서의 1인당 비용(입력한 인원 기준) — 실속형·풀패키지. 값이 있으면 인원별 요금 표 대신 쓴다 */
+    costPerEco?: number;
+    costPerFull?: number;
+    /** 세부 견적 위에 적는 연락처 */
+}
+
+export interface CostItem { name: string; qty: number; unit: number; note: string }
+/** 세부 견적 합계 — 공급가액 = 수량 × 단가, 세액 = 부가세 포함이면 공급가액의 10%(원 단위 반올림) */
+export function costTotals(items: CostItem[], vat: 'include' | 'exclude' | undefined) {
+    const rows = items.map(it => {
+        const supply = Math.round((Number(it.qty) || 0) * (Number(it.unit) || 0));
+        return { ...it, supply, tax: vat === 'include' ? Math.round(supply / 10) : 0 };
+    });
+    const supply = rows.reduce((a, r) => a + r.supply, 0), tax = rows.reduce((a, r) => a + r.tax, 0);
+    return { rows, supply, tax, total: supply + tax };
 }
 
 /** 고객 요청에서 넘어온 값(옛 도구 REQ_*) */
@@ -148,6 +169,17 @@ export function buildQuote(st: QuoteState, base: Json, ctx: { quoteNo: string; r
     Q.nights = n && n > 0 ? `${n}박 ${n + 1}일` : base.nights;
     Q.vehicle = st.vehicle || base.vehicle;
     Q.intensity = st.intensity;
+    if (st.docType === 'corporate') Q.docType = 'corporate'; else delete Q.docType;
+    // 단체·기업 견적서의 ‘결제 조건 → 부가세’ 칸 — 세부 견적 합계와 같은 선택(costVat) 하나로 정한다
+    if (st.docType === 'corporate') Q.vat = st.costVat === 'include' ? 'include' : 'exclude'; else delete Q.vat;
+    const costItems = (st.costItems || []).filter(it => it.name.trim() || it.qty || it.unit);
+    if (st.docType === 'corporate' && costItems.length) {
+        Q.costSheet = { vat: st.costVat === 'include' ? 'include' : 'exclude',
+            items: costItems.map(it => ({ name: it.name.trim(), qty: Number(it.qty) || 0, unit: Number(it.unit) || 0, note: it.note.trim() })) };
+    } else delete Q.costSheet;
+    const perEco = Number(st.costPerEco) || 0, perFull = Number(st.costPerFull) || 0;
+    if (st.docType === 'corporate' && (perEco > 0 || perFull > 0)) Q.corpPerPerson = { pax: st.pax, eco: perEco, full: perFull };
+    else delete Q.corpPerPerson;
     if (st.depart && st.return_) {
         Q.period = `${korDate(st.depart)} ~ ${korDate(st.return_)}`;
         Q.periodShort = `${st.depart.replace(/-/g, '. ')} — ${st.return_.slice(5).replace(/-/g, '. ')}`;
@@ -187,6 +219,15 @@ export function restoreFromQuote(st: QuoteState, q: Json, base: Json): { st: Quo
     next.paxNote = q.paxNote || '';
     next.vehicle = q.vehicle || '';
     next.intensity = q.intensity || 3;
+    if (q.docType === 'corporate') next.docType = 'corporate'; else delete next.docType;
+    const cs = q.costSheet && Array.isArray(q.costSheet.items) ? q.costSheet : null;
+    if (cs) {
+        next.costItems = cs.items.map((it: Json) => ({ name: String(it.name || ''), qty: Number(it.qty) || 0, unit: Number(it.unit) || 0, note: String(it.note || '') }));
+        next.costVat = cs.vat === 'include' ? 'include' : 'exclude';
+    } else { delete next.costItems; if (q.vat === 'include' || q.vat === 'exclude') next.costVat = q.vat; else delete next.costVat; }
+    const pp = q.corpPerPerson && typeof q.corpPerPerson === 'object' ? q.corpPerPerson : null;
+    if (pp) { next.costPerEco = Number(pp.eco) || 0; next.costPerFull = Number(pp.full) || 0; }
+    else { delete next.costPerEco; delete next.costPerFull; }
     const noTbd = (v: unknown) => (v && v !== '미정') ? String(v) : '';
     next.flightIn = noTbd(q.flight && q.flight.in);
     next.flightOut = noTbd(q.flight && q.flight.out);

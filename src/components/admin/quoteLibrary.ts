@@ -113,3 +113,40 @@ export async function loadQuoteSpotCategories(signal: AbortSignal): Promise<stri
     if (!Array.isArray(data) || data.some(item => typeof item !== 'string')) throw new Error('명소 카테고리 형식을 확인할 수 없습니다.');
     return data;
 }
+
+/** 견적서 ‘투어 차량 안내’ 장과 같은 차량 목록(공개 `view=quote` 응답). 차례도 견적서와 같다(public/quote-vehicles.js의 sortQuoteVehiclesBySeats). */
+export interface QuoteVehicleOption { name: string; seats: string; photo: string; standard: boolean }
+
+const seatRange = (seats: string): [number, number] | null => {
+    const nums = (seats.match(/\d+/g) || []).map(Number).filter(n => n > 0);
+    return nums.length ? [Math.min(...nums), Math.max(...nums)] : null;
+};
+
+export function sortQuoteVehicleOptions(list: QuoteVehicleOption[]): QuoteVehicleOption[] {
+    const sorted = list.map((v, i) => ({ v, i, r: seatRange(v.seats) })).sort((a, b) => {
+        if (!a.r || !b.r) return (a.r ? 0 : 1) - (b.r ? 0 : 1) || a.i - b.i;
+        return a.r[0] - b.r[0] || a.r[1] - b.r[1] || a.i - b.i;
+    });
+    const standard = sorted.filter(x => x.v.standard);
+    if (!standard.length) return sorted.map(x => x.v);
+    const others = sorted.filter(x => !x.v.standard);
+    const low = (x: { r: [number, number] | null }) => (x.r ? x.r[0] : Infinity);
+    const top = Math.max(...standard.map(low));
+    const at = others.findIndex(x => low(x) > top);
+    others.splice(at < 0 ? others.length : at, 0, ...standard);
+    return others.map(x => x.v);
+}
+
+export async function loadQuoteVehicleOptions(): Promise<QuoteVehicleOption[]> {
+    try {
+        const response = await fetch('/api/data/vehicles?view=quote', { cache: 'no-store' });
+        const payload = await response.json();
+        if (!response.ok || payload?.ok !== true || !Array.isArray(payload.vehicles)) return [];
+        return sortQuoteVehicleOptions(payload.vehicles.flatMap((row: any) => {
+            const name = String(row?.name || '').trim();
+            if (!name) return [];
+            const seats = String(row?.seats || '').trim();
+            return [{ name, seats: /^\d+$/.test(seats) ? seats + '인승' : seats, photo: Array.isArray(row.photos) ? String(row.photos[0] || '') : '', standard: row.standard === true }];
+        }));
+    } catch { return []; }
+}

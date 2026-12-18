@@ -4,7 +4,8 @@ import {
     IconCheck, IconChevronDown, IconChevronLeft, IconChevronUp, IconClock, IconClose, IconCopy, IconGrip, IconListCategory, IconMap, IconMoreHorizontal, IconPlus, IconTrash, IconWarning,
     type AdminMenuItem,
 } from './ui';
-import { INTENSITY_DESC, ROOM_ECO, ROOM_FULL, balEco, balFull, dayDateStr, nightsOf, type Json, type QuoteDay, type QuoteState } from './quoteBuilder';
+import type { QuoteVehicleOption } from './quoteLibrary';
+import { INTENSITY_DESC, ROOM_ECO, ROOM_FULL, balEco, balFull, costTotals, dayDateStr, nightsOf, type CostItem, type Json, type QuoteDay, type QuoteState } from './quoteBuilder';
 import {
     BUILDER_SECTIONS, courseRegions, courseRows, dayEmpty, mealsFromText, mealsText, snippetGroups, spotRegions, spotRows, tripLength,
     type BuilderCheck, type BuilderSectionId, type RequestItem,
@@ -46,6 +47,38 @@ function Text({ label, value, onChange, hint, placeholder, type = 'text', traili
     );
 }
 
+/** 견적서 ‘투어 차량 안내’ 장의 차량 중 하나를 고른다. 고른 차량은 견적서에서 민트로 강조된다. 목록에 없는 이름도 직접 적을 수 있다. */
+const vehicleKey = (name: string) => name.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+function VehiclePicker({ vehicles, value, onChange }: { vehicles: QuoteVehicleOption[]; value: string; onChange: (value: string) => void }) {
+    const key = vehicleKey(value || '');
+    const listed = !!key && vehicles.some(v => vehicleKey(v.name) === key);
+    return (
+        <div className="qbd-vehicle">
+            <div className="qbd-vehicle-head">
+                <span className="qbd-label">차량</span>
+                <span className="qbd-muted">고른 차량이 견적서 ‘투어 차량 안내’ 장에서 민트로 강조돼요</span>
+            </div>
+            {vehicles.length > 0 && (
+                <div className="qbd-vehicle-grid" role="group" aria-label="차량 고르기">
+                    {vehicles.map(v => {
+                        const on = vehicleKey(v.name) === key;
+                        return (
+                            <AdminPickCard key={v.name} selected={on} className="qbd-vehicle-card" onClick={() => onChange(on ? '' : v.name)}>
+                                <span className="qbd-vehicle-photo">{v.photo ? <img src={v.photo} alt="" loading="lazy" /> : null}</span>
+                                <span className="qbd-vehicle-name">{v.name}{on && <IconCheck />}</span>
+                                <span className="qbd-muted">{[v.seats, v.standard ? '기본 차량' : ''].filter(Boolean).join(' · ') || '\u00a0'}</span>
+                            </AdminPickCard>
+                        );
+                    })}
+                </div>
+            )}
+            <Text label="목록에 없는 차량" value={listed ? '' : value} placeholder="예) 랜드크루저 2대"
+                hint={listed ? `지금 고른 차량: ${value}` : value ? '목록에 없는 차량이라 견적서 차량 안내 장에는 강조되지 않아요' : undefined}
+                onChange={v => onChange(v)} className="qbd-vehicle-free" />
+        </div>
+    );
+}
+
 // ── 머리 줄 ────────────────────────────────────────────────
 export function BuilderHead({ backTo, name, badge, meta, status, menu }: { backTo?: string; name: string; badge: string; meta: string; status: string; menu: AdminMenuItem[] }) {
     return (
@@ -83,7 +116,7 @@ export function BuilderStepNav({ marks, active, onGo }: { marks: Record<BuilderS
 }
 
 // ── 1. 기본 정보 ────────────────────────────────────────────
-export function BasicSection({ st, patch, setDates, autoNo, phoneRequired = true }: { st: QuoteState; patch: Patch; setDates: (depart: string, return_: string) => void; autoNo: string; phoneRequired?: boolean }) {
+export function BasicSection({ st, patch, setDates, autoNo, phoneRequired = true, vehicles = [] }: { st: QuoteState; patch: Patch; setDates: (depart: string, return_: string) => void; autoNo: string; phoneRequired?: boolean; vehicles?: QuoteVehicleOption[] }) {
     const [flightOpen, setFlightOpen] = useState(() => !!(st.flightIn || st.flightOut || st.pickup || st.drop || st.paxNote || st.quoteNo));
     const n = nightsOf(st);
     const length = tripLength(st);
@@ -92,9 +125,20 @@ export function BasicSection({ st, patch, setDates, autoNo, phoneRequired = true
     return (
         <BuilderSection id="qb-basic" title="기본 정보" help="고객과 여행 정보를 입력해요. 종료일을 넣으면 일자별 일정이 자동으로 맞춰져요.">
             <div className="qbd-group">
+                <h3>견적서 종류</h3>
+                <div className="qbd-intensity">
+                    <AdminChipGroup label="견적서 종류" value={st.docType === 'corporate' ? 'corporate' : 'personal'}
+                        onChange={v => patch({ docType: v === 'corporate' ? 'corporate' : undefined })}
+                        items={[{ value: 'personal', label: '개인 고객' }, { value: 'corporate', label: '단체 · 기업' }]} />
+                    <span className="qbd-muted">{st.docType === 'corporate'
+                        ? '표지 다음에 견적서 및 세부내역서가 와요 · 대표 명소는 고른 경우에만 나와요'
+                        : '지금까지 쓰던 개인 고객 견적서예요'}</span>
+                </div>
+            </div>
+            <div className="qbd-group">
                 <h3>고객</h3>
                 <div className="qbd-fields">
-                    <Text label="고객명" value={st.customer} placeholder="예) 강민지" onChange={v => patch({ customer: v })} />
+                    <Text label={st.docType === 'corporate' ? '단체 · 기업명' : '고객명'} value={st.customer} placeholder={st.docType === 'corporate' ? '예) 은하수전자 워크숍' : '예) 강민지'} onChange={v => patch({ customer: v })} />
                     <Text label="휴대폰 번호" value={st.phone} type="tel" placeholder="01012345678" required={phoneRequired} hint="견적·예약 안내 알림톡이 이 번호로 나가요" onChange={v => patch({ phone: v })} />
                     <Text label="예약자 이메일" value={st.email} type="email" maxLength={120} placeholder="name@example.com" hint="Google 계정이면 고객 마이페이지에 표시돼요" onChange={v => patch({ email: v })} />
                 </div>
@@ -104,11 +148,11 @@ export function BasicSection({ st, patch, setDates, autoNo, phoneRequired = true
                 <div className="qbd-fields">
                     <Text label="여행지" value={st.destination} placeholder="예) 고비" onChange={v => patch({ destination: v })} />
                     <Text label="인원" value={st.pax} type="number" trailing="명" onChange={v => patch({ pax: parseInt(v) || 0 })} />
-                    <Text label="차량" value={st.vehicle} placeholder="예) 스타렉스 (6인)" onChange={v => patch({ vehicle: v })} />
                     <Text label="투어 시작일" value={st.depart} type="date" onChange={v => setDates(v, st.return_)} />
                     <Text label="투어 종료일" value={st.return_} type="date" hint={endHint} onChange={v => setDates(st.depart, v)} />
                     <Text label="담당자" value={st.manager} placeholder="예) 볼라" onChange={v => patch({ manager: v })} />
                 </div>
+                <VehiclePicker vehicles={vehicles} value={st.vehicle} onChange={v => patch({ vehicle: v })} />
                 <div className="qbd-intensity">
                     <span className="qbd-label">여행 강도</span>
                     <AdminChipGroup label="여행 강도" value={String(st.intensity)} onChange={v => patch({ intensity: Number(v) })}
@@ -266,6 +310,64 @@ export function DaysSection({ days, depart, snippets, snippetCats, help, onField
     );
 }
 
+// 단체·기업 견적서의 세부 견적 내역 — 견적서 종류가 단체·기업일 때만 보인다
+const wonText = (n: number) => `${n.toLocaleString('ko-KR')}원`;
+function CostItemsBlock({ st, patch }: { st: QuoteState; patch: Patch }) {
+    const items = st.costItems || [];
+    const vat = st.costVat === 'include' ? 'include' : 'exclude';
+    const sum = costTotals(items, vat);
+    const setItem = (i: number, change: Partial<CostItem>) => patch({ costItems: items.map((it, j) => j === i ? { ...it, ...change } : it) });
+    const num = (v: string) => Math.max(0, parseInt(v) || 0);
+    return (
+        <div className="qbd-block">
+            <h3>세부 견적 내역</h3>
+            <p className="qbd-muted">단체·기업 견적서의 ‘견적서 및 세부내역서’에 표로 들어가요. 공급가액은 수량 × 단가로 자동 계산돼요.</p>
+            <div className="qbd-cost-top">
+                <div className="qbd-basis">
+                    <span className="qbd-label">부가세</span>
+                    <AdminChipGroup label="부가세" value={vat} onChange={v => patch({ costVat: v === 'include' ? 'include' : 'exclude' })}
+                        items={[{ value: 'exclude', label: '부가세 불포함' }, { value: 'include', label: '부가세 포함 (10%)' }]} />
+                </div>
+                <p className="qbd-muted">견적서 ‘결제 조건’의 부가세 칸과 세부 견적 합계에 함께 쓰여요.</p>
+            </div>
+            <div className="qbd-costs" role="group" aria-label="세부 견적 내역">
+                <div className="qbd-cost is-head" aria-hidden="true"><span>품명</span><span>수량</span><span>단가</span><span>공급가액</span><span>비고</span><span /></div>
+                {items.map((it, i) => (
+                    <div key={i} className="qbd-cost">
+                        <AdminTextInput aria-label={`${i + 1}번 품명`} placeholder="예) 차량 렌트" value={it.name} onChange={e => setItem(i, { name: e.target.value })} />
+                        <AdminTextInput aria-label={`${i + 1}번 수량`} type="number" min={0} value={String(it.qty)} onChange={e => setItem(i, { qty: num(e.target.value) })} />
+                        <AdminTextInput aria-label={`${i + 1}번 단가`} type="number" min={0} step={1000} trailing="원" value={String(it.unit)} onChange={e => setItem(i, { unit: num(e.target.value) })} />
+                        <b className="qbd-cost-supply">{wonText(sum.rows[i].supply)}</b>
+                        <AdminTextInput aria-label={`${i + 1}번 비고`} placeholder="비고" value={it.note} onChange={e => setItem(i, { note: e.target.value })} />
+                        <AdminIconButton label={`${i + 1}번 줄 삭제`} size="sm" onClick={() => patch({ costItems: items.filter((_, j) => j !== i) })}><IconClose /></AdminIconButton>
+                    </div>
+                ))}
+                {!items.length && <p className="qbd-empty">세부 내역이 없어요. ‘항목 추가’로 넣어 주세요.</p>}
+                <div className="qbd-tier-add"><AdminTextButton size="sm" leading={<IconPlus />} onClick={() => patch({ costItems: [...items, { name: '', qty: 1, unit: 0, note: '' }] })}>항목 추가</AdminTextButton></div>
+                {items.length > 0 && <dl className="qbd-cost-sum">
+                    <div><dt>공급가 소계</dt><dd>{wonText(sum.supply)}</dd></div>
+                    <div><dt>부가세 소계</dt><dd>{wonText(sum.tax)}</dd></div>
+                    <div className="is-total"><dt>합계 <small>({vat === 'include' ? '부가세 포함' : '부가세 불포함'})</small></dt><dd>{wonText(sum.total)}</dd></div>
+                </dl>}
+            </div>
+            <h3>1인당 비용 <small className="qbd-muted">({st.pax || 0}인 기준)</small></h3>
+            <p className="qbd-muted">입력한 인원 기준의 1인당 비용이에요. 값이 있으면 견적서에 인원별(2~6인) 요금 표 대신 이 표가 들어가요.</p>
+            <div className="qbd-cost-per">
+                <AdminField label="실속형 1인당 비용">
+                    <AdminTextInput type="number" min={0} step={1000} trailing="원" value={String(st.costPerEco || 0)} onChange={e => patch({ costPerEco: num(e.target.value) })} />
+                </AdminField>
+                <AdminField label="풀패키지 1인당 비용">
+                    <AdminTextInput type="number" min={0} step={1000} trailing="원" value={String(st.costPerFull || 0)} onChange={e => patch({ costPerFull: num(e.target.value) })} />
+                </AdminField>
+            </div>
+            {(st.costPerEco || st.costPerFull) ? <dl className="qbd-cost-sum">
+                <div><dt>실속형 총액 <small>({st.pax || 0}인)</small></dt><dd>{wonText((st.costPerEco || 0) * (st.pax || 0))}</dd></div>
+                <div><dt>풀패키지 총액 <small>({st.pax || 0}인)</small></dt><dd>{wonText((st.costPerFull || 0) * (st.pax || 0))}</dd></div>
+            </dl> : null}
+        </div>
+    );
+}
+
 // ── 4. 요금 ────────────────────────────────────────────────
 export function PriceSection({ st, patch }: { st: QuoteState; patch: Patch }) {
     const [optionDraft, setOptionDraft] = useState({ label: '', calc: '' });
@@ -292,6 +394,7 @@ export function PriceSection({ st, patch }: { st: QuoteState; patch: Patch }) {
                         items={[{ value: ROOM_ECO, label: '실속형 · 일반 게르' }, { value: ROOM_FULL, label: '풀패키지 · 고급 게르' }]} />
                 </div>
             </div>
+            {st.docType === 'corporate' && <CostItemsBlock st={st} patch={patch} />}
             <div className="qbd-block">
                 <h3>인원별 1인 잔금</h3>
                 <div className="qbd-tiers" role="group" aria-label="인원별 1인 잔금">

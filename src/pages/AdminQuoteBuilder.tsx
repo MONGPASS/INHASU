@@ -5,7 +5,7 @@ import { AdminLayout } from '../components/admin/AdminLayout';
 import { AdminButton, AdminDialog, AdminEmpty, AdminError, AdminLoading, AdminMessage, AdminPickCard, AdminTextButton, AdminTextInput, IconCopy } from '../components/admin/ui';
 import { adminConfirm, adminNotify } from '../components/admin/ui/adminFeedback';
 import { connectQuoteDesk, findQuoteDeskTool, quoteDeskPageId } from '../components/admin/quoteDesk';
-import { loadFallbackCourses, loadFallbackSnippets, loadFallbackSpots, loadQuoteBase } from '../components/admin/quoteLibrary';
+import { loadFallbackCourses, loadFallbackSnippets, loadFallbackSpots, loadQuoteBase, loadQuoteVehicleOptions, type QuoteVehicleOption } from '../components/admin/quoteLibrary';
 import { readQuoteLibrary, type QuoteLibraryKey } from '../components/admin/quoteLibraryStore';
 import {
     ROOM_FULL, applyCourse, autoQuoteNo, buildQuote, customerQuoteLink, dayFromSnippet, emptyContext, emptyDay,
@@ -103,6 +103,8 @@ export const QuoteBuilderEditor = forwardRef<QuoteBuilderHandle, EditorProps>(fu
     const [loadError, setLoadError] = useState('');
     const [base, setBase] = useState<Json>({});
     const [lib, setLib] = useState<Library>({ courses: {}, spots: {}, spotCats: [], snippets: {}, snippetCats: [] });
+    const [vehicles, setVehicles] = useState<QuoteVehicleOption[]>([]);
+    useEffect(() => { let live = true; void loadQuoteVehicleOptions().then(list => { if (live) setVehicles(list); }); return () => { live = false; }; }, []);
     const [st, setSt] = useState<QuoteState>(() => emptyQuoteState({}));
     const [ctx, setCtx] = useState<RequestContext>(emptyContext);
     const [autoNo, setAutoNo] = useState(() => autoQuoteNo());
@@ -470,7 +472,7 @@ export const QuoteBuilderEditor = forwardRef<QuoteBuilderHandle, EditorProps>(fu
             {draftError && !pending && <AdminMessage tone="cautionary" role="alert">{draftError}</AdminMessage>}
             <div className="qbd-layout">
                 <fieldset className="qbd-main" disabled={locked}>
-                    <BasicSection st={st} patch={patch} setDates={setDates} autoNo={autoNo} phoneRequired={!ctx.anonymousShare} />
+                    <BasicSection st={st} patch={patch} setDates={setDates} autoNo={autoNo} phoneRequired={!ctx.anonymousShare} vehicles={vehicles} />
                     <CourseSection courses={lib.courses} sorted={sorted} picked={pickedCourse} length={length} help={!ctx.fromReq} onPick={loadCourse} onClone={() => void openClone()} />
                     <DaysSection days={st.days} depart={st.depart} snippets={lib.snippets} snippetCats={lib.snippetCats} help={!ctx.fromReq}
                         onField={setDay}
