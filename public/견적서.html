@@ -740,7 +740,7 @@ const pgBreakdown = (() => {
     const sumRow = (k, v, strong) => `<div style="grid-column:span 4; background:${strong ? "#F1FCF8" : "#F7FAF9"}; color:#0A1F2E; font-weight:${strong ? 800 : 700}; padding:${strong ? 8 : 6}px 12px; text-align:right;">${k}</div><div style="background:${strong ? "#F1FCF8" : "#fff"}; color:${strong ? "#1C8571" : "#0A1F2E"}; font-weight:800; ${strong ? "font-size:14px;" : ""} padding:${strong ? 8 : 6}px 12px; text-align:right; white-space:nowrap;">${v}</div><div style="background:${strong ? "#F1FCF8" : "#fff"};"></div>`;
     return `${head("02", "세부 견적")}
   <div style="${T} grid-template-columns:90px 1fr 70px 1fr;">
-    ${tl("견적일자")}${td(esc(Q.issueDate), "left")}${tl("연락처")}${td(esc(cs.contact || "-"), "left")}
+    ${tl("견적일자")}<div style="grid-column:span 3; background:#fff; color:#0A1F2E; font-weight:700; padding:6px 12px;">${esc(Q.issueDate)}</div>
     ${tl("합계금액")}<div style="grid-column:span 3; background:#F1FCF8; color:#0A1F2E; font-weight:800; font-size:13px; padding:8px 12px;">일금 ${koreanWon(total)}원정 <span style="color:#1C8571;">(₩${num(total)})</span> <span style="color:#5C6B75; font-weight:600; font-size:11px;">· 부가세 ${vatOn ? "포함" : "불포함"}</span></div>
   </div>
   <div style="${T} grid-template-columns:1.6fr 56px 1fr 1fr 0.8fr 1fr; margin-top:8px; font-size:11px;">

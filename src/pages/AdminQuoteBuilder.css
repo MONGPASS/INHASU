@@ -114,7 +114,6 @@
 .qbd-tier-add { padding: var(--adm-space-2) var(--adm-space-4); border-top: var(--adm-border-width) solid var(--adm-line-subtle); }
 /* 단체·기업 세부 견적 내역 */
 .qbd-cost-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--adm-space-5) var(--adm-space-8); }
-.qbd-cost-top > :first-child { flex: 0 1 calc(var(--adm-space-8) * 8.75); }
 .qbd-costs { overflow: hidden; border: var(--adm-border-width) solid var(--adm-line); border-radius: var(--adm-radius-mid); }
 .qbd-cost { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 0.7fr) minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 1.3fr) var(--adm-h-40); align-items: center; gap: var(--adm-space-3); padding: var(--adm-space-2) var(--adm-space-4); border-top: var(--adm-border-width) solid var(--adm-line-subtle); }
 .qbd-cost.is-head { padding-block: var(--adm-space-2-5); border-top: 0; background: var(--adm-gray-50); color: var(--adm-text-2); font-size: var(--adm-fs-caption); font-weight: var(--adm-fw-bold); }

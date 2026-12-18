@@ -290,7 +290,6 @@ function CostItemsBlock({ st, patch }: { st: QuoteState; patch: Patch }) {
             <h3>세부 견적 내역</h3>
             <p className="qbd-muted">단체·기업 견적서의 ‘견적서 및 세부내역서’에 표로 들어가요. 공급가액은 수량 × 단가로 자동 계산돼요. 줄이 없으면 인원별 요금 표가 대신 나와요.</p>
             <div className="qbd-cost-top">
-                <Text label="연락처" value={st.costContact || ''} placeholder="예) 010-0000-0000" onChange={v => patch({ costContact: v })} />
                 <div className="qbd-basis">
                     <span className="qbd-label">부가세</span>
                     <AdminChipGroup label="부가세" value={vat} onChange={v => patch({ costVat: v === 'include' ? 'include' : 'exclude' })}

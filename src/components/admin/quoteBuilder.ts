@@ -27,7 +27,6 @@ export interface QuoteState {
     /** 세부 견적의 부가세: 'include'면 공급가액의 10%를 세액으로 더한다 */
     costVat?: 'include' | 'exclude';
     /** 세부 견적 위에 적는 연락처 */
-    costContact?: string;
 }
 
 export interface CostItem { name: string; qty: number; unit: number; note: string }
@@ -170,7 +169,7 @@ export function buildQuote(st: QuoteState, base: Json, ctx: { quoteNo: string; r
     if (st.docType === 'corporate') Q.docType = 'corporate'; else delete Q.docType;
     const costItems = (st.costItems || []).filter(it => it.name.trim() || it.qty || it.unit);
     if (st.docType === 'corporate' && costItems.length) {
-        Q.costSheet = { vat: st.costVat === 'include' ? 'include' : 'exclude', contact: (st.costContact || '').trim(),
+        Q.costSheet = { vat: st.costVat === 'include' ? 'include' : 'exclude',
             items: costItems.map(it => ({ name: it.name.trim(), qty: Number(it.qty) || 0, unit: Number(it.unit) || 0, note: it.note.trim() })) };
     } else delete Q.costSheet;
     if (st.depart && st.return_) {
@@ -217,8 +216,7 @@ export function restoreFromQuote(st: QuoteState, q: Json, base: Json): { st: Quo
     if (cs) {
         next.costItems = cs.items.map((it: Json) => ({ name: String(it.name || ''), qty: Number(it.qty) || 0, unit: Number(it.unit) || 0, note: String(it.note || '') }));
         next.costVat = cs.vat === 'include' ? 'include' : 'exclude';
-        next.costContact = String(cs.contact || '');
-    } else { delete next.costItems; delete next.costVat; delete next.costContact; }
+    } else { delete next.costItems; delete next.costVat; }
     const noTbd = (v: unknown) => (v && v !== '미정') ? String(v) : '';
     next.flightIn = noTbd(q.flight && q.flight.in);
     next.flightOut = noTbd(q.flight && q.flight.out);
