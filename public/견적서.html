@@ -719,12 +719,16 @@ const pgBreakdown = (() => {
     [`잔금 합계 <span style="color:#8A9895; font-weight:500;">(${pax}인 · 현지 현금)</span>`, won(per.eco * pax), won(per.full * pax)],
   ];
   const totalCell = v => `<div style="background:#F1FCF8; color:#1C8571; font-weight:800; font-size:14px; padding:8px 12px; text-align:right;">${v}</div>`;
-  const inc = Object.fromEntries(quoteInclusions.map(([k, label]) => [k, label]));
+  /* 포함·불포함 — 단체·기업 견적서는 견적서마다 고친 목록(Q.inclusions·Q.exclusions)이 있으면 그것을 쓰고, 없으면 공통 목록.
+     공통 목록에 있는 항목은 원래 묶음(숙박·식사…)에, 새로 적은 항목은 ‘기타’에 넣는다. 항목이 모두 빠진 묶음은 그리지 않는다 */
+  const incList = Array.isArray(Q.inclusions) ? Q.inclusions.map(String) : quoteInclusions.map(([, label]) => label);
+  const excList = Array.isArray(Q.exclusions) ? Q.exclusions.map(String) : quoteExclusions;
+  const inc = Object.fromEntries(quoteInclusions.filter(([, label]) => incList.includes(label)).map(([k, label]) => [k, label]));
   const groups = [["숙박", ["stay"]], ["식사", ["meals", "special", "water"]], ["교통", ["pickup", "vehicle"]], ["인력", ["guide"]],
     ["관광", ["entrance", "activity", "custom", "galaxy"]], ["편의 제공", ["coffee", "chair", "socks", "poncho"]]]
     .map(([g, keys]) => [g, keys.map(k => inc[k]).filter(Boolean)]).filter(([, v]) => v.length);
   const used = new Set(groups.flatMap(([, v]) => v));
-  const rest = quoteInclusions.map(([, label]) => label).filter(l => !used.has(l));
+  const rest = incList.filter(l => !used.has(l));
   if (rest.length) groups.push(["기타", rest]);
   const opts = Array.isArray(pr.options) ? pr.options.filter(o => o && (o.label || o.calc)) : [];
   /* 관리자가 적은 세부 견적 내역(Q.costSheet)이 있으면 금액 세부내역·인원별 요금 대신 그 표를 보여 준다.
@@ -818,7 +822,7 @@ const pgBreakdown = (() => {
   ${head(nextNo(), "포함 · 불포함 사항")}
   <div style="${T} grid-template-columns:80px 1fr 80px 1fr;">
     ${groups.map(([g, v], i) => tl(g) + td(v.map(esc).join(" · "), "left", i === groups.length - 1 && groups.length % 2 ? "grid-column:span 3;" : "")).join("")}
-    <div style="background:#F7FAF9; color:#33434F; font-weight:700; padding:6px 12px;">불포함</div>${td(quoteExclusions.map(esc).join(" · "), "left", "grid-column:span 3; color:#5C6B75;")}
+    <div style="background:#F7FAF9; color:#33434F; font-weight:700; padding:6px 12px;">불포함</div>${td(excList.length ? excList.map(esc).join(" · ") : "-", "left", "grid-column:span 3; color:#5C6B75;")}
   </div>
 
   ${head(nextNo(), "결제 조건")}
