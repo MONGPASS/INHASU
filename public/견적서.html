@@ -876,7 +876,7 @@ const pgCompany = (() => {
   return `
 <div class="page" style="padding:40px 52px;">
   <div style="color:#1C8571; font-size:12px; font-weight:800; letter-spacing:0.12em;">COMPANY PROFILE</div>
-  <div style="color:#0A1F2E; font-size:30px; font-weight:800; letter-spacing:-0.02em; margin-top:6px;">회사 소개</div>
+  <div style="color:#0A1F2E; font-size:30px; font-weight:800; letter-spacing:-0.02em; margin-top:6px;">${esc(B.companyFull)} 소개</div>
   <div style="height:1px; background:#E3E6E2; margin-top:18px;"></div>
   ${head("01", "회사 소개")}
   <div style="font-size:12px; color:#33434F; line-height:1.85;">${esc(B.companyFull)}는 2017년 설립 이후 10년째 운영 중인 몽골 현지 여행사입니다. 한국과 몽골 양국 정부의 인허가를 받아 사업자·관광사업 등록, 여행업 보증보험 가입, 몽골 현지 법인 설립과 몽골여행협회(MATA) 정식 등록까지 마쳤습니다.</div>
@@ -929,7 +929,7 @@ const pgCerts = (() => {
   <div style="display:flex; align-items:baseline; gap:8px; margin:20px 0 8px;"><span style="color:#1C8571; font-size:11px; font-weight:800; letter-spacing:0.06em;">01</span><span style="color:#0A1F2E; font-size:14px; font-weight:800;">행사 지원 서비스</span></div>
   <div style="font-size:12px; color:#33434F; line-height:1.8; margin-bottom:10px;">행사 기획부터 현장 운영까지 몽골 현지에서 필요한 일을 한 곳에서 지원합니다.</div>
   <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:#E3E6E2; border:1px solid #E3E6E2; border-radius:8px; overflow:hidden;">
-    ${services.map(([t, d]) => `<div style="background:#fff; padding:8px 10px; text-align:center;"><div style="font-size:11.5px; font-weight:800; color:#0A1F2E; display:flex; align-items:center; justify-content:center; gap:5px;">${check}${t}</div><div style="font-size:10.5px; color:#5B6770; line-height:1.5; margin-top:2px;">${d}</div></div>`).join("")}${"<div style=\"background:#fff;\"></div>".repeat((4 - services.length % 4) % 4)}
+    ${services.map(([t, d]) => `<div style="background:#fff; padding:8px 12px;"><div style="font-size:11.5px; font-weight:800; color:#0A1F2E; display:flex; align-items:center; gap:5px;">${check}${t}</div><div style="font-size:10.5px; color:#5B6770; line-height:1.5; margin-top:2px; padding-left:18px;">${d}</div></div>`).join("")}${"<div style=\"background:#fff;\"></div>".repeat((4 - services.length % 4) % 4)}
   </div>
   <div style="display:flex; align-items:baseline; gap:8px; margin:22px 0 10px;"><span style="color:#1C8571; font-size:11px; font-weight:800; letter-spacing:0.06em;">02</span><span style="color:#0A1F2E; font-size:14px; font-weight:800;">여행사 서류</span></div>
   <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px 18px;">
