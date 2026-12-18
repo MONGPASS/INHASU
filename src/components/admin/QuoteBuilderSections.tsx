@@ -4,7 +4,7 @@ import {
     IconCheck, IconChevronDown, IconChevronLeft, IconChevronUp, IconClock, IconClose, IconCopy, IconGrip, IconListCategory, IconMap, IconMoreHorizontal, IconPlus, IconTrash, IconWarning,
     type AdminMenuItem,
 } from './ui';
-import { INTENSITY_DESC, ROOM_ECO, ROOM_FULL, balEco, balFull, dayDateStr, nightsOf, type Json, type QuoteDay, type QuoteState } from './quoteBuilder';
+import { INTENSITY_DESC, ROOM_ECO, ROOM_FULL, balEco, balFull, costTotals, dayDateStr, nightsOf, type CostItem, type Json, type QuoteDay, type QuoteState } from './quoteBuilder';
 import {
     BUILDER_SECTIONS, courseRegions, courseRows, dayEmpty, mealsFromText, mealsText, snippetGroups, spotRegions, spotRows, tripLength,
     type BuilderCheck, type BuilderSectionId, type RequestItem,
@@ -277,6 +277,50 @@ export function DaysSection({ days, depart, snippets, snippetCats, help, onField
     );
 }
 
+// 단체·기업 견적서의 세부 견적 내역 — 견적서 종류가 단체·기업일 때만 보인다
+const wonText = (n: number) => `${n.toLocaleString('ko-KR')}원`;
+function CostItemsBlock({ st, patch }: { st: QuoteState; patch: Patch }) {
+    const items = st.costItems || [];
+    const vat = st.costVat === 'include' ? 'include' : 'exclude';
+    const sum = costTotals(items, vat);
+    const setItem = (i: number, change: Partial<CostItem>) => patch({ costItems: items.map((it, j) => j === i ? { ...it, ...change } : it) });
+    const num = (v: string) => Math.max(0, parseInt(v) || 0);
+    return (
+        <div className="qbd-block">
+            <h3>세부 견적 내역</h3>
+            <p className="qbd-muted">단체·기업 견적서의 ‘견적서 및 세부내역서’에 표로 들어가요. 공급가액은 수량 × 단가로 자동 계산돼요. 줄이 없으면 인원별 요금 표가 대신 나와요.</p>
+            <div className="qbd-cost-top">
+                <Text label="연락처" value={st.costContact || ''} placeholder="예) 010-0000-0000" onChange={v => patch({ costContact: v })} />
+                <div className="qbd-basis">
+                    <span className="qbd-label">부가세</span>
+                    <AdminChipGroup label="부가세" value={vat} onChange={v => patch({ costVat: v === 'include' ? 'include' : 'exclude' })}
+                        items={[{ value: 'exclude', label: '부가세 불포함' }, { value: 'include', label: '부가세 포함 (10%)' }]} />
+                </div>
+            </div>
+            <div className="qbd-costs" role="group" aria-label="세부 견적 내역">
+                <div className="qbd-cost is-head" aria-hidden="true"><span>품명</span><span>수량</span><span>단가</span><span>공급가액</span><span>비고</span><span /></div>
+                {items.map((it, i) => (
+                    <div key={i} className="qbd-cost">
+                        <AdminTextInput aria-label={`${i + 1}번 품명`} placeholder="예) 차량 렌트" value={it.name} onChange={e => setItem(i, { name: e.target.value })} />
+                        <AdminTextInput aria-label={`${i + 1}번 수량`} type="number" min={0} value={String(it.qty)} onChange={e => setItem(i, { qty: num(e.target.value) })} />
+                        <AdminTextInput aria-label={`${i + 1}번 단가`} type="number" min={0} step={1000} trailing="원" value={String(it.unit)} onChange={e => setItem(i, { unit: num(e.target.value) })} />
+                        <b className="qbd-cost-supply">{wonText(sum.rows[i].supply)}</b>
+                        <AdminTextInput aria-label={`${i + 1}번 비고`} placeholder="비고" value={it.note} onChange={e => setItem(i, { note: e.target.value })} />
+                        <AdminIconButton label={`${i + 1}번 줄 삭제`} size="sm" onClick={() => patch({ costItems: items.filter((_, j) => j !== i) })}><IconClose /></AdminIconButton>
+                    </div>
+                ))}
+                {!items.length && <p className="qbd-empty">세부 내역이 없어요. ‘항목 추가’로 넣어 주세요.</p>}
+                <div className="qbd-tier-add"><AdminTextButton size="sm" leading={<IconPlus />} onClick={() => patch({ costItems: [...items, { name: '', qty: 1, unit: 0, note: '' }] })}>항목 추가</AdminTextButton></div>
+                {items.length > 0 && <dl className="qbd-cost-sum">
+                    <div><dt>공급가 소계</dt><dd>{wonText(sum.supply)}</dd></div>
+                    <div><dt>부가세 소계</dt><dd>{wonText(sum.tax)}</dd></div>
+                    <div className="is-total"><dt>합계 <small>({vat === 'include' ? '부가세 포함' : '부가세 불포함'})</small></dt><dd>{wonText(sum.total)}</dd></div>
+                </dl>}
+            </div>
+        </div>
+    );
+}
+
 // ── 4. 요금 ────────────────────────────────────────────────
 export function PriceSection({ st, patch }: { st: QuoteState; patch: Patch }) {
     const [optionDraft, setOptionDraft] = useState({ label: '', calc: '' });
@@ -303,6 +347,7 @@ export function PriceSection({ st, patch }: { st: QuoteState; patch: Patch }) {
                         items={[{ value: ROOM_ECO, label: '실속형 · 일반 게르' }, { value: ROOM_FULL, label: '풀패키지 · 고급 게르' }]} />
                 </div>
             </div>
+            {st.docType === 'corporate' && <CostItemsBlock st={st} patch={patch} />}
             <div className="qbd-block">
                 <h3>인원별 1인 잔금</h3>
                 <div className="qbd-tiers" role="group" aria-label="인원별 1인 잔금">

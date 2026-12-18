@@ -22,6 +22,23 @@ export interface QuoteState {
     roomType: string;
     /** 견적서 종류: 'corporate'면 단체·기업 전용 견적서. 없으면 개인 고객 견적서(견적 문서에 칸을 넣지 않는다) */
     docType?: 'corporate';
+    /** 단체·기업 견적서의 세부 견적 내역(품명·수량·단가·비고). 단체·기업이고 줄이 있을 때만 견적 문서에 넣는다 */
+    costItems?: CostItem[];
+    /** 세부 견적의 부가세: 'include'면 공급가액의 10%를 세액으로 더한다 */
+    costVat?: 'include' | 'exclude';
+    /** 세부 견적 위에 적는 연락처 */
+    costContact?: string;
+}
+
+export interface CostItem { name: string; qty: number; unit: number; note: string }
+/** 세부 견적 합계 — 공급가액 = 수량 × 단가, 세액 = 부가세 포함이면 공급가액의 10%(원 단위 반올림) */
+export function costTotals(items: CostItem[], vat: 'include' | 'exclude' | undefined) {
+    const rows = items.map(it => {
+        const supply = Math.round((Number(it.qty) || 0) * (Number(it.unit) || 0));
+        return { ...it, supply, tax: vat === 'include' ? Math.round(supply / 10) : 0 };
+    });
+    const supply = rows.reduce((a, r) => a + r.supply, 0), tax = rows.reduce((a, r) => a + r.tax, 0);
+    return { rows, supply, tax, total: supply + tax };
 }
 
 /** 고객 요청에서 넘어온 값(옛 도구 REQ_*) */
@@ -151,6 +168,11 @@ export function buildQuote(st: QuoteState, base: Json, ctx: { quoteNo: string; r
     Q.vehicle = st.vehicle || base.vehicle;
     Q.intensity = st.intensity;
     if (st.docType === 'corporate') Q.docType = 'corporate'; else delete Q.docType;
+    const costItems = (st.costItems || []).filter(it => it.name.trim() || it.qty || it.unit);
+    if (st.docType === 'corporate' && costItems.length) {
+        Q.costSheet = { vat: st.costVat === 'include' ? 'include' : 'exclude', contact: (st.costContact || '').trim(),
+            items: costItems.map(it => ({ name: it.name.trim(), qty: Number(it.qty) || 0, unit: Number(it.unit) || 0, note: it.note.trim() })) };
+    } else delete Q.costSheet;
     if (st.depart && st.return_) {
         Q.period = `${korDate(st.depart)} ~ ${korDate(st.return_)}`;
         Q.periodShort = `${st.depart.replace(/-/g, '. ')} — ${st.return_.slice(5).replace(/-/g, '. ')}`;
@@ -191,6 +213,12 @@ export function restoreFromQuote(st: QuoteState, q: Json, base: Json): { st: Quo
     next.vehicle = q.vehicle || '';
     next.intensity = q.intensity || 3;
     if (q.docType === 'corporate') next.docType = 'corporate'; else delete next.docType;
+    const cs = q.costSheet && Array.isArray(q.costSheet.items) ? q.costSheet : null;
+    if (cs) {
+        next.costItems = cs.items.map((it: Json) => ({ name: String(it.name || ''), qty: Number(it.qty) || 0, unit: Number(it.unit) || 0, note: String(it.note || '') }));
+        next.costVat = cs.vat === 'include' ? 'include' : 'exclude';
+        next.costContact = String(cs.contact || '');
+    } else { delete next.costItems; delete next.costVat; delete next.costContact; }
     const noTbd = (v: unknown) => (v && v !== '미정') ? String(v) : '';
     next.flightIn = noTbd(q.flight && q.flight.in);
     next.flightOut = noTbd(q.flight && q.flight.out);
