@@ -10,6 +10,7 @@ import {
     BUILDER_SECTIONS, courseRegions, courseRows, dayEmpty, mealsFromText, mealsText, snippetGroups, spotRegions, spotRows, tripLength,
     type BuilderCheck, type BuilderSectionId, type RequestItem,
 } from './quoteBuilderView';
+import { quoteIncludedLabels, quoteExclusions } from '../../../public/quote-inclusions.js';
 
 /**
  * 견적서 만들기 화면 부품(2026-11-26 Claude Design ‘견적서 만들기 개선’ — 고객 요청 있을 때 / 직접 만들 때).
@@ -368,6 +369,45 @@ function CostItemsBlock({ st, patch }: { st: QuoteState; patch: Patch }) {
     );
 }
 
+// 단체·기업 견적서의 포함·불포함 사항 — 처음에는 공통 목록으로 채워 보여 주고, 고치면 이 견적서에만 저장한다
+function IncListEditor({ title, items, onChange, placeholder }: { title: string; items: string[]; onChange: (next: string[]) => void; placeholder: string }) {
+    const [draft, setDraft] = useState('');
+    const add = () => { const v = draft.trim(); if (!v) return; onChange([...items, v]); setDraft(''); };
+    return (
+        <div className="qbd-costs" role="group" aria-label={title}>
+            <div className="qbd-inc is-head" aria-hidden="true"><span>{title}</span><span /></div>
+            {items.map((it, i) => (
+                <div key={i} className="qbd-inc">
+                    <AdminTextInput aria-label={`${title} ${i + 1}번`} value={it} onChange={e => onChange(items.map((x, j) => j === i ? e.target.value : x))} />
+                    <AdminIconButton label={`${title} ${i + 1}번 삭제`} size="sm" onClick={() => onChange(items.filter((_, j) => j !== i))}><IconClose /></AdminIconButton>
+                </div>
+            ))}
+            {!items.length && <p className="qbd-empty">항목이 없어요. 견적서에는 ‘-’로 보여요.</p>}
+            <div className="qbd-inc">
+                <AdminTextInput aria-label={`${title} 추가`} placeholder={placeholder} value={draft} onChange={e => setDraft(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); add(); } }} />
+                <AdminIconButton label={`${title} 추가`} size="sm" onClick={add}><IconPlus /></AdminIconButton>
+            </div>
+        </div>
+    );
+}
+function InclusionsBlock({ st, patch }: { st: QuoteState; patch: Patch }) {
+    const inc = st.incItems ?? [...quoteIncludedLabels];
+    const exc = st.excItems ?? [...quoteExclusions];
+    const edited = Array.isArray(st.incItems) || Array.isArray(st.excItems);
+    return (
+        <div className="qbd-block">
+            <h3>포함 · 불포함 사항</h3>
+            <p className="qbd-muted">이 견적서에만 적용돼요. 공통 목록에 있는 항목은 숙박·식사 같은 묶음으로, 새로 적은 항목은 ‘기타’로 들어가요.</p>
+            <div className="qbd-inc-lists">
+                <IncListEditor title="포함" items={inc} placeholder="예) 기념품" onChange={next => patch({ incItems: next, excItems: exc })} />
+                <IncListEditor title="불포함" items={exc} placeholder="예) 개인 음료" onChange={next => patch({ incItems: inc, excItems: next })} />
+            </div>
+            {edited && <div><AdminTextButton size="sm" onClick={() => patch({ incItems: undefined, excItems: undefined })}>공통 목록으로 되돌리기</AdminTextButton></div>}
+        </div>
+    );
+}
+
 // ── 4. 요금 ────────────────────────────────────────────────
 export function PriceSection({ st, patch }: { st: QuoteState; patch: Patch }) {
     const [optionDraft, setOptionDraft] = useState({ label: '', calc: '' });
@@ -395,6 +435,7 @@ export function PriceSection({ st, patch }: { st: QuoteState; patch: Patch }) {
                 </div>
             </div>
             {st.docType === 'corporate' && <CostItemsBlock st={st} patch={patch} />}
+            {st.docType === 'corporate' && <InclusionsBlock st={st} patch={patch} />}
             <div className="qbd-block">
                 <h3>인원별 1인 잔금</h3>
                 <div className="qbd-tiers" role="group" aria-label="인원별 1인 잔금">

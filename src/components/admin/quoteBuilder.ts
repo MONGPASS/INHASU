@@ -29,7 +29,9 @@ export interface QuoteState {
     /** 단체·기업 견적서의 1인당 비용(입력한 인원 기준) — 실속형·풀패키지. 값이 있으면 인원별 요금 표 대신 쓴다 */
     costPerEco?: number;
     costPerFull?: number;
-    /** 세부 견적 위에 적는 연락처 */
+    /** 단체·기업 견적서의 포함·불포함 사항(견적서마다 고친 목록). 없으면 공통 목록(public/quote-inclusions.js)을 쓴다 */
+    incItems?: string[];
+    excItems?: string[];
 }
 
 export interface CostItem { name: string; qty: number; unit: number; note: string }
@@ -180,6 +182,10 @@ export function buildQuote(st: QuoteState, base: Json, ctx: { quoteNo: string; r
     const perEco = Number(st.costPerEco) || 0, perFull = Number(st.costPerFull) || 0;
     if (st.docType === 'corporate' && (perEco > 0 || perFull > 0)) Q.corpPerPerson = { pax: st.pax, eco: perEco, full: perFull };
     else delete Q.corpPerPerson;
+    // 단체·기업 견적서에서 포함·불포함을 고쳤을 때만 견적서마다 목록을 넣는다(개인 견적서는 공통 목록 그대로)
+    const listOf = (v?: string[]) => (v || []).map(x => String(x).trim()).filter(Boolean);
+    if (st.docType === 'corporate' && Array.isArray(st.incItems)) Q.inclusions = listOf(st.incItems); else delete Q.inclusions;
+    if (st.docType === 'corporate' && Array.isArray(st.excItems)) Q.exclusions = listOf(st.excItems); else delete Q.exclusions;
     if (st.depart && st.return_) {
         Q.period = `${korDate(st.depart)} ~ ${korDate(st.return_)}`;
         Q.periodShort = `${st.depart.replace(/-/g, '. ')} — ${st.return_.slice(5).replace(/-/g, '. ')}`;
@@ -228,6 +234,8 @@ export function restoreFromQuote(st: QuoteState, q: Json, base: Json): { st: Quo
     const pp = q.corpPerPerson && typeof q.corpPerPerson === 'object' ? q.corpPerPerson : null;
     if (pp) { next.costPerEco = Number(pp.eco) || 0; next.costPerFull = Number(pp.full) || 0; }
     else { delete next.costPerEco; delete next.costPerFull; }
+    if (Array.isArray(q.inclusions)) next.incItems = q.inclusions.map((x: unknown) => String(x)); else delete next.incItems;
+    if (Array.isArray(q.exclusions)) next.excItems = q.exclusions.map((x: unknown) => String(x)); else delete next.excItems;
     const noTbd = (v: unknown) => (v && v !== '미정') ? String(v) : '';
     next.flightIn = noTbd(q.flight && q.flight.in);
     next.flightOut = noTbd(q.flight && q.flight.out);

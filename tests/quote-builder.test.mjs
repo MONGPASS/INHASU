@@ -207,3 +207,23 @@ test('단체·기업 견적서 종류는 고른 경우에만 문서에 남고 �
     assert.equal(m.restoreFromQuote(st, corp, BASE).st.docType, 'corporate');
     assert.equal('docType' in m.restoreFromQuote({ ...st, docType: 'corporate' }, personal, BASE).st, false);
 });
+
+test('단체·기업 견적서의 포함·불포함은 고친 경우에만 그 견적서에 저장되고, 개인 견적서에는 넣지 않는다', () => {
+    const st = m.emptyQuoteState(BASE);
+    const ctx = { quoteNo: 'Q-1', reqProfile: {}, reqSpots: [], spotLib: {}, now: new Date(2026, 11, 18) };
+    const corpDefault = m.buildQuote({ ...st, docType: 'corporate' }, BASE, ctx);
+    assert.equal('inclusions' in corpDefault, false, '고치지 않으면 공통 목록을 쓴다');
+    const edited = { ...st, docType: 'corporate', incItems: ['전일정 숙박', ' 기념품 ', ''], excItems: [] };
+    const corp = m.buildQuote(edited, BASE, ctx);
+    assert.deepEqual(corp.inclusions, ['전일정 숙박', '기념품']);
+    assert.deepEqual(corp.exclusions, []);
+    const back = m.restoreFromQuote(st, corp, BASE).st;
+    assert.deepEqual(back.incItems, ['전일정 숙박', '기념품']);
+    assert.deepEqual(back.excItems, []);
+    const personal = m.buildQuote({ ...edited, docType: undefined }, BASE, ctx);
+    assert.equal('inclusions' in personal, false);
+    assert.equal('exclusions' in personal, false);
+    const html = readFileSync('public/견적서.html', 'utf8');
+    assert.match(html, /Array\.isArray\(Q\.inclusions\)/, '견적서가 저장한 포함 목록을 읽는다');
+    assert.match(html, /Array\.isArray\(Q\.exclusions\)/, '견적서가 저장한 불포함 목록을 읽는다');
+});
