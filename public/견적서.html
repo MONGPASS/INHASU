@@ -844,6 +844,38 @@ const pgCert = `
   <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} · 공식 허가증</span><span>10</span></div>
 </div>`;
 
+/* 단체·기업 견적서: 은하수 팀 소개 + 공식 허가증을 한 장으로 */
+const pgCompany = (() => {
+  if (!CORP) return "";
+  const head = (no, t) => `<div style="display:flex; align-items:baseline; gap:8px; margin:20px 0 8px;"><span style="color:#1C8571; font-size:11px; font-weight:800; letter-spacing:0.06em;">${no}</span><span style="color:#0A1F2E; font-size:14px; font-weight:800;">${t}</span></div>`;
+  const T = "display:grid; grid-template-columns:96px 1fr; gap:1px; background:#E3E6E2; border:1px solid #E3E6E2; border-radius:8px; overflow:hidden; font-size:11.5px; line-height:1.7;";
+  const tl = v => `<div style="background:#F7FAF9; color:#33434F; font-weight:700; padding:9px 12px;">${v}</div>`;
+  const td = v => `<div style="background:#fff; color:#23323D; padding:9px 14px;">${v}</div>`;
+  const docs = ["현지 여행업 허가증","현지 여행업 허가증","현지 여행업 허가증","국내 사업자등록증","국내 통신판매업신고증","중소기업 확인서"];
+  return `
+<div class="page" style="padding:40px 52px;">
+  <div style="color:#1C8571; font-size:12px; font-weight:800; letter-spacing:0.12em;">COMPANY &amp; CREDENTIALS</div>
+  <div style="color:#0A1F2E; font-size:30px; font-weight:800; letter-spacing:-0.02em; margin-top:6px;">회사 소개 및 여행사 서류</div>
+  <div style="height:1px; background:#E3E6E2; margin-top:18px;"></div>
+  ${head("01", "회사 소개")}
+  <div style="font-size:12px; color:#33434F; line-height:1.85;">${esc(B.companyFull)}는 대한민국과 몽골 양국 정부에 정식 인허가를 받고 등록된 글로벌 현지 여행사입니다. 양국의 사업자 등록 및 관광사업 등록은 물론, 여행자 보호를 위한 여행업 보증보험 가입, 몽골 현지 법인 설립 및 몽골여행협회(MATA) 정식 등록까지 법적으로 필요한 모든 안전장치와 증빙 서류를 갖추고 있습니다.</div>
+  ${head("02", "은하수 팀")}
+  <div style="display:flex; gap:18px; align-items:stretch;">
+    <div style="flex:1; ${T}">
+      ${tl("가이드")}${td("전원 한국어가 가능하며 전문가이드 자격교육을 이수한 검증된 전문가입니다. 한국 유학이나 근로 경험이 있는 최소 3년 이상 숙련된 인력으로 구성됩니다.")}
+      ${tl("기사")}${td("몽골의 비포장도로에서 최적의 길을 찾아 안전하게 운행하며, 주행 중 돌발 상황에도 현장에서 바로 차량을 정비할 수 있습니다. 출발 전 종합 점검과 세차까지 자체 매뉴얼에 따라 차량 컨디션을 유지합니다.")}
+      ${tl("인력 배정")}${td("중부 투어는 2~4인 출발 시 드라이빙 가이드 1인, 5인 이상 출발 시 전문 가이드 1인 + 기사 1인이 배정됩니다. 고비·홉스골 투어는 인원과 관계없이 전문 가이드 1인 + 기사 1인이 함께합니다.")}
+    </div>
+    ${ph(Q.images.guide, "가이드 사진", "width:168px; flex:none; border-radius:8px;")}
+  </div>
+  ${head("03", "여행사 서류")}
+  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px 16px;">
+    ${docs.map((label, i) => `<div><div style="border:1px solid #E3E6E2; border-radius:6px; padding:6px; background:#fff;">${phC((Q.images.certs || [])[i], label, "width:100%; height:180px;")}</div><div style="margin-top:6px; font-size:11.5px; font-weight:700; color:#33434F; text-align:center;">${label}</div></div>`).join("")}
+  </div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 회사 소개 및 여행사 서류</span><span></span></div>
+</div>`;
+})();
+
 /* ── 렌더 ──
    ※ 견적 단계에선 안전정보/위험고지/약관(pgSafety·pgRisk·pgTerms) 제외 — 계약 단계에서 별도 안내 */
 const vehicles = await vehicleCatalog;
@@ -859,7 +891,7 @@ for (let i = 0; i < vehicles.length; i += VEHICLES_PER_PAGE) {
 }
 document.getElementById("root").innerHTML = CORP
   // 단체·기업: 표지 → 견적서 → 차량 → 일정표 → 견적서 및 세부내역서 → (고른 경우) 대표 명소 → 안내 페이지
-  ? pgCover + pgQuote + vehiclePages.join('') + pgSchedule + pgBreakdown + ((Q.highlights || []).length ? pgSpots : "") + pgLodge + pgTeam + pgMeals + pgInsurance + pgArrival + pgCert
+  ? pgCover + pgQuote + vehiclePages.join('') + pgSchedule + pgBreakdown + ((Q.highlights || []).length ? pgSpots : "") + pgLodge + pgMeals + pgInsurance + pgArrival + pgCompany
   : pgCover + pgQuote + vehiclePages.join('') + pgInclusions + pgSchedule + pgSpots + pgLodge + pgTeam + pgMeals + pgInsurance + pgArrival + pgCert;
 /* 페이지 번호 자동 재부여 — 일정·명소 페이지가 늘어나도 번호가 이어지도록 (표지는 푸터 없음) */
 const renumberPages = () => document.querySelectorAll("#root .page .pfoot > span:last-child").forEach((el, i) => {
