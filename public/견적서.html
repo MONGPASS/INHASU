@@ -981,6 +981,24 @@ const pgCerts = (() => {
 </div>`;
 })();
 
+/* 단체·기업 견적서: 마지막 장 — 담당 코디네이터 명함 */
+const pgCard = (() => {
+  if (!CORP) return "";
+  const card = (path, alt) => `<div style="border:1px solid #E3E6E2; border-radius:12px; overflow:hidden; background:#fff; line-height:0;"><img src="${path}" alt="${alt}" style="display:block; width:100%; height:auto;"></div>`;
+  return `
+<div class="page" style="padding:40px 52px;">
+  <div style="color:#1C8571; font-size:12px; font-weight:800; letter-spacing:0.12em;">COORDINATOR</div>
+  <div style="color:#0A1F2E; font-size:30px; font-weight:800; letter-spacing:-0.02em; margin-top:6px;">담당 코디네이터</div>
+  <div style="height:1px; background:#E3E6E2; margin-top:18px;"></div>
+  <div style="font-size:12px; color:#33434F; line-height:1.8; margin:20px 0 22px;">여행 준비부터 현지 일정까지 담당 코디네이터가 함께합니다. 궁금한 점은 언제든 연락해 주세요.</div>
+  <div style="width:560px; margin:44px auto 0; display:flex; flex-direction:column; gap:32px;">
+    ${card("/img/brand/coordinator-card-front.webp", "몽골리아 은하수 명함 앞면")}
+    ${card("/img/brand/coordinator-card-back.webp", "담당 코디네이터 명함 뒷면")}
+  </div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 담당 코디네이터</span><span></span></div>
+</div>`;
+})();
+
 /* ── 렌더 ──
    ※ 견적 단계에선 안전정보/위험고지/약관(pgSafety·pgRisk·pgTerms) 제외 — 계약 단계에서 별도 안내 */
 const vehicles = await vehicleCatalog;
@@ -996,7 +1014,7 @@ for (let i = 0; i < vehicles.length; i += VEHICLES_PER_PAGE) {
 }
 document.getElementById("root").innerHTML = CORP
   // 단체·기업: 표지 → 견적서 → 차량 → 일정표 → 견적서 및 세부내역서 → (고른 경우) 대표 명소 → 안내 페이지
-  ? pgCover + pgQuote + vehiclePages.join('') + pgSchedule + pgBreakdown + ((Q.highlights || []).length ? pgSpots : "") + pgLodge + pgMeals + pgInsurance + pgArrival + pgCompany + pgCerts
+  ? pgCover + pgQuote + vehiclePages.join('') + pgSchedule + pgBreakdown + ((Q.highlights || []).length ? pgSpots : "") + pgLodge + pgMeals + pgInsurance + pgArrival + pgCompany + pgCerts + pgCard
   : pgCover + pgQuote + vehiclePages.join('') + pgInclusions + pgSchedule + pgSpots + pgLodge + pgTeam + pgMeals + pgInsurance + pgArrival + pgCert;
 /* 페이지 번호 자동 재부여 — 일정·명소 페이지가 늘어나도 번호가 이어지도록 (표지는 푸터 없음) */
 const renumberPages = () => document.querySelectorAll("#root .page .pfoot > span:last-child").forEach((el, i) => {
