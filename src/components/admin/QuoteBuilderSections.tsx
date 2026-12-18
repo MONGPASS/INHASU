@@ -4,6 +4,7 @@ import {
     IconCheck, IconChevronDown, IconChevronLeft, IconChevronUp, IconClock, IconClose, IconCopy, IconGrip, IconListCategory, IconMap, IconMoreHorizontal, IconPlus, IconTrash, IconWarning,
     type AdminMenuItem,
 } from './ui';
+import type { QuoteVehicleOption } from './quoteLibrary';
 import { INTENSITY_DESC, ROOM_ECO, ROOM_FULL, balEco, balFull, costTotals, dayDateStr, nightsOf, type CostItem, type Json, type QuoteDay, type QuoteState } from './quoteBuilder';
 import {
     BUILDER_SECTIONS, courseRegions, courseRows, dayEmpty, mealsFromText, mealsText, snippetGroups, spotRegions, spotRows, tripLength,
@@ -46,6 +47,38 @@ function Text({ label, value, onChange, hint, placeholder, type = 'text', traili
     );
 }
 
+/** 견적서 ‘투어 차량 안내’ 장의 차량 중 하나를 고른다. 고른 차량은 견적서에서 민트로 강조된다. 목록에 없는 이름도 직접 적을 수 있다. */
+const vehicleKey = (name: string) => name.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+function VehiclePicker({ vehicles, value, onChange }: { vehicles: QuoteVehicleOption[]; value: string; onChange: (value: string) => void }) {
+    const key = vehicleKey(value || '');
+    const listed = !!key && vehicles.some(v => vehicleKey(v.name) === key);
+    return (
+        <div className="qbd-vehicle">
+            <div className="qbd-vehicle-head">
+                <span className="qbd-label">차량</span>
+                <span className="qbd-muted">고른 차량이 견적서 ‘투어 차량 안내’ 장에서 민트로 강조돼요</span>
+            </div>
+            {vehicles.length > 0 && (
+                <div className="qbd-vehicle-grid" role="group" aria-label="차량 고르기">
+                    {vehicles.map(v => {
+                        const on = vehicleKey(v.name) === key;
+                        return (
+                            <AdminPickCard key={v.name} selected={on} className="qbd-vehicle-card" onClick={() => onChange(on ? '' : v.name)}>
+                                <span className="qbd-vehicle-photo">{v.photo ? <img src={v.photo} alt="" loading="lazy" /> : null}</span>
+                                <span className="qbd-vehicle-name">{v.name}{on && <IconCheck />}</span>
+                                <span className="qbd-muted">{[v.seats, v.standard ? '기본 차량' : ''].filter(Boolean).join(' · ') || '\u00a0'}</span>
+                            </AdminPickCard>
+                        );
+                    })}
+                </div>
+            )}
+            <Text label="목록에 없는 차량" value={listed ? '' : value} placeholder="예) 랜드크루저 2대"
+                hint={listed ? `지금 고른 차량: ${value}` : value ? '목록에 없는 차량이라 견적서 차량 안내 장에는 강조되지 않아요' : undefined}
+                onChange={v => onChange(v)} className="qbd-vehicle-free" />
+        </div>
+    );
+}
+
 // ── 머리 줄 ────────────────────────────────────────────────
 export function BuilderHead({ backTo, name, badge, meta, status, menu }: { backTo?: string; name: string; badge: string; meta: string; status: string; menu: AdminMenuItem[] }) {
     return (
@@ -83,7 +116,7 @@ export function BuilderStepNav({ marks, active, onGo }: { marks: Record<BuilderS
 }
 
 // ── 1. 기본 정보 ────────────────────────────────────────────
-export function BasicSection({ st, patch, setDates, autoNo, phoneRequired = true }: { st: QuoteState; patch: Patch; setDates: (depart: string, return_: string) => void; autoNo: string; phoneRequired?: boolean }) {
+export function BasicSection({ st, patch, setDates, autoNo, phoneRequired = true, vehicles = [] }: { st: QuoteState; patch: Patch; setDates: (depart: string, return_: string) => void; autoNo: string; phoneRequired?: boolean; vehicles?: QuoteVehicleOption[] }) {
     const [flightOpen, setFlightOpen] = useState(() => !!(st.flightIn || st.flightOut || st.pickup || st.drop || st.paxNote || st.quoteNo));
     const n = nightsOf(st);
     const length = tripLength(st);
@@ -115,11 +148,11 @@ export function BasicSection({ st, patch, setDates, autoNo, phoneRequired = true
                 <div className="qbd-fields">
                     <Text label="여행지" value={st.destination} placeholder="예) 고비" onChange={v => patch({ destination: v })} />
                     <Text label="인원" value={st.pax} type="number" trailing="명" onChange={v => patch({ pax: parseInt(v) || 0 })} />
-                    <Text label="차량" value={st.vehicle} placeholder="예) 스타렉스 (6인)" onChange={v => patch({ vehicle: v })} />
                     <Text label="투어 시작일" value={st.depart} type="date" onChange={v => setDates(v, st.return_)} />
                     <Text label="투어 종료일" value={st.return_} type="date" hint={endHint} onChange={v => setDates(st.depart, v)} />
                     <Text label="담당자" value={st.manager} placeholder="예) 볼라" onChange={v => patch({ manager: v })} />
                 </div>
+                <VehiclePicker vehicles={vehicles} value={st.vehicle} onChange={v => patch({ vehicle: v })} />
                 <div className="qbd-intensity">
                     <span className="qbd-label">여행 강도</span>
                     <AdminChipGroup label="여행 강도" value={String(st.intensity)} onChange={v => patch({ intensity: Number(v) })}
@@ -295,6 +328,7 @@ function CostItemsBlock({ st, patch }: { st: QuoteState; patch: Patch }) {
                     <AdminChipGroup label="부가세" value={vat} onChange={v => patch({ costVat: v === 'include' ? 'include' : 'exclude' })}
                         items={[{ value: 'exclude', label: '부가세 불포함' }, { value: 'include', label: '부가세 포함 (10%)' }]} />
                 </div>
+                <p className="qbd-muted">견적서 ‘결제 조건’의 부가세 칸과 세부 견적 합계에 함께 쓰여요.</p>
             </div>
             <div className="qbd-costs" role="group" aria-label="세부 견적 내역">
                 <div className="qbd-cost is-head" aria-hidden="true"><span>품명</span><span>수량</span><span>단가</span><span>공급가액</span><span>비고</span><span /></div>

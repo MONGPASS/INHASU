@@ -730,6 +730,8 @@ const pgBreakdown = (() => {
   /* 관리자가 적은 세부 견적 내역(Q.costSheet)이 있으면 금액 세부내역·인원별 요금 대신 그 표를 보여 준다.
      공급가액 = 수량 × 단가, 세액 = 부가세 포함이면 공급가액의 10% — admin quoteBuilder.ts costTotals와 같다 */
   const cs = Q.costSheet && Array.isArray(Q.costSheet.items) && Q.costSheet.items.length ? Q.costSheet : null;
+  /* 결제 조건의 부가세 칸 — 관리자가 고른 부가세 포함/불포함(세부 견적이 있으면 그 표와 같은 값) */
+  const vatMode = cs ? cs.vat : (Q.vat === "include" || Q.vat === "exclude" ? Q.vat : null);
   /* 관리자가 적은 1인당 비용(실속형·풀패키지, 입력한 인원 기준)이 있으면 인원별 요금(2~6인) 표 대신 그 표를 보여 준다 */
   const pp = Q.corpPerPerson && (Number(Q.corpPerPerson.eco) > 0 || Number(Q.corpPerPerson.full) > 0) ? Q.corpPerPerson : null;
   const ppPax = pp ? (Number(pp.pax) || pax) : pax;
@@ -821,9 +823,14 @@ const pgBreakdown = (() => {
 
   ${head(nextNo(), "결제 조건")}
   <div style="${T} grid-template-columns:80px 1.5fr 70px 1fr;">
-    ${tl("결제 방법")}${td(esc(pr.payment || "-"), "left")}${tl("부가세")}${td(cs ? `부가세 ${cs.vat === "include" ? "포함" : "불포함"}` : esc(pr.paymentNote || "-"), "left")}
+    ${tl("결제 방법")}${td(esc(pr.payment || "-"), "left")}${tl("부가세")}${td(vatMode ? `부가세 ${vatMode === "include" ? "포함" : "불포함"}` : esc(pr.paymentNote || "-"), "left")}
     ${tl("입금 계좌")}${td(esc(B.account || "-"), "left")}${tl("유효기간")}${td(`${esc(pr.validUntil || "-")}까지`, "left")}
   </div>
+  ${CORP ? `<div data-bd-card>${head(nextNo(), "담당 코디네이터")}
+  <div style="font-size:11.5px; color:#5C6B75; margin:-2px 0 12px;">여행 준비부터 현지 일정까지 담당 코디네이터가 함께합니다. 궁금한 점은 언제든 연락해 주세요.</div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+    ${[["/img/brand/coordinator-card-front.webp", "몽골리아 은하수 명함 앞면"], ["/img/brand/coordinator-card-back.webp", "담당 코디네이터 명함 뒷면"]].map(([path, alt]) => `<div style="border:1px solid #E3E6E2; border-radius:10px; overflow:hidden; background:#fff; line-height:0;"><img src="${path}" alt="${alt}" style="display:block; width:100%; height:auto;"></div>`).join("")}
+  </div></div>` : ""}
   </div>
   <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 견적서 및 세부내역서</span><span>01</span></div>
 </div>`;
@@ -997,24 +1004,6 @@ const pgCerts = (() => {
 </div>`;
 })();
 
-/* 단체·기업 견적서: 마지막 장 — 담당 코디네이터 명함 */
-const pgCard = (() => {
-  if (!CORP) return "";
-  const card = (path, alt) => `<div style="border:1px solid #E3E6E2; border-radius:12px; overflow:hidden; background:#fff; line-height:0;"><img src="${path}" alt="${alt}" style="display:block; width:100%; height:auto;"></div>`;
-  return `
-<div class="page" style="padding:40px 52px;">
-  <div style="color:#1C8571; font-size:12px; font-weight:800; letter-spacing:0.12em;">COORDINATOR</div>
-  <div style="color:#0A1F2E; font-size:30px; font-weight:800; letter-spacing:-0.02em; margin-top:6px;">담당 코디네이터</div>
-  <div style="height:1px; background:#E3E6E2; margin-top:18px;"></div>
-  <div style="font-size:12px; color:#33434F; line-height:1.8; margin:20px 0 22px;">여행 준비부터 현지 일정까지 담당 코디네이터가 함께합니다. 궁금한 점은 언제든 연락해 주세요.</div>
-  <div style="width:560px; margin:44px auto 0; display:flex; flex-direction:column; gap:32px;">
-    ${card("/img/brand/coordinator-card-front.webp", "몽골리아 은하수 명함 앞면")}
-    ${card("/img/brand/coordinator-card-back.webp", "담당 코디네이터 명함 뒷면")}
-  </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 담당 코디네이터</span><span></span></div>
-</div>`;
-})();
-
 /* ── 렌더 ──
    ※ 견적 단계에선 안전정보/위험고지/약관(pgSafety·pgRisk·pgTerms) 제외 — 계약 단계에서 별도 안내 */
 const vehicles = await vehicleCatalog;
@@ -1030,7 +1019,7 @@ for (let i = 0; i < vehicles.length; i += VEHICLES_PER_PAGE) {
 }
 document.getElementById("root").innerHTML = CORP
   // 단체·기업: 표지 → 견적서 → 차량 → 일정표 → 견적서 및 세부내역서 → (고른 경우) 대표 명소 → 안내 페이지
-  ? pgCover + pgBreakdown + vehiclePages.join('') + pgSchedule + ((Q.highlights || []).length ? pgSpots : "") + pgLodge + pgCompany + pgCerts + pgCard
+  ? pgCover + pgBreakdown + vehiclePages.join('') + pgSchedule + ((Q.highlights || []).length ? pgSpots : "") + pgLodge + pgCompany + pgCerts
   : pgCover + pgQuote + vehiclePages.join('') + pgInclusions + pgSchedule + pgSpots + pgLodge + pgTeam + pgMeals + pgInsurance + pgArrival + pgCert;
 /* 페이지 번호 자동 재부여 — 일정·명소 페이지가 늘어나도 번호가 이어지도록 (표지는 푸터 없음) */
 const renumberPages = () => document.querySelectorAll("#root .page .pfoot > span:last-child").forEach((el, i) => {
@@ -1050,6 +1039,10 @@ const splitBreakdown = () => {
   next.appendChild(rest);
   next.appendChild(foot.cloneNode(true));
   page.after(next);
+  /* 담당 코디네이터 명함은 남는 자리를 두고 장 하단에 붙인다 */
+  const card = next.querySelector("[data-bd-card]");
+  const gap = card && next.querySelector(".pfoot").getBoundingClientRect().top - 24 - card.getBoundingClientRect().bottom;
+  if (gap > 0) card.style.marginTop = `${gap}px`;
 };
 const finalizeSchedule = () => {
   paginateSchedule(); splitBreakdown(); renumberPages(); fitPages();

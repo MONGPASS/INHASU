@@ -170,6 +170,8 @@ export function buildQuote(st: QuoteState, base: Json, ctx: { quoteNo: string; r
     Q.vehicle = st.vehicle || base.vehicle;
     Q.intensity = st.intensity;
     if (st.docType === 'corporate') Q.docType = 'corporate'; else delete Q.docType;
+    // 단체·기업 견적서의 ‘결제 조건 → 부가세’ 칸 — 세부 견적 합계와 같은 선택(costVat) 하나로 정한다
+    if (st.docType === 'corporate') Q.vat = st.costVat === 'include' ? 'include' : 'exclude'; else delete Q.vat;
     const costItems = (st.costItems || []).filter(it => it.name.trim() || it.qty || it.unit);
     if (st.docType === 'corporate' && costItems.length) {
         Q.costSheet = { vat: st.costVat === 'include' ? 'include' : 'exclude',
@@ -222,7 +224,7 @@ export function restoreFromQuote(st: QuoteState, q: Json, base: Json): { st: Quo
     if (cs) {
         next.costItems = cs.items.map((it: Json) => ({ name: String(it.name || ''), qty: Number(it.qty) || 0, unit: Number(it.unit) || 0, note: String(it.note || '') }));
         next.costVat = cs.vat === 'include' ? 'include' : 'exclude';
-    } else { delete next.costItems; delete next.costVat; }
+    } else { delete next.costItems; if (q.vat === 'include' || q.vat === 'exclude') next.costVat = q.vat; else delete next.costVat; }
     const pp = q.corpPerPerson && typeof q.corpPerPerson === 'object' ? q.corpPerPerson : null;
     if (pp) { next.costPerEco = Number(pp.eco) || 0; next.costPerFull = Number(pp.full) || 0; }
     else { delete next.costPerEco; delete next.costPerFull; }

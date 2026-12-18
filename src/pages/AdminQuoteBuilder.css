@@ -244,3 +244,14 @@
 /* 바깥 틀이 흰색이어도 섹션 카드가 구분되게: 편집기 바탕을 작업 회색으로(디자인의 paper-background) */
 .qbd-page.is-embedded { padding: var(--adm-space-3); border-radius: var(--adm-radius-mid); background: var(--adm-canvas); }
 .qbd-page.is-embedded > .adm-ui-form-bar { margin: 0; padding-inline: var(--adm-space-4); border: var(--adm-border-width) solid var(--adm-line-subtle); border-radius: var(--adm-radius-lg); }
+.qbd-vehicle { display: grid; gap: var(--adm-space-3); padding-top: var(--adm-space-1); }
+.qbd-vehicle-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--adm-space-2) var(--adm-space-3); }
+.qbd-vehicle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--adm-space-8) * 4.5), 1fr)); gap: var(--adm-space-3); }
+.qbd-vehicle-card { gap: var(--adm-space-1); padding: var(--adm-space-2); }
+.qbd-vehicle-card.is-selected, .qbd-vehicle-card.is-selected:hover { box-shadow: inset 0 0 0 var(--adm-border-width) var(--adm-accent); }
+.qbd-vehicle-photo { display: block; aspect-ratio: 4 / 3; margin-bottom: var(--adm-space-1); overflow: hidden; border-radius: var(--adm-radius-sm); background: var(--adm-fill-subtle); }
+.qbd-vehicle-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.qbd-vehicle-name { display: flex; align-items: center; justify-content: space-between; gap: var(--adm-space-1); color: var(--adm-ink); font-size: var(--adm-fs-body); font-weight: var(--adm-fw-bold); }
+.qbd-vehicle-name svg { flex: none; color: var(--adm-accent-strong); }
+.qbd-vehicle .qbd-muted { font-size: var(--adm-fs-caption); }
+.qbd-vehicle-free { max-width: calc(var(--adm-space-8) * 10); }
