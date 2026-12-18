@@ -114,6 +114,12 @@ const Q = await (async () => {
   try { const s = JSON.parse(localStorage.getItem("leaders_quote") || "null"); if (s) return s; } catch (e) {}
   return window.QUOTE;
 })();
+/* 단체·기업 견적서는 PC 문서(A4)만 있다 — 휴대폰에서도 같은 문서를 화면 폭에 맞춰 보여 준다 */
+if (Q && Q.docType === "corporate") {
+  const p = new URLSearchParams(location.search); p.set("m", "0");
+  location.replace("견적서.html?" + p.toString());
+  await new Promise(() => {});
+}
 
 const vehicleCatalog = Q ? loadQuoteVehicles() : Promise.resolve([]);
 /* 명소 사진은 항상 명소관리 최신본을 우선 반영 */

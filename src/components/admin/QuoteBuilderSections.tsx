@@ -92,9 +92,20 @@ export function BasicSection({ st, patch, setDates, autoNo, phoneRequired = true
     return (
         <BuilderSection id="qb-basic" title="기본 정보" help="고객과 여행 정보를 입력해요. 종료일을 넣으면 일자별 일정이 자동으로 맞춰져요.">
             <div className="qbd-group">
+                <h3>견적서 종류</h3>
+                <div className="qbd-intensity">
+                    <AdminChipGroup label="견적서 종류" value={st.docType === 'corporate' ? 'corporate' : 'personal'}
+                        onChange={v => patch({ docType: v === 'corporate' ? 'corporate' : undefined })}
+                        items={[{ value: 'personal', label: '개인 고객' }, { value: 'corporate', label: '단체 · 기업' }]} />
+                    <span className="qbd-muted">{st.docType === 'corporate'
+                        ? '일정표를 앞에, 견적서 및 세부내역서를 한 장으로 보여 줘요 · 대표 명소는 고른 경우에만 나와요'
+                        : '지금까지 쓰던 개인 고객 견적서예요'}</span>
+                </div>
+            </div>
+            <div className="qbd-group">
                 <h3>고객</h3>
                 <div className="qbd-fields">
-                    <Text label="고객명" value={st.customer} placeholder="예) 강민지" onChange={v => patch({ customer: v })} />
+                    <Text label={st.docType === 'corporate' ? '단체 · 기업명' : '고객명'} value={st.customer} placeholder={st.docType === 'corporate' ? '예) 은하수전자 워크숍' : '예) 강민지'} onChange={v => patch({ customer: v })} />
                     <Text label="휴대폰 번호" value={st.phone} type="tel" placeholder="01012345678" required={phoneRequired} hint="견적·예약 안내 알림톡이 이 번호로 나가요" onChange={v => patch({ phone: v })} />
                     <Text label="예약자 이메일" value={st.email} type="email" maxLength={120} placeholder="name@example.com" hint="Google 계정이면 고객 마이페이지에 표시돼요" onChange={v => patch({ email: v })} />
                 </div>

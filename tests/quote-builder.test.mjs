@@ -196,3 +196,14 @@ test('견적서 만들기 메뉴는 React로 열리고, 고객 화면 안 편집
     assert.match(desk, /lazy\(\(\) => import\('\.\/AdminQuoteBuilder'\)\.then\(module => \(\{ default: module\.QuoteBuilderEditor \}\)\)\)/, '편집기는 그 작업을 열 때만 받는다');
     assert.match(desk, /<QuoteBuilderEditor key=\{`\$\{accountId\}:\$\{bookingId\}:\$\{nativeReload\}`\} ref=\{builderRef\} embedded requestId=\{bookingId\}/);
 });
+
+test('단체·기업 견적서 종류는 고른 경우에만 문서에 남고 다시 열어도 유지된다', () => {
+    const st = m.emptyQuoteState(BASE);
+    const ctx = { quoteNo: 'Q-1', reqProfile: {}, reqSpots: [], spotLib: {}, now: new Date(2026, 11, 18) };
+    const personal = m.buildQuote(st, BASE, ctx);
+    assert.equal('docType' in personal, false);
+    const corp = m.buildQuote({ ...st, docType: 'corporate' }, BASE, ctx);
+    assert.equal(corp.docType, 'corporate');
+    assert.equal(m.restoreFromQuote(st, corp, BASE).st.docType, 'corporate');
+    assert.equal('docType' in m.restoreFromQuote({ ...st, docType: 'corporate' }, personal, BASE).st, false);
+});

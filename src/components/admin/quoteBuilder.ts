@@ -20,6 +20,8 @@ export interface QuoteState {
     spots: string[]; days: QuoteDay[]; intensity: number;
     /** 아래 총액 계산 기준: ROOM_ECO(실속형) | ROOM_FULL(풀패키지). 견적서에는 들어가지 않는다 */
     roomType: string;
+    /** 견적서 종류: 'corporate'면 단체·기업 전용 견적서. 없으면 개인 고객 견적서(견적 문서에 칸을 넣지 않는다) */
+    docType?: 'corporate';
 }
 
 /** 고객 요청에서 넘어온 값(옛 도구 REQ_*) */
@@ -148,6 +150,7 @@ export function buildQuote(st: QuoteState, base: Json, ctx: { quoteNo: string; r
     Q.nights = n && n > 0 ? `${n}박 ${n + 1}일` : base.nights;
     Q.vehicle = st.vehicle || base.vehicle;
     Q.intensity = st.intensity;
+    if (st.docType === 'corporate') Q.docType = 'corporate'; else delete Q.docType;
     if (st.depart && st.return_) {
         Q.period = `${korDate(st.depart)} ~ ${korDate(st.return_)}`;
         Q.periodShort = `${st.depart.replace(/-/g, '. ')} — ${st.return_.slice(5).replace(/-/g, '. ')}`;
@@ -187,6 +190,7 @@ export function restoreFromQuote(st: QuoteState, q: Json, base: Json): { st: Quo
     next.paxNote = q.paxNote || '';
     next.vehicle = q.vehicle || '';
     next.intensity = q.intensity || 3;
+    if (q.docType === 'corporate') next.docType = 'corporate'; else delete next.docType;
     const noTbd = (v: unknown) => (v && v !== '미정') ? String(v) : '';
     next.flightIn = noTbd(q.flight && q.flight.in);
     next.flightOut = noTbd(q.flight && q.flight.out);

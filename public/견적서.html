@@ -145,6 +145,10 @@ const rich = sanitizeDocumentHTML;
 const balEco = b => (b.economy != null ? b.economy : (b.amount || 0));
 const balFull = b => (b.full != null ? b.full : (b.amount || 0));
 const B = Q.brand;
+// 견적서 종류: 단체·기업 전용(docType=corporate)이면 일정표를 앞에, 견적서 및 세부내역서를 한 장으로 보여 준다
+const CORP = Q.docType === "corporate";
+const DOC = CORP ? "단체·기업 견적서" : "맞춤 견적서";
+if (CORP) { const cbDoc = document.querySelector("#customerBar .cb-doc"); if (cbDoc) cbDoc.textContent = DOC; }
 
 /* 디자인 자산 이미지(게르·식사·아이콘·허가증 등)는 data.js 최신본으로 보충 —
    이미 발행된 견적에 빠져 있거나 비어 있는 항목도 새 이미지가 바로 반영되도록 */
@@ -184,13 +188,13 @@ const pgCover = `
       <span class="logo-mark">${LOGO}</span>
       <div style="font-family:'Pretendard',sans-serif; color:#1C8571; font-size:12px; line-height:18px; font-weight:600; letter-spacing:0.1em;">${esc(B.companyEn)}</div>
     </div>
-    <div style="font-family:'Pretendard',sans-serif; color:#FFFFFF; font-size:9px; line-height:13px; font-weight:600; letter-spacing:0.1em; padding:8px 16px; border-radius:22px; background:#27AB8F;">CUSTOM ESTIMATE</div>
+    <div style="font-family:'Pretendard',sans-serif; color:#FFFFFF; font-size:9px; line-height:13px; font-weight:600; letter-spacing:0.1em; padding:8px 16px; border-radius:22px; background:#27AB8F;">${Q.docType === "corporate" ? "GROUP &amp; CORPORATE ESTIMATE" : "CUSTOM ESTIMATE"}</div>
   </div>
   <div style="position:absolute; top:200px; left:72px; right:72px;">
     <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:40px;">
       <div>
         <div style="font-weight:500; font-size:20px; color:#1C8571;">${esc(B.slogan)}</div>
-        <div style="color:#0A1F2E; font-size:64px; font-weight:800; line-height:1.08; letter-spacing:-0.03em; margin-top:18px;">${esc(B.company)}<br><span style="color:#27AB8F;">맞춤 견적서</span></div>
+        <div style="color:#0A1F2E; font-size:64px; font-weight:800; line-height:1.08; letter-spacing:-0.03em; margin-top:18px;">${esc(B.company)}<br><span style="color:#27AB8F;">${Q.docType === "corporate" ? "단체·기업 견적서" : "맞춤 견적서"}</span></div>
       </div>
       <div style="display:flex; gap:18px; flex:none; padding-bottom:8px;">
         <div style="width:1px; background:#E3E6E2; align-self:stretch;"></div>
@@ -224,7 +228,7 @@ const pgQuote = `
   <div style="display:flex; align-items:flex-start; justify-content:space-between;">
     <div>
       <div style="font-weight:500; font-size:20px; color:#1C8571;">${esc(B.slogan)}</div>
-      <div style="color:#27AB8F; font-size:38px; font-weight:800; letter-spacing:-0.02em; margin-top:8px;">${esc(B.company)} 맞춤견적서</div>
+      <div style="color:#27AB8F; font-size:38px; font-weight:800; letter-spacing:-0.02em; margin-top:8px;">${esc(B.company)} ${CORP ? "단체·기업 견적서" : "맞춤견적서"}</div>
     </div>
     <span class="logo-mark">${LOGO}</span>
   </div>
@@ -235,7 +239,7 @@ const pgQuote = `
   <div style="height:1px; background:#E3E6E2; margin:20px 0 22px;"></div>
 
   <div style="display:grid; grid-template-columns:120px 1fr 120px 1fr; gap:1px; background:#E3E6E2; border:1px solid #E3E6E2; border-radius:10px; overflow:hidden; font-size:12.5px;">
-    ${hcell("고객명")}${cell(esc(Q.customer))}${hcell("문서번호")}${cell(esc(Q.quoteNo))}
+    ${hcell(CORP ? "단체·기업명" : "고객명")}${cell(esc(Q.customer))}${hcell("문서번호")}${cell(esc(Q.quoteNo))}
     ${hcell("여행지")}${cell(esc(Q.destination))}${hcell("인원")}${cell(esc(Q.paxNote))}
     ${hcell("여행 기간")}${cell(esc(Q.period) + "<br>(" + esc(Q.nights) + ")")}${hcell("차량")}${cell(esc(Q.vehicle))}
     ${hcell("항공권 IN", true)}${cell(esc(Q.flight.in), "#F7FAF9")}${hcell("항공권 OUT", true)}${cell(esc(Q.flight.out), "#F7FAF9")}
@@ -262,11 +266,11 @@ const pgQuote = `
     return `
     <div style="margin-top:14px;">
       <div>
-        <div class="bal-grid-label">🏕 풀패키지 (4성급호텔+고급게르) · 인원별 잔금</div>
+        <div class="bal-grid-label">${CORP ? "" : "🏕 "}풀패키지 (4성급호텔+고급게르) · 인원별 잔금</div>
         ${grid("full")}
       </div>
       <div style="margin-top:10px;">
-        <div class="bal-grid-label">⛺ 실속형 (3성급호텔+일반게르) · 인원별 잔금</div>
+        <div class="bal-grid-label">${CORP ? "" : "⛺ "}실속형 (3성급호텔+일반게르) · 인원별 잔금</div>
         ${grid("economy")}
       </div>
     </div>`;
@@ -279,7 +283,7 @@ const pgQuote = `
       <span><b style="color:#1C8571;">[입금]</b> ${esc(B.account)}</span>
     </div>
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서</span><span>01</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC}</span><span>01</span></div>
 </div>`;
 
 /* ══════════ 02 일정표 ══════════ */
@@ -320,7 +324,7 @@ const schedPage = (days, startIdx, showNotes) => `
   <div data-sched-notes style="margin-top:20px; font-size:10.5px; color:#8A9895; line-height:1.85;${showNotes ? "" : "display:none;"}">
     ${(Q.scheduleNotes || []).map(n => `<div>* ${esc(n)}</div>`).join("")}
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서 - 일정표</span><span>03</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 일정표</span><span>03</span></div>
 </div>`;
 // 우선 전 일차를 한 장에 렌더 → 렌더 후 paginateSchedule()이 넘치는 행을 다음 장으로 자동 분할
 const pgSchedule = schedPage(Q.days, 0, true);
@@ -409,7 +413,7 @@ const pgSpots = _hlChunks.map((chunk, pi) => `
     <span class="logo-mark">${LOGO}</span>
   </div>
   ${chunk.map((h, i) => spotBlock(h) + (i < chunk.length - 1 ? `<div style="height:1px; background:#EEF0EC; margin:24px 0;"></div>` : "")).join("")}
-  <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서</span><span>04</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC}</span><span>04</span></div>
 </div>`).join("");
 
 /* ══════════ 04 게르 비교 ══════════ */
@@ -465,7 +469,7 @@ const pgLodge = `
       <div><b style="color:#1C8571;">3.</b> 매년 답사와 여행자 만족도 등을 반영하여 신축캠프장 위주로 캠프장을 엄선합니다.</div>
     </div>
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서 - 게르 안내</span><span>05</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 게르 안내</span><span>05</span></div>
 </div>`;
 
 /* ══════════ 05 은하수 팀 ══════════ */
@@ -502,7 +506,7 @@ const pgTeam = `
     <div style="margin-top:10px;"><b>🐫고비 투어 / 🚤홉스골 투어:</b></div>
     <div>* 인원 무관: 장거리 오프로드 이동이 많은 코스 특성상, 여행의 안전과 피로도를 최소화하기 위해 [전문 가이드 1인 + 기사 1인]이 2인 1조로 고정 배정됩니다.</div>
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서 - 은하수 팀 안내</span><span>06</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 은하수 팀 안내</span><span>06</span></div>
 </div>`;
 
 /* ══════════ 06 식사 ══════════ */
@@ -539,7 +543,7 @@ const pgMeals = `
     ${localCat("군만두", "(호쇼르)", Q.images.locals[0])}${localCat("찐만두", "(보오쯔)", Q.images.locals[1])}${localCat("볶음 국수", "(초이왕)", Q.images.locals[2])}${localCat("고기 덮밥", "(골리야시)", Q.images.locals[3])}
     <div></div><div></div>
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서 - 식사 안내</span><span>07</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 식사 안내</span><span>07</span></div>
 </div>`;
 
 /* ══════════ 07 여행자 보험 & 액티비티 ══════════ */
@@ -570,7 +574,7 @@ const pgInsurance = `
   <div style="margin-top:24px; background:#FDECEA; border:1px solid #F6CFCA; border-radius:12px; padding:18px 22px; text-align:center;">
     <div style="color:#B3261E; font-size:14px; font-weight:800; line-height:1.6;"><b>❗ 체험 프로그램 참여 안내 ❗</b><br><span style="font-weight:600;">투어 중 진행되는 액티비티 체험 전에 <b>'면책동의서'</b> 작성을 진행할 예정입니다. 체험 중 발생할 수 있는 안전사고에 대해 투어사에 법적 책임을 묻거나 별도의 보상을 요구하실 수 없으므로, 동의서 내용을 꼼꼼히 확인해 주시고 현장 가이드의 안전 수칙을 철저히 준수하여 안전하고 즐거운 체험을 즐겨주시기 바랍니다.</span></div>
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서 · 여행자 보험 &amp; 체험 유의사항</span><span>08</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} · 여행자 보험 &amp; 체험 유의사항</span><span>08</span></div>
 </div>`;
 
 /* ══════════ 08 해외 안전정보 ══════════ */
@@ -672,8 +676,101 @@ const pgInclusions = `
       ${quoteExclusions.map(x => `<span style="background:#fff; border:1px solid #F6CFCA; color:#B3261E; font-size:13px; font-weight:700; padding:9px 16px; border-radius:22px;">${x}</span>`).join("")}
     </div>
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서 - 포함/불포함 사항</span><span>02</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 포함/불포함 사항</span><span>02</span></div>
 </div>`;
+
+/* ── 단체·기업 04 견적서 및 세부내역서 — 금액 계산·결제 조건·포함/불포함을 표 한 장으로 ──
+   금액 규칙은 public/booking.js quoteMoney와 같다: 인원과 같은 잔금 줄(없으면 가장 가까운 줄) × 인원 + 1인 예약금 × 인원 */
+const pgBreakdown = (() => {
+  if (!CORP) return "";
+  const pr = Q.price || {};
+  const bals = (Array.isArray(pr.balances) ? pr.balances : []).slice().sort((a, b) => Number(a.pax) - Number(b.pax));
+  const pax = Number(Q.pax) || 0;
+  let row = bals.find(b => Number(b.pax) === pax);
+  if (!row && bals.length) row = bals.reduce((a, b) => Math.abs(Number(b.pax) - pax) < Math.abs(Number(a.pax) - pax) ? b : a);
+  const dep = Number(pr.deposit) || 0;
+  const per = { eco: row ? balEco(row) : 0, full: row ? balFull(row) : 0 };
+  const near = row && Number(row.pax) !== pax ? ` <span style="color:#8A9895; font-weight:500;">(${esc(row.pax)}인 요금 적용)</span>` : "";
+  const T = "display:grid; gap:1px; background:#E3E6E2; border:1px solid #E3E6E2; border-radius:8px; overflow:hidden; font-size:11.5px;";
+  const th = (v, al) => `<div style="background:#F1FCF8; color:#1C8571; font-weight:700; padding:6px 12px; text-align:${al || "center"};">${v}</div>`;
+  const td = (v, al, st) => `<div style="background:#fff; color:#0A1F2E; font-weight:600; padding:6px 12px; text-align:${al || "right"}; ${st || ""}">${v}</div>`;
+  const tl = v => `<div style="background:#F7FAF9; color:#33434F; font-weight:700; padding:6px 12px;">${v}</div>`;
+  const head = (no, t) => `<div style="display:flex; align-items:baseline; gap:8px; margin:14px 0 6px;"><span style="color:#1C8571; font-size:11px; font-weight:800; letter-spacing:0.06em;">${no}</span><span style="color:#0A1F2E; font-size:14px; font-weight:800;">${t}</span></div>`;
+  const money = [
+    ["1인 예약금", won(dep), won(dep)],
+    [`1인 잔금${near}`, won(per.eco), won(per.full)],
+    ["1인 합계", won(dep + per.eco), won(dep + per.full)],
+    [`예약금 합계 <span style="color:#8A9895; font-weight:500;">(${pax}인 · 계좌이체)</span>`, won(dep * pax), won(dep * pax)],
+    [`잔금 합계 <span style="color:#8A9895; font-weight:500;">(${pax}인 · 현지 현금)</span>`, won(per.eco * pax), won(per.full * pax)],
+  ];
+  const totalCell = v => `<div style="background:#F1FCF8; color:#1C8571; font-weight:800; font-size:14px; padding:8px 12px; text-align:right;">${v}</div>`;
+  const inc = Object.fromEntries(quoteInclusions.map(([k, label]) => [k, label]));
+  const groups = [["숙박", ["stay"]], ["식사", ["meals", "special", "water"]], ["교통", ["pickup", "vehicle"]], ["인력", ["guide"]],
+    ["관광", ["entrance", "activity", "custom", "galaxy"]], ["편의 제공", ["coffee", "chair", "socks", "poncho"]]]
+    .map(([g, keys]) => [g, keys.map(k => inc[k]).filter(Boolean)]).filter(([, v]) => v.length);
+  const used = new Set(groups.flatMap(([, v]) => v));
+  const rest = quoteInclusions.map(([, label]) => label).filter(l => !used.has(l));
+  if (rest.length) groups.push(["기타", rest]);
+  const opts = Array.isArray(pr.options) ? pr.options.filter(o => o && (o.label || o.calc)) : [];
+  return `
+<div class="page" data-breakdown style="padding:40px 52px;">
+  <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:24px;">
+    <div>
+      <div class="eyebrow">QUOTATION &amp; COST BREAKDOWN</div>
+      <div style="color:#0A1F2E; font-size:28px; font-weight:800; letter-spacing:-0.02em; margin-top:6px;">견적서 및 세부내역서</div>
+    </div>
+    <div style="display:flex; gap:22px; text-align:right; font-size:11px; color:#8A9895; line-height:1.6;">
+      <div>문서번호<br><b style="color:#0A1F2E;">${esc(Q.quoteNo)}</b></div>
+      <div>발행일<br><b style="color:#0A1F2E;">${esc(Q.issueDate)}</b></div>
+      <div>유효기간<br><b style="color:#0A1F2E;">${esc(pr.validUntil || "-")}까지</b></div>
+    </div>
+  </div>
+  <div style="height:1px; background:#E3E6E2; margin:14px 0 2px;"></div>
+
+  ${head("01", "견적 개요")}
+  <div style="${T} grid-template-columns:90px 1.5fr 70px 1fr;">
+    ${tl("단체·기업명")}${td(esc(Q.customer), "left")}${tl("인원")}${td(esc(Q.paxNote || `${pax}인`), "left")}
+    ${tl("여행 기간")}${td(`${esc(Q.period || "-")} (${esc(Q.nights)})`, "left")}${tl("차량")}${td(esc(Q.vehicle || "-"), "left")}
+  </div>
+
+  ${head("02", "견적 금액 세부내역")}
+  <div style="${T} grid-template-columns:1.3fr 1fr 1fr;">
+    ${th("구분", "left")}${th("실속형 <span style=\"font-weight:500;\">(3성급 호텔 + 일반 게르)</span>")}${th("풀패키지 <span style=\"font-weight:500;\">(4성급 호텔 + 고급 게르)</span>")}
+    ${money.map(([k, a, b]) => tl(k) + td(a) + td(b)).join("")}
+    <div style="background:#F1FCF8; color:#0A1F2E; font-weight:800; padding:8px 12px;">총 견적액</div>${totalCell(won((dep + per.eco) * pax))}${totalCell(won((dep + per.full) * pax))}
+  </div>
+
+  ${bals.length ? `${head("03", "인원별 1인 요금")}
+  <div style="${T} grid-template-columns:110px repeat(${bals.length},1fr); font-size:11px;">
+    ${th("인원", "left")}${bals.map(b => th(`${esc(b.pax)}인${row && Number(b.pax) === Number(row.pax) ? " · 적용" : ""}`)).join("")}
+    ${tl("실속형")}${bals.map(b => td(won(dep + balEco(b)), "center")).join("")}
+    ${tl("풀패키지")}${bals.map(b => td(won(dep + balFull(b)), "center")).join("")}
+  </div>
+  <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">1인 요금 = 1인 예약금 + 1인 잔금. 최종 인원이 바뀌면 해당 인원의 요금으로 다시 계산합니다.</div>` : ""}
+
+  ${opts.length ? `${head(bals.length ? "04" : "03", "추가 및 할인 사항")}
+  <div style="${T} grid-template-columns:1fr 200px;">
+    ${th("항목", "left")}${th("계산")}
+    ${opts.map(o => td(esc(o.label), "left") + td(esc(o.calc || "-"), "center")).join("")}
+  </div>
+  <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">추가 및 할인 사항은 위 총 견적액에 포함되지 않았습니다.</div>` : ""}
+
+  <div data-bd-rest>
+  ${head(String((bals.length ? 4 : 3) + (opts.length ? 1 : 0)).padStart(2, "0"), "포함 · 불포함 사항")}
+  <div style="${T} grid-template-columns:80px 1fr 80px 1fr;">
+    ${groups.map(([g, v], i) => tl(g) + td(v.map(esc).join(" · "), "left", i === groups.length - 1 && groups.length % 2 ? "grid-column:span 3;" : "")).join("")}
+    <div style="background:#F7FAF9; color:#33434F; font-weight:700; padding:6px 12px;">불포함</div>${td(quoteExclusions.map(esc).join(" · "), "left", "grid-column:span 3; color:#5C6B75;")}
+  </div>
+
+  ${head(String((bals.length ? 5 : 4) + (opts.length ? 1 : 0)).padStart(2, "0"), "결제 조건")}
+  <div style="${T} grid-template-columns:80px 1.5fr 70px 1fr;">
+    ${tl("결제 방법")}${td(esc(pr.payment || "-"), "left")}${tl("부가세")}${td(esc(pr.paymentNote || "-"), "left")}
+    ${tl("입금 계좌")}${td(esc(B.account || "-"), "left")}${tl("유효기간")}${td(`${esc(pr.validUntil || "-")}까지`, "left")}
+  </div>
+  </div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 견적서 및 세부내역서</span><span>04</span></div>
+</div>`;
+})();
 
 /* ── 2026 특별 혜택 (디자인 4p) ── */
 const pgBenefits = `
@@ -694,7 +791,7 @@ const pgBenefits = `
       <div style="color:#fff; font-size:18px; font-weight:800; margin-top:3px;">이 모든 혜택을 추가요금 없이, 몽골리아 은하수와 함께하세요</div>
     </div>
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서 - 특별 혜택</span><span>03</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 특별 혜택</span><span>03</span></div>
 </div>`;
 
 /* ── 공항 가이드 미팅 (디자인 10p) — 여행자 보험 페이지 다음 ── */
@@ -723,7 +820,7 @@ const pgArrival = `
     <div style="display:inline-block; background:#27AB8F; color:#fff; font-size:12px; font-weight:700; padding:5px 14px; border-radius:6px;">공항 미팅 안내</div>
     ${phC(_arr.wide, "공항 미팅 대표 이미지 (가로형)", "width:100%; height:300px; margin-top:10px; border-radius:12px;")}
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서 · 공항 가이드 미팅</span><span>09</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} · 공항 가이드 미팅</span><span>09</span></div>
 </div>`;
 
 /* ── 공식 허가증 (디자인 11p) ── */
@@ -744,7 +841,7 @@ const pgCert = `
     </div>
     <div style="margin-top:6px; color:#33434F; font-size:12px; line-height:1.85; font-weight:700; letter-spacing:-0.06em;">저희 몽골리아 은하수는 <span style="color:#1C8571;">대한민국과 몽골 양국 정부에 정식 인허가를 받고 등록된 글로벌 현지 여행사</span>입니다.<br>양국의 사업자 등록 및 관광사업 등록은 물론, 여행자 보호를 위한 <span style="color:#1C8571;">여행업 보증보험 가입, 몽골 현지 법인 설립 및 몽골여행협회(MATA) 정식 등록</span>까지<br>법적으로 필요한 모든 안전장치와 증빙 서류를 철저히 갖추고 있습니다.<br>처음부터 끝까지 투명하고 안전한 여정, 신뢰할 수 있는 몽골리아 은하수와 함께하세요.</div>
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서 · 공식 허가증</span><span>10</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} · 공식 허가증</span><span>10</span></div>
 </div>`;
 
 /* ── 렌더 ──
@@ -758,23 +855,38 @@ for (let i = 0; i < vehicles.length; i += VEHICLES_PER_PAGE) {
   vehiclePages.push(`<section class="page qv-page"><div class="qv-eyebrow">TOUR VEHICLES</div><h2 class="qv-heading">투어 차량 안내</h2>
     <p class="qv-lead">인원과 여행지에 맞는 차량을 확인해 보세요. 편의성은 좌석·승차감·실내 공간을 5점 만점으로 표시했어요.</p>
     <div class="qv-grid${VEHICLE_DENSE ? " is-dense" : ""}">${quoteVehicleCards(vehicles.slice(i, i + VEHICLES_PER_PAGE), Q.vehicle)}</div>
-    <div class="pfoot"><span>${esc(B.companyFull)} 맞춤 견적서 · 투어 차량 안내</span><span></span></div></section>`);
+    <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} · 투어 차량 안내</span><span></span></div></section>`);
 }
-document.getElementById("root").innerHTML =
-  pgCover + pgQuote + vehiclePages.join('') + pgInclusions + pgSchedule + pgSpots + pgLodge + pgTeam + pgMeals + pgInsurance + pgArrival + pgCert;
+document.getElementById("root").innerHTML = CORP
+  // 단체·기업: 표지 → 견적서 → 차량 → 일정표 → 견적서 및 세부내역서 → (고른 경우) 대표 명소 → 안내 페이지
+  ? pgCover + pgQuote + vehiclePages.join('') + pgSchedule + pgBreakdown + ((Q.highlights || []).length ? pgSpots : "") + pgLodge + pgTeam + pgMeals + pgInsurance + pgArrival + pgCert
+  : pgCover + pgQuote + vehiclePages.join('') + pgInclusions + pgSchedule + pgSpots + pgLodge + pgTeam + pgMeals + pgInsurance + pgArrival + pgCert;
 /* 페이지 번호 자동 재부여 — 일정·명소 페이지가 늘어나도 번호가 이어지도록 (표지는 푸터 없음) */
 const renumberPages = () => document.querySelectorAll("#root .page .pfoot > span:last-child").forEach((el, i) => {
   el.textContent = String(i + 1).padStart(2, "0");
 });
 renumberPages(); // 폰트 로드 전 임시 번호
 /* 일정이 길어 한 장을 넘치면 자동으로 다음 장으로 분할. 웹폰트 로드 후 측정해야 행 높이가 정확 */
+/* 단체·기업 세부내역서가 한 장을 넘치면 포함·불포함과 결제 조건을 다음 장으로 넘긴다 */
+const splitBreakdown = () => {
+  const page = document.querySelector("#root .page[data-breakdown]");
+  const rest = page && page.querySelector("[data-bd-rest]");
+  const foot = page && page.querySelector(".pfoot");
+  if (!rest || !foot || rest.getBoundingClientRect().bottom <= foot.getBoundingClientRect().top - 8) return;
+  const next = document.createElement("div");
+  next.className = "page"; next.style.cssText = page.style.cssText;
+  next.innerHTML = `<div class="eyebrow">QUOTATION &amp; COST BREAKDOWN</div><div style="color:#0A1F2E; font-size:22px; font-weight:800; letter-spacing:-0.02em; margin:6px 0 4px;">견적서 및 세부내역서 (계속)</div>`;
+  next.appendChild(rest);
+  next.appendChild(foot.cloneNode(true));
+  page.after(next);
+};
 const finalizeSchedule = () => {
-  paginateSchedule(); renumberPages(); fitPages();
+  paginateSchedule(); splitBreakdown(); renumberPages(); fitPages();
   if (location.hash === "#schedule") requestAnimationFrame(() => document.getElementById("schedule")?.scrollIntoView({ block:"start" }));
 };
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(finalizeSchedule);
 else finalizeSchedule();
-document.title = `${B.company}_${Q.customer}님_맞춤견적서_${Q.quoteNo}`;
+document.title = CORP ? `${B.company}_${Q.customer}_단체기업견적서_${Q.quoteNo}` : `${B.company}_${Q.customer}님_맞춤견적서_${Q.quoteNo}`;
 }
 
 /* ── 모바일: A4(794px) 페이지를 화면 폭에 맞게 축소 ──
