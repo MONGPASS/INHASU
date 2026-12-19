@@ -196,7 +196,7 @@ export default function HorseTrekMobileTemplate({ v, editing, instances }: Desig
 
             {/* ── 04 이용자 특전 ────────────────────────────── */}
             {S('04 이용자 특전', (v) => (
-                <section style={{ background: '#fff', padding: '50px 20px 55px' }}>
+                <section style={{ background: '#fff', padding: '50px 20px 30px' }}>
                     <h2 style={{ margin: 0, textAlign: 'center', fontSize: 28, fontWeight: 800, letterSpacing: '-0.05em', color: DEEP }}><span data-df="perks_title">{v('perks_title')}</span></h2>
                     <div style={{ margin: '11px 0 0', textAlign: 'center', fontSize: 13, fontWeight: 600, color: '#5a5a5a', letterSpacing: '-0.02em' }}><span data-df="perks_sub">{v('perks_sub')}</span></div>
                     <div data-perks-grid style={{ marginTop: 28, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9 }}>
@@ -216,7 +216,7 @@ export default function HorseTrekMobileTemplate({ v, editing, instances }: Desig
 
             {/* ── 05 여행 고민 (말풍선) ─────────────────────── */}
             {S('05 여행 고민', (v) => (
-                <section style={{ background: '#fff', padding: '55px 25px 60px' }}>
+                <section style={{ background: '#fff', padding: '20px 25px 20px' }}>
                     <div style={{ textAlign: 'center' }}>
                         <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.04em', color: '#9a9a9a' }}><span data-df="worry_kicker">{v('worry_kicker')}</span></div>
                         <h2 style={{ margin: '7px 0 0', fontSize: 24, fontWeight: 800, letterSpacing: '-0.05em', color: '#2b2b2b' }}><span data-df="worry_title">{v('worry_title')}</span></h2>
@@ -241,7 +241,7 @@ export default function HorseTrekMobileTemplate({ v, editing, instances }: Desig
 
             {/* ── 06 숙소 (고급 / 일반 2페이지) ──────────────── */}
             {S('06 숙소', (v) => (
-                <section style={{ background: '#fff', padding: '50px 20px 48px' }}>
+                <section style={{ background: '#fff', padding: '30px 20px 48px' }}>
                     <div style={{ textAlign: 'center' }}>
                         <div style={{ fontSize: 13, fontWeight: 700, color: MINT, letterSpacing: '-0.02em' }}><span data-df="ger_kicker">{v('ger_kicker')}</span></div>
                         <div style={{ marginTop: 7, fontSize: 17, fontWeight: 600, color: '#5a5a5a', letterSpacing: '-0.03em' }}><span data-df="ger_sub">{v('ger_sub')}</span></div>
