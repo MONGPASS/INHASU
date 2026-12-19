@@ -241,7 +241,7 @@ export default function HorseTrekMobileTemplate({ v, editing, instances }: Desig
 
             {/* ── 06 숙소 (고급 / 일반 2페이지) ──────────────── */}
             {S('06 숙소', (v) => (
-                <section style={{ background: '#fff', padding: '50px 20px 48px' }}>
+                <section style={{ background: '#fff', padding: '30px 20px 48px' }}>
                     <div style={{ textAlign: 'center' }}>
                         <div style={{ fontSize: 13, fontWeight: 700, color: MINT, letterSpacing: '-0.02em' }}><span data-df="ger_kicker">{v('ger_kicker')}</span></div>
                         <div style={{ marginTop: 7, fontSize: 17, fontWeight: 600, color: '#5a5a5a', letterSpacing: '-0.03em' }}><span data-df="ger_sub">{v('ger_sub')}</span></div>

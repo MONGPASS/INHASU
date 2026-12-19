@@ -241,7 +241,7 @@ export default function HorseTrekTemplate({ v, editing, instances }: DesignTempl
 
             {/* ── 06 숙소 ──────────────────────────────────── */}
             {S('06 숙소', (v) => (
-                <section style={{ background: '#fff', padding: '100px 40px 96px' }}>
+                <section style={{ background: '#fff', padding: '60px 40px 96px' }}>
                     <div style={{ textAlign: 'center' }}>
                         <div style={{ fontSize: 23, fontWeight: 700, color: MINT, letterSpacing: '-0.02em' }}><span data-df="ger_kicker">{v('ger_kicker')}</span></div>
                         <div style={{ marginTop: 14, fontSize: 30, fontWeight: 600, color: '#5a5a5a', letterSpacing: '-0.03em' }}><span data-df="ger_sub">{v('ger_sub')}</span></div>
