@@ -194,7 +194,7 @@ export default function HorseTrekTemplate({ v, editing, instances }: DesignTempl
 
             {/* ── 04 이용자 특전 ────────────────────────────── */}
             {S('04 이용자 특전', (v) => (
-                <section style={{ background: '#fff', padding: '100px 40px 110px' }}>
+                <section style={{ background: '#fff', padding: '100px 40px 60px' }}>
                     <h2 style={{ margin: 0, textAlign: 'center', fontSize: 51, fontWeight: 800, letterSpacing: '-0.05em', color: DEEP }}><span data-df="perks_title">{v('perks_title')}</span></h2>
                     <div style={{ margin: '22px 0 0', textAlign: 'center', fontSize: 24, fontWeight: 600, color: '#5a5a5a', letterSpacing: '-0.02em' }}><span data-df="perks_sub">{v('perks_sub')}</span></div>
     
@@ -216,7 +216,7 @@ export default function HorseTrekTemplate({ v, editing, instances }: DesignTempl
 
             {/* ── 05 여행 고민 (말풍선) ─────────────────────── */}
             {S('05 여행 고민', (v) => (
-                <section style={{ background: '#fff', padding: '110px 50px 120px' }}>
+                <section style={{ background: '#fff', padding: '40px 50px 40px' }}>
                     <div style={{ textAlign: 'center' }}>
                         <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: '-0.04em', color: '#9a9a9a' }}><span data-df="worry_kicker">{v('worry_kicker')}</span></div>
                         <h2 style={{ margin: '14px 0 0', fontSize: 43, fontWeight: 800, letterSpacing: '-0.05em', color: '#2b2b2b' }}><span data-df="worry_title">{v('worry_title')}</span></h2>
