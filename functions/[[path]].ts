@@ -4,7 +4,8 @@ import { fallbackMarkup, readPublicPage, PUBLIC_STATIC_META } from './lib/public
 interface Env { DB: D1Database; ASSETS: { fetch(request: Request): Promise<Response> } }
 
 const LEGACY_REDIRECTS: Record<string, string> = {
-    '/gobi-desert': '/category/gobi-desert',
+    '/gobi-desert': '/category/gobi',
+    '/category/gobi-desert': '/category/gobi',
     '/horse-riding-tour': '/category/horse-riding-tour',
     '/mongol-travel': '/travel-guide',
     '/mongol-tour': '/products',
