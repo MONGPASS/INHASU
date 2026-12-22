@@ -116,7 +116,7 @@ const pick = (rows: Array<[string, string]>, label: string) => rows.find(([k]) =
 function CompactFooter() {
     const navigate = useNavigate();
     const [open, setOpen] = useState(false);
-    const go = (path: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(path); };
+    const go = (path: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(path); window.scrollTo(0, 0); };
     const linkStyle = { display: 'inline-flex', alignItems: 'center', minHeight: 36, color: SD.gray700, fontSize: 13, textDecoration: 'none' } as const;
     const head = { margin: '0 0 2px', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: SD.gray900 } as const;
     const line = { margin: 0 } as const;
@@ -200,7 +200,7 @@ function InfoLine({ parts }: { parts: ReactNode[] }) {
 
 function WideFooter() {
     const navigate = useNavigate();
-    const go = (path: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(path); };
+    const go = (path: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(path); window.scrollTo(0, 0); };
     const linkStyle = { color: SD.gray700, textDecoration: 'none', fontSize: 14 } as const;
     const infoHead = { margin: 0, display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: SD.gray700 } as const;
     const h = (label: string) => pick(HEAD_OFFICE, label), k = (label: string) => pick(KOREA_AGENCY, label);
