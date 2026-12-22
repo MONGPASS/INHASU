@@ -40,7 +40,7 @@ export interface Reason extends ThemePhoto {
 }
 
 export const REASONS: Reason[] = [
-    { short: '잠자리', lines: ['씻고 자는 걱정 없는', '호텔과 고급 게르'], note: '첫날 4성급 호텔, 이후 샤워실 캠프', photo: 'ger-interior', alt: '첫날 4성급 호텔 이후 고급 게르' },
+    { short: '잠자리', lines: ['씻고 자는 걱정 없는', '호텔과 게르'], note: '상품에 따라 호텔과 게르 등급이 달라요', photo: 'ger-interior', alt: '천창으로 하늘이 보이는 게르 안' },
     { short: '우리끼리', lines: ['모르는 사람 없이', '우리끼리 달리는 차'], note: '인원에 맞춰 전용 차량을 준비해요', photo: 'private-van', alt: '우리 일행끼리 단독 전용 차량', pos: 'center 90%', mpos: 'center' },
     { short: '말타기', lines: ['말 등에 올라 만나는', '호수와 타이가 숲'], note: '처음이어도 안전 교육부터 차근차근', photo: 'taiga-lake', alt: '타이가 숲과 홉스골 호수', pos: '20% center' },
     { short: '별밤', lines: ['불빛 하나 없는 밤', '머리 위로 쏟아지는 별'], note: '10년차가 고른 자리에서 은하수 헌팅', photo: 'ger-starry', alt: '불빛 없는 초원의 은하수 헌팅', stars: true },
@@ -64,7 +64,7 @@ export const PLACES: Place[] = [
         photo: 'lake-overlook', alt: '숲 너머로 내려다보이는 홉스골 호수', pos: '30% center', box: [9.68, 43.12, 13.64, 14.91], pin: [13, -24], mpin: [43, -24] },
     { name: '호숫가 게르 캠프', lines: ['호수 바로 앞 게르에서 묵어요.', '아침에는 물가를 산책해요.'], detail: '낮에는 물빛을, 밤에는 게르 위로 뜨는 별을 볼 수 있어요.',
         photo: 'lakeshore-sky', alt: '파란 하늘 아래 홉스골 호숫가', pos: 'center 88%', box: [24.27, 43.48, 13.02, 13.86], pin: [109, 126], mpin: [113, 123] },
-    { name: '차탄족 마을', lines: ['순록과 함께 사는 차탄족을 만나요.', '천막집과 순록을 가까이서 봐요.'], detail: '전통 옷을 입고 기념사진도 남길 수 있어요. 체험 비용은 별도예요.',
+    { name: '차탄족 마을', lines: ['순록과 함께 사는 차탄족을 만나요.', '천막집과 순록을 가까이서 봐요.'], detail: '전통 옷을 입고 기념사진도 남길 수 있어요.',
         photo: 'tsaatan-saddle', alt: '순록에 안장을 얹는 차탄족 유목민', pos: '45% center', box: [23.43, 29.03, 15.06, 15.88], pin: [-16, -22], mpin: [-16, -19] },
     { name: '허리덜산맥', lines: ['호수 서쪽을 따라 솟은 산맥이에요.', '야생화 핀 초원과 능선을 걸어요.'], detail: '여행자가 많지 않아 우리 일행끼리 조용히 걸을 수 있어요.',
         photo: 'khoridol-flowers', alt: '야생화 너머로 펼쳐진 허리덜산맥', pos: 'center 70%', box: [34.65, 10.06, 22.27, 23.76], pin: [-7, -23], mpin: [-7, -21] },
@@ -76,15 +76,17 @@ export interface Experience extends ThemePhoto {
     name: string;
     lines: [string, string];
     embers?: boolean;
+    /** 상품 일정에 늘 들어 있지 않은 체험 — ‘상품에 따라 달라요’를 함께 보여 준다 */
+    varies?: boolean;
 }
 
 export const EXPERIENCES: Experience[] = [
     { name: '소원의 바위 보트', lines: ['보트를 타고 섬으로 가서', '소원을 빌어요'], photo: 'lake-speedboat', alt: '소원의 바위 보트', pos: 'center 75%', mpos: '34% center' },
-    { name: '호수 카약', lines: ['바닥이 비치는 물 위를', '천천히 노 저어요'], photo: 'lake-kayak', alt: '호수 카약' },
+    { name: '호수 카약', lines: ['바닥이 비치는 물 위를', '천천히 노 저어요'], photo: 'lake-kayak', alt: '호수 카약', varies: true },
     { name: '호숫가 승마', lines: ['물가와 숲길을 따라', '말을 타고 걸어요'], photo: 'lakeside-horses', alt: '호숫가에서 기다리는 승마용 말들', pos: '68% 80%', mpos: '62% 90%' },
     { name: '차탄족과 순록', lines: ['순록과 함께 사는', '유목민을 만나요'], photo: 'tsaatan-reindeer', alt: '차탄족과 순록', pos: '70% center', mpos: '82% center' },
-    { name: '능선 트레킹', lines: ['호수가 내려다보이는', '산길을 걸어요'], photo: 'ridge-trek', alt: '능선 트레킹', pos: 'center 70%' },
-    { name: '캠프파이어와 은하수', lines: ['모닥불 곁에서', '쏟아지는 별을 봐요'], photo: 'campfire-stars', alt: '캠프파이어와 은하수', embers: true },
+    { name: '능선 트레킹', lines: ['호수가 내려다보이는', '산길을 걸어요'], photo: 'ridge-trek', alt: '능선 트레킹', pos: 'center 70%', varies: true },
+    { name: '캠프파이어와 은하수', lines: ['모닥불 곁에서', '쏟아지는 별을 봐요'], photo: 'campfire-stars', alt: '캠프파이어와 은하수', embers: true, varies: true },
 ];
 
 /** 사진 묶음 한 칸: [PC 높이, 휴대폰 높이] */

@@ -296,7 +296,7 @@ function Experiences({ compact }: { compact: boolean }) {
                                 <Photo item={e} compact={compact} sizes="240px" />
                                 {e.embers && EMBERS.map(([x, y, s, dx, d]) => <span key={x} aria-hidden="true" className="ember" style={{ left: `${x}%`, top: `${y}%`, width: s, height: s, animationDelay: `${d}s`, '--dx': `${dx}px` } as CSSProperties} />)}
                             </div>
-                            <div className="exp-text"><b>{e.name}</b><p><TwoLines lines={e.lines} /></p></div>
+                            <div className="exp-text"><b>{e.name}</b><p><TwoLines lines={e.lines} /></p>{e.varies && <small>상품에 따라 달라요</small>}</div>
                         </div>
                     ))}
                 </div>

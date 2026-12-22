@@ -157,6 +157,7 @@
 .kvt.is-pc .exp-text b{font-size:18px}
 .kvt .exp-text p{margin-top:3px;font-size:14px;color:var(--ink)}
 .kvt.is-pc .exp-text p{margin-top:5px;font-size:15px}
+.kvt .exp-text small{display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--mint-ink)}
 .kvt .ember{position:absolute;border-radius:50%;background:#ffb45c;box-shadow:0 0 6px 1px rgba(255,140,50,.8);animation:kvEmber 3s ease-out infinite;pointer-events:none}
 
 /* 5 투어 상품 */
