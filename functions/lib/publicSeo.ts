@@ -1,4 +1,5 @@
 import { CALENDAR_2027_PATH, CALENDAR_2027_TITLE, CALENDAR_2027_DESCRIPTION, CALENDAR_2027_IMAGE, CALENDAR_2027_ARTICLE_ID, CALENDAR_2027_LINK_LABEL, CALENDAR_2027_HEADING } from '../../src/constants/calendar2027.ts';
+import { GOBI_SHARE_IMAGE, GOBI_SLUG } from '../../src/constants/gobiTheme.ts';
 import { KHUVSGUL_SHARE_IMAGE, KHUVSGUL_SLUG } from '../../src/constants/khuvsgulTheme.ts';
 import { SEO_CONSTANTS, isPrivateSeoPath, isPublishedMagazine } from '../../src/constants/seo.ts';
 import { BRAND, COMPANY_INFO, KAKAO_CHANNEL_URL } from '../../src/constants/company.ts';
@@ -229,7 +230,7 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
         const products = ((await db.prepare("SELECT * FROM products WHERE status = 'active' ORDER BY sort_order ASC").all()).results || []).filter(product => matchesCategory(product, category));
         page.title = `${category.name} 몽골 여행·투어 | ${BRAND.name}`;
         page.description = plainText(category.landing_hero_subtitle || category.description || `${category.name} 몽골 투어 상품을 확인하세요.`).slice(0, 160);
-        page.image = publicImageUrl(category.id === KHUVSGUL_SLUG ? KHUVSGUL_SHARE_IMAGE : arrayValue(category.landing_hero_images)[0] || category.landing_hero_image || category.image) || page.image;
+        page.image = publicImageUrl(category.id === KHUVSGUL_SLUG ? KHUVSGUL_SHARE_IMAGE : category.id === GOBI_SLUG ? GOBI_SHARE_IMAGE : arrayValue(category.landing_hero_images)[0] || category.landing_hero_image || category.image) || page.image;
         page.canonical = canonicalUrl(`/category/${encodedId(category.id)}`);
         if (!products.length) page.robots = 'noindex, follow';
         page.jsonLd = [breadcrumbs(category.name, `/category/${encodedId(category.id)}`), { '@context': 'https://schema.org', '@type': 'CollectionPage', name: page.title, description: page.description, url: page.canonical, inLanguage: 'ko' }];

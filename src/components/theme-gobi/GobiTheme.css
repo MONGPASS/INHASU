@@ -1,0 +1,61 @@
+/* 고비사막 테마 소개만의 색과 그림(Claude Design ‘고비사막 테마 소개’). 공통 모양은 theme-shared/ThemePage.css가 정하고, 여기서는 .kvt-gobi 안에서만 덧댄다.
+   글자색·강조색은 홉스굴과 같은 사이트 토큰, 모래·벽돌·밤하늘 색은 그림의 색이다. */
+.kvt.kvt-gobi{--sky:#fbe9cb;--meadow:#f7d9a6;--deep:#b8431a;--deep2:#7a2510;--night:#120d1e}
+
+/* 첫 화면 */
+.kvt.kvt-gobi .hero{background:#6b3417}
+.kvt.kvt-gobi .hero-shade{background:linear-gradient(180deg,rgba(96,38,8,.2) 0%,rgba(96,38,8,.32) 38%,rgba(96,38,8,.12) 60%,rgba(70,26,6,0) 100%)}
+.kvt.kvt-gobi .hero-text{top:150px}
+.kvt.kvt-gobi.is-pc .hero-text{top:22%}
+.kvt.kvt-gobi .hero h1{filter:drop-shadow(0 6px 18px rgba(60,20,0,.42))}
+.kvt.kvt-gobi .hero p{text-shadow:0 1px 10px rgba(60,20,0,.7)}
+.kvt.kvt-gobi .dunes{position:absolute;left:0;right:0;bottom:-1px;height:90px;pointer-events:none}
+.kvt.kvt-gobi.is-pc .dunes{height:150px}
+.kvt.kvt-gobi .dunes>svg{position:absolute;inset:0;width:100%;height:100%}
+.kvt.kvt-gobi .dunes>.near{top:auto;height:56%}
+.kvt.kvt-gobi .caravan{position:absolute;left:0;width:100%;bottom:32px;animation:gbTrek 52s linear -18s infinite}
+.kvt.kvt-gobi.is-pc .caravan{bottom:54px}
+.kvt.kvt-gobi .caravan>div{display:flex;gap:10px;align-items:flex-end}
+.kvt.kvt-gobi.is-pc .caravan>div{gap:18px}
+.kvt.kvt-gobi .caravan svg{flex:none;width:38px;height:28px;animation:kvBob 1.5s ease-in-out infinite alternate}
+.kvt.kvt-gobi.is-pc .caravan svg{width:62px;height:46px}
+
+/* 대표 여행지 */
+.kvt.kvt-gobi .places{padding-bottom:78px}
+.kvt.kvt-gobi.is-pc .places{height:903px;padding:0}
+.kvt.kvt-gobi .sea{height:100%}
+.kvt.kvt-gobi .map{left:auto;width:min(452px,calc(100vw + 22px));height:auto;aspect-ratio:1465/985;margin:14px 0 0 calc((100% - min(452px,100vw + 22px))/2)}
+.kvt.kvt-gobi.is-pc .map{left:38px;top:306px;width:784px;height:527px;margin:0}
+.kvt.kvt-gobi .map-base{filter:drop-shadow(0 14px 18px rgba(110,50,5,.32))}
+.kvt.kvt-gobi .spot>span{height:28px;padding-right:10px}
+.kvt.kvt-gobi.is-pc .spot>span{height:34px;padding-right:14px}
+.kvt.kvt-gobi .spot i{width:20px;height:20px}
+.kvt.kvt-gobi.is-pc .spot i{width:22px;height:22px}
+.kvt.kvt-gobi.is-pc .round{left:480px;top:66px;width:340px;height:340px}
+.kvt.kvt-gobi .places-hint{right:auto;left:50px;top:240px}
+.kvt.kvt-gobi .place-card .kv-step{background:var(--sky)}
+
+/* 체험 */
+.kvt.kvt-gobi .dune-crest{position:absolute;left:0;top:-39px;width:100%;height:40px;pointer-events:none}
+.kvt.kvt-gobi.is-pc .dune-crest{top:-69px;height:70px}
+.kvt.kvt-gobi.is-pc .exp-photo{height:176px}
+
+/* 밤 사진과 마지막 단추 */
+.kvt.kvt-gobi .tile{background:#e7c79a}
+.kvt.kvt-gobi .story:not(.night){padding-bottom:56px}
+.kvt.kvt-gobi.is-pc .story:not(.night){padding-bottom:96px}
+.kvt.kvt-gobi .night{padding-bottom:44px;background:linear-gradient(180deg,#3b1a12 0%,#1b1020 26%,var(--night) 100%);color:#fff}
+.kvt.kvt-gobi.is-pc .night{padding-bottom:64px}
+.kvt.kvt-gobi .night .eyebrow{color:var(--mint-on-dark)}
+.kvt.kvt-gobi .night h2+p{color:rgba(255,255,255,.8)}
+.kvt.kvt-gobi .night .tile{background:#2a1a2c}
+.kvt.kvt-gobi .night-sky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.kvt.kvt-gobi .night-sky span{position:absolute;border-radius:50%;background:#ffe9c4;opacity:.7;animation:kvStar 3s ease-in-out infinite}
+.kvt.kvt-gobi .night-buttons{margin-top:36px;display:flex;flex-direction:column;gap:12px}
+.kvt.kvt-gobi.is-pc .night-buttons{margin-top:56px;flex-direction:row;gap:14px}
+.kvt.kvt-gobi.is-pc .night-buttons .cta{flex:1 1 0}
+.kvt.kvt-gobi .night a.cta{background:var(--mint);color:#032b25}
+.kvt.kvt-gobi .night a.cta.line{border-color:#fff;background:transparent;color:#fff}
+
+@keyframes gbTrek{from{transform:translateX(100%)}to{transform:translateX(-420px)}}
+@media (max-width:379px){.kvt.kvt-gobi .hero-text{zoom:.92}}

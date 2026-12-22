@@ -2,7 +2,7 @@ import type { HomeProduct } from '../home-desktop/homeDesktopData';
 import { toTourProduct, type RawProduct } from '../category/categoryContent';
 
 /**
- * 홉스굴 투어 상품 줄에 필요한 값. 이름·금액·상품 구분·기간·경로를 모두 판매 중인 상품에서 읽는다
+ * 지역 테마 소개 페이지(홉스굴·고비사막)의 투어 상품 줄에 필요한 값. 이름·금액·상품 구분·기간·경로를 모두 판매 중인 상품에서 읽는다
  * (이 화면을 위해 따로 적는 값은 없다).
  */
 export interface ThemeTour extends HomeProduct {
@@ -51,4 +51,12 @@ export function toThemeTour(raw: RawThemeProduct): ThemeTour {
         stay: day ? `${day[1]}년 ${Number(day[2])}월 ${Number(day[3])}일 출발`
             : tour.packageType === 'full' ? '고급 게르 숙박' : tour.packageType === 'value' ? '일반 게르 숙박' : '',
     };
+}
+
+/** 이름 끝에 붙은 기간(‘남고비 사막앤초원 5박 6일’)을 뗀다. 상품의 기간과 같을 때만 뗀다. */
+export function dropDuration(name: string, duration: string): string {
+    const nights = (text: string) => text.match(/(\d+)\s*박\s*(\d+)\s*일/);
+    const tail = name.match(/^(.*\S)\s*\d+\s*박\s*\d+\s*일\s*$/);
+    const [a, b] = [nights(name), nights(duration)];
+    return tail && a && b && a[1] === b[1] && a[2] === b[2] ? tail[1] : name.trim();
 }

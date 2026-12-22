@@ -7,7 +7,7 @@ const load = async (entry) => {
     const out = buildSync({ entryPoints: [entry], bundle: true, format: 'esm', write: false, platform: 'neutral', jsx: 'automatic' });
     return import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].contents).toString('base64')}`);
 };
-const { routeLabel, toThemeTour } = await load('src/components/theme-khuvsgul/khuvsgulProducts.ts');
+const { routeLabel, toThemeTour } = await load('src/components/theme-shared/themeProducts.ts');
 const content = await load('src/components/theme-khuvsgul/khuvsgulContent.ts');
 
 test('홉스굴 소개 페이지의 투어는 등록된 상품 값으로 만든다', () => {
@@ -33,6 +33,6 @@ test('소개 페이지가 쓰는 사진 파일이 모두 있다', () => {
 });
 
 test('모양 규칙은 소개 페이지 안에만 적용된다', () => {
-    const css = readFileSync('src/components/theme-khuvsgul/KhuvsgulTheme.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*\}/g, '').replace(/@media[^{]+\{/g, '');
+    const css = readFileSync('src/components/theme-shared/ThemePage.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*\}/g, '').replace(/@media[^{]+\{/g, '');
     for (const [, selector] of css.matchAll(/([^{}]+)\{[^}]*\}/g)) assert.match(selector.trim(), /^\.kvt(?:-dialog)?\b/, selector);
 });
