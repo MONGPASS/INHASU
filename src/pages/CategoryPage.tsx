@@ -1,16 +1,21 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { SEO } from '../components/seo/SEO';
-import { toTourProduct, type CategoryLandingContent, type RawProduct } from '../components/category/categoryContent';
+import type { CategoryLandingContent, RawProduct } from '../components/category/categoryContent';
 import { CategoryLandingDesktop } from '../components/category-desktop/CategoryLandingDesktop';
 import { CategoryLandingMobile } from '../components/category-mobile/CategoryLandingMobile';
+import { toThemeTour } from '../components/theme-khuvsgul/khuvsgulProducts';
 import { MW, MW_GRADIENT } from '../components/desktop-primitives/mwTokens';
 import { BRAND } from '../constants/company';
 import { SEO_CONSTANTS } from '../constants/seo';
+import { KHUVSGUL_SHARE_IMAGE, KHUVSGUL_SLUG } from '../constants/khuvsgulTheme';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import type { Category } from '../types/category';
+
+// 홉스굴만 전용 소개 디자인을 쓴다(다른 지역 화면은 이 코드를 받지 않는다).
+const KhuvsgulTheme = lazy(() => import('../components/theme-khuvsgul/KhuvsgulTheme').then((m) => ({ default: m.KhuvsgulTheme })));
 
 const SITE_URL = SEO_CONSTANTS.SITE_URL;
 
@@ -56,7 +61,7 @@ export const CategoryPage: React.FC = () => {
                     // Match if the product's stored category OR any of its tags matches the slug or the category display name.
                     return targets.some((t) => cat === t || cat.includes(t) || tags.some((tag) => tag === t || tag.includes(t)));
                 })
-                .map(toTourProduct);
+                .map(toThemeTour);
         },
         staleTime: 1000 * 60 * 5,
     });
@@ -104,7 +109,7 @@ export const CategoryPage: React.FC = () => {
     // ─── Structured Data (JSON-LD) for SEO ──────────────────────────
     const seoDescription = category.landing_hero_subtitle || category.description || `${category.name} 몽골 투어를 안내합니다.`;
     const seoUrl = `${SITE_URL}/category/${slug}`;
-    const heroOgImage = heroImages[0] || undefined;
+    const heroOgImage = slug === KHUVSGUL_SLUG ? KHUVSGUL_SHARE_IMAGE : heroImages[0] || undefined;
 
     const breadcrumbLd = {
         '@context': 'https://schema.org',
@@ -148,7 +153,11 @@ export const CategoryPage: React.FC = () => {
                 image={heroOgImage}
                 structuredData={[collectionLd, breadcrumbLd, itemListLd]}
             />
-            {isDesktop ? (
+            {slug === KHUVSGUL_SLUG ? (
+                <Suspense fallback={<div style={{ minHeight: '100vh' }} />}>
+                    <KhuvsgulTheme key={String(isDesktop)} tours={products} loading={isLoadingProducts} compact={!isDesktop} />
+                </Suspense>
+            ) : isDesktop ? (
                 <CategoryLandingDesktop key={slug} slug={slug} content={content} products={products} isLoadingProducts={isLoadingProducts} />
             ) : (
                 <CategoryLandingMobile key={slug} slug={slug} content={content} products={products} isLoadingProducts={isLoadingProducts} />
