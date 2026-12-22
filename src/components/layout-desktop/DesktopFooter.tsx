@@ -10,6 +10,16 @@ interface FooterLink {
     href?: string;
 }
 
+/** 테마 소개 페이지 6개(pages/CategoryPage.tsx의 THEMES). PC·휴대폰 바닥이 함께 쓴다. */
+const THEME_LINKS: FooterLink[] = [
+    { label: '홉스골 투어', path: '/category/khuvsgul' },
+    { label: '고비사막 투어', path: '/category/gobi' },
+    { label: '중앙몽골 투어', path: '/category/central' },
+    { label: '승마 여행', path: '/category/horse-riding-tour' },
+    { label: '트레킹 여행', path: '/category/trekking' },
+    { label: '기업·단체 여행', path: '/category/corporate' },
+];
+
 /** 바닥 링크 3묶음. 견적 고객 페이지의 바닥(public/site-chrome.js)도 같은 목록을 쓴다 — 함께 고친다(tests/site-chrome.test.mjs). */
 const COLUMNS: { h: string; items: FooterLink[] }[] = [
     {
@@ -17,13 +27,7 @@ const COLUMNS: { h: string; items: FooterLink[] }[] = [
         items: [
             { label: '몽골 여행 가이드', path: '/travel-guide' },
             { label: '투어 상품 목록', path: '/products' },
-            // 테마 소개 페이지 6개(pages/CategoryPage.tsx의 THEMES)
-            { label: '홉스골 투어', path: '/category/khuvsgul' },
-            { label: '고비사막 투어', path: '/category/gobi' },
-            { label: '중앙몽골 투어', path: '/category/central' },
-            { label: '승마 여행', path: '/category/horse-riding-tour' },
-            { label: '트레킹 여행', path: '/category/trekking' },
-            { label: '기업·단체 여행', path: '/category/corporate' },
+            ...THEME_LINKS,
         ],
     },
     {
@@ -106,7 +110,7 @@ const COMPACT_LINKS: FooterLink[] = [
 const pick = (rows: Array<[string, string]>, label: string) => rows.find(([k]) => k === label)?.[1] || '';
 
 /**
- * 휴대폰 바닥(디자인 ‘사이트 하단’ 2026-11-25 2차 compact): 이름 · 소개 한 줄 · 링크 한 줄 → 접힌 ‘사업자 정보’(몽골 본사·한국 대리점)
+ * 휴대폰 바닥(디자인 ‘사이트 하단’ 2026-11-25 2차 compact): 이름 · 소개 한 줄 · 여행 상품(테마 소개 페이지) 3열 · 링크 한 줄 → 접힌 ‘사업자 정보’(몽골 본사·한국 대리점)
  * → 저작권·약관. 회사 정보 값은 PC 바닥과 같은 HEAD_OFFICE·KOREA_AGENCY에서 읽는다.
  */
 function CompactFooter() {
@@ -121,7 +125,11 @@ function CompactFooter() {
         <footer style={{ width: '100%', boxSizing: 'border-box', background: SD.gray50, color: SD.gray900, padding: '28px 20px 24px' }}>
             <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: SD.gray900 }}>몽골리아 은하수</p>
             <p style={{ margin: '4px 0 0', fontSize: 12, color: SD.gray600 }}>한국어 가이드와 함께하는 몽골 여행 전문 여행사</p>
-            <nav aria-label="하단 링크" style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', columnGap: 16 }}>
+            <p style={{ margin: '18px 0 0', fontSize: 13, fontWeight: 700, color: SD.gray700 }}>여행 상품</p>
+            <nav aria-label="여행 상품" style={{ marginTop: 2, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 8 }}>
+                {THEME_LINKS.map((it) => <a key={it.label} href={it.path} onClick={go(it.path || '/')} style={{ ...linkStyle, minHeight: 44, whiteSpace: 'nowrap' }}>{it.label}</a>)}
+            </nav>
+            <nav aria-label="하단 링크" style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${SD.gray200}`, display: 'flex', flexWrap: 'wrap', columnGap: 16 }}>
                 {COMPACT_LINKS.map((it) => it.path
                     ? <a key={it.label} href={it.path} onClick={go(it.path)} style={linkStyle}>{it.label}</a>
                     : <a key={it.label} href={it.href} target="_blank" rel="noopener noreferrer" style={linkStyle}>{it.label}</a>)}
@@ -152,12 +160,13 @@ function CompactFooter() {
                     </div>
                 )}
             </div>
-            <div style={{ paddingTop: 12, borderTop: `1px solid ${SD.gray200}`, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <p style={{ margin: 0, fontSize: 11, color: SD.gray600 }}>© 2026 Mongolia Milky Way.</p>
+            {/* 오른쪽 아래의 노란 상담 버튼에 약관 링크가 가리지 않게 왼쪽에 쌓는다 */}
+            <div style={{ paddingTop: 12, borderTop: `1px solid ${SD.gray200}`, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
                 <nav aria-label="약관" style={{ display: 'flex', gap: 14, fontSize: 12 }}>
                     <a href="/terms-of-service" onClick={go('/terms-of-service')} style={{ color: SD.gray700, textDecoration: 'none' }}>이용약관</a>
                     <a href="/privacy-policy" onClick={go('/privacy-policy')} style={{ color: SD.gray900, fontWeight: 700, textDecoration: 'none' }}>개인정보처리방침</a>
                 </nav>
+                <p style={{ margin: 0, fontSize: 11, color: SD.gray600 }}>© 2026 Mongolia Milky Way.</p>
             </div>
         </footer>
     );
