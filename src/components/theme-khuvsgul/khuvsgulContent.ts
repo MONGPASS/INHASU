@@ -1,7 +1,8 @@
 /**
  * 홉스굴 테마 소개 페이지의 문구·사진(Claude Design ‘홉스골 테마 소개’ PC·모바일).
- * 투어 상품은 여기에 적지 않는다 — 판매 중인 상품에서 읽는다(khuvsgulProducts.ts).
+ * 투어 상품은 여기에 적지 않는다 — 판매 중인 상품에서 읽는다(theme-shared/themeProducts.ts).
  */
+import { photoSource, type Experience, type PhotoStory, type Place, type Reason, type ThemePhoto } from '../theme-shared/themeContent';
 
 /** 사진 파일: public/img/khuvsgul/<이름>-<폭>.webp. 첫 폭이 가장 작다. */
 const PHOTO_WIDTHS: Record<string, number[]> = {
@@ -9,16 +10,8 @@ const PHOTO_WIDTHS: Record<string, number[]> = {
     // 원본이 작은 사진
     'ger-interior': [480, 563], 'ger-starry': [398], 'khatgal-pier': [390], 'egiin-river': [386], 'viewpoint-lake': [394],
 };
-export const photoWidths = (name: string) => PHOTO_WIDTHS[name] || [480, 960];
-export const photoUrl = (name: string, width: number) => `/img/khuvsgul/${name}-${width}.webp`;
-
-export interface ThemePhoto {
-    photo: string;
-    alt: string;
-    /** object-position. PC와 휴대폰이 다르면 mpos에 따로 적는다. */
-    pos?: string;
-    mpos?: string;
-}
+export const PHOTOS = photoSource('khuvsgul', PHOTO_WIDTHS);
+export const { url: photoUrl, widths: photoWidths } = PHOTOS;
 
 export const HERO = {
     title: '어머니 바다 홉스골',
@@ -31,31 +24,12 @@ export const HERO = {
     ] as ThemePhoto[],
 };
 
-export interface Reason extends ThemePhoto {
-    /** 접힌 카드에 보이는 짧은 이름 */
-    short: string;
-    lines: [string, string];
-    note: string;
-    stars?: boolean;
-}
-
 export const REASONS: Reason[] = [
     { short: '잠자리', lines: ['씻고 자는 걱정 없는', '호텔과 게르'], note: '상품에 따라 호텔과 게르 등급이 달라요', photo: 'ger-interior', alt: '천창으로 하늘이 보이는 게르 안' },
     { short: '우리끼리', lines: ['모르는 사람 없이', '우리끼리 달리는 차'], note: '인원에 맞춰 전용 차량을 준비해요', photo: 'private-van', alt: '우리 일행끼리 단독 전용 차량', pos: 'center 90%', mpos: 'center' },
     { short: '말타기', lines: ['말 등에 올라 만나는', '호수와 타이가 숲'], note: '처음이어도 안전 교육부터 차근차근', photo: 'taiga-lake', alt: '타이가 숲과 홉스골 호수', pos: '20% center' },
     { short: '별밤', lines: ['불빛 하나 없는 밤', '머리 위로 쏟아지는 별'], note: '10년차가 고른 자리에서 은하수 헌팅', photo: 'ger-starry', alt: '불빛 없는 초원의 은하수 헌팅', stars: true },
 ];
-
-export interface Place extends ThemePhoto {
-    name: string;
-    lines: [string, string];
-    detail: string;
-    /** 지도에서 누르는 자리(지도 크기 대비 %) — left, top, width, height */
-    box: [number, number, number, number];
-    /** 이름표 자리(누르는 자리 대비 %) — left, top. PC / 휴대폰 */
-    pin: [number, number];
-    mpin: [number, number];
-}
 
 export const PLACES: Place[] = [
     { name: '하트갈', lines: ['호수 남쪽 끝에 있는 마을이에요.', '홉스골 여행이 여기서 시작돼요.'], detail: '마을을 지나면 바로 호수가 펼쳐져요. 보트를 타고 호수로 나가 볼 수 있어요.',
@@ -72,14 +46,6 @@ export const PLACES: Place[] = [
         photo: 'wish-rock', alt: '흰 바위섬 앞을 지나는 배', pos: '20% center', box: [47.86, 49.81, 9.16, 10.48], pin: [100, 164], mpin: [165, 183] },
 ];
 
-export interface Experience extends ThemePhoto {
-    name: string;
-    lines: [string, string];
-    embers?: boolean;
-    /** 상품 일정에 늘 들어 있지 않은 체험 — ‘상품에 따라 달라요’를 함께 보여 준다 */
-    varies?: boolean;
-}
-
 export const EXPERIENCES: Experience[] = [
     { name: '소원의 바위 보트', lines: ['보트를 타고 섬으로 가서', '소원을 빌어요'], photo: 'lake-speedboat', alt: '소원의 바위 보트', pos: 'center 75%', mpos: '34% center' },
     { name: '호수 카약', lines: ['바닥이 비치는 물 위를', '천천히 노 저어요'], photo: 'lake-kayak', alt: '호수 카약', varies: true },
@@ -88,20 +54,6 @@ export const EXPERIENCES: Experience[] = [
     { name: '능선 트레킹', lines: ['호수가 내려다보이는', '산길을 걸어요'], photo: 'ridge-trek', alt: '능선 트레킹', pos: 'center 70%', varies: true },
     { name: '캠프파이어와 은하수', lines: ['모닥불 곁에서', '쏟아지는 별을 봐요'], photo: 'campfire-stars', alt: '캠프파이어와 은하수', embers: true, varies: true },
 ];
-
-/** 사진 묶음 한 칸: [PC 높이, 휴대폰 높이] */
-export interface Tile extends ThemePhoto {
-    h: [number, number];
-}
-
-export interface PhotoStory {
-    eyebrow: string;
-    heading: [string, string];
-    text: [string, string];
-    /** 넓은 줄이 왼쪽인지 */
-    wideFirst: boolean;
-    columns: [Tile[], Tile[]];
-}
 
 export const STORIES: PhotoStory[] = [
     {
