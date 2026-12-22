@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, type ComponentType } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { SEO } from '../components/seo/SEO';
@@ -81,6 +81,9 @@ export const CategoryPage: React.FC = () => {
         },
         staleTime: 1000 * 60 * 5,
     });
+
+    // 예전 고비사막 주소(서버는 functions/[[path]].ts가 옮긴다)
+    if (slug === 'gobi-desert') return <Navigate to="/category/gobi" replace />;
 
     if (isLoadingCategory) {
         return (

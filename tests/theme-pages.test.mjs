@@ -51,3 +51,13 @@ test('모양 규칙은 소개 페이지 안에만 적용된다', () => {
     const css = readFileSync('src/components/theme-shared/ThemePage.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\{[^}]*\}/g, '').replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*\}/g, '').replace(/@media[^{]+\{/g, '');
     for (const [, selector] of css.matchAll(/([^{}]+)\{[^}]*\}/g)) for (const one of selector.trim().split(/,(?![^(]*\))/)) assert.match(one.trim(), /^\.kvt(?:-lake|-dialog)?\b/, selector);
 });
+
+test('PC 하단 ‘여행 상품’에 테마 소개 페이지가 모두 있고 주소가 실제 페이지와 같다', () => {
+    const page = readFileSync('src/pages/CategoryPage.tsx', 'utf8');
+    const footer = readFileSync('src/components/layout-desktop/DesktopFooter.tsx', 'utf8');
+    const map = page.slice(page.indexOf('const THEMES'), page.indexOf('};', page.indexOf('const THEMES')));
+    const themes = [...map.matchAll(/^    (?:(\w+)|\[HORSE_THEME\.id\]): /gm)].map((m) => m[1] || 'horse-riding-tour').sort();
+    const links = [...footer.matchAll(/path: '\/category\/([^']+)'/g)].map((m) => m[1]).sort();
+    assert.equal(themes.length, 6);
+    assert.deepEqual(links, themes);
+});

@@ -15,7 +15,7 @@
     ["고객 지원", [["맞춤 견적", "/custom-estimate"], ["예약 내역 확인", "/mypage/reservations"], ["자주 묻는 질문 (FAQ)", "/faq"], ["문의", KAKAO + "/chat"]]],
   ];
   var FOOT = [
-    ["여행 상품", [["몽골 여행 가이드", "/travel-guide"], ["투어 상품 목록", "/products"], ["승마 여행", "/category/horse-riding-tour"], ["고비사막 투어", "/category/gobi-desert"]]],
+    ["여행 상품", [["몽골 여행 가이드", "/travel-guide"], ["투어 상품 목록", "/products"], ["홉스골 투어", "/category/khuvsgul"], ["고비사막 투어", "/category/gobi"], ["중앙몽골 투어", "/category/central"], ["승마 여행", "/category/horse-riding-tour"], ["트레킹 여행", "/category/trekking"], ["기업·단체 여행", "/category/corporate"]]],
     ["예약·이용", [["맞춤 견적 요청", "/custom-estimate"], ["동행 찾기", "/travel-mates"], ["예약 안내", "/booking-flow"], ["예약 내역 확인", "/mypage/reservations"]]],
     ["회사", [["회사 소개", "/about"], ["여행 후기", "/reviews"], ["자주 묻는 질문", "/faq"], ["카카오톡 문의", KAKAO + "/chat"]]],
   ];

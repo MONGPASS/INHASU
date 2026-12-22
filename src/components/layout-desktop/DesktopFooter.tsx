@@ -17,8 +17,13 @@ const COLUMNS: { h: string; items: FooterLink[] }[] = [
         items: [
             { label: '몽골 여행 가이드', path: '/travel-guide' },
             { label: '투어 상품 목록', path: '/products' },
+            // 테마 소개 페이지 6개(pages/CategoryPage.tsx의 THEMES)
+            { label: '홉스골 투어', path: '/category/khuvsgul' },
+            { label: '고비사막 투어', path: '/category/gobi' },
+            { label: '중앙몽골 투어', path: '/category/central' },
             { label: '승마 여행', path: '/category/horse-riding-tour' },
-            { label: '고비사막 투어', path: '/category/gobi-desert' },
+            { label: '트레킹 여행', path: '/category/trekking' },
+            { label: '기업·단체 여행', path: '/category/corporate' },
         ],
     },
     {
