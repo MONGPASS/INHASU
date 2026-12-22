@@ -5,7 +5,7 @@
 import { photoSource, type LandThemeContent, type Place } from '../theme-shared/themeContent';
 import { CENTRAL } from '../theme-central/centralContent';
 
-const PLACES: Place[] = CENTRAL.places.items.map((p) => ({ ...p, photo: `central/${p.photo}` }));
+const PLACES: Place[] = CENTRAL.places.items.map((p) => ({ ...p, lines: [p.lines[0]], photo: `central/${p.photo}` }));
 
 export const CORPORATE: LandThemeContent = {
     key: 'corporate',
@@ -62,7 +62,7 @@ export const CORPORATE: LandThemeContent = {
                 { photo: 'trek-rest', alt: '언덕에 앉아 쉬는 여행자들', pos: '30% 70%', h: [390, 207] },
             ],
             [
-                { photo: 'indoor-gathering', alt: '실내 행사장에 둘러앉은 참가자들', h: [234, 124] },
+                { photo: 'seminar-setup', alt: '의자와 화면을 갖춘 콘퍼런스 행사장', h: [234, 124] },
                 { photo: 'central/turtle-rock', alt: '거북바위와 초원의 게르', pos: '0% 40%', h: [254, 134] },
                 { photo: 'central/erdene-hall', alt: '푸른 기와를 얹은 에르덴조 사원의 법당', h: [305, 161] },
                 { photo: 'central/minigobi-camels', alt: '모래언덕 앞을 걷는 낙타 행렬', pos: '45% center', h: [253, 135] },

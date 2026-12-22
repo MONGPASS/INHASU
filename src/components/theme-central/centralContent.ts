@@ -36,7 +36,7 @@ const PLACES: Place[] = [
         photo: 'orkhon-rainbow', alt: '무지개가 걸린 오르홍 폭포', pos: '60% center', box: [21.58, 42.17, 17.53, 23.53], pin: [50, 96], dot: [30.24, 63.41] },
     { name: '엘승타사르하이', lines: ['초원과 사막이 맞닿은 미니사막이에요.'], detail: '약 80km 길이의 모래언덕이에요. 고비까지 가지 않아도 낙타와 모래썰매를 즐겨요.',
         photo: 'minigobi-camels', alt: '모래언덕 앞을 걷는 낙타 행렬', pos: '45% center', box: [43.74, 48.43, 20.29, 26.07], pin: [50, 96], dot: [53.9, 71.74] },
-    { name: '어기호수', lines: ['초록 초원과 파란 호수가 맞닿은 곳이에요.'], detail: '백조와 두루미 같은 철새가 찾아와요. 호숫가를 걷거나 카약을 타요.',
+    { name: '어기호수', lines: ['초록 초원과 파란 호수가 맞닿은 곳이에요.', '상품에 따라 달라요.'], detail: '백조와 두루미 같은 철새가 찾아와요. 호숫가 산책과 카약은 상품에 따라 달라요.',
         photo: 'ugii-cattle', alt: '소들이 풀을 뜯는 어기호수 호숫가', pos: '78% 70%', box: [38.25, 4.85, 19.22, 24.93], pin: [50, 96], dot: [47.8, 27.17] },
     { name: '테를지', lines: ['바위산과 초원, 강이 어우러진 국립공원이에요.'], detail: '울란바토르에서 차로 약 1시간 30분이에요. 거북바위와 아리야발 사원을 함께 둘러봐요.',
         photo: 'turtle-rock', alt: '거북바위와 초원의 게르', pos: '0% 40%', box: [66.8, 33.07, 21.7, 27.64], pin: [50, 96], dot: [77.56, 57.97] },
@@ -46,7 +46,7 @@ const EXPERIENCES: Experience[] = [
     { name: '초원 승마', lines: ['말 등에 올라', '초원을 걸어요'], photo: 'steppe-riders', alt: '초원 길을 따라 말을 타는 여행자들', pos: '60% 70%' },
     { name: '노천온천', lines: ['숲 바람을 맞으며', '따뜻한 물에 쉬어요'], photo: 'hotspring-steam', alt: '김이 오르는 쳉헤르 노천온천', pos: '30% 65%' },
     { name: '폭포 산책', lines: ['물줄기 가까이', '계곡으로 내려가요'], photo: 'orkhon-rainbow', alt: '무지개가 걸린 오르홍 폭포', pos: '62% 60%' },
-    { name: '전통의상 델', lines: ['델을 입고', '옛 수도를 걸어요'], photo: 'deel-walkers', alt: '전통의상 델을 입고 사원을 걷는 여행자들', pos: 'center 45%' },
+    { name: '전통의상 델', lines: ['델을 입고', '옛 수도를 걸어요'], photo: 'deel-walkers', alt: '전통의상 델을 입고 사원을 걷는 여행자들', pos: 'center 45%', varies: true },
     { name: '낙타 타기', lines: ['미니사막에서', '쌍봉낙타를 타요'], photo: 'minigobi-camels', alt: '모래언덕 앞을 걷는 낙타 행렬', pos: '50% 80%' },
     { name: '유목민 생활', lines: ['게르에 들러', '유목민의 하루를 만나요'], photo: 'nomad-goat', alt: '게르 앞에서 새끼 염소를 돌보는 유목민', pos: 'center 55%' },
 ];

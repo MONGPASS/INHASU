@@ -34,7 +34,7 @@ const HERO = {
 
 const REASONS: Reason[] = [
     { short: '명산', lines: ['정상에 서면', '대초원이 한눈에'], note: '해발 2,256m 체체궁산까지 걸어 올라요', photo: 'ridge-view', alt: '체체궁산 능선에 선 여행자', pos: '40% 60%' },
-    { short: '잠자리', lines: ['산에서 내려와', '씻고 쉬는 고급 게르'], note: '게르 안에 샤워실과 양변기가 있어요', photo: 'ger-bath', alt: '나무 데크가 있는 고급 게르', pos: '62% 60%' },
+    { short: '잠자리', lines: ['산에서 내려와', '씻고 쉬는 고급 게르'], note: '게르 안 샤워실은 상품에 따라 달라요', photo: 'ger-bath', alt: '나무 데크가 있는 고급 게르', pos: '62% 60%' },
     { short: '우리끼리', lines: ['우리 일행끼리', '우리 속도로'], note: '가이드가 처음부터 끝까지 함께 걸어요', photo: 'forest-climb', alt: '숲길을 함께 오르는 일행', pos: '38% 66%' },
     { short: '별밤', lines: ['불빛 없는 산에서', '만나는 은하수'], note: '10년차가 고른 자리에서 은하수 헌팅', photo: 'gobi/ger-stargazer', alt: '게르 앞에서 바라보는 은하수' },
 ];
@@ -56,7 +56,7 @@ const PLACES: Place[] = [
 
 const EXPERIENCES: Experience[] = [
     { name: '숲길 걷기', lines: ['자작나무 숲을 지나', '천천히 올라요'], photo: 'backpack-forest', alt: '배낭을 메고 숲을 걷는 여행자', pos: '50% 66%' },
-    { name: '정상 도시락', lines: ['탁 트인 곳에 앉아', '도시락을 먹어요'], photo: 'rock-rest', alt: '바위에 앉아 쉬는 여행자들', pos: '50% 82%' },
+    { name: '정상 도시락', lines: ['탁 트인 곳에 앉아', '도시락을 먹어요'], photo: 'rock-rest', alt: '바위에 앉아 쉬는 여행자들', pos: '50% 82%', varies: true },
     { name: '야생화 구경', lines: ['길가에 핀', '들꽃을 만나요'], photo: 'khuvsgul/khoridol-flowers', alt: '산 아래 가득 핀 분홍 야생화', pos: '30% 90%' },
     { name: '아리야발 사원', lines: ['산속 사원까지', '계단을 올라요'], photo: 'ariyabal-temple', alt: '산 아래 계단 끝에 있는 아리야발 사원', pos: '50% 62%' },
     { name: '강변 승마', lines: ['테를지 강을 따라', '한 시간쯤 말을 타요'], photo: 'horse/steppe-ride', alt: '초원 길을 걷는 승마 여행자들', pos: '78% 62%' },
@@ -86,7 +86,7 @@ const DAY_STORY: PhotoStory = {
 const NIGHT_STORY: PhotoStory = {
     eyebrow: '산에서 내려온 뒤',
     heading: ['걸은 만큼', '밤이 달콤해요'],
-    text: ['게르에서 따뜻한 물로 씻고 저녁을 먹은 뒤,', '고개를 들면 은하수가 보여요.'],
+    text: ['따뜻한 물로 씻고 저녁을 먹은 뒤,', '고개를 들면 은하수가 보여요.'],
     wideFirst: false,
     columns: [
         [

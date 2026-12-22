@@ -18,7 +18,7 @@ export const HORSE_THEME = { id: 'horse-riding-tour', name: '승마', descriptio
 
 /** 승마가 들어 있는 투어와 말을 타는 곳. 적은 순서대로 보인다(판매 중인 상품만). */
 export const HORSE_TOURS: Record<string, string> = {
-    'prod-1795592831977': '오르홍 계곡, 테를지',
+    'prod-1795592831977': '테를지',
     'prod-1795610682181': '홉스골 호숫가',
     'prod-1797260074342': '테를지 강변',
     'prod-1797582646538': '테를지',

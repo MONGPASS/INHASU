@@ -17,7 +17,6 @@ const PHOTO_WIDTHS: Record<string, number[]> = {
     'corporate/conference-hall': [480],
     'corporate/expo-booth': [480],
     'corporate/group-ride': [480, 960, 1200],
-    'corporate/indoor-gathering': [480],
     'corporate/lecture-crowd': [480],
     'corporate/medical-desk': [480],
     'corporate/meeting-room': [480],
