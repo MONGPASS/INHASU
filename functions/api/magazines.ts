@@ -65,6 +65,25 @@ app.get('/', async (c) => {
     }
 });
 
+// 이보다 긴 본문은 사진이 글자로 통째로 들어간 글이다 — 서버가 못 버티므로 본문 검색에서만 뺀다(제목·요약으로는 찾는다)
+const SEARCH_BODY_LIMIT = 300_000;
+
+// GET /api/magazines/search-text — 여행 가이드 검색용. 본문에서 태그를 뺀 글자만 준다(/:id보다 먼저 등록)
+app.get('/search-text', async (c) => {
+    const db = c.env.DB;
+    try {
+        const legacy = await hasLegacyPublicationColumn(db) ? ', is_active' : '';
+        const result = await db.prepare(`SELECT id, is_published${legacy}, CASE WHEN length(content) > ${SEARCH_BODY_LIMIT} THEN '' ELSE content END AS content FROM magazines`).all();
+        c.header('Cache-Control', 'private, no-store');
+        return c.json((result.results || []).filter(isPublishedMagazine).map((row: any) => ({
+            id: row.id,
+            text: String(row.content || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(),
+        })));
+    } catch (e: any) {
+        return c.json({ error: e.message }, 500);
+    }
+});
+
 // GET /api/magazines/:id
 app.get('/:id', async (c) => {
     const id = c.req.param('id');

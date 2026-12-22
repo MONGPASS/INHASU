@@ -1,5 +1,6 @@
 import { SEO_CONSTANTS, isPublishedMagazine } from '../src/constants/seo.ts';
 import { encodedId, matchesCategory, publicImageUrl, publicProductImages, validLastmod, PUBLIC_STATIC_META } from './lib/publicSeo.ts';
+import { readMagazineRows } from './lib/magazineRows.ts';
 
 interface Env { DB: D1Database }
 type Row = Record<string, any>;
@@ -10,7 +11,7 @@ export const xmlEscape = (value: string) => value.replace(/[&<>"']/g, char => ({
 export async function readSitemapEntries(db: any): Promise<SitemapEntry[]> {
     const products: Row[] = (await db.prepare("SELECT * FROM products WHERE status IN ('active', 'soldout')").all()).results || [];
     const categories: Row[] = (await db.prepare("SELECT * FROM categories WHERE (is_active = 1 OR is_active IS NULL) AND (type = 'product' OR type IS NULL OR type = '') AND id != 'all'").all()).results || [];
-    const magazines: Row[] = (await db.prepare('SELECT * FROM magazines').all()).results || [];
+    const magazines: Row[] = await readMagazineRows(db);
     const promotions: Row[] = (await db.prepare('SELECT * FROM promotions WHERE is_active = 1').all()).results || [];
     // Do not invent today's date for unchanged static pages, priority or change frequency.
     const entries: SitemapEntry[] = Object.keys(PUBLIC_STATIC_META).filter(path => path !== '/guide-apply').map(path => ({ path }));

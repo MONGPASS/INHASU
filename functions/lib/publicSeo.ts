@@ -1,6 +1,7 @@
 import { CALENDAR_2027_PATH, CALENDAR_2027_TITLE, CALENDAR_2027_DESCRIPTION, CALENDAR_2027_IMAGE, CALENDAR_2027_ARTICLE_ID, CALENDAR_2027_LINK_LABEL, CALENDAR_2027_HEADING } from '../../src/constants/calendar2027.ts';
 import { SEO_CONSTANTS, isPrivateSeoPath, isPublishedMagazine } from '../../src/constants/seo.ts';
 import { BRAND, COMPANY_INFO, KAKAO_CHANNEL_URL } from '../../src/constants/company.ts';
+import { readMagazineRows } from './magazineRows.ts';
 import { productSeoDescription, productSeoTitle, type ProductSeoInput } from '../../src/utils/productSeo.ts';
 
 type Row = Record<string, any>;
@@ -267,7 +268,7 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
             page.body += `<footer><p>${escapeHtml(BRAND.name)} · ${escapeHtml(COMPANY_INFO.addressJa)}</p><p><a href="tel:${escapeHtml(COMPANY_INFO.phoneKR)}">${escapeHtml(COMPANY_INFO.phoneKR)}</a> · <a href="mailto:${escapeHtml(COMPANY_INFO.email)}">${escapeHtml(COMPANY_INFO.email)}</a></p></footer>`;
         }
     } else if (path === '/travel-guide') {
-        const articles = ((await db.prepare('SELECT * FROM magazines ORDER BY created_at DESC').all()).results || []).filter(isPublishedMagazine);
+        const articles = (await readMagazineRows(db, 'created_at DESC')).filter(isPublishedMagazine);
         page.body = `<h1>몽골 여행 가이드</h1>${paragraphs(page.description)}${itemLinks(articles.slice(0, 100), '/travel-guide', 'title')}`;
     } else if (path === '/faq') {
         // 등록된 질문·답을 본문과 FAQ 구조화 정보로 싣는다. 표가 없거나 비어 있으면 제목만 남는다.

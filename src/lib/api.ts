@@ -363,6 +363,8 @@ export const api = {
         list: async () => request(`${API_BASE}/magazines`),
         /** 본문을 뺀 목록(제목·요약·사진·분류) — 본문이 필요 없는 화면은 이것을 쓴다 */
         summary: async () => request(`${API_BASE}/magazines?summary=1`),
+        /** 공개 글의 본문 글자만(여행 가이드 검색용): [{ id, text }] */
+        searchText: async () => request(`${API_BASE}/magazines/search-text`),
         get: async (id: string) => request(`${API_BASE}/magazines/${id}`),
         create: async (data: any) => request(`${API_BASE}/magazines`, {
             method: 'POST',
