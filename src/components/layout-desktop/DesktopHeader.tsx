@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import logoMark from '../../assets/logo_horizontal.webp';
@@ -8,6 +8,7 @@ import { openKakaoConsultation } from '../../lib/consultation';
 import { useWishlist } from '../../hooks/useWishlist';
 import { useProductCategories } from '../../hooks/useProductCategories';
 import { BRAND } from '../../constants/company';
+import { THEME_LINKS, THEME_MENU_LABEL, isThemePath } from '../../constants/themePages';
 import { isPublishedMagazine } from '../../constants/seo';
 import { isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { SD, SD_BRAND_TEXT, SD_CONTAINER, SIcon } from '../site-seed/seed';
@@ -15,7 +16,7 @@ import { HOME_IMG, RECOMMENDED_WORDS, SEARCH_PLACEHOLDER } from '../home/homeCon
 import { GUIDE_TABS, isGuidePath } from '../guide/guideTabs';
 
 const NAV_ITEMS: { id: string; label: string; path: string; match: (p: string) => boolean }[] = [
-    { id: 'tours', label: '은하수 투어', path: '/products', match: (p) => p === '/products' || p.startsWith('/category/') || p.startsWith('/products/') },
+    { id: 'tours', label: '은하수 투어', path: '/products', match: (p) => p === '/products' || (p.startsWith('/category/') && !isThemePath(p)) || p.startsWith('/products/') },
     { id: 'mates', label: '동행 찾기', path: '/travel-mates', match: (p) => p.startsWith('/travel-mates') },
     { id: 'reviews', label: '여행 후기', path: '/reviews', match: (p) => p.startsWith('/reviews') },
     // 여행 가이드는 세부 메뉴 세 칸(guideTabs.ts)을 펼친다 — 예전 ‘은하수 가이드’는 그 셋째 칸이 됐다
@@ -27,6 +28,9 @@ const SUB_NAV_ITEMS: { id: string; label: string; path: string; icon: string; ma
     { id: 'promo', label: '여행 기획전', path: '/promotions', icon: 'gift', match: (p) => p.startsWith('/promotions') },
     { id: 'support', label: '고객센터', path: '/faq', icon: 'headsetHelp', match: (p) => p.startsWith('/faq') },
 ];
+
+// 따옴표로 적으면 아이콘 이름 검사(check-icon-subset)에 걸려 정규식으로 비교한다
+const isMousePointer = (type: string) => /^mouse$/.test(type);
 
 const RECENT_KEY = 'mw_recent_searches';
 
@@ -86,6 +90,7 @@ export function DesktopHeader() {
     const openGuideMenu = (anchor: HTMLElement) => {
         window.clearTimeout(guideTimer.current);
         const box = headerRef.current?.getBoundingClientRect();
+        setThemeMenu(null);
         setGuideMenu({ left: anchor.getBoundingClientRect().left - (box?.left || 0) });
     };
     const closeGuideMenu = () => {
@@ -94,10 +99,55 @@ export function DesktopHeader() {
     };
     useEffect(() => () => window.clearTimeout(guideTimer.current), []);
 
+    // ‘여행지별상품’ 펼침(2026-12-22 오너 요청): 마우스를 올리거나, 누르거나, 키보드로 연다. center는 메뉴 글자의 가운데
+    const themeButton = useRef<HTMLButtonElement>(null);
+    const themePanel = useRef<HTMLDivElement>(null);
+    const themeTimer = useRef<number | undefined>(undefined);
+    const [themeMenu, setThemeMenu] = useState<{ center: number } | null>(null);
+    const openThemeMenu = () => {
+        window.clearTimeout(themeTimer.current);
+        const box = headerRef.current?.getBoundingClientRect(), at = themeButton.current?.getBoundingClientRect();
+        if (!box || !at) return;
+        setGuideMenu(null);
+        setMenuOpen(false);
+        setThemeMenu({ center: at.left + at.width / 2 - box.left });
+    };
+    const closeThemeMenuSoon = () => {
+        window.clearTimeout(themeTimer.current);
+        themeTimer.current = window.setTimeout(() => setThemeMenu(null), 150);
+    };
+    const focusThemeItem = (index: number) => window.requestAnimationFrame(() => {
+        const items = themePanel.current?.querySelectorAll<HTMLElement>('a');
+        if (items?.length) items[(index + items.length) % items.length].focus();
+    });
+    const onThemePanelKey = (e: React.KeyboardEvent) => {
+        const items = [...(themePanel.current?.querySelectorAll<HTMLElement>('a') || [])];
+        const at = items.indexOf(document.activeElement as HTMLElement);
+        if (e.key === 'Escape') { setThemeMenu(null); themeButton.current?.focus(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); focusThemeItem(at + 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); focusThemeItem(at - 1); }
+        // 끝에서 Tab이면 메뉴 단추로 초점을 옮겨 두어 브라우저가 그다음 메뉴로 이어 가게 한다
+        else if (e.key === 'Tab' && !e.shiftKey && at === items.length - 1) { themeButton.current?.focus(); setThemeMenu(null); }
+        else if (e.key === 'Tab' && e.shiftKey && at === 0) { e.preventDefault(); themeButton.current?.focus(); }
+    };
+    useEffect(() => () => window.clearTimeout(themeTimer.current), []);
+    useEffect(() => {
+        if (!themeMenu) return;
+        const close = () => setThemeMenu(null);
+        const onDown = (e: PointerEvent) => {
+            const to = e.target as Node;
+            if (!themePanel.current?.contains(to) && !themeButton.current?.contains(to)) close();
+        };
+        document.addEventListener('pointerdown', onDown);
+        window.addEventListener('resize', close);
+        return () => { document.removeEventListener('pointerdown', onDown); window.removeEventListener('resize', close); };
+    }, [themeMenu]);
+
     // Close the full menu whenever the route changes.
     useEffect(() => {
         setMenuOpen(false);
         setGuideMenu(null);
+        setThemeMenu(null);
     }, [location.pathname]);
 
     // Search suggestions only load once the user opens the search box.
@@ -396,15 +446,16 @@ export function DesktopHeader() {
             {/* 메뉴 줄: 스크롤해도 위에 붙는다 */}
             <header ref={headerRef} style={{ position: 'sticky', top: 0, zIndex: 50, background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(8px)', borderBottom: `1px solid ${SD.gray200}` }}>
                 <div style={{ ...SD_CONTAINER, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0 32px', minHeight: 56 }}>
-                    <nav aria-label="주 메뉴" style={{ display: 'flex', alignItems: 'center', gap: '0 clamp(16px,2.6vw,36px)', minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
-                        <button type="button" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen}
+                    <nav aria-label="주 메뉴" style={{ display: 'flex', alignItems: 'center', gap: '0 clamp(14px,2.2vw,32px)', minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
+                        <button type="button" onClick={() => { setThemeMenu(null); setMenuOpen((v) => !v); }} aria-expanded={menuOpen}
                             style={{ display: 'inline-flex', alignItems: 'center', gap: 10, height: 56, padding: 0, border: 'none', background: 'transparent', color: SD.mint700, fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0, whiteSpace: 'nowrap' }}>
                             <SIcon name="menu" size={24} stroke={2} />전체 메뉴
                         </button>
                         {NAV_ITEMS.map((it) => {
                             const guide = it.id === 'magazine';
                             return (
-                                <a key={it.id} href={it.path} onClick={(e) => { e.preventDefault(); setGuideMenu(null); navigate(it.path); }} aria-current={it.match(location.pathname) ? 'page' : undefined} className="home-gnb" style={gnbLink}
+                                <Fragment key={it.id}>
+                                <a href={it.path} onClick={(e) => { e.preventDefault(); setGuideMenu(null); navigate(it.path); }} aria-current={it.match(location.pathname) ? 'page' : undefined} className="home-gnb" style={gnbLink}
                                     {...(guide ? {
                                         'aria-haspopup': true, 'aria-expanded': !!guideMenu,
                                         onMouseEnter: (e: React.MouseEvent<HTMLAnchorElement>) => openGuideMenu(e.currentTarget),
@@ -415,6 +466,26 @@ export function DesktopHeader() {
                                     } : {})}>
                                     {it.label}
                                 </a>
+                                {it.id === 'tours' && (
+                                    <button ref={themeButton} type="button" className="home-gnb" aria-expanded={!!themeMenu} aria-controls="site-theme-menu" aria-current={isThemePath(location.pathname) ? 'page' : undefined}
+                                        onPointerEnter={(e) => { if (isMousePointer(e.pointerType) && !menuOpen) openThemeMenu(); }}
+                                        onPointerLeave={(e) => { if (isMousePointer(e.pointerType)) closeThemeMenuSoon(); }}
+                                        onClick={(e) => {
+                                            const keyboard = e.detail === 0, mouse = isMousePointer((e.nativeEvent as PointerEvent).pointerType);
+                                            // 마우스는 올리는 순간 이미 열려 있으므로 눌러도 닫지 않는다. 터치·키보드는 열고 닫는다.
+                                            if (themeMenu && !mouse) { setThemeMenu(null); return; }
+                                            openThemeMenu();
+                                            if (keyboard) focusThemeItem(0);
+                                        }}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Escape') setThemeMenu(null);
+                                            else if (e.key === 'ArrowDown') { e.preventDefault(); openThemeMenu(); focusThemeItem(0); }
+                                        }}
+                                        style={{ ...gnbLink, padding: 0, borderTop: 0, borderLeft: 0, borderRight: 0, background: 'transparent', fontFamily: 'inherit', cursor: 'pointer' }}>
+                                        {THEME_MENU_LABEL}
+                                    </button>
+                                )}
+                                </Fragment>
                             );
                         })}
                     </nav>
@@ -428,6 +499,27 @@ export function DesktopHeader() {
                         ))}
                     </nav>
                 </div>
+
+                {themeMenu && !menuOpen && (
+                    <div id="site-theme-menu" ref={themePanel} onKeyDown={onThemePanelKey}
+                        onPointerEnter={() => window.clearTimeout(themeTimer.current)}
+                        onPointerLeave={(e) => { if (isMousePointer(e.pointerType)) closeThemeMenuSoon(); }}
+                        style={{ position: 'absolute', top: '100%', left: themeMenu.center, transform: 'translateX(-50%)', width: 240, padding: '16px 12px', boxSizing: 'border-box', background: SD.white, border: `1px solid ${SD.gray200}`,
+                            borderRadius: 12, boxShadow: '0 12px 28px rgba(0,0,0,0.10)', display: 'flex', flexDirection: 'column' }}>
+                        <span aria-hidden="true" style={{ position: 'absolute', top: -8, left: '50%', width: 14, height: 14, marginLeft: -7, boxSizing: 'border-box', background: SD.white, borderLeft: `1px solid ${SD.gray200}`, borderTop: `1px solid ${SD.gray200}`, transform: 'rotate(45deg)' }} />
+                        {THEME_LINKS.map((t) => {
+                            const on = location.pathname === t.path;
+                            return (
+                                <a key={t.path} href={t.path} aria-current={on ? 'page' : undefined} className="home-gnb-sub"
+                                    onClick={(e) => { e.preventDefault(); setThemeMenu(null); navigate(t.path); window.scrollTo(0, 0); }}
+                                    style={{ position: 'relative', display: 'flex', alignItems: 'center', height: 44, padding: '0 16px', borderRadius: 8, fontSize: 15, fontWeight: on ? 700 : 400, textDecoration: 'none',
+                                        color: on ? SD.mint700 : SD.gray900, whiteSpace: 'nowrap' }}>
+                                    {t.label}
+                                </a>
+                            );
+                        })}
+                    </div>
+                )}
 
                 {guideMenu && !menuOpen && (
                     <div onMouseEnter={() => window.clearTimeout(guideTimer.current)} onMouseLeave={closeGuideMenu}

@@ -8,7 +8,7 @@ const load = async (entry) => {
     return import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].contents).toString('base64')}`);
 };
 const { dropDuration } = await load('src/components/theme-shared/themeProducts.ts');
-const { HORSE_THEME, HORSE_TOURS, THEME_SHARE_IMAGES, horseTours } = await load('src/constants/themePages.ts');
+const { HORSE_THEME, HORSE_TOURS, THEME_LINKS, THEME_MENU_LABEL, THEME_SHARE_IMAGES, horseTours, isThemePath } = await load('src/constants/themePages.ts');
 const THEMES = await Promise.all(['gobi', 'central', 'horse', 'trekking', 'corporate'].map(async (name) => Object.values(await load(`src/components/theme-${name}/${name}Content.ts`)).find((v) => v.photos && v.hero)));
 
 test('상품 이름 끝의 기간은 상품 기간과 같을 때만 뗀다', () => {
@@ -39,7 +39,7 @@ test('승마 테마는 판매 중인 승마 투어를 정한 순서대로 보여
     const [tour] = horse.tours.arrange([{ id: first, shortName: '겨울 투어', stay: '고급 게르 숙박' }]);
     assert.equal(tour.stay, `승마 · ${HORSE_TOURS[first]}`);
     assert.equal(tour.tag, '겨울');
-    assert.match(readFileSync('src/components/layout-desktop/DesktopFooter.tsx', 'utf8'), new RegExp(`/category/${HORSE_THEME.id}'`));
+    assert.ok(THEME_LINKS.some((t) => t.path === `/category/${HORSE_THEME.id}`));
 });
 
 test('트레킹 테마는 골프 상품을 뒤에 둔다', () => {
@@ -57,8 +57,20 @@ test('PC·휴대폰 하단 ‘여행 상품’에 테마 소개 페이지가 모
     const footer = readFileSync('src/components/layout-desktop/DesktopFooter.tsx', 'utf8');
     const map = page.slice(page.indexOf('const THEMES'), page.indexOf('};', page.indexOf('const THEMES')));
     const themes = [...map.matchAll(/^    (?:(\w+)|\[HORSE_THEME\.id\]): /gm)].map((m) => m[1] || 'horse-riding-tour').sort();
-    const links = [...footer.matchAll(/path: '\/category\/([^']+)'/g)].map((m) => m[1]).sort();
+    const links = THEME_LINKS.map((t) => t.path.replace('/category/', '')).sort();
     assert.equal(themes.length, 6);
     assert.deepEqual(links, themes);
     assert.match(footer, /\.\.\.THEME_LINKS/, 'PC 바닥'); assert.match(footer, /THEME_LINKS\.map/, '휴대폰 바닥');
+});
+
+test('상단 ‘여행지별상품’은 PC·휴대폰·견적 고객 페이지가 같은 여섯 링크를 쓴다', () => {
+    assert.equal(THEME_MENU_LABEL, '여행지별상품');
+    assert.ok(isThemePath('/category/gobi') && !isThemePath('/category/other') && !isThemePath('/products'));
+    const read = (path) => readFileSync(path, 'utf8');
+    assert.match(read('src/components/layout-desktop/DesktopHeader.tsx'), /\{THEME_MENU_LABEL\}[\s\S]*THEME_LINKS\.map/);
+    assert.match(read('src/components/mobile/ThemeLinkGrid.tsx'), /THEME_LINKS\.map/);
+    for (const file of ['MobileShell', 'MobileMenuSheet']) assert.match(read(`src/components/mobile/${file}.tsx`), /<ThemeLinkGrid /, file);
+    const chrome = read('public/site-chrome.js');
+    assert.ok(chrome.includes(`var THEME_LINKS = [${THEME_LINKS.map((t) => `["${t.label}", "${t.path}"]`).join(', ')}];`));
+    assert.match(chrome, /data-sc="themes"[^>]*>여행지별상품</);
 });
