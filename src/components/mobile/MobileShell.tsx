@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import logoMark from '../../assets/logo_horizontal.webp';
@@ -7,6 +7,7 @@ import { clearCustomerSessionCache } from '../../lib/customerSessionCache';
 import { useUser } from '../../contexts/UserContext';
 import { useNotification } from '../../contexts/NotificationContext';
 import { BRAND } from '../../constants/company';
+import { THEME_MENU_LABEL, isThemePath } from '../../constants/themePages';
 import { MW_FONT, isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { RECOMMENDED_WORDS, SEARCH_PLACEHOLDER } from '../home/homeContent';
 import { DesktopFooter } from '../layout-desktop/DesktopFooter';
@@ -16,6 +17,7 @@ import { AppInstallBanner } from './AppInstallBanner';
 import { MobileShellContext } from './mobileShellContext';
 import { MobileMenuSheet } from './MobileMenuSheet';
 import { MobileTabBar } from './MobileTabBar';
+import { ThemeLinkGrid } from './ThemeLinkGrid';
 import { D } from './mobileTheme';
 import { isGuidePath } from '../guide/guideTabs';
 import { Ico } from './mobileUi';
@@ -57,7 +59,7 @@ const BACK_BAR_H = 49;
 
 const NAV_ROW: { label: string; path: string; match: (p: string) => boolean; dot?: boolean }[] = [
     { label: '홈', path: '/', match: (p) => p === '/' },
-    { label: '은하수 투어', path: '/products', match: (p) => p.startsWith('/products') || p.startsWith('/category/') },
+    { label: '은하수 투어', path: '/products', match: (p) => p.startsWith('/products') || (p.startsWith('/category/') && !isThemePath(p)) },
     { label: '동행 찾기', path: '/travel-mates', match: (p) => p.startsWith('/travel-mates') },
     { label: '여행 후기', path: '/reviews', match: (p) => p.startsWith('/reviews') },
     { label: '여행 가이드', path: '/travel-guide', match: (p) => isGuidePath(p) },
@@ -108,6 +110,8 @@ export function MobileShell({ children, home = false, navRow = home, title, onBa
     const searchRef = useRef<HTMLDivElement>(null);
     const [hdrH, setHdrH] = useState(64);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [themeOpen, setThemeOpen] = useState(false); // 메뉴 줄의 ‘여행지별상품’ 펼침
+    const navRef = useRef<HTMLDivElement>(null);
     const [expanded, setExpanded] = useState(false);
     const [panelOpen, setPanelOpen] = useState(false);
     const [text, setText] = useState('');
@@ -137,6 +141,16 @@ export function MobileShell({ children, home = false, navRow = home, title, onBa
         document.addEventListener('pointerdown', onDown);
         return () => document.removeEventListener('pointerdown', onDown);
     }, [panelOpen]);
+
+    // ‘여행지별상품’ 펼침은 바깥을 누르거나 Esc를 누르면 닫힌다.
+    useEffect(() => {
+        if (!themeOpen) return;
+        const onDown = (e: PointerEvent) => { if (!navRef.current?.contains(e.target as Node)) setThemeOpen(false); };
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setThemeOpen(false); };
+        document.addEventListener('pointerdown', onDown);
+        document.addEventListener('keydown', onKey);
+        return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+    }, [themeOpen]);
 
     useEffect(() => {
         if (!menuOpen) return;
@@ -178,6 +192,7 @@ export function MobileShell({ children, home = false, navRow = home, title, onBa
 
     const go = (to: string) => {
         setMenuOpen(false);
+        setThemeOpen(false);
         setPanelOpen(false);
         setExpanded(false);
         navigate(to);
@@ -359,13 +374,14 @@ export function MobileShell({ children, home = false, navRow = home, title, onBa
                     )}
 
                     {navRow && (
+                        <div ref={navRef} style={{ position: 'relative' }}>
                         <nav data-noscroll="" aria-label="주 메뉴" style={{ display: 'flex', gap: 22, overflowX: 'auto', scrollbarWidth: 'none', padding: '0 20px', borderBottom: `1px solid ${SD.gray200}` }}>
                             {NAV_ROW.map((n) => {
                                 const on = n.match(path);
                                 const strong = on || !!n.dot;
                                 return (
+                                    <Fragment key={n.path}>
                                     <a
-                                        key={n.path}
                                         href={n.path}
                                         onClick={(e) => { e.preventDefault(); go(n.path); }}
                                         aria-current={on ? 'page' : undefined}
@@ -374,9 +390,23 @@ export function MobileShell({ children, home = false, navRow = home, title, onBa
                                         {n.label}
                                         {n.dot && <span aria-label="새 소식" style={{ width: 5, height: 5, borderRadius: 9999, background: SD.mint500 }} />}
                                     </a>
+                                    {n.path === '/products' && (
+                                        <button type="button" aria-expanded={themeOpen} aria-controls="mobile-theme-menu" onClick={() => setThemeOpen((v) => !v)}
+                                            style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 4, height: 44, padding: 0, border: 0, borderBottom: `2px solid ${themeOpen ? SD.gray900 : 'transparent'}`, background: 'transparent', color: themeOpen ? SD.gray900 : SD.gray700, fontFamily: 'inherit', fontSize: 15, fontWeight: themeOpen ? 700 : 400, boxSizing: 'border-box', whiteSpace: 'nowrap', cursor: 'pointer' }}>
+                                            {THEME_MENU_LABEL}
+                                            <span style={{ display: 'flex', transform: themeOpen ? 'rotate(180deg)' : 'none' }}><SIcon name="chevronDown" size={16} /></span>
+                                        </button>
+                                    )}
+                                    </Fragment>
                                 );
                             })}
                         </nav>
+                        {themeOpen && (
+                            <div id="mobile-theme-menu" style={{ position: 'absolute', left: 0, right: 0, top: '100%', padding: '16px 0 20px', background: SD.white, borderBottom: `1px solid ${SD.gray200}`, boxShadow: '0 12px 28px rgba(0,0,0,0.10)' }}>
+                                <ThemeLinkGrid go={go} current={path} />
+                            </div>
+                        )}
+                        </div>
                     )}
                 </header>)}
 

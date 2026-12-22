@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { KAKAO_CHANNEL_CHAT_URL, KAKAO_CHANNEL_URL } from '../../constants/company';
+import { THEME_LINKS } from '../../constants/themePages';
 import { SOCIAL_CHANNELS } from '../home/homeContent';
 import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 
@@ -9,16 +10,6 @@ interface FooterLink {
     path?: string;
     href?: string;
 }
-
-/** 테마 소개 페이지 6개(pages/CategoryPage.tsx의 THEMES). PC·휴대폰 바닥이 함께 쓴다. */
-const THEME_LINKS: FooterLink[] = [
-    { label: '홉스골 투어', path: '/category/khuvsgul' },
-    { label: '고비사막 투어', path: '/category/gobi' },
-    { label: '중앙몽골 투어', path: '/category/central' },
-    { label: '승마 여행', path: '/category/horse-riding-tour' },
-    { label: '트레킹 여행', path: '/category/trekking' },
-    { label: '기업·단체 여행', path: '/category/corporate' },
-];
 
 /** 바닥 링크 3묶음. 견적 고객 페이지의 바닥(public/site-chrome.js)도 같은 목록을 쓴다 — 함께 고친다(tests/site-chrome.test.mjs). */
 const COLUMNS: { h: string; items: FooterLink[] }[] = [

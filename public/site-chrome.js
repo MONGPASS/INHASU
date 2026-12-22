@@ -9,13 +9,16 @@
   var LOGO = "/img/brand/site-logo.webp";
   var NAV = [["은하수 투어", "/products"], ["동행 찾기", "/travel-mates"], ["여행 후기", "/reviews"], ["여행 가이드", "/travel-guide"], ["맞춤 견적", "/custom-estimate/intro"]];
   var SUB = [["여행 기획전", "/promotions"], ["고객센터", "/faq"]];
+  // 테마 소개 페이지 6개(src/constants/themePages.ts의 THEME_LINKS) — 상단 ‘여행지별상품’·전체 메뉴·바닥이 함께 쓴다
+  var THEME_LINKS = [["홉스골 투어", "/category/khuvsgul"], ["고비사막 투어", "/category/gobi"], ["중앙몽골 투어", "/category/central"], ["승마 여행", "/category/horse-riding-tour"], ["트레킹 여행", "/category/trekking"], ["기업·단체 여행", "/category/corporate"]];
   var MENU = [
     ["은하수 투어", [["전체 투어", "/products"], ["맞춤 견적", "/custom-estimate"]]],
+    ["여행지별상품", THEME_LINKS],
     ["여행 정보", [["여행 기획전", "/promotions"], ["여행 가이드", "/travel-guide"], ["여행 후기", "/reviews"], ["동행 찾기", "/travel-mates"], ["회사 소개", "/about"]]],
     ["고객 지원", [["맞춤 견적", "/custom-estimate"], ["예약 내역 확인", "/mypage/reservations"], ["자주 묻는 질문 (FAQ)", "/faq"], ["문의", KAKAO + "/chat"]]],
   ];
   var FOOT = [
-    ["여행 상품", [["몽골 여행 가이드", "/travel-guide"], ["투어 상품 목록", "/products"], ["홉스골 투어", "/category/khuvsgul"], ["고비사막 투어", "/category/gobi"], ["중앙몽골 투어", "/category/central"], ["승마 여행", "/category/horse-riding-tour"], ["트레킹 여행", "/category/trekking"], ["기업·단체 여행", "/category/corporate"]]],
+    ["여행 상품", [["몽골 여행 가이드", "/travel-guide"], ["투어 상품 목록", "/products"]].concat(THEME_LINKS)],
     ["예약·이용", [["맞춤 견적 요청", "/custom-estimate"], ["동행 찾기", "/travel-mates"], ["예약 안내", "/booking-flow"], ["예약 내역 확인", "/mypage/reservations"]]],
     ["회사", [["회사 소개", "/about"], ["여행 후기", "/reviews"], ["자주 묻는 질문", "/faq"], ["카카오톡 문의", KAKAO + "/chat"]]],
   ];
@@ -73,8 +76,6 @@
   var pick = function (list, label) { var row = list.filter(function (r) { return r[0] === label; })[0]; return row ? row[1] : ""; };
   // 휴대폰 바닥(사이트 MobileShell의 짧은 바닥과 같은 모양): 링크 한 줄 + 접힌 사업자 정보(<details>, 스크립트 없이 열고 닫힌다)
   var COMPACT_LINKS = [["회사 소개", "/about"], ["여행 후기", "/reviews"], ["자주 묻는 질문", "/faq"], ["카카오톡 문의", KAKAO + "/chat"], ["예약 내역 확인", "/mypage/reservations"]];
-  // 테마 소개 페이지 6개 — PC 바닥 ‘여행 상품’과 같은 목록
-  var THEME_LINKS = FOOT[0][1].filter(function (item) { return item[1].indexOf("/category/") === 0; });
   var compactFooter = function () {
     var h = function (l) { return esc(pick(HEAD_OFFICE, l)); }, k = function (l) { return esc(pick(KOREA_AGENCY, l)); };
     return '<div class="sc-foot-m"><p class="sc-foot-m-name">몽골리아 은하수</p><p class="sc-foot-m-tag">한국어 가이드와 함께하는 몽골 여행 전문 여행사</p>' +
@@ -107,8 +108,9 @@
     var nav = document.createElement("div");
     nav.className = "sc-nav" + (header.classList.contains("no-print") ? " no-print" : "");
     nav.innerHTML = '<div class="sc-nav-in"><nav aria-label="주 메뉴"><button type="button" class="sc-all" data-sc="mega" aria-expanded="false">' + svg(ICON.menu, 24, 2) + '전체 메뉴</button>' +
-      NAV.map(function (item) { return link(item); }).join("") + '</nav>' +
+      NAV.map(function (item, i) { return link(item) + (i === 0 ? '<button type="button" class="sc-theme" data-sc="themes" aria-expanded="false" aria-controls="sc-theme-menu">여행지별상품</button>' : ""); }).join("") + '</nav>' +
       '<nav class="sc-sub" aria-label="보조 메뉴">' + SUB.map(function (item, i) { return link(item, i === 0 ? "sc-promo" : "", svg(SUB_ICON[i], 20, 1.7)); }).join("") + '</nav></div>' +
+      '<div class="sc-theme-menu" id="sc-theme-menu" hidden>' + THEME_LINKS.map(function (item) { return link(item); }).join("") + '</div>' +
       '<div class="sc-mega" hidden><div class="sc-mega-in">' + MENU.map(function (group) {
         return '<div><span class="sc-h">' + group[0] + '</span>' + group[1].map(function (item) { return link(item); }).join("") + '</div>';
       }).join("") + '</div></div>';
@@ -144,8 +146,38 @@
 
     var mega = nav.querySelector(".sc-mega"), megaButton = nav.querySelector('[data-sc="mega"]');
     var moSearch = header.querySelector(".sc-mo-search"), searchButton = header.querySelector('[data-sc="search"]');
-    var setMega = function (open) { mega.hidden = !open; megaButton.setAttribute("aria-expanded", String(open)); };
+    var themeMenu = nav.querySelector(".sc-theme-menu"), themeButton = nav.querySelector('[data-sc="themes"]'), themeTimer;
+    var setMega = function (open) { if (open) setThemes(false); mega.hidden = !open; megaButton.setAttribute("aria-expanded", String(open)); };
     var setDrawer = function (open) { drawer.hidden = !open; document.documentElement.classList.toggle("sc-lock", open); if (open) drawer.querySelector('[data-sc="close"]').focus(); };
+    var setThemes = function (open) {
+      clearTimeout(themeTimer);
+      if (open) {
+        setMega(false);
+        var at = themeButton.getBoundingClientRect();
+        themeMenu.style.left = at.left + at.width / 2 - nav.getBoundingClientRect().left + "px";
+      }
+      themeMenu.hidden = !open; themeButton.setAttribute("aria-expanded", String(open));
+    };
+    var focusTheme = function (index) { var items = themeMenu.querySelectorAll("a"); items[(index + items.length) % items.length].focus(); };
+    var isMouse = function (event) { return event.pointerType === "mouse"; };
+    [themeButton, themeMenu].forEach(function (el) {
+      el.addEventListener("pointerenter", function (event) { if (isMouse(event) && (mega.hidden || el === themeMenu)) setThemes(true); });
+      el.addEventListener("pointerleave", function (event) { if (isMouse(event)) { clearTimeout(themeTimer); themeTimer = setTimeout(function () { setThemes(false); }, 150); } });
+    });
+    // 마우스는 올리는 순간 이미 열려 있으므로 눌러도 닫지 않는다. 터치·키보드는 열고 닫는다.
+    themeButton.addEventListener("click", function (event) {
+      if (!themeMenu.hidden && !isMouse(event)) { setThemes(false); return; }
+      setThemes(true); if (event.detail === 0) focusTheme(0);
+    });
+    themeButton.addEventListener("keydown", function (event) { if (event.key === "ArrowDown") { event.preventDefault(); setThemes(true); focusTheme(0); } });
+    themeMenu.addEventListener("keydown", function (event) {
+      var items = [].slice.call(themeMenu.querySelectorAll("a")), at = items.indexOf(document.activeElement);
+      if (event.key === "Escape") themeButton.focus();
+      else if (event.key === "ArrowDown") { event.preventDefault(); focusTheme(at + 1); }
+      else if (event.key === "ArrowUp") { event.preventDefault(); focusTheme(at - 1); }
+      else if (event.key === "Tab" && !event.shiftKey && at === items.length - 1) { themeButton.focus(); setThemes(false); }
+      else if (event.key === "Tab" && event.shiftKey && at === 0) { event.preventDefault(); themeButton.focus(); }
+    });
     megaButton.addEventListener("click", function () { setMega(mega.hidden); });
     searchButton.addEventListener("click", function () {
       moSearch.hidden = !moSearch.hidden; searchButton.setAttribute("aria-expanded", String(!moSearch.hidden));
@@ -153,8 +185,8 @@
     });
     header.querySelector('[data-sc="menu"]').addEventListener("click", function () { setDrawer(true); });
     drawer.addEventListener("click", function (event) { if (event.target === drawer || event.target.closest('[data-sc="close"]')) setDrawer(false); });
-    document.addEventListener("click", function (event) { if (!mega.hidden && !nav.contains(event.target)) setMega(false); });
-    document.addEventListener("keydown", function (event) { if (event.key === "Escape") { setMega(false); if (!drawer.hidden) setDrawer(false); } });
+    document.addEventListener("click", function (event) { if (!mega.hidden && !nav.contains(event.target)) setMega(false); if (!themeMenu.hidden && !themeMenu.contains(event.target) && !themeButton.contains(event.target)) setThemes(false); });
+    document.addEventListener("keydown", function (event) { if (event.key === "Escape") { setMega(false); setThemes(false); if (!drawer.hidden) setDrawer(false); } });
     [].forEach.call(document.querySelectorAll(".sc-search"), function (form) {
       form.addEventListener("submit", function (event) { if (!form.querySelector("input").value.trim()) event.preventDefault(); });
     });

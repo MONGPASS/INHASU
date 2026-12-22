@@ -1,14 +1,16 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { MW_FONT } from '../desktop-primitives/mwTokens';
+import { THEME_MENU_LABEL } from '../../constants/themePages';
 import { ContactCards } from '../home/ConnectSection';
 import { CONTACT_CARDS } from '../home/homeContent';
 import { SD, SIcon } from '../site-seed/seed';
 import { QUICK_MENU } from './mobileTheme';
+import { ThemeLinkGrid } from './ThemeLinkGrid';
 
 /**
  * 휴대폰 전체 메뉴(디자인 ‘전체 메뉴 — 모바일’과 ‘… (로그인 전)’, 2026-11-25). 머리의 ≡ 단추로 연다.
  * 위에서부터 내 계정(로그인 전: 안내 + 로그인 · 회원가입 단추) · 내 여행 3칸 · MENU(홈 바로가기와 같은 QUICK_MENU, 손그림 아이콘)
- * · SUPPORT 목록 · 문의 카드 2장(홈과 같은 ContactCards) · 카카오톡 채널 줄.
+ * · 여행지별상품(테마 소개 6칸) · SUPPORT 목록 · 문의 카드 2장(홈과 같은 ContactCards) · 카카오톡 채널 줄.
  * 휴대폰에서는 화면 전체를 덮고, 480px보다 넓으면 가운데 480px만 덮고 양옆은 어둡게 둔다(눌러서 닫기). Esc로도 닫힌다.
  */
 interface MobileMenuSheetProps {
@@ -124,6 +126,11 @@ export function MobileMenuSheet({ onClose, go, logged, name, avatar, unreadCount
                             </a>
                         ))}
                     </div>
+                </section>
+
+                <section aria-label={THEME_MENU_LABEL} style={{ flex: 'none', paddingTop: 28 }}>
+                    <p style={LABEL}>{THEME_MENU_LABEL}</p>
+                    <ThemeLinkGrid go={go} current={window.location.pathname} />
                 </section>
 
                 <section aria-label="고객 지원" style={{ flex: 'none', paddingTop: 28 }}>

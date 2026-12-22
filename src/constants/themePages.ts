@@ -29,3 +29,15 @@ export const HORSE_TOURS: Record<string, string> = {
 /** 승마 테마에 들어가는 상품만 위 순서대로 고른다. */
 export const horseTours = <T extends { id?: unknown }>(products: T[]): T[] =>
     Object.keys(HORSE_TOURS).flatMap((id) => products.filter((p) => p.id === id));
+
+/** 테마 소개 페이지로 가는 링크 6개 — 상단 ‘여행지별상품’·휴대폰 전체 메뉴·바닥 ‘여행 상품’이 함께 쓴다(견적 고객 페이지는 public/site-chrome.js). */
+export const THEME_MENU_LABEL = '여행지별상품';
+export const THEME_LINKS: { label: string; path: string }[] = [
+    { label: '홉스골 투어', path: '/category/khuvsgul' },
+    { label: '고비사막 투어', path: '/category/gobi' },
+    { label: '중앙몽골 투어', path: '/category/central' },
+    { label: '승마 여행', path: '/category/horse-riding-tour' },
+    { label: '트레킹 여행', path: '/category/trekking' },
+    { label: '기업·단체 여행', path: '/category/corporate' },
+];
+export const isThemePath = (p: string) => THEME_LINKS.some((t) => t.path === p);
