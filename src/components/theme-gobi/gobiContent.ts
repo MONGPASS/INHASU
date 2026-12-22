@@ -24,7 +24,7 @@ export const HERO = {
 
 export const REASONS: Reason[] = [
     { short: '낙타', lines: ['두 봉우리 사이에 앉아', '건너는 고비'], note: '느린 걸음으로 모래언덕을 따라가요', photo: 'white-camel', alt: '고비사막을 걷는 쌍봉낙타', pos: '35% 88%' },
-    { short: '잠자리', lines: ['사막 한가운데서도', '편히 쉬는 게르'], note: '풀패키지 고급 게르, 실속 패키지 일반 게르', photo: 'ger-interior', alt: '고급 게르 내부' },
+    { short: '잠자리', lines: ['사막 한가운데서도', '편히 쉬는 게르'], note: '게르 등급은 상품마다 달라요', photo: 'ger-interior', alt: '게르 내부' },
     { short: '우리끼리', lines: ['먼 사막길도', '우리 일행끼리'], note: '인원에 맞춰 전용 차량을 준비해요', photo: 'yolyn-van', alt: '욜린암 협곡을 지나는 차량', pos: '32% 75%' },
     { short: '별밤', lines: ['불빛 하나 없는 사막', '머리 위로 쏟아지는 별'], note: '10년차가 고른 자리에서 은하수 헌팅', photo: 'ger-stargazer', alt: '게르 앞에서 바라보는 은하수' },
 ];
@@ -45,11 +45,11 @@ export const PLACES: Place[] = [
 ];
 
 export const EXPERIENCES: Experience[] = [
-    { name: '모래썰매', lines: ['언덕 끝까지 올라가', '단숨에 미끄러져요'], photo: 'sand-sled', alt: '썰매를 들고 모래언덕을 오르는 여행자', pos: '50% 62%' },
-    { name: '낙타 트레킹', lines: ['쌍봉낙타를 타고', '모래언덕을 따라가요'], photo: 'camel-sunset', alt: '노을 속을 걷는 낙타와 여행자들', pos: '50% 85%' },
-    { name: '모래언덕 오르기', lines: ['능선에 올라서면', '사막이 한눈에 보여요'], photo: 'dune-climb', alt: '모래언덕 능선을 오르는 사람들', pos: '85% center' },
-    { name: '불타는 절벽 노을', lines: ['해가 지는 바양작을', '천천히 걸어요'], photo: 'sunset-walkers', alt: '노을 속을 걷는 여행자들', pos: '60% center' },
-    { name: '욜린암 계곡 산책', lines: ['사막 속에 숨은', '초록 계곡을 걸어요'], photo: 'yolyn-walk', alt: '욜린암 계곡을 걷는 여행자들', pos: '15% 90%' },
+    { name: '샌드보드·모래썰매', lines: ['언덕 끝까지 올라가', '단숨에 미끄러져요'], photo: 'sand-sled', alt: '썰매를 들고 모래언덕을 오르는 여행자', pos: '50% 62%', varies: true },
+    { name: '낙타 트레킹', lines: ['쌍봉낙타를 타고', '모래언덕을 따라가요'], photo: 'camel-sunset', alt: '노을 속을 걷는 낙타와 여행자들', pos: '50% 85%', varies: true },
+    { name: '모래언덕 오르기', lines: ['능선에 올라서면', '사막이 한눈에 보여요'], photo: 'dune-climb', alt: '모래언덕 능선을 오르는 사람들', pos: '85% center', varies: true },
+    { name: '불타는 절벽 산책', lines: ['붉은 바양작을', '천천히 걸어요'], photo: 'sunset-walkers', alt: '노을 속을 걷는 여행자들', pos: '60% center', varies: true },
+    { name: '욜린암 계곡 산책', lines: ['사막 속에 숨은', '초록 계곡을 걸어요'], photo: 'yolyn-walk', alt: '욜린암 계곡을 걷는 여행자들', pos: '15% 90%', varies: true },
     { name: '사막의 은하수', lines: ['게르 앞에 앉아', '별을 올려다봐요'], photo: 'ger-milkyway', alt: '은하수 아래 게르' },
 ];
 
