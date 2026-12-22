@@ -80,7 +80,7 @@ export function GobiTheme({ tours, loading, compact }: { tours: ThemeTour[]; loa
             <div ref={root} className={`kvt kvt-gobi${compact ? '' : ' is-pc'}`}>
                 <Hero compact={compact} />
                 <Reasons items={REASONS} title="와 가는 고비" subtitle="고비사막 프라이빗 투어 핵심 포인트" compact={compact} />
-                <Places places={PLACES} en="Gobi Desert" title="고비사막 대표 여행지" hint="지도에서 여행지를 눌러 보세요" compact={compact}
+                <Places places={PLACES} tone="kvt-gobi" en="Gobi Desert" title="고비사막 대표 여행지" hint="지도에서 여행지를 눌러 보세요" compact={compact}
                     backdrop={<Dunes compact={compact} />} map={(at, onPick) => <PlaceMap at={at} onPick={onPick} compact={compact} />} />
                 <Experiences items={EXPERIENCES} eyebrow="모래 위에서, 별 아래에서" title="고비에서 만나는 체험" region="고비사막" crest={<Crest compact={compact} />} compact={compact} />
                 <Tours id={TOURS_ID} region="고비사막" pageSize={2} tours={shown} loading={loading} compact={compact} />

@@ -1,6 +1,17 @@
 /* 고비사막 테마 소개만의 색과 그림(Claude Design ‘고비사막 테마 소개’). 공통 모양은 theme-shared/ThemePage.css가 정하고, 여기서는 .kvt-gobi 안에서만 덧댄다.
-   글자색·강조색은 홉스굴과 같은 사이트 토큰, 모래·벽돌·밤하늘 색은 그림의 색이다. */
-.kvt.kvt-gobi{--sky:#fbe9cb;--meadow:#f7d9a6;--deep:#b8431a;--deep2:#7a2510;--night:#120d1e}
+   색은 모두 디자인에 적힌 값 그대로다(사이트 네이비·민트로 바꾸지 말 것). 뜻은 ThemePage.css 맨 위의 같은 이름과 같다. */
+.kvt-gobi:is(.kvt,.kvt-dialog){
+  --text:#3a2114; --sub:#6a4c38; --note:#6a4c38; --lead:#6a4c38; --head-sub:#6a4c38;
+  --title:#b8431a; --accent:#d2501f; --ring:#e0622f; --on-dark:#ffd79a;
+  --chip:#fadfc0; --chip-ink:#8a3110; --stay:#a53c16; --cta:#b8431a;
+  --card:#fffcf6; --pill:#7a2f12; --page:#fffbf3; --list:#fff5e3; --wait:#f1cd97; --tile:#d9a66a}
+.kvt.kvt-gobi{--sky:#fbe9cb;--meadow:#f7d9a6;--deep:#b8431a;--deep2:#7a2510;--night:#120d1e;background:var(--night)}
+
+/* 핵심 포인트: 제목의 반짝임은 홉스굴 그림이라 뺀다 */
+.kvt.kvt-gobi .reasons h2 svg{display:none}
+.kvt.kvt-gobi .kv-pill{box-shadow:0 10px 24px rgba(120,60,10,.2)}
+.kvt.kvt-gobi .pill-dim{background:linear-gradient(180deg,rgba(70,26,6,0) 55%,rgba(70,26,6,.78) 100%)}
+.kvt.kvt-gobi .pill-go{box-shadow:0 3px 10px rgba(70,26,6,.25)}
 
 /* 첫 화면 */
 .kvt.kvt-gobi .hero{background:#6b3417}
@@ -26,35 +37,48 @@
 .kvt.kvt-gobi .sea{height:100%}
 .kvt.kvt-gobi .map{left:auto;width:min(452px,calc(100vw + 22px));height:auto;aspect-ratio:1465/985;margin:14px 0 0 calc((100% - min(452px,100vw + 22px))/2)}
 .kvt.kvt-gobi.is-pc .map{left:38px;top:306px;width:784px;height:527px;margin:0}
-.kvt.kvt-gobi .map-base{filter:drop-shadow(0 14px 18px rgba(110,50,5,.32))}
-.kvt.kvt-gobi .spot>span{height:28px;padding-right:10px}
+.kvt.kvt-gobi .map-base{filter:drop-shadow(0 12px 14px rgba(110,50,5,.32))}
+.kvt.kvt-gobi.is-pc .map-base{filter:drop-shadow(0 18px 22px rgba(110,50,5,.32))}
+.kvt.kvt-gobi .spot>span{height:28px;padding-right:10px;box-shadow:0 4px 12px rgba(110,50,5,.28)}
 .kvt.kvt-gobi.is-pc .spot>span{height:34px;padding-right:14px}
 .kvt.kvt-gobi .spot i{width:20px;height:20px}
 .kvt.kvt-gobi.is-pc .spot i{width:22px;height:22px}
 .kvt.kvt-gobi.is-pc .round{left:480px;top:66px;width:340px;height:340px}
 .kvt.kvt-gobi .places-hint{right:auto;left:50px;top:240px}
-.kvt.kvt-gobi .place-card .kv-step{background:var(--sky)}
+.kvt.kvt-gobi .place-info{box-shadow:0 8px 22px rgba(120,60,10,.16)}
+.kvt.kvt-gobi .round-photo{box-shadow:0 14px 34px rgba(110,50,5,.28)}
+.kvt.kvt-gobi .round .round-more{box-shadow:0 6px 18px rgba(110,50,5,.3)}
+.kvt.kvt-gobi .place-card{box-shadow:0 14px 34px rgba(110,50,5,.26)}
+.kvt.kvt-gobi .place-card .kv-step{background:#f9e3bf}
+.kvt-gobi.kvt-dialog{background:rgba(58,24,8,.6)}
+.kvt-gobi.kvt-dialog>div{box-shadow:0 24px 60px rgba(50,20,0,.4)}
 
 /* 체험 */
 .kvt.kvt-gobi .dune-crest{position:absolute;left:0;top:-39px;width:100%;height:40px;pointer-events:none}
 .kvt.kvt-gobi.is-pc .dune-crest{top:-69px;height:70px}
 .kvt.kvt-gobi.is-pc .exp-photo{height:176px}
+.kvt.kvt-gobi .exps .eyebrow{color:var(--on-dark)}
+.kvt.kvt-gobi.is-pc .exp{box-shadow:none}
+
+/* 투어 상품 */
+.kvt.kvt-gobi .tours-head div{color:var(--title)}
+.kvt.kvt-gobi .tours-head div::before,.kvt.kvt-gobi .tours-head div::after{content:none}
+.kvt.kvt-gobi .tour-arrows button{box-shadow:0 4px 12px rgba(110,50,5,.2)}
 
 /* 밤 사진과 마지막 단추 */
-.kvt.kvt-gobi .tile{background:#e7c79a}
 .kvt.kvt-gobi .story:not(.night){padding-bottom:56px}
 .kvt.kvt-gobi.is-pc .story:not(.night){padding-bottom:96px}
 .kvt.kvt-gobi .night{padding-bottom:44px;background:linear-gradient(180deg,#3b1a12 0%,#1b1020 26%,var(--night) 100%);color:#fff}
 .kvt.kvt-gobi.is-pc .night{padding-bottom:64px}
-.kvt.kvt-gobi .night .eyebrow{color:var(--mint-on-dark)}
-.kvt.kvt-gobi .night h2+p{color:rgba(255,255,255,.8)}
-.kvt.kvt-gobi .night .tile{background:#2a1a2c}
+.kvt.kvt-gobi .night .eyebrow{color:#ffc65c}
+.kvt.kvt-gobi .night h2+p{color:#e3cdb9}
 .kvt.kvt-gobi .night-sky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .kvt.kvt-gobi .night-sky span{position:absolute;border-radius:50%;background:#ffe9c4;opacity:.7;animation:kvStar 3s ease-in-out infinite}
 .kvt.kvt-gobi .night-buttons{margin-top:36px;display:flex;flex-direction:column;gap:12px}
 .kvt.kvt-gobi.is-pc .night-buttons{margin-top:56px;flex-direction:row;gap:14px}
 .kvt.kvt-gobi.is-pc .night-buttons .cta{flex:1 1 0}
-.kvt.kvt-gobi .night a.cta{background:var(--mint);color:#032b25}
+.kvt.kvt-gobi .night a.cta{background:#ffc65c;color:var(--text)}
+.kvt.kvt-gobi .night a:focus-visible{outline-color:var(--on-dark)}
 .kvt.kvt-gobi .night a.cta.line{border-color:#fff;background:transparent;color:#fff}
 
 @keyframes gbTrek{from{transform:translateX(100%)}to{transform:translateX(-420px)}}
