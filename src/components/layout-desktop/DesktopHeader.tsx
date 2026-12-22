@@ -127,7 +127,7 @@ export function DesktopHeader() {
         enabled: focused,
         staleTime: 1000 * 60 * 5,
         queryFn: async () => {
-            const data = await api.magazines.list();
+            const data = await api.magazines.summary();
             if (!Array.isArray(data)) return [];
             return data
                 .filter(isPublishedMagazine)

@@ -92,7 +92,7 @@ export const TravelGuideDetail: React.FC = () => {
                 setMagazine(currentMagazine);
 
                 // 2. Fetch the article list (prev/next + related articles are picked client-side)
-                const allMagazines = await api.magazines.list();
+                const allMagazines = await api.magazines.summary();
                 if (Array.isArray(allMagazines)) {
                     setAllMagazines(allMagazines
                         .filter(isPublishedMagazine)
