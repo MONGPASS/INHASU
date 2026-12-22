@@ -13,6 +13,7 @@ const content = await load('src/components/theme-khuvsgul/khuvsgulContent.ts');
 test('홉스굴 소개 페이지의 투어는 등록된 상품 값으로 만든다', () => {
     const stops = '칭기스칸공항|칭기스칸공항\n테를지 국립공원|테를지 국립공원\n에르데넷|에르데넷\n홉스굴 호수|홉스굴 호수|/a.jpg|50,100\n에르데넷|\n칭기스칸 국제공항|';
     assert.equal(routeLabel(stops), '테를지 - 에르데넷 - 홉스굴 - 에르데넷');
+    assert.equal(routeLabel('어기 호수|\n무릉|\n홉스골 호수|'), '어기 호수 - 무릉 - 홉스골');
     const raw = { id: 'a', name: '훕스골 호수앤 테를지 투어', category: '홉스굴', price: 1390000, packageType: 'full', duration: '6박 7일', mainImages: [], tags: [],
         detailBlocks: [{ type: 'image', content: '/x.webp' }, { type: 'design', content: { templateId: 'horse-trek', values: { map_stops: stops } } }] };
     const tour = toThemeTour(raw);

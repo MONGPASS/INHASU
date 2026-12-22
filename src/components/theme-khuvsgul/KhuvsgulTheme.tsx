@@ -145,6 +145,8 @@ function PlaceMap({ at, onPick, compact }: { at: number; onPick: (i: number) => 
                     <path d="M17 10H36L42 23H17Z" fill="#FF8A57" /><path d="M17 10H36L38 14H17Z" fill="#E8703E" />
                 </svg>
             </div></div>
+            <svg aria-hidden="true" className="kv-cloud" viewBox="0 0 100 44" style={{ left: '70%', top: compact ? '3%' : '5%', width: '13%' }}><path d={CLOUD} fill="#fff" /></svg>
+            <svg aria-hidden="true" className="kv-cloud" viewBox="0 0 100 44" style={{ left: compact ? '6%' : '3%', top: compact ? '8%' : '24%', width: '10%', animationDuration: '12s' }}><path d={CLOUD} fill="#fff" /></svg>
             <div className="lake-name" aria-hidden="true">홉스골 호수</div>
             {PLACES.map((p, i) => {
                 const pin = compact ? p.mpin : p.pin;
@@ -155,8 +157,6 @@ function PlaceMap({ at, onPick, compact }: { at: number; onPick: (i: number) => 
                     </button>
                 );
             })}
-            <svg aria-hidden="true" className="kv-cloud" viewBox="0 0 100 44" style={{ left: '70%', top: compact ? '3%' : '5%', width: '13%' }}><path d={CLOUD} fill="#fff" /></svg>
-            <svg aria-hidden="true" className="kv-cloud" viewBox="0 0 100 44" style={{ left: compact ? '6%' : '3%', top: compact ? '8%' : '24%', width: '10%', animationDuration: '12s' }}><path d={CLOUD} fill="#fff" /></svg>
         </div>
     );
 }

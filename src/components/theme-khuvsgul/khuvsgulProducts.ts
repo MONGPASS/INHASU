@@ -27,12 +27,12 @@ function mapStops(detailBlocks: unknown): string {
     return '';
 }
 
-/** 공항은 빼고, ‘테를지 국립공원’·‘홉스굴 호수’처럼 띄어 쓴 꼬리말을 뗀 뒤 이어 붙인다. */
+/** 공항은 빼고, ‘테를지 국립공원’·‘홉스굴 호수’는 짧은 이름으로 줄여 이어 붙인다. */
 export function routeLabel(stops: string): string {
     return stops.split('\n')
         .map((line) => {
             const [place = '', label = ''] = line.split('|').map((x) => x.trim());
-            return (label || place).replace(/\s+(?:국립공원|호수)$/, '');
+            return (label || place).replace(/\s+국립공원$/, '').replace(/^(홉스[굴골])\s+호수$/, '$1');
         })
         .filter((name) => name && !/공항/.test(name))
         .filter((name, i, all) => name !== all[i - 1])
