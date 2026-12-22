@@ -78,3 +78,26 @@ test('새 글은 순서·인기·태그와 함께 만들어지고, 목록은 순
     assert.deepEqual(list.map(m => m.id), ['fresh', 'old', 'new'], '0(새 글)이 맨 앞, 그다음 1·2');
     assert.equal(list[0].is_featured, 1); assert.equal(list[0].tag, '태그'); assert.equal(list[1].order, 1);
 });
+
+test('?summary=1은 본문을 빼고 목록 화면이 쓰는 칸·순서·공개 범위를 그대로 준다', async t => {
+    const { raw, request } = await fixture(t);
+    raw.prepare('INSERT INTO magazines(id,title,content,is_published,created_at) VALUES(?,?,?,?,?)').run('draft', '임시 글', '<p>비공개</p>', 0, '2026-11-10 00:00:00');
+    const get = async (path, admin) => (await request(path, { method: 'GET', admin })).json();
+    for (const admin of [false, true]) {
+        const full = await get('/', admin), summary = await get('/?summary=1', admin);
+        assert.deepEqual(summary.map(m => m.id), full.map(m => m.id));
+        assert.equal(summary.some(m => m.id === 'draft'), admin);
+        assert.ok(summary.every(m => !('content' in m)));
+        summary.forEach((m, i) => { for (const [key, value] of Object.entries(m)) assert.deepEqual(value, full[i][key], key); });
+        for (const key of ['title', 'subtitle', 'thumbnail', 'category', 'is_published', 'order', 'created_at']) assert.ok(key in summary[0], key);
+    }
+    assert.match((await get('/', false)).find(m => m.id === 'old').content, /본문/);
+});
+
+test('?summary=1도 옛 is_active로 숨긴 글을 고객에게 내려 주지 않는다', async t => {
+    const { raw, request } = await fixture(t);
+    raw.exec('ALTER TABLE magazines ADD COLUMN is_active INTEGER DEFAULT 1');
+    raw.prepare('UPDATE magazines SET is_active=0 WHERE id=?').run('old');
+    const rows = await (await request('/?summary=1', { method: 'GET', admin: false })).json();
+    assert.deepEqual(rows.map(m => m.id), ['new']);
+});

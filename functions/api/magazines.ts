@@ -46,11 +46,17 @@ const sanitizeEmbedUrl = (raw: string | null | undefined): string | null => {
     return url;
 };
 
-// GET /api/magazines
+// 목록 화면용 칸 — 본문(content)은 글마다 사진이 통째로 들어 있을 수 있어 빼고 내려 준다
+const SUMMARY_COLUMNS = 'id, title, subtitle, thumbnail, category, author, is_published, sort_order, is_featured, tag, created_at, updated_at';
+
+// GET /api/magazines (?summary=1이면 본문을 뺀 목록)
 app.get('/', async (c) => {
     const db = c.env.DB;
     try {
-        const result = await db.prepare('SELECT *, sort_order AS "order" FROM magazines ORDER BY sort_order ASC, created_at DESC').all();
+        const fields = c.req.query('summary') === '1'
+            ? `${SUMMARY_COLUMNS}${await hasLegacyPublicationColumn(db) ? ', is_active' : ''}`
+            : '*';
+        const result = await db.prepare(`SELECT ${fields}, sort_order AS "order" FROM magazines ORDER BY sort_order ASC, created_at DESC`).all();
         const admin = await hasAdminSession(c);
         c.header('Cache-Control', 'private, no-store');
         return c.json(admin ? result.results : (result.results || []).filter(isPublishedMagazine));

@@ -62,15 +62,23 @@ export interface HomeData {
     categories: Category[];
 }
 
+const REFRESH = {
+    staleTime: 1000 * 30, // 30 seconds
+    gcTime: 1000 * 60 * 30,   // 30 minutes
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 60_000,
+} as const;
+// 받기 전에도 같은 배열을 넘겨 useMemo가 매번 다시 돌지 않게 한다
+const EMPTY: never[] = [];
+
 export const useHomeData = () => {
     const { data: queryData, isLoading, error } = useQuery({
         queryKey: ['homeData'],
         queryFn: async () => {
-            // Fetch all data in parallel using Promise.all
-            const [productsData, bannersData, magazinesData, categoriesData] = await Promise.all([
+            // 매거진은 상품과 따로 받는다(아래 homeMagazines) — 매거진이 늦거나 실패해도 상품·지역은 먼저 보인다
+            const [productsData, bannersData, categoriesData] = await Promise.all([
                 api.products.summary(),
                 api.banners.get(),
-                api.magazines.list(),
                 api.categories.list()
             ]);
 
@@ -98,16 +106,6 @@ export const useHomeData = () => {
                 bannerImage: t.image_url || t.bannerImage || ''
             }));
 
-            const magazines: Magazine[] = (Array.isArray(magazinesData) ? magazinesData.filter(isPublishedMagazine) : []).map((m: any) => ({
-                id: m.id,
-                title: m.title,
-                description: m.subtitle || m.description || '', // mapped from subtitle
-                // 일본어 시절 분류(観光 등)도 한국어로 보인다(매거진 목록과 같은 categoryLabel, CLAUDE.md 3.5)
-                category: categoryLabel(m.category),
-                image: m.thumbnail || m.image || '', // mapped from thumbnail
-                isActive: isPublishedMagazine(m)
-            }));
-
             // Process categories (filter out magazines or 'all')
             const categories: Category[] = (Array.isArray(categoriesData) ? categoriesData : [])
                 .filter((c: any) => c.is_active !== false && c.is_active !== 0 && c.id !== 'all' && (!c.type || c.type === 'product'))
@@ -124,20 +122,34 @@ export const useHomeData = () => {
                     landing_hero_image: c.landing_hero_image || undefined
                 }));
 
-            return { products, tabs, magazines, categories };
+            return { products, tabs, categories };
         },
-        staleTime: 1000 * 30, // 30 seconds
-        gcTime: 1000 * 60 * 30,   // 30 minutes
-        refetchOnWindowFocus: 'always',
-        refetchInterval: 60_000,
+        ...REFRESH,
+    });
+
+    const { data: magazines } = useQuery({
+        queryKey: ['homeMagazines'],
+        queryFn: async (): Promise<Magazine[]> => {
+            const rows = await api.magazines.summary();
+            return (Array.isArray(rows) ? rows.filter(isPublishedMagazine) : []).map((m: any) => ({
+                id: m.id,
+                title: m.title,
+                description: m.subtitle || m.description || '', // mapped from subtitle
+                // 일본어 시절 분류(観光 등)도 한국어로 보인다(매거진 목록과 같은 categoryLabel, CLAUDE.md 3.5)
+                category: categoryLabel(m.category),
+                image: m.thumbnail || m.image || '', // mapped from thumbnail
+                isActive: isPublishedMagazine(m)
+            }));
+        },
+        ...REFRESH,
     });
 
     // Provide default empty values to match previous interface
-    const data: HomeData = queryData || {
-        products: [],
-        tabs: [],
-        magazines: [],
-        categories: []
+    const data: HomeData = {
+        products: queryData?.products ?? EMPTY,
+        tabs: queryData?.tabs ?? EMPTY,
+        magazines: magazines ?? EMPTY,
+        categories: queryData?.categories ?? EMPTY
     };
 
     return { data, isLoading, error };

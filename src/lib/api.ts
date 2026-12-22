@@ -361,6 +361,8 @@ export const api = {
     },
     magazines: {
         list: async () => request(`${API_BASE}/magazines`),
+        /** 본문을 뺀 목록(제목·요약·사진·분류) — 본문이 필요 없는 화면은 이것을 쓴다 */
+        summary: async () => request(`${API_BASE}/magazines?summary=1`),
         get: async (id: string) => request(`${API_BASE}/magazines/${id}`),
         create: async (data: any) => request(`${API_BASE}/magazines`, {
             method: 'POST',
