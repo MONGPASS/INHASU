@@ -41,7 +41,7 @@ export interface Reason extends ThemePhoto {
 
 export const REASONS: Reason[] = [
     { short: '잠자리', lines: ['씻고 자는 걱정 없는', '호텔과 고급 게르'], note: '첫날 4성급 호텔, 이후 샤워실 캠프', photo: 'ger-interior', alt: '첫날 4성급 호텔 이후 고급 게르' },
-    { short: '우리끼리', lines: ['모르는 사람 없이', '우리끼리 달리는 차'], note: '인원에 맞춰 전용 차량을 준비해요', photo: 'private-van', alt: '우리 일행끼리 단독 전용 차량' },
+    { short: '우리끼리', lines: ['모르는 사람 없이', '우리끼리 달리는 차'], note: '인원에 맞춰 전용 차량을 준비해요', photo: 'private-van', alt: '우리 일행끼리 단독 전용 차량', pos: 'center 90%', mpos: 'center' },
     { short: '말타기', lines: ['말 등에 올라 만나는', '호수와 타이가 숲'], note: '처음이어도 안전 교육부터 차근차근', photo: 'taiga-lake', alt: '타이가 숲과 홉스골 호수', pos: '20% center' },
     { short: '별밤', lines: ['불빛 하나 없는 밤', '머리 위로 쏟아지는 별'], note: '10년차가 고른 자리에서 은하수 헌팅', photo: 'ger-starry', alt: '불빛 없는 초원의 은하수 헌팅', stars: true },
 ];

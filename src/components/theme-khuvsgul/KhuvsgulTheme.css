@@ -10,6 +10,8 @@
 .kvt a{text-decoration:none;color:inherit}
 .kvt button,.kvt-dialog button{appearance:none;margin:0;padding:0;border:0;background:transparent;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
 .kvt :is(a,button):focus-visible,.kvt-dialog button:focus-visible{outline:3px solid var(--mint,#12b28c);outline-offset:2px}
+.kvt .spot:focus-visible{outline:none}
+.kvt .spot:focus-visible>span{outline:3px solid var(--mint);outline-offset:2px}
 .kvt .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .kvt section{position:relative}
 .kvt .col{position:relative;width:100%;max-width:520px;margin:0 auto}
