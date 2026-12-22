@@ -13,7 +13,7 @@ import { photoSource, type Experience, type PhotoStory, type Place, type Reason,
 import './ThemePage.css';
 
 /**
- * 지역 테마 소개 페이지(홉스굴·고비사막)가 함께 쓰는 부품. 지역마다 다른 문구·사진·그림은 각 폴더에서 넘긴다.
+ * 테마 소개 페이지가 함께 쓰는 부품. 테마마다 다른 문구·사진·그림은 각 폴더에서 넘긴다.
  * 사진 주소는 PhotoContext로 받는다.
  */
 const PhotoContext = createContext(photoSource(''));
@@ -66,8 +66,8 @@ export function Reasons({ items, title, subtitle, compact }: { items: Reason[]; 
             <div className="col">
                 <div data-kv="">
                     <h2><b>몽골리아 은하수
-                        <svg aria-hidden="true" viewBox="0 0 24 24" width={compact ? 15 : 20} height={compact ? 15 : 20} style={{ right: -6, top: compact ? -9 : -12 }}><path d={SPARK} fill="#029F85" /></svg>
-                        <svg aria-hidden="true" viewBox="0 0 24 24" width={compact ? 9 : 11} height={compact ? 9 : 11} style={{ right: compact ? 14 : 20, top: compact ? -14 : -20, animationDelay: '1.2s' }}><path d={SPARK} fill="#029F85" /></svg>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width={compact ? 15 : 20} height={compact ? 15 : 20} style={{ right: -6, top: compact ? -9 : -12 }}><path d={SPARK} fill="currentColor" /></svg>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width={compact ? 9 : 11} height={compact ? 9 : 11} style={{ right: compact ? 14 : 20, top: compact ? -14 : -20, animationDelay: '1.2s' }}><path d={SPARK} fill="currentColor" /></svg>
                     </b>{title}</h2>
                     <p className="sub">{subtitle}</p>
                 </div>
@@ -81,7 +81,7 @@ export function Reasons({ items, title, subtitle, compact }: { items: Reason[]; 
                             <span className="pill-dim" />
                             <span className="pill-short">{r.short}</span>
                             <span className="pill-cap"><b><Lines lines={r.lines} /></b><small>{r.note}</small></span>
-                            <span className="pill-go"><LineIcon d="M4 12h16M13 5l7 7-7 7" stroke={2.4} /></span>
+                            <span className="pill-go"><LineIcon d="M4 12h16M13 5l7 7-7 7" stroke={2.5} /></span>
                         </button>
                     ))}
                 </div>
@@ -90,20 +90,19 @@ export function Reasons({ items, title, subtitle, compact }: { items: Reason[]; 
     );
 }
 
-/** 지도 위의 여행지 단추. 자리는 지도 크기 대비 %로 적어 PC·휴대폰이 같은 값을 쓴다. */
+/** 지도 위의 여행지 단추: PC는 이름표, 휴대폰은 번호. 자리는 지도 크기 대비 %다. */
 export function MapSpots({ places, at, onPick, compact }: { places: Place[]; at: number; onPick: (i: number) => void; compact: boolean }) {
-    return <>{places.map((p, i) => {
-        const pin = (compact && p.mpin) || p.pin;
-        return (
-            <button key={p.name} type="button" className="spot" aria-pressed={i === at} aria-label={`${p.name} 보기`} onClick={() => onPick(i)}
-                style={{ left: `${p.box[0]}%`, top: `${p.box[1]}%`, width: `${p.box[2]}%`, height: `${p.box[3]}%` }}>
-                <span style={{ left: `${pin[0]}%`, top: `${pin[1]}%` }}><i>{i + 1}</i>{p.name}</span>
-            </button>
-        );
-    })}</>;
+    return <>{places.map((p, i) => compact ? (
+        <button key={p.name} type="button" className="dot" aria-pressed={i === at} aria-label={`${p.name} 보기`} onClick={() => onPick(i)} style={{ left: `${p.dot[0]}%`, top: `${p.dot[1]}%` }}><i>{i + 1}</i></button>
+    ) : (
+        <button key={p.name} type="button" className="spot" aria-pressed={i === at} aria-label={`${p.name} 보기`} onClick={() => onPick(i)}
+            style={{ left: `${p.box[0]}%`, top: `${p.box[1]}%`, width: `${p.box[2]}%`, height: `${p.box[3]}%` }}>
+            <span style={{ left: `${p.pin[0]}%`, top: `${p.pin[1]}%` }}><i>{i + 1}</i>{p.name}</span>
+        </button>
+    ))}</>;
 }
 
-function PlaceDialog({ place, tone, onClose }: { place: Place; tone?: string; onClose: () => void }) {
+function PlaceDialog({ place, onClose }: { place: Place; onClose: () => void }) {
     const shut = useRef<HTMLButtonElement>(null);
     useEffect(() => lockBodyScroll(), []);
     useEffect(() => {
@@ -121,7 +120,7 @@ function PlaceDialog({ place, tone, onClose }: { place: Place; tone?: string; on
         return () => window.removeEventListener('keydown', onKey);
     }, [onClose]);
     return createPortal(
-        <div className={`kvt-dialog${tone ? ` ${tone}` : ''}`} data-mw-overlay="" onClick={onClose}>
+        <div className="kvt-dialog" data-mw-overlay="" onClick={onClose}>
             <div role="dialog" aria-modal="true" aria-label={`${place.name} 자세히 보기`} onClick={(e) => e.stopPropagation()}>
                 <div className="photo"><Photo item={place} compact={false} sizes="700px" eager /></div>
                 <div className="text"><h3>{place.name}</h3><p>{place.detail}</p></div>
@@ -139,69 +138,93 @@ interface PlacesProps {
     title: string;
     /** PC에서 지도 누르는 법을 알려 주는 한 줄 */
     hint: string;
-    /** 구역 바탕 그림 */
+    /** 구역 바탕 그림(PC만) */
     backdrop: ReactNode;
-    /** 본문 칸 안의 꾸밈 그림 */
-    decor?: ReactNode;
-    map: (at: number, onPick: (i: number) => void) => ReactNode;
-    /** 페이지 바깥(body)에 그리는 크게 보기 창에도 지역 색을 입히는 class */
-    tone?: string;
+    /** 지도 그림. children은 지도 위에 올릴 단추다. */
+    map: (at: number, onPick: (i: number) => void, children?: ReactNode) => ReactNode;
     compact: boolean;
 }
 
 /** 대표 여행지: 지도에서 고른 곳의 글과 사진을 보여 준다. */
-export function Places({ places, en, title, hint, backdrop, decor, map, tone, compact }: PlacesProps) {
+export function Places(props: PlacesProps) {
+    return props.compact ? <PlacesCompact {...props} /> : <PlacesWide {...props} />;
+}
+
+function PlacesWide({ places, en, title, hint, backdrop, map }: PlacesProps) {
     const [at, setAt] = useState(0);
     const [open, setOpen] = useState(false);
     const go = (step: number) => setAt((i) => (i + step + places.length) % places.length);
-    const photos = places.map((p, i) => (
-        <div key={p.name} className={`fade${i === at ? ' on' : ''}`} aria-hidden={i !== at} style={{ position: 'absolute', inset: 0 }}>
-            <Photo item={p} compact={compact} sizes={compact ? '100vw' : '620px'} />
-        </div>
-    ));
     return (
         <section className="places">
             {backdrop}
-            <div className="col" style={compact ? undefined : { height: '100%' }}>
-                {decor}
-                <div className="places-head">
-                    {!compact && <p className="en" lang="en">{en}</p>}
-                    <h2>{title}</h2>
-                    {compact && <p>지도에서 여행지를 눌러 보세요</p>}
+            <div className="col" style={{ height: '100%' }}>
+                <div className="places-head"><p className="en" lang="en">{en}</p><h2>{title}</h2></div>
+                <div className="place-info stack" aria-live="polite">
+                    {places.map((p, i) => <div key={p.name} className={i === at ? 'on' : undefined}><b>{p.name}</b><p><Lines lines={p.lines} /></p></div>)}
                 </div>
-                {!compact && (
-                    <div className="place-info stack" aria-live="polite">
-                        {places.map((p, i) => <div key={p.name} className={i === at ? 'on' : undefined}><b>{p.name}</b><p><Lines lines={p.lines} /></p></div>)}
-                    </div>
-                )}
                 {map(at, setAt)}
-                {compact ? (
-                    <div className="place-card">
-                        <div className="place-card-photo">{photos}</div>
-                        <button type="button" className="kv-step" style={{ right: 58 }} aria-label="이전 여행지" onClick={() => go(-1)}><LineIcon d={PREV} /></button>
-                        <button type="button" className="kv-step" style={{ right: 12 }} aria-label="다음 여행지" onClick={() => go(1)}><LineIcon d={NEXT} /></button>
-                        <div className="stack" aria-live="polite">
-                            {places.map((p, i) => (
-                                <div key={p.name} className={i === at ? 'on' : undefined}>
-                                    <div className="row"><b>{p.name}</b><span>{i + 1} / {places.length}</span></div>
-                                    <p><Lines lines={p.lines} /></p><p>{p.detail}</p>
-                                </div>
-                            ))}
-                        </div>
+                <div className="round">
+                    <div className="round-photo">
+                        {places.map((p, i) => (
+                            <div key={p.name} className={`fade${i === at ? ' on' : ''}`} aria-hidden={i !== at} style={{ position: 'absolute', inset: 0 }}><Photo item={p} compact={false} sizes="620px" /></div>
+                        ))}
                     </div>
-                ) : (
-                    <>
-                        <div className="round">
-                            <div className="round-photo">{photos}</div>
-                            <button type="button" className="round-step" style={{ left: -50 }} aria-label="이전 여행지" onClick={() => go(-1)}><LineIcon d="M15 4 7 12l8 8" size={34} stroke={2.4} /></button>
-                            <button type="button" className="round-step" style={{ right: -38 }} aria-label="다음 여행지" onClick={() => go(1)}><LineIcon d="M9 4l8 8-8 8" size={34} stroke={2.4} /></button>
-                            <button type="button" className="round-more" aria-label={`${places[at].name} 사진 크게 보기`} aria-haspopup="dialog" onClick={() => setOpen(true)}><LineIcon d="M12 5v14M5 12h14" size={24} /></button>
-                        </div>
-                        <div className="places-hint">{hint}</div>
-                    </>
-                )}
+                    <button type="button" className="round-step" style={{ left: -50 }} aria-label="이전 여행지" onClick={() => go(-1)}><LineIcon d="M15 4 7 12l8 8" size={34} /></button>
+                    <button type="button" className="round-step" style={{ right: -39 }} aria-label="다음 여행지" onClick={() => go(1)}><LineIcon d="M9 4l8 8-8 8" size={34} /></button>
+                    <button type="button" className="round-more" aria-label={`${places[at].name} 사진 크게 보기`} aria-haspopup="dialog" onClick={() => setOpen(true)}><LineIcon d="M12 5v14M5 12h14" size={24} /></button>
+                </div>
+                <div className="places-hint">{hint}</div>
             </div>
-            {open && <PlaceDialog place={places[at]} tone={tone} onClose={() => setOpen(false)} />}
+            {open && <PlaceDialog place={places[at]} onClose={() => setOpen(false)} />}
+        </section>
+    );
+}
+
+/** 휴대폰: 지도의 번호와 아래 사진 카드 줄이 함께 움직인다. */
+function PlacesCompact({ places, title, map }: PlacesProps) {
+    const [at, setAt] = useState(0);
+    const track = useRef<HTMLDivElement>(null);
+    // 번호·화살표로 옮기는 동안에는 넘김 위치로 다시 고르지 않는다
+    const quietUntil = useRef(0);
+    const left = (i: number) => {
+        const cards = track.current?.children as HTMLCollectionOf<HTMLElement> | undefined;
+        return cards?.[i] ? cards[i].offsetLeft - cards[0].offsetLeft : 0;
+    };
+    const pick = (i: number) => {
+        const to = (i + places.length) % places.length;
+        setAt(to);
+        quietUntil.current = Date.now() + 900;
+        track.current?.scrollTo({ left: left(to), behavior: calm() ? 'auto' : 'smooth' });
+    };
+    const onScroll = () => {
+        const el = track.current;
+        const step = left(1);
+        if (!el || !step || Date.now() < quietUntil.current) return;
+        const now = Math.min(places.length - 1, Math.round(el.scrollLeft / step));
+        // 끝까지 넘기면 마지막 카드들은 맨 앞에 오지 못한다. 그 안의 카드를 골랐다면 그대로 둔다.
+        const last = Math.round((el.scrollWidth - el.clientWidth) / step);
+        setAt((i) => (now >= last && i >= last ? i : now));
+    };
+    return (
+        <section className="places">
+            <div className="col">
+                <div className="places-head"><h2>{title}</h2><p>지도에서 번호를 눌러 보세요</p></div>
+                {/* eslint-disable-next-line react-hooks/refs -- pick은 누를 때만 부른다(그리는 중에는 ref를 읽지 않는다) */}
+                {map(at, pick, (
+                    <div className="arrows">
+                        <button type="button" aria-label="이전 여행지" onClick={() => pick(at - 1)}><LineIcon d={PREV} /></button>
+                        <button type="button" aria-label="다음 여행지" onClick={() => pick(at + 1)}><LineIcon d={NEXT} /></button>
+                    </div>
+                ))}
+                <div ref={track} className="track place-track" role="group" aria-label={title} onScroll={onScroll}>
+                    {places.map((p, i) => (
+                        <button key={p.name} type="button" className="place-card" aria-pressed={i === at} onClick={() => pick(i)}>
+                            <span><Photo item={p} compact sizes="240px" /><i aria-hidden="true">{i + 1}</i></span>
+                            <span><b>{p.name}</b><small>{p.lines.filter(Boolean).join(' ')}</small></span>
+                        </button>
+                    ))}
+                </div>
+            </div>
         </section>
     );
 }
@@ -212,7 +235,7 @@ function useTrack() {
     const move = (dir: 1 | -1) => {
         const el = track.current;
         const first = el?.firstElementChild as HTMLElement | null;
-        if (el && first) el.scrollBy({ left: dir * (first.offsetWidth + 12), behavior: calm() ? 'auto' : 'smooth' });
+        if (el && first) el.scrollBy({ left: dir * (first.offsetWidth + 10), behavior: calm() ? 'auto' : 'smooth' });
     };
     const arrows = (name: string, className = 'arrows') => (
         <div className={className}>
@@ -225,8 +248,8 @@ function useTrack() {
 
 const EMBERS: [number, number, number, number, number][] = [[36, 66, 3, -14, 0], [44, 60, 2, 18, 0.7], [50, 68, 3, 30, 1.3], [41, 70, 2, -24, 1.9], [55, 62, 2, 42, 2.4]];
 
-/** 체험 카드. region은 화면 낭독기가 읽는 줄 이름(‘홉스골 체험’)에 쓴다. */
-export function Experiences({ items, eyebrow, title, region, crest, compact }: { items: Experience[]; eyebrow: string; title: string; region: string; crest: ReactNode; compact: boolean }) {
+/** 체험 카드. label은 화면 낭독기가 읽는 줄 이름(‘홉스골 체험’)이다. */
+export function Experiences({ items, eyebrow, title, label, crest, compact }: { items: Experience[]; eyebrow: string; title: string; label: string; crest: ReactNode; compact: boolean }) {
     const { track, arrows } = useTrack();
     return (
         <section className="exps">
@@ -234,9 +257,9 @@ export function Experiences({ items, eyebrow, title, region, crest, compact }: {
             <div className="col">
                 <div className="slide-head">
                     <div data-kv=""><p className="eyebrow">{eyebrow}</p><h2>{title}</h2></div>
-                    {compact && arrows(`${region} 체험`)}
+                    {compact && arrows(label)}
                 </div>
-                <div ref={track} className={compact ? 'track exp-list' : 'exp-list'} data-kv="" {...(compact ? { role: 'group', 'aria-label': `${region} 체험`, tabIndex: 0 } : {})}>
+                <div ref={track} className={compact ? 'track exp-list' : 'exp-list'} data-kv="" {...(compact ? { role: 'group', 'aria-label': label, tabIndex: 0 } : {})}>
                     {items.map((e) => (
                         <div key={e.name} className="exp zoomable">
                             <div className="exp-photo">
@@ -253,7 +276,7 @@ export function Experiences({ items, eyebrow, title, region, crest, compact }: {
 }
 
 function TourRow({ tour, no }: { tour: ThemeTour; no?: number }) {
-    const chips = [tour.category, tour.packageType === 'full' ? '풀패키지' : tour.packageType === 'value' ? '실속 패키지' : '', durationLabel(tour.duration)].filter(Boolean);
+    const chips = [tour.tag, tour.packageType === 'full' ? '풀패키지' : tour.packageType === 'value' ? '실속 패키지' : '', durationLabel(tour.duration)].filter(Boolean);
     return (
         <Link to={`/products/${tour.id}`} className="tour zoomable">
             {no !== undefined && <span className="tour-no" aria-hidden="true">{no}</span>}
@@ -273,20 +296,22 @@ const KakaoButton = ({ children }: { children: ReactNode }) => (
     <a className="cta" href={KAKAO_CHANNEL_CHAT_URL} target="_blank" rel="noopener noreferrer">{children}</a>
 );
 
-/** 판매 중인 투어. PC는 두 줄 칸, 휴대폰은 pageSize개씩 넘긴다. */
-export function Tours({ id, region, pageSize, tours, loading, compact }: { id: string; region: string; pageSize: number; tours: ThemeTour[]; loading?: boolean; compact: boolean }) {
+/** 판매 중인 투어. PC는 두 줄 칸, 휴대폰은 두세 개씩 넘긴다. */
+export function Tours({ id, title, empty, tours, loading, compact }: { id: string; title: string; empty?: { eyebrow: string; title: string; text: string }; tours: ThemeTour[]; loading?: boolean; compact: boolean }) {
     const { track, arrows } = useTrack();
     const { stickyTop } = useMobileShell();
+    const none = !loading && tours.length === 0 ? empty : undefined;
+    const pageSize = tours.length > 4 ? 3 : 2;
     const pages = Array.from({ length: Math.ceil(tours.length / pageSize) }, (_, i) => tours.slice(i * pageSize, (i + 1) * pageSize));
     return (
         <section id={id} className="tours" style={{ scrollMarginTop: compact ? stickyTop : MW_STICKY_TOP }}>
             <div className="col">
-                <div className="tours-head"><div>지금 예약 가능한</div><h2>{region} 투어 상품</h2></div>
+                <div className="tours-head"><div>{none?.eyebrow || '지금 예약 가능한'}</div><h2>{none?.title || title}</h2></div>
                 {tours.length === 0 ? (
-                    <p className="tour-empty" role="status">{loading ? '투어 상품을 불러오는 중이에요.' : '지금 판매 중인 투어가 없어요. 카카오톡으로 문의해 주세요.'}</p>
+                    <p className="tour-empty" role="status">{loading ? '투어 상품을 불러오는 중이에요.' : none?.text || '지금 판매 중인 투어가 없어요. 카카오톡으로 문의해 주세요.'}</p>
                 ) : compact ? (
                     <>
-                        <div ref={track} className="track tour-pages" role="group" aria-label={`${region} 투어 상품`} tabIndex={0}>
+                        <div ref={track} className="track tour-pages" role="group" aria-label={title} tabIndex={0}>
                             {pages.map((page, p) => <div key={p} className="tour-page">{page.map((t, i) => <TourRow key={t.id} tour={t} no={p * pageSize + i + 1} />)}</div>)}
                         </div>
                         {pages.length > 1 && arrows('투어 상품', 'arrows tour-arrows')}

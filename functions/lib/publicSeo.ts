@@ -1,6 +1,5 @@
 import { CALENDAR_2027_PATH, CALENDAR_2027_TITLE, CALENDAR_2027_DESCRIPTION, CALENDAR_2027_IMAGE, CALENDAR_2027_ARTICLE_ID, CALENDAR_2027_LINK_LABEL, CALENDAR_2027_HEADING } from '../../src/constants/calendar2027.ts';
-import { GOBI_SHARE_IMAGE, GOBI_SLUG } from '../../src/constants/gobiTheme.ts';
-import { KHUVSGUL_SHARE_IMAGE, KHUVSGUL_SLUG } from '../../src/constants/khuvsgulTheme.ts';
+import { HORSE_THEME, THEME_SHARE_IMAGES, horseTours } from '../../src/constants/themePages.ts';
 import { SEO_CONSTANTS, isPrivateSeoPath, isPublishedMagazine } from '../../src/constants/seo.ts';
 import { BRAND, COMPANY_INFO, KAKAO_CHANNEL_URL } from '../../src/constants/company.ts';
 import { readMagazineRows } from './magazineRows.ts';
@@ -71,6 +70,10 @@ export const matchesCategory = (product: Row, category: Row) => {
     const tags = arrayValue(product.tags).map(normalizeCategory);
     return targets.some(target => name === target || name.includes(target) || tags.some(tag => tag === target || tag.includes(target)));
 };
+
+/** 분류 페이지에 보이는 상품 — 승마 테마는 정해 둔 상품만(화면 CategoryPage와 같은 규칙). */
+export const categoryProducts = (products: Row[], category: Row) =>
+    category.id === HORSE_THEME.id ? horseTours(products) : products.filter(product => matchesCategory(product, category));
 
 export const productJsonLd = (product: Row, canonical: string): Row => ({
     '@context': 'https://schema.org', '@type': ['Product', 'TouristTrip'], '@id': `${canonical}#product`,
@@ -225,12 +228,14 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
     }
     const categoryMatch = path.match(/^\/category\/([^/]+)$/);
     if (categoryMatch) {
-        const category = await db.prepare('SELECT * FROM categories WHERE id = ?').bind(decodedId(categoryMatch)).first();
+        const id = decodedId(categoryMatch);
+        // 승마는 관리자 카테고리가 아니라 코드에 있는 테마다
+        const category: Row | null = await db.prepare('SELECT * FROM categories WHERE id = ?').bind(id).first() || (id === HORSE_THEME.id ? HORSE_THEME : null);
         if (!category || category.is_active === 0 || category.is_active === false || !['product', '', null, undefined].includes(category.type) || category.id === 'all') return missing();
-        const products = ((await db.prepare("SELECT * FROM products WHERE status = 'active' ORDER BY sort_order ASC").all()).results || []).filter(product => matchesCategory(product, category));
+        const products = categoryProducts((await db.prepare("SELECT * FROM products WHERE status = 'active' ORDER BY sort_order ASC").all()).results || [], category);
         page.title = `${category.name} 몽골 여행·투어 | ${BRAND.name}`;
         page.description = plainText(category.landing_hero_subtitle || category.description || `${category.name} 몽골 투어 상품을 확인하세요.`).slice(0, 160);
-        page.image = publicImageUrl(category.id === KHUVSGUL_SLUG ? KHUVSGUL_SHARE_IMAGE : category.id === GOBI_SLUG ? GOBI_SHARE_IMAGE : arrayValue(category.landing_hero_images)[0] || category.landing_hero_image || category.image) || page.image;
+        page.image = publicImageUrl(THEME_SHARE_IMAGES[category.id] || arrayValue(category.landing_hero_images)[0] || category.landing_hero_image || category.image) || page.image;
         page.canonical = canonicalUrl(`/category/${encodedId(category.id)}`);
         if (!products.length) page.robots = 'noindex, follow';
         page.jsonLd = [breadcrumbs(category.name, `/category/${encodedId(category.id)}`), { '@context': 'https://schema.org', '@type': 'CollectionPage', name: page.title, description: page.description, url: page.canonical, inLanguage: 'ko' }];

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, type ComponentType } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -6,18 +6,30 @@ import { SEO } from '../components/seo/SEO';
 import type { CategoryLandingContent, RawProduct } from '../components/category/categoryContent';
 import { CategoryLandingDesktop } from '../components/category-desktop/CategoryLandingDesktop';
 import { CategoryLandingMobile } from '../components/category-mobile/CategoryLandingMobile';
-import { toThemeTour } from '../components/theme-shared/themeProducts';
+import { toThemeTour, type ThemeTour } from '../components/theme-shared/themeProducts';
+import type { LandThemeContent } from '../components/theme-shared/themeContent';
 import { MW, MW_GRADIENT } from '../components/desktop-primitives/mwTokens';
 import { BRAND } from '../constants/company';
 import { SEO_CONSTANTS } from '../constants/seo';
-import { GOBI_SHARE_IMAGE, GOBI_SLUG } from '../constants/gobiTheme';
-import { KHUVSGUL_SHARE_IMAGE, KHUVSGUL_SLUG } from '../constants/khuvsgulTheme';
+import { HORSE_THEME, THEME_SHARE_IMAGES, horseTours } from '../constants/themePages';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import type { Category } from '../types/category';
 
-// 홉스굴·고비사막은 전용 소개 디자인을 쓴다(다른 지역 화면은 이 코드를 받지 않는다).
-const KhuvsgulTheme = lazy(() => import('../components/theme-khuvsgul/KhuvsgulTheme').then((m) => ({ default: m.KhuvsgulTheme })));
-const GobiTheme = lazy(() => import('../components/theme-gobi/GobiTheme').then((m) => ({ default: m.GobiTheme })));
+type ThemeProps = { tours: ThemeTour[]; loading?: boolean; compact: boolean };
+/** 언덕이 있는 테마: 화면은 하나(LandTheme)이고 문구·사진 자료만 다르다. */
+const landTheme = (load: () => Promise<LandThemeContent>) => lazy(async () => {
+    const [{ LandTheme }, theme] = await Promise.all([import('../components/theme-shared/LandTheme'), load()]);
+    return { default: (props: ThemeProps) => <LandTheme theme={theme} {...props} /> };
+});
+// 테마 소개 디자인을 쓰는 분류. 고른 테마의 자료만 받는다.
+const THEMES: Record<string, ComponentType<ThemeProps>> = {
+    khuvsgul: lazy(() => import('../components/theme-khuvsgul/KhuvsgulTheme').then((m) => ({ default: m.KhuvsgulTheme }))),
+    gobi: landTheme(() => import('../components/theme-gobi/gobiContent').then((m) => m.GOBI)),
+    central: landTheme(() => import('../components/theme-central/centralContent').then((m) => m.CENTRAL)),
+    trekking: landTheme(() => import('../components/theme-trekking/trekkingContent').then((m) => m.TREKKING)),
+    corporate: landTheme(() => import('../components/theme-corporate/corporateContent').then((m) => m.CORPORATE)),
+    [HORSE_THEME.id]: landTheme(() => import('../components/theme-horse/horseContent').then((m) => m.HORSE)),
+};
 
 const SITE_URL = SEO_CONSTANTS.SITE_URL;
 
@@ -38,7 +50,8 @@ export const CategoryPage: React.FC = () => {
             try {
                 return await api.categories.get(slug);
             } catch {
-                return null;
+                // 승마는 관리자 카테고리가 아니라 코드에 있는 테마다
+                return slug === HORSE_THEME.id ? (HORSE_THEME as CategoryRow) : null;
             }
         },
         staleTime: 1000 * 60 * 5,
@@ -53,6 +66,7 @@ export const CategoryPage: React.FC = () => {
             if (!slug) return [];
             const data: unknown = await api.products.list();
             if (!Array.isArray(data)) return [];
+            if (slug === HORSE_THEME.id) return horseTours((data as RawProduct[]).filter((item) => item.status === 'active')).map(toThemeTour);
             const normalize = (t: unknown) => (typeof t === 'string' && t ? t.toLowerCase().replace(/\s+/g, '') : '');
             const targets = [normalize(slug), categoryName ? normalize(categoryName) : ''].filter(Boolean);
             return (data as RawProduct[])
@@ -111,7 +125,7 @@ export const CategoryPage: React.FC = () => {
     // ─── Structured Data (JSON-LD) for SEO ──────────────────────────
     const seoDescription = category.landing_hero_subtitle || category.description || `${category.name} 몽골 투어를 안내합니다.`;
     const seoUrl = `${SITE_URL}/category/${slug}`;
-    const heroOgImage = slug === KHUVSGUL_SLUG ? KHUVSGUL_SHARE_IMAGE : slug === GOBI_SLUG ? GOBI_SHARE_IMAGE : heroImages[0] || undefined;
+    const heroOgImage = THEME_SHARE_IMAGES[slug] || heroImages[0] || undefined;
 
     const breadcrumbLd = {
         '@context': 'https://schema.org',
@@ -145,7 +159,7 @@ export const CategoryPage: React.FC = () => {
         isPartOf: { '@type': 'WebSite', name: BRAND.name, url: SITE_URL },
     };
 
-    const Theme = slug === KHUVSGUL_SLUG ? KhuvsgulTheme : slug === GOBI_SLUG ? GobiTheme : null;
+    const Theme = THEMES[slug];
 
     return (
         <>

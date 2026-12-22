@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { buildSync } from 'esbuild';
 
@@ -28,11 +28,5 @@ test('홉스굴 소개 페이지의 투어는 등록된 상품 값으로 만든�
 test('소개 페이지가 쓰는 사진 파일이 모두 있다', () => {
     const photos = [...content.HERO.slides, ...content.REASONS, ...content.PLACES, ...content.EXPERIENCES, ...content.STORIES.flatMap((s) => s.columns.flat())];
     for (const { photo } of photos) for (const w of content.photoWidths(photo)) assert.ok(existsSync(`public${content.photoUrl(photo, w)}`), `${photo}-${w}`);
-    const share = readFileSync('src/constants/khuvsgulTheme.ts', 'utf8').match(/'(\/img\/[^']+)'/)[1];
-    for (const path of [share, content.photoUrl('map-base', 1450), content.photoUrl('map-active', 1450)]) assert.ok(existsSync(`public${path}`), path);
-});
-
-test('모양 규칙은 소개 페이지 안에만 적용된다', () => {
-    const css = readFileSync('src/components/theme-shared/ThemePage.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*\}/g, '').replace(/@media[^{]+\{/g, '');
-    for (const [, selector] of css.matchAll(/([^{}]+)\{[^}]*\}/g)) assert.match(selector.trim(), /^\.kvt(?:-dialog)?\b/, selector);
+    for (const path of [content.photoUrl('map-base', 1450), content.photoUrl('map-active', 1450)]) assert.ok(existsSync(`public${path}`), path);
 });

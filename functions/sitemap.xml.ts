@@ -1,5 +1,6 @@
 import { SEO_CONSTANTS, isPublishedMagazine } from '../src/constants/seo.ts';
-import { encodedId, matchesCategory, publicImageUrl, publicProductImages, validLastmod, PUBLIC_STATIC_META } from './lib/publicSeo.ts';
+import { HORSE_THEME } from '../src/constants/themePages.ts';
+import { categoryProducts, encodedId, publicImageUrl, publicProductImages, validLastmod, PUBLIC_STATIC_META } from './lib/publicSeo.ts';
 import { readMagazineRows } from './lib/magazineRows.ts';
 
 interface Env { DB: D1Database }
@@ -16,8 +17,10 @@ export async function readSitemapEntries(db: any): Promise<SitemapEntry[]> {
     // Do not invent today's date for unchanged static pages, priority or change frequency.
     const entries: SitemapEntry[] = Object.keys(PUBLIC_STATIC_META).filter(path => path !== '/guide-apply').map(path => ({ path }));
     for (const product of products) entries.push({ path: `/products/${encodedId(product.id)}`, lastmod: validLastmod(product.updated_at || product.created_at), images: publicProductImages(product).slice(0, 5) });
+    if (!categories.some(category => category.id === HORSE_THEME.id)) categories.push(HORSE_THEME);
+    const active = products.filter(product => product.status === 'active');
     for (const category of categories) {
-        if (!products.some(product => product.status === 'active' && matchesCategory(product, category))) continue;
+        if (!categoryProducts(active, category).length) continue;
         entries.push({ path: `/category/${encodedId(category.id)}` });
     }
     for (const magazine of magazines.filter(isPublishedMagazine)) entries.push({ path: `/travel-guide/${encodedId(magazine.id)}`, lastmod: validLastmod(magazine.updated_at || magazine.created_at), images: [publicImageUrl(magazine.thumbnail || magazine.image)].filter((image): image is string => !!image) });
