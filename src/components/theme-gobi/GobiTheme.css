@@ -58,4 +58,13 @@
 .kvt.kvt-gobi .night a.cta.line{border-color:#fff;background:transparent;color:#fff}
 
 @keyframes gbTrek{from{transform:translateX(100%)}to{transform:translateX(-420px)}}
-@media (max-width:379px){.kvt.kvt-gobi .hero-text{zoom:.92}}
+
+/* 좁은 휴대폰: 지도 이름표가 화면 밖으로 나가거나 서로 겹치지 않게 조금 옮긴다 */
+@media (max-width:419px){.kvt.kvt-gobi .spot:first-of-type>span{margin-left:10px}}
+@media (max-width:379px){
+  .kvt.kvt-gobi .hero-text{zoom:.92}
+  .kvt.kvt-gobi .spot:first-of-type>span{margin-left:16px}
+  .kvt.kvt-gobi .spot:nth-of-type(3)>span{margin-left:8px}
+  .kvt.kvt-gobi .spot:nth-of-type(4)>span{margin:10px 0 0 -14px}
+  .kvt.kvt-gobi .spot:last-of-type>span{margin-left:-6px}
+}
