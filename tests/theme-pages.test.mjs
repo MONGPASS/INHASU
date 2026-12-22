@@ -52,7 +52,7 @@ test('모양 규칙은 소개 페이지 안에만 적용된다', () => {
     for (const [, selector] of css.matchAll(/([^{}]+)\{[^}]*\}/g)) for (const one of selector.trim().split(/,(?![^(]*\))/)) assert.match(one.trim(), /^\.kvt(?:-lake|-dialog)?\b/, selector);
 });
 
-test('PC 하단 ‘여행 상품’에 테마 소개 페이지가 모두 있고 주소가 실제 페이지와 같다', () => {
+test('PC·휴대폰 하단 ‘여행 상품’에 테마 소개 페이지가 모두 있고 주소가 실제 페이지와 같다', () => {
     const page = readFileSync('src/pages/CategoryPage.tsx', 'utf8');
     const footer = readFileSync('src/components/layout-desktop/DesktopFooter.tsx', 'utf8');
     const map = page.slice(page.indexOf('const THEMES'), page.indexOf('};', page.indexOf('const THEMES')));
@@ -60,4 +60,5 @@ test('PC 하단 ‘여행 상품’에 테마 소개 페이지가 모두 있고 
     const links = [...footer.matchAll(/path: '\/category\/([^']+)'/g)].map((m) => m[1]).sort();
     assert.equal(themes.length, 6);
     assert.deepEqual(links, themes);
+    assert.match(footer, /\.\.\.THEME_LINKS/, 'PC 바닥'); assert.match(footer, /THEME_LINKS\.map/, '휴대폰 바닥');
 });
