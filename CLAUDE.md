@@ -72,6 +72,7 @@ DB에는 일본어 시절 값이 남을 수 있다(매거진 카테고리 `観�
 - PC·모바일 홈 메인 배너는 `useHeroBanners`의 `heroBanners` 조회를 공유한다. 조회 전에는 같은 크기의 로딩 화면, 처음 조회 실패 시에는 재시도를 표시한다. 기본 견적 배너는 정상 응답에서 등록 배너가 실제로 없을 때만 표시하며, 재조회 실패 시 이미 받은 배너는 유지한다.
 - Cloudflare가 `.css`·`.js`에 브라우저 캐시 4시간(`max-age=14400`)을 붙인다(`_headers`의 no-cache를 덮음, 존 설정). 그래서 `npm run build` 마지막의 `scripts/stamp-public-assets.mjs`가 dist의 정적 문서(견적 도구·견적 고객 페이지)에서 공용 CSS·JS 주소에 내용 버전 `?v=`를 붙인다. public 원본 문서에는 `?v=`를 적지 말 것.
 - 매거진 목록은 본문이 필요 없으면 `api.magazines.summary()`(`GET /api/magazines?summary=1`, 본문 제외)를 쓴다. 본문에 사진이 글자(base64)로 통째로 들어간 글이 있어 전체 목록은 매우 무겁다. 홈·투어 목록의 `useHomeData`는 매거진을 상품과 따로 받는다 — 다시 한 묶음(`Promise.all`)으로 합치지 말 것(2026-12-22).
+- 여행 가이드·관리자 매거진 목록도 요약만 받는다. 본문 검색은 검색할 때만 `GET /api/magazines/search-text`(공개 글의 글자만, 30만 자가 넘는 본문 제외)를 받고, 검색 노출 문서·sitemap은 `functions/lib/magazineRows.ts`로 본문을 뺀 칸만 읽는다. 글쓰기 화면에 붙여넣거나 끌어다 놓은 사진은 바로 업로드해 주소로 바꾸고, 남아 있으면 저장할 때 다시 올린다(실패하면 저장하지 않는다 — `components/admin/magazine/embeddedImages.ts`). 본문에 base64 사진을 저장하지 말 것(2026-12-22).
 - 공개 이미지 `/api/images/*`·`/api/img/images/*`만 immutable 캐시를 허용한다. 견적 고객 첨부 `FILES/uploads/*`와 JSON·관리자 API의 no-store를 풀지 말 것.
 
 ## 4. 화면 구조 메모

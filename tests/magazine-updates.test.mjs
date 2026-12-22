@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { build } from 'esbuild';
 import { ensureSiteSchema } from '../functions/lib/siteSchema.ts';
+import { readMagazineRows } from '../functions/lib/magazineRows.ts';
 
 // 매거진 API(2026-11-30): 순서(sort_order)·인기 게시물(is_featured)·태그(tag)를 저장하고,
 // PUT은 보낸 칸만 바꾼다(순서만·카테고리만 보내도 본문·사진이 지워지지 않는다).
@@ -100,4 +101,28 @@ test('?summary=1도 옛 is_active로 숨긴 글을 고객에게 내려 주지 �
     raw.prepare('UPDATE magazines SET is_active=0 WHERE id=?').run('old');
     const rows = await (await request('/?summary=1', { method: 'GET', admin: false })).json();
     assert.deepEqual(rows.map(m => m.id), ['new']);
+});
+
+test('/search-text는 공개 글의 본문 글자만 주고, 사진이 통째로 든 큰 본문은 싣지 않는다', async t => {
+    const { raw, request } = await fixture(t);
+    raw.prepare('UPDATE magazines SET content=? WHERE id=?').run('<h2>환전&nbsp;방법</h2><p><img src="/img/secret-file.webp">투그릭</p>', 'old');
+    raw.prepare('UPDATE magazines SET content=? WHERE id=?').run(`<p>글</p><img src="data:image/png;base64,${'A'.repeat(300_001)}">`, 'new');
+    raw.prepare('INSERT INTO magazines(id,title,content,is_published) VALUES(?,?,?,?)').run('draft', '임시 글', '<p>비공개</p>', 0);
+    const res = await request('/search-text', { method: 'GET', admin: false });
+    assert.equal(res.status, 200);
+    const rows = Object.fromEntries((await res.json()).map(row => [row.id, row.text]));
+    assert.deepEqual(Object.keys(rows).sort(), ['new', 'old']);
+    assert.equal(rows.old, '환전 방법 투그릭');
+    assert.equal(rows.new, '');
+});
+
+test('검색 노출 문서·sitemap용 목록은 본문을 읽지 않는다', async t => {
+    const { raw } = await fixture(t);
+    raw.exec('ALTER TABLE magazines ADD COLUMN is_active INTEGER DEFAULT 1');
+    const sqls = [];
+    const db = { prepare: sql => { sqls.push(sql); return { all: async () => ({ results: raw.prepare(sql).all() }) }; } };
+    const rows = await readMagazineRows(db, 'created_at DESC');
+    assert.deepEqual(rows.map(row => row.id), ['new', 'old']);
+    assert.ok(rows.every(row => !('content' in row) && 'is_active' in row && 'title' in row));
+    assert.ok(sqls.every(sql => !/content|\*/.test(sql)));
 });

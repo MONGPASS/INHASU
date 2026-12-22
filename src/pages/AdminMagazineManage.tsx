@@ -21,6 +21,7 @@ import {
 } from '../components/admin/ui';
 import { adminConfirmLeave } from '../components/admin/ui/adminLeaveConfirm';
 import { MagazineImageSizer } from '../components/admin/magazine/MagazineImageSizer';
+import { embeddedImageCount, uploadEmbeddedImages } from '../components/admin/magazine/embeddedImages';
 
 interface Magazine {
     id: string;
@@ -386,6 +387,30 @@ export const AdminMagazineManage: React.FC = () => {
         try { await work(); } finally { uploadLock.current = false; if (mountedRef.current) setUploading(false); }
     };
 
+    // 붙여넣거나 끌어다 놓은 사진은 본문에 글자로 들어온다 → 바로 올리고 주소로 바꾼다. 실패하면 저장할 때 다시 올린다.
+    const failedEmbeds = useRef(0);
+    const handleEditorChange = (html: string, _delta: unknown, source: string) => {
+        setEditorContent(html);
+        const count = embeddedImageCount(html);
+        if (count < failedEmbeds.current) failedEmbeds.current = count;
+        if (source !== 'user' || count <= failedEmbeds.current) return;
+        const range = quillRef.current?.getEditor().getSelection();
+        void runUpload(async () => {
+            const session = sessionRef.current;
+            try {
+                const content = await uploadEmbeddedImages(html, (file) => uploadImage(file, 'magazine-content'));
+                if (!mountedRef.current || sessionRef.current !== session || scopeRef.current?.userId !== accountRef.current) return;
+                failedEmbeds.current = 0;
+                setEditorContent(content);
+                if (range) window.setTimeout(() => { if (sessionRef.current === session) quillRef.current?.getEditor().setSelection(range.index, range.length); }, 0);
+            } catch (error) {
+                console.error('Pasted image upload failed:', error);
+                failedEmbeds.current = count;
+                adminNotify('붙여넣은 사진을 올리지 못했어요. 저장할 때 다시 올릴게요.');
+            }
+        });
+    };
+
     // Editor Handlers
     const handleImageHandler = React.useCallback(() => {
         const input = document.createElement('input');
@@ -528,6 +553,7 @@ export const AdminMagazineManage: React.FC = () => {
 
     // Custom Toolbar Options with registered blot names
     const modules = useMemo(() => ({
+        uploader: { mimetypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] },
         toolbar: {
             container: [
                 [{ header: [1, 2, 3, false] }],
@@ -552,13 +578,14 @@ export const AdminMagazineManage: React.FC = () => {
     // Fetch data from API
     const fetchMagazines = async () => {
         try {
-            const data = await api.magazines.list();
+            // 본문은 글을 열 때(handleEdit) 받는다
+            const data = await api.magazines.summary();
             if (Array.isArray(data)) {
                 setMagazines(data.map((m: any) => ({
                     id: m.id,
                     title: m.title,
                     description: m.subtitle || m.description || '', // Map subtitle
-                    content: m.content,
+                    content: '',
                     category: m.category,
                     image: m.thumbnail || m.image || '', // Map thumbnail
                     tag: m.tag,
@@ -738,7 +765,13 @@ export const AdminMagazineManage: React.FC = () => {
                 if (!mountedRef.current || sessionRef.current !== session || accountRef.current !== scope.userId) return;
                 if (magazineDraftFingerprint(latest) !== magazineDraftFingerprint(baselineRef.current) && !await adminConfirm('편집 중 서버의 매거진 원본이 변경되었습니다. 현재 작성 내용으로 덮어쓸까요?')) return;
             }
-            const content = editorContent;
+            let content = editorContent;
+            if (embeddedImageCount(content)) {
+                try { content = await uploadEmbeddedImages(content, (file) => uploadImage(file, 'magazine-content')); }
+                catch (error) { throw new Error(`본문 사진을 올리지 못했어요. ${error instanceof Error ? error.message : ''}`.trim()); }
+                if (!mountedRef.current || sessionRef.current !== session || accountRef.current !== scope.userId) return;
+                setEditorContent(content);
+            }
 
             if (!formData.title?.trim()) {
                 adminNotify('제목을 입력해주세요.');
@@ -967,7 +1000,7 @@ export const AdminMagazineManage: React.FC = () => {
                                 <span>‘ | ’ 뒤에 쓴 글은 목록에서 부제로 보여요. 예: 월별 날씨 | 지역별 기온과 옷차림</span>
                             </div>
                             <div className="mgx-quill-host" ref={quillHostRef}>
-                                <ReactQuill ref={quillRef} theme="snow" value={editorContent} readOnly={editorLocked} onChange={setEditorContent} modules={modules} className="mg-quill mgx-quill" placeholder="본문을 입력하세요. 사진은 도구 막대의 이미지 버튼으로 넣고, 사진을 누르면 크기를 바꿀 수 있어요." />
+                                <ReactQuill ref={quillRef} theme="snow" value={editorContent} readOnly={editorLocked} onChange={handleEditorChange} modules={modules} className="mg-quill mgx-quill" placeholder="본문을 입력하세요. 사진은 도구 막대의 이미지 버튼으로 넣고, 사진을 누르면 크기를 바꿀 수 있어요." />
                                 <MagazineImageSizer getQuill={getQuill} find={findBlot} hostRef={quillHostRef} disabled={editorLocked} />
                             </div>
                             <div className="mgx-paper-foot"><span>카테고리 · {formData.category || '없음'}</span><span>글자 수 {textLength.toLocaleString('ko-KR')}</span></div>

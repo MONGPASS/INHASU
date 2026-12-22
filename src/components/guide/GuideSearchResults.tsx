@@ -6,6 +6,7 @@ import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { GUIDE_TOPICS, searchMedia, shortLink, videoLink, videoThumb } from './guideMedia';
 import { BLOG_TILE_BG, GUIDE_MINT_TEXT, articleView, searchArticles, type GuideArticle } from './guideShared';
 import { PlayBadge } from './GuideParts';
+import { useGuideSearchText } from './useGuideArticles';
 
 interface Props {
     query: string;
@@ -30,7 +31,8 @@ export function GuideSearchResults({ query, articles, blogPhotoList, onClear, on
 
     const navigate = useNavigate();
     const m = mobile;
-    const guides = searchArticles(articles, query);
+    const { texts, loading: textsLoading } = useGuideSearchText();
+    const guides = searchArticles(articles, query, texts);
     const { blogs, videos } = searchMedia(query, media);
     const total = guides.length + blogs.length + videos.length;
     const go = (to: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(to); };
@@ -59,7 +61,7 @@ export function GuideSearchResults({ query, articles, blogPhotoList, onClear, on
                     </button>
                 </div>
 
-                {total === 0 && (
+                {total === 0 && !textsLoading && (
                     <div style={{ marginTop: 20 }}>
                         <p style={{ margin: '0 0 12px', fontSize: 15, color: SD.gray700 }}>찾는 내용이 없어요. 이런 주제로 찾아보세요.</p>
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

@@ -10,7 +10,6 @@ export interface GuideArticle {
     id: string;
     title: string;
     description: string;
-    content?: string;
     category: string;
     image: string;
     isFeatured?: boolean;
@@ -24,12 +23,10 @@ export const GUIDE_BEST_BG = '#E3F6F0';
 /** 블로그 이웃 추가 띠 바탕 */
 export const GUIDE_CTA_BG = '#EAFBF4';
 
-const plain = (html = '') => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
-
 export function useGuideList(magazines: GuideArticle[], categories: string[]) {
     const [cat, setCat] = useState(ALL);
     const [query, setQuery] = useState('');
-    const texts = useMemo(() => new Map(magazines.map((m) => [m.id, `${m.title} ${m.description} ${plain(m.content)}`.toLowerCase()])), [magazines]);
+    const texts = useMemo(() => new Map(magazines.map((m) => [m.id, `${m.title} ${m.description}`.toLowerCase()])), [magazines]);
 
     const needles = guideNeedles(query);
     const matches = (m: GuideArticle) => !needles.length || needles.some((n) => (texts.get(m.id) || '').includes(n));
@@ -119,7 +116,7 @@ export const GUIDE_HERO_IMAGES = [
 export const GUIDE_HERO_MOBILE = `${GUIDE_IMG}/hero-camel-ride.webp`;
 
 /** 가이드 글 중 검색어가 제목·요약·본문에 있는 글(홉스골=훕스골 같은 별칭 포함) */
-export const searchArticles = (articles: GuideArticle[], query: string) => {
+export const searchArticles = (articles: GuideArticle[], query: string, texts?: Map<string, string>) => {
     const needles = guideNeedles(query);
-    return needles.length ? articles.filter((m) => needles.some((n) => `${m.title} ${m.description} ${plain(m.content)}`.toLowerCase().includes(n))) : [];
+    return needles.length ? articles.filter((m) => needles.some((n) => `${m.title} ${m.description} ${texts?.get(m.id) || ''}`.toLowerCase().includes(n))) : [];
 };
