@@ -66,8 +66,8 @@ export function Reasons({ items, title, subtitle, compact }: { items: Reason[]; 
             <div className="col">
                 <div data-kv="">
                     <h2><b>몽골리아 은하수
-                        <svg aria-hidden="true" viewBox="0 0 24 24" width={compact ? 15 : 20} height={compact ? 15 : 20} style={{ right: -6, top: compact ? -9 : -12 }}><path d={SPARK} fill="#12B28C" /></svg>
-                        <svg aria-hidden="true" viewBox="0 0 24 24" width={compact ? 9 : 11} height={compact ? 9 : 11} style={{ right: compact ? 14 : 20, top: compact ? -14 : -20, animationDelay: '1.2s' }}><path d={SPARK} fill="#12B28C" /></svg>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width={compact ? 15 : 20} height={compact ? 15 : 20} style={{ right: -6, top: compact ? -9 : -12 }}><path d={SPARK} fill="#029F85" /></svg>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width={compact ? 9 : 11} height={compact ? 9 : 11} style={{ right: compact ? 14 : 20, top: compact ? -14 : -20, animationDelay: '1.2s' }}><path d={SPARK} fill="#029F85" /></svg>
                     </b>{title}</h2>
                     <p className="sub">{subtitle}</p>
                 </div>
@@ -103,7 +103,7 @@ export function MapSpots({ places, at, onPick, compact }: { places: Place[]; at:
     })}</>;
 }
 
-function PlaceDialog({ place, onClose }: { place: Place; onClose: () => void }) {
+function PlaceDialog({ place, tone, onClose }: { place: Place; tone?: string; onClose: () => void }) {
     const shut = useRef<HTMLButtonElement>(null);
     useEffect(() => lockBodyScroll(), []);
     useEffect(() => {
@@ -121,7 +121,7 @@ function PlaceDialog({ place, onClose }: { place: Place; onClose: () => void }) 
         return () => window.removeEventListener('keydown', onKey);
     }, [onClose]);
     return createPortal(
-        <div className="kvt-dialog" data-mw-overlay="" onClick={onClose}>
+        <div className={`kvt-dialog${tone ? ` ${tone}` : ''}`} data-mw-overlay="" onClick={onClose}>
             <div role="dialog" aria-modal="true" aria-label={`${place.name} 자세히 보기`} onClick={(e) => e.stopPropagation()}>
                 <div className="photo"><Photo item={place} compact={false} sizes="700px" eager /></div>
                 <div className="text"><h3>{place.name}</h3><p>{place.detail}</p></div>
@@ -144,11 +144,13 @@ interface PlacesProps {
     /** 본문 칸 안의 꾸밈 그림 */
     decor?: ReactNode;
     map: (at: number, onPick: (i: number) => void) => ReactNode;
+    /** 페이지 바깥(body)에 그리는 크게 보기 창에도 지역 색을 입히는 class */
+    tone?: string;
     compact: boolean;
 }
 
 /** 대표 여행지: 지도에서 고른 곳의 글과 사진을 보여 준다. */
-export function Places({ places, en, title, hint, backdrop, decor, map, compact }: PlacesProps) {
+export function Places({ places, en, title, hint, backdrop, decor, map, tone, compact }: PlacesProps) {
     const [at, setAt] = useState(0);
     const [open, setOpen] = useState(false);
     const go = (step: number) => setAt((i) => (i + step + places.length) % places.length);
@@ -199,7 +201,7 @@ export function Places({ places, en, title, hint, backdrop, decor, map, compact 
                     </>
                 )}
             </div>
-            {open && <PlaceDialog place={places[at]} onClose={() => setOpen(false)} />}
+            {open && <PlaceDialog place={places[at]} tone={tone} onClose={() => setOpen(false)} />}
         </section>
     );
 }
@@ -255,7 +257,7 @@ function TourRow({ tour, no }: { tour: ThemeTour; no?: number }) {
     return (
         <Link to={`/products/${tour.id}`} className="tour zoomable">
             {no !== undefined && <span className="tour-no" aria-hidden="true">{no}</span>}
-            <div className="tour-photo"><MPhoto src={tour.mainImages.find(isUsableImage)} alt="" sizes="128px" /></div>
+            <div className="tour-photo"><MPhoto src={tour.mainImages.find(isUsableImage)} alt="" sizes="128px" style={{ background: 'transparent' }} /></div>
             <div className="tour-text">
                 <div className="kv-chips">{chips.map((c) => <span key={c}>{c}</span>)}</div>
                 <div className="tour-name">{tour.shortName}</div>
