@@ -75,7 +75,7 @@ export function LandTheme({ theme, tours, loading, compact }: { theme: LandTheme
                 <Tours id={toursId} title={theme.tours.title} empty={theme.tours.empty} tours={shown} loading={loading} compact={compact} />
                 <Story story={theme.day} compact={compact} />
                 <Story story={theme.evening} compact={compact} />
-                <section className="last" aria-label="상담과 투어 상품"><div className="col"><LastButtons toursId={toursId} /></div></section>
+                <section className="last" aria-label="상담과 투어 상품"><div className="col"><LastButtons toursId={toursId} quote={!!theme.tours.empty && !loading && shown.length === 0} /></div></section>
             </div>
         </PhotoProvider>
     );

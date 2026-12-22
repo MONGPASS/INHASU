@@ -356,15 +356,17 @@ export function Story({ story: s, compact, className = 'story', backdrop, childr
     );
 }
 
-/** 마지막 단추 두 개: 투어 상품으로 올라가기 · 카카오톡 상담 */
-export function LastButtons({ toursId }: { toursId: string }) {
+/** 마지막 단추 두 개: 투어 상품으로 올라가기(상품이 없는 테마는 맞춤 견적 소개로) · 카카오톡 상담 */
+export function LastButtons({ toursId, quote }: { toursId: string; quote?: boolean }) {
     const toTours = (e: MouseEvent) => {
         e.preventDefault();
         document.getElementById(toursId)?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
     };
     return (
         <>
-            <a className="cta line" href={`#${toursId}`} onClick={toTours}>투어 상품 보기<LineIcon d="M12 19V5M6 11l6-6 6 6" size={18} stroke={2.8} /></a>
+            {quote
+                ? <a className="cta line" href="/custom-estimate/intro">맞춤 견적 보기</a>
+                : <a className="cta line" href={`#${toursId}`} onClick={toTours}>투어 상품 보기<LineIcon d="M12 19V5M6 11l6-6 6 6" size={18} stroke={2.8} /></a>}
             <KakaoButton>카카오톡으로 상담하기</KakaoButton>
         </>
     );
