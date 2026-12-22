@@ -98,7 +98,7 @@ const TWINKLES = [[24, 34, 3, 0], [40, 18, 2, 0.8], [62, 30, 3, 1.5], [76, 20, 2
 function Reasons({ compact }: { compact: boolean }) {
     const [open, setOpen] = useState(0);
     // 펼친 카드의 글 폭(접힌 세 장과 사이 간격을 뺀 나머지)
-    const openWidth = compact ? 'calc(min(100vw, 556px) - 36px - 171px)' : '458px';
+    const openWidth = compact ? 'calc(min(100vw, 556px) - 36px - 3 * (var(--w) + 7px))' : '458px';
     return (
         <section className="reasons">
             <div className="col">

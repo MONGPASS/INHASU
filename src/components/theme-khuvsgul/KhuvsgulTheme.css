@@ -223,6 +223,22 @@
 .kvt.is-pc .last .col{max-width:764px;flex-direction:row;gap:14px}
 .kvt.is-pc .last .cta{flex:1 1 0}
 
+/* 폭 380 미만의 작은 휴대폰: 제목이 한 줄에, 펼친 카드의 글이 카드 안에 들어오게 한다 */
+@media (max-width:379px){
+  .kvt h2{font-size:26px}
+  .kvt .exps h2{font-size:20px}
+  .kvt .pills{--w:44px;gap:6px}
+  .kvt .pill-go{right:3px;top:3px}
+  .kvt .pill-cap{padding:16px 6px 0 14px}
+  .kvt .pill-cap b{font-size:16px}
+  .kvt .pill-cap small{font-size:12px}
+  .kvt .tour{gap:8px}
+  .kvt .tour-photo{flex-basis:88px;height:88px}
+  .kvt .tour-no{flex-basis:12px;height:88px}
+  .kvt .kv-chips span{padding:3px 5px}
+  .kvt .spot:last-of-type>span{margin-left:-22px}
+}
+
 /* 사진 크게 보기(document.body에 그린다) */
 .kvt-dialog{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,34,58,.55);color:#0a1f2e;word-break:keep-all;letter-spacing:-0.02em}
 .kvt-dialog>div{position:relative;width:700px;max-width:100%;max-height:100%;overflow:auto;border-radius:24px;background:#fff;box-shadow:0 24px 60px rgba(0,20,40,.4)}
