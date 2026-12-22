@@ -1,4 +1,4 @@
-import { type CSSProperties } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Experiences, HeroStrip, LastButtons, MapSpots, PhotoProvider, Places, Reasons, Story, Tours } from '../theme-shared/ThemeParts';
 import { useReveal } from '../theme-shared/themeMotion';
 import type { ThemeTour } from '../theme-shared/themeProducts';
@@ -6,7 +6,7 @@ import { EXPERIENCES, HERO, PHOTOS, PLACES, REASONS, STORIES, photoUrl } from '.
 import { LETTER_NAME, LETTER_SEA, LETTER_WAVE, PLACE_CLIPS } from './khuvsgulShapes';
 
 /**
- * 홉스굴 테마 소개 페이지(/category/khuvsgul) — Claude Design ‘홉스골 테마 소개’ PC(860 폭)·모바일(430 폭).
+ * 홉스굴 테마 소개 페이지(/category/khuvsgul) — Claude Design ‘테마 소개 화이트 버전’ 홉스골 PC(860 폭)·모바일(430 폭).
  * 첫 화면 → 찾는 이유 4가지 → 대표 여행지 지도 → 체험 6가지 → 판매 중인 투어 → 사진 두 묶음 → 단추 두 개.
  */
 const TOURS_ID = 'khuvsgul-tours';
@@ -27,10 +27,10 @@ function Hero({ compact }: { compact: boolean }) {
             <div className="hero-text">
                 <h1>
                     <span className="sr">{HERO.title}</span>
-                    <svg aria-hidden="true" viewBox="0 0 1000 218.8" width={w1} height={w1 * 0.2188} style={{ marginLeft: compact ? -72 : -142 }}><path d={LETTER_SEA} fill="#8FE6F2" fillRule="evenodd" /></svg>
+                    <svg aria-hidden="true" viewBox="0 0 1000 218.8" width={w1} height={w1 * 0.2188} style={{ marginLeft: compact ? -72 : -142 }}><path d={LETTER_SEA} fill="#fff" fillRule="evenodd" /></svg>
                     <svg aria-hidden="true" viewBox="0 0 1000 343.9" width={w2} height={w2 * 0.3439} style={{ marginTop: compact ? 12 : 22 }}>
                         <path d={LETTER_NAME} fill="#fff" fillRule="evenodd" />
-                        <path className="wave-letter" d={LETTER_WAVE} fill="#8FE6F2" />
+                        <path className="wave-letter" d={LETTER_WAVE} fill="#fff" />
                     </svg>
                 </h1>
                 <p>{HERO.subtitle}</p>
@@ -39,9 +39,7 @@ function Hero({ compact }: { compact: boolean }) {
     );
 }
 
-const CLOUD = 'M18 42a15 15 0 0 1-2-29.8A20 20 0 0 1 52 9a14 14 0 0 1 23 7.4A13 13 0 0 1 84 42Z';
-
-function PlaceMap({ at, onPick, compact }: { at: number; onPick: (i: number) => void; compact: boolean }) {
+function PlaceMap({ at, onPick, compact, children }: { at: number; onPick: (i: number) => void; compact: boolean; children?: ReactNode }) {
     return (
         <div className="map">
             <img className="map-base" src={photoUrl('map-base', 1450)} alt="홉스골 호수와 대표 여행지 6곳을 그린 입체 지도" width={1450} height={1027} loading="lazy" decoding="async" />
@@ -56,53 +54,40 @@ function PlaceMap({ at, onPick, compact }: { at: number; onPick: (i: number) => 
                     <path d="M17 10H36L42 23H17Z" fill="#FF8A57" /><path d="M17 10H36L38 14H17Z" fill="#E8703E" />
                 </svg>
             </div></div>
-            <svg aria-hidden="true" className="kv-cloud" viewBox="0 0 100 44" style={{ left: '70%', top: compact ? '3%' : '5%', width: '13%' }}><path d={CLOUD} fill="#fff" /></svg>
-            <svg aria-hidden="true" className="kv-cloud" viewBox="0 0 100 44" style={{ left: compact ? '6%' : '3%', top: compact ? '8%' : '24%', width: '10%', animationDuration: '12s' }}><path d={CLOUD} fill="#fff" /></svg>
             <div className="lake-name" aria-hidden="true">홉스골 호수</div>
             <MapSpots places={PLACES} at={at} onPick={onPick} compact={compact} />
+            {children}
         </div>
     );
 }
 
-const Ripples = ({ style, d }: { style: CSSProperties; d: string }) => (
-    <svg aria-hidden="true" className="kv-ripples" width="1" height="1" style={style}><path d={d} fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" /></svg>
-);
 const RIPPLE = 'q9 -9 18 0 t18 0 t18 0';
-
-const Sea = ({ compact }: { compact: boolean }) => (
+const Waves = () => (
     <>
-        <svg className="sea" aria-hidden="true" viewBox={compact ? '0 0 430 816' : '0 0 860 836'} preserveAspectRatio="none">
-            <path d={compact ? 'M0 324 C86 278 146 376 236 344 S366 266 430 300 V816 H0Z' : 'M0 572 C172 526 292 624 473 592 S731 514 860 548 V836 H0Z'} fill="#5FBFE3" />
-        </svg>
-        <div className="sea-rest" aria-hidden="true" />
+        <svg className="hill-waves" aria-hidden="true" viewBox="0 0 860 836" preserveAspectRatio="none"><path d="M0 572 C172 526 292 624 473 592 S731 514 860 548 V836 H0Z" fill="#F4F6F8" /></svg>
+        <svg aria-hidden="true" className="kv-ripples" width="1" height="1"><path d={`M40 776 ${RIPPLE}M150 808 ${RIPPLE}M530 790 ${RIPPLE}`} fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" /></svg>
     </>
-);
-
-const SeaRipples = ({ compact }: { compact: boolean }) => (
-    compact
-        ? <Ripples style={{ left: 0, top: -30 }} d={`M330 438 ${RIPPLE}M24 446 ${RIPPLE}`} />
-        : <Ripples style={{ left: 0, top: 0 }} d={`M40 776 ${RIPPLE}M150 808 ${RIPPLE}M530 790 ${RIPPLE}`} />
 );
 
 const CREST = `M0 14 ${Array.from({ length: 8 }, () => 'q75 -22 150 0 t150 0').join(' ')} V40 H0Z`;
 const Crest = () => (
     <div className="crest" aria-hidden="true">
-        {[0, 1].map((i) => <svg key={i} viewBox="0 0 2400 40" preserveAspectRatio="none"><path d={CREST} fill="#2C8FBF" /></svg>)}
+        {[0, 1].map((i) => <svg key={i} viewBox="0 0 2400 40" preserveAspectRatio="none"><path d={CREST} fill="#fff" /></svg>)}
     </div>
 );
 
 export function KhuvsgulTheme({ tours, loading, compact }: { tours: ThemeTour[]; loading?: boolean; compact: boolean }) {
     const root = useReveal();
+    const shown = useMemo(() => tours.map((t) => ({ ...t, tag: t.category })), [tours]);
     return (
         <PhotoProvider value={PHOTOS}>
-            <div ref={root} className={`kvt${compact ? '' : ' is-pc'}`}>
+            <div ref={root} className={`kvt kvt-lake${compact ? '' : ' is-pc'}`}>
                 <Hero compact={compact} />
                 <Reasons items={REASONS} title="를 찾는 이유" subtitle="홉스골 프라이빗 일주 핵심 포인트" compact={compact} />
-                <Places places={PLACES} en="Khuvsgul Lake" title="홉스골 대표 여행지" hint="여행지를 눌러 보세요" compact={compact}
-                    backdrop={<Sea compact={compact} />} decor={<SeaRipples compact={compact} />}
-                    map={(at, onPick) => <PlaceMap at={at} onPick={onPick} compact={compact} />} />
-                <Experiences items={EXPERIENCES} eyebrow="숲과 호수, 하늘까지" title="홉스골에서 만나는 체험" region="홉스골" crest={<Crest />} compact={compact} />
-                <Tours id={TOURS_ID} region="홉스골" pageSize={3} tours={tours} loading={loading} compact={compact} />
+                <Places places={PLACES} en="Khuvsgul Lake" title="홉스골 대표 여행지" hint="여행지를 눌러 보세요" compact={compact} backdrop={<Waves />}
+                    map={(at, onPick, extra) => <PlaceMap at={at} onPick={onPick} compact={compact}>{extra}</PlaceMap>} />
+                <Experiences items={EXPERIENCES} eyebrow="숲과 호수, 하늘까지" title="홉스골에서 만나는 체험" label="홉스골 체험" crest={<Crest />} compact={compact} />
+                <Tours id={TOURS_ID} title="홉스골 투어 상품" tours={shown} loading={loading} compact={compact} />
                 {STORIES.map((s) => <Story key={s.eyebrow} story={s} compact={compact} />)}
                 <section className="last" aria-label="상담과 투어 상품"><div className="col"><LastButtons toursId={TOURS_ID} /></div></section>
             </div>

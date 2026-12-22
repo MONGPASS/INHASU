@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { buildSync } from 'esbuild';
+
+const load = async (entry) => {
+    const out = buildSync({ entryPoints: [entry], bundle: true, format: 'esm', write: false, platform: 'neutral', jsx: 'automatic' });
+    return import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].contents).toString('base64')}`);
+};
+const { dropDuration } = await load('src/components/theme-shared/themeProducts.ts');
+const { HORSE_THEME, HORSE_TOURS, THEME_SHARE_IMAGES, horseTours } = await load('src/constants/themePages.ts');
+const THEMES = await Promise.all(['gobi', 'central', 'horse', 'trekking', 'corporate'].map(async (name) => Object.values(await load(`src/components/theme-${name}/${name}Content.ts`)).find((v) => v.photos && v.hero)));
+
+test('상품 이름 끝의 기간은 상품 기간과 같을 때만 뗀다', () => {
+    assert.equal(dropDuration('남고비 사막앤초원 5박 6일 ', '5박 6일'), '남고비 사막앤초원');
+    assert.equal(dropDuration('은하수 그랜드캐년 투어 5박6일', '5박 6일'), '은하수 그랜드캐년 투어');
+    assert.equal(dropDuration('은하수 체체궁산+야마트산+열트산(3박4일)', '3박 4일'), '은하수 체체궁산+야마트산+열트산');
+    assert.equal(dropDuration('남고비 사막앤초원 5박 6일', '6박 7일'), '남고비 사막앤초원 5박 6일');
+    assert.equal(dropDuration('고비 투어', ''), '고비 투어');
+});
+
+test('테마 소개 페이지가 쓰는 사진 파일이 모두 있고 구역마다 개수가 맞다', () => {
+    for (const { key, photos, hero, reasons, places, exps, day, evening } of THEMES) {
+        assert.deepEqual([hero.slides, reasons.items, places.items, places.clips, exps.items].map((x) => x.length), [4, 4, 6, 6, 6], key);
+        const used = [...hero.slides, ...reasons.items, ...places.items, ...exps.items, ...[day, evening].flatMap((s) => s.columns.flat())];
+        for (const { photo, alt } of used) {
+            assert.ok(alt, `${key} ${photo} 설명`);
+            for (const w of photos.widths(photo)) assert.ok(existsSync(`public${photos.url(photo, w)}`), `${key} ${photo}-${w}`);
+        }
+        for (const name of ['map-base', 'map-active']) assert.ok(existsSync(`public${photos.url(places.mapDir ? `${places.mapDir}/${name}` : name, 1465)}`), `${key} ${name}`);
+    }
+    for (const path of Object.values(THEME_SHARE_IMAGES)) assert.ok(existsSync(`public${path}`), path);
+});
+
+test('승마 테마는 판매 중인 승마 투어를 정한 순서대로 보여 준다', () => {
+    const [first, second] = Object.keys(HORSE_TOURS);
+    assert.deepEqual(horseTours([{ id: second }, { id: 'other' }, { id: first }]).map((p) => p.id), [first, second]);
+    const horse = THEMES.find((t) => t.key === 'horse');
+    const [tour] = horse.tours.arrange([{ id: first, shortName: '겨울 투어', stay: '고급 게르 숙박' }]);
+    assert.equal(tour.stay, `승마 · ${HORSE_TOURS[first]}`);
+    assert.equal(tour.tag, '겨울');
+    assert.match(readFileSync('src/components/layout-desktop/DesktopFooter.tsx', 'utf8'), new RegExp(`/category/${HORSE_THEME.id}'`));
+});
+
+test('트레킹 테마는 골프 상품을 뒤에 둔다', () => {
+    const tours = THEMES.find((t) => t.key === 'trekking').tours.arrange([{ id: 'g', shortName: '은하수 골프 36홀', stay: 's' }, { id: 'prod-1797260316881', shortName: '열트산', stay: 's' }]);
+    assert.deepEqual(tours.map((t) => [t.tag, t.stay]), [['트레킹', '트레킹 3회 · 14시간'], ['골프', 's']]);
+});
+
+test('모양 규칙은 소개 페이지 안에만 적용된다', () => {
+    const css = readFileSync('src/components/theme-shared/ThemePage.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\{[^}]*\}/g, '').replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*\}/g, '').replace(/@media[^{]+\{/g, '');
+    for (const [, selector] of css.matchAll(/([^{}]+)\{[^}]*\}/g)) for (const one of selector.trim().split(/,(?![^(]*\))/)) assert.match(one.trim(), /^\.kvt(?:-lake|-dialog)?\b/, selector);
+});

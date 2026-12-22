@@ -1,16 +1,10 @@
 /**
- * 홉스굴 테마 소개 페이지의 문구·사진(Claude Design ‘홉스골 테마 소개’ PC·모바일).
+ * 홉스굴 테마 소개 페이지의 문구·사진(Claude Design ‘테마 소개 화이트 버전’ 홉스골 PC·모바일).
  * 투어 상품은 여기에 적지 않는다 — 판매 중인 상품에서 읽는다(theme-shared/themeProducts.ts).
  */
 import { photoSource, type Experience, type PhotoStory, type Place, type Reason, type ThemePhoto } from '../theme-shared/themeContent';
 
-/** 사진 파일: public/img/khuvsgul/<이름>-<폭>.webp. 첫 폭이 가장 작다. */
-const PHOTO_WIDTHS: Record<string, number[]> = {
-    'lake-hill': [480, 960, 1920], 'lake-speedboat': [480, 960, 1920], 'lake-overlook': [480, 960, 1920], 'lake-clear': [480, 960, 1920],
-    // 원본이 작은 사진
-    'ger-interior': [480, 563], 'ger-starry': [398], 'khatgal-pier': [390], 'egiin-river': [386], 'viewpoint-lake': [394],
-};
-export const PHOTOS = photoSource('khuvsgul', PHOTO_WIDTHS);
+export const PHOTOS = photoSource('khuvsgul');
 export const { url: photoUrl, widths: photoWidths } = PHOTOS;
 
 export const HERO = {
@@ -33,17 +27,17 @@ export const REASONS: Reason[] = [
 
 export const PLACES: Place[] = [
     { name: '하트갈', lines: ['호수 남쪽 끝에 있는 마을이에요.', '홉스골 여행이 여기서 시작돼요.'], detail: '마을을 지나면 바로 호수가 펼쳐져요. 보트를 타고 호수로 나가 볼 수 있어요.',
-        photo: 'khatgal-boats', alt: '몽골 국기를 단 보트가 오가는 홉스골 호수', pos: '60% center', box: [9.10, 56.65, 15.43, 15.50], pin: [51, 125], mpin: [51, 131] },
+        photo: 'khatgal-boats', alt: '몽골 국기를 단 보트가 오가는 홉스골 호수', pos: '60% center', box: [9.10, 56.65, 15.43, 15.50], pin: [51, 125], dot: [16.83, 72.41] },
     { name: '장하이 전망대', lines: ['숲 언덕에 오르면', '옥빛 호수가 한눈에 내려다보여요.'], detail: '얕은 물가는 옥빛, 깊은 곳은 짙은 파랑이에요. 낙엽송 숲과 호수를 한 장에 담아 보세요.',
-        photo: 'lake-overlook', alt: '숲 너머로 내려다보이는 홉스골 호수', pos: '30% center', box: [9.68, 43.12, 13.64, 14.91], pin: [13, -24], mpin: [43, -24] },
+        photo: 'lake-overlook', alt: '숲 너머로 내려다보이는 홉스골 호수', pos: '30% center', box: [9.68, 43.12, 13.64, 14.91], pin: [13, -24], dot: [14.39, 54.48] },
     { name: '호숫가 게르 캠프', lines: ['호수 바로 앞 게르에서 묵어요.', '아침에는 물가를 산책해요.'], detail: '낮에는 물빛을, 밤에는 게르 위로 뜨는 별을 볼 수 있어요.',
-        photo: 'lakeshore-sky', alt: '파란 하늘 아래 홉스골 호숫가', pos: 'center 88%', box: [24.27, 43.48, 13.02, 13.86], pin: [109, 126], mpin: [113, 123] },
+        photo: 'lakeshore-sky', alt: '파란 하늘 아래 홉스골 호숫가', pos: 'center 88%', box: [24.27, 43.48, 13.02, 13.86], pin: [109, 126], dot: [33.9, 60] },
     { name: '차탄족 마을', lines: ['순록과 함께 사는 차탄족을 만나요.', '천막집과 순록을 가까이서 봐요.'], detail: '전통 옷을 입고 기념사진도 남길 수 있어요.',
-        photo: 'tsaatan-saddle', alt: '순록에 안장을 얹는 차탄족 유목민', pos: '45% center', box: [23.43, 29.03, 15.06, 15.88], pin: [-16, -22], mpin: [-16, -19] },
+        photo: 'tsaatan-saddle', alt: '순록에 안장을 얹는 차탄족 유목민', pos: '45% center', box: [23.43, 29.03, 15.06, 15.88], pin: [-16, -22], dot: [26.1, 42.07] },
     { name: '허리덜산맥', lines: ['호수 서쪽을 따라 솟은 산맥이에요.', '야생화 핀 초원과 능선을 걸어요.'], detail: '여행자가 많지 않아 우리 일행끼리 조용히 걸을 수 있어요.',
-        photo: 'khoridol-flowers', alt: '야생화 너머로 펼쳐진 허리덜산맥', pos: 'center 70%', box: [34.65, 10.06, 22.27, 23.76], pin: [-7, -23], mpin: [-7, -21] },
+        photo: 'khoridol-flowers', alt: '야생화 너머로 펼쳐진 허리덜산맥', pos: 'center 70%', box: [34.65, 10.06, 22.27, 23.76], pin: [-7, -23], dot: [45.85, 34.14] },
     { name: '소원의 바위', lines: ['보트를 타고 가는 바위섬이에요.', '소원을 빌면 이루어진다고 해요.'], detail: '섬으로 가는 동안 투명한 호수와 바위 절벽을 함께 볼 수 있어요.',
-        photo: 'wish-rock', alt: '흰 바위섬 앞을 지나는 배', pos: '20% center', box: [47.86, 49.81, 9.16, 10.48], pin: [100, 164], mpin: [165, 183] },
+        photo: 'wish-rock', alt: '흰 바위섬 앞을 지나는 배', pos: '20% center', box: [47.86, 49.81, 9.16, 10.48], pin: [100, 164], dot: [52.44, 60.34] },
 ];
 
 export const EXPERIENCES: Experience[] = [
