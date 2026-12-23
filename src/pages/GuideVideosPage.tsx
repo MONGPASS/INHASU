@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { useGuideMedia } from '../hooks/useGuideMedia';
 import { SEO } from '../components/seo/SEO';
+import { GUIDE_VIDEOS_SEO } from '../constants/publicPageSeo';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useSpotImages } from '../hooks/useSpotImages';
 import { DesktopLayout } from '../components/layout-desktop/DesktopLayout';
@@ -119,7 +120,7 @@ export function GuideVideosPage() {
         </a>
     );
     const pickList = (k: VideoKind) => { setList(k); setIndex(0); };
-    const seo = <SEO title="영상으로 보는 몽골 | 몽골 여행 가이드" description="가이드가 직접 찍은 몽골리아 은하수 유튜브 영상과 쇼츠를 모았어요." canonical="/travel-guide/videos" />;
+    const seo = <SEO title={GUIDE_VIDEOS_SEO.title} description={GUIDE_VIDEOS_SEO.description} canonical={GUIDE_VIDEOS_SEO.path} />;
 
     if (d) {
         return (

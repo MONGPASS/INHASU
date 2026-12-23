@@ -12,6 +12,7 @@ import { MW, MW_GRADIENT } from '../components/desktop-primitives/mwTokens';
 import { BRAND } from '../constants/company';
 import { SEO_CONSTANTS } from '../constants/seo';
 import { HORSE_THEME, THEME_SHARE_IMAGES, horseTours } from '../constants/themePages';
+import { THEME_SEO } from '../constants/publicPageSeo';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import type { Category } from '../types/category';
 
@@ -126,7 +127,8 @@ export const CategoryPage: React.FC = () => {
     };
 
     // ─── Structured Data (JSON-LD) for SEO ──────────────────────────
-    const seoDescription = category.landing_hero_subtitle || category.description || `${category.name} 몽골 투어를 안내합니다.`;
+    const themeSeo = Object.hasOwn(THEME_SEO, slug) ? THEME_SEO[slug] : undefined;
+    const seoDescription = themeSeo?.description || category.landing_hero_subtitle || category.description || `${category.name} 몽골 투어를 안내합니다.`;
     const seoUrl = `${SITE_URL}/category/${slug}`;
     const heroOgImage = THEME_SHARE_IMAGES[slug] || heroImages[0] || undefined;
 
@@ -167,10 +169,10 @@ export const CategoryPage: React.FC = () => {
     return (
         <>
             <SEO
-                title={`${category.name} 몽골 여행·투어`}
+                title={themeSeo?.title || `${category.name} 몽골 여행·투어`}
                 description={seoDescription}
                 canonical={`/category/${slug}`}
-                robots={!isLoadingProducts && products.length === 0 ? 'noindex, follow' : undefined}
+                robots={!themeSeo && !isLoadingProducts && products.length === 0 ? 'noindex, follow' : undefined}
                 image={heroOgImage}
                 structuredData={[collectionLd, breadcrumbLd, itemListLd]}
             />

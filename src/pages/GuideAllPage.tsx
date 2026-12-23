@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SEO } from '../components/seo/SEO';
+import { GUIDE_ALL_SEO } from '../constants/publicPageSeo';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { DesktopLayout } from '../components/layout-desktop/DesktopLayout';
 import { MobileShell } from '../components/mobile/MobileShell';
@@ -191,7 +192,7 @@ export function GuideAllPage() {
         : items.length === 0 ? empty
             : isDesktop ? (view === 'card' ? cardsPc : linesPc) : (view === 'card' ? cardsMo : linesMo);
 
-    const seo = <SEO title="전체 가이드 | 몽골 여행 가이드" description="몽골 여행 전에 알아 두면 좋은 정보를 모두 모았어요." canonical="/travel-guide/all" />;
+    const seo = <SEO title={GUIDE_ALL_SEO.title} description={GUIDE_ALL_SEO.description} canonical={GUIDE_ALL_SEO.path} />;
 
     if (isDesktop) {
         return (

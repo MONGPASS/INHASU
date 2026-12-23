@@ -1,5 +1,7 @@
 import { CALENDAR_2027_PATH, CALENDAR_2027_TITLE, CALENDAR_2027_DESCRIPTION, CALENDAR_2027_IMAGE, CALENDAR_2027_ARTICLE_ID, CALENDAR_2027_LINK_LABEL, CALENDAR_2027_HEADING } from '../../src/constants/calendar2027.ts';
-import { HORSE_THEME, THEME_SHARE_IMAGES, horseTours } from '../../src/constants/themePages.ts';
+import { HORSE_THEME, THEME_LINKS, THEME_SHARE_IMAGES, horseTours } from '../../src/constants/themePages.ts';
+import { GUIDE_ALL_SEO, GUIDE_BLOG_SEO, GUIDE_VIDEOS_SEO, QUOTE_INTRO_SEO, THEME_SEO } from '../../src/constants/publicPageSeo.ts';
+import { GUIDE_MEDIA_KEY, parseGuideMedia, shortLink, videoLink, visibleGuideMedia } from '../../src/components/guide/guideMedia.ts';
 import { SEO_CONSTANTS, isPrivateSeoPath, isPublishedMagazine } from '../../src/constants/seo.ts';
 import { BRAND, COMPANY_INFO, KAKAO_CHANNEL_URL } from '../../src/constants/company.ts';
 import { readMagazineRows } from './magazineRows.ts';
@@ -124,12 +126,20 @@ export const faqJsonLd = (faqs: { q: string; a: string }[], canonical: string): 
     mainEntity: faqs.map(faq => ({ '@type': 'Question', name: faq.q, acceptedAnswer: { '@type': 'Answer', text: faq.a } })),
 });
 
+const sharedMeta = ({ path, title, description }: { path: string; title: string; description: string }) => ({ [path]: { title: `${title} | ${BRAND.name}`, description } });
+
+/** 로그인해야 열리거나 검색에 내보내지 않는 공개 주소 — sitemap에 넣지 않는다. */
+export const UNLISTED_STATIC_PATHS = ['/guide-apply', '/custom-estimate'];
 export const PUBLIC_STATIC_META: Record<string, { title: string; description: string }> = {
     '/': { title: SEO_CONSTANTS.TITLE, description: SEO_CONSTANTS.DESCRIPTION },
     '/products': { title: '몽골 여행·몽골 투어 상품 | 몽골리아 은하수', description: '고비사막, 테를지, 홉스굴, 승마 등 몽골 여행 상품을 비교하세요. 상품별 일정, 포함 사항과 원화 가격을 확인하고 한국어로 상담하세요.' },
     [CALENDAR_2027_PATH]: { title: CALENDAR_2027_TITLE, description: CALENDAR_2027_DESCRIPTION },
     '/travel-guide': { title: '몽골 여행 가이드·준비 정보 | 몽골리아 은하수', description: '몽골 여행 전 알아 둘 명소, 일정, 준비물과 현지 정보를 몽골리아 은하수의 여행 가이드에서 확인하세요.' },
     '/travel-guide/lodging': { title: '몽골 여행 숙소 미리보기 | 몽골리아 은하수', description: '몽골리아 은하수 여행에서 묵는 호텔과 게르 캠프를 지역별로 사진과 시설로 미리 둘러보세요.' },
+    ...sharedMeta(GUIDE_ALL_SEO),
+    ...sharedMeta(GUIDE_BLOG_SEO),
+    ...sharedMeta(GUIDE_VIDEOS_SEO),
+    ...sharedMeta(QUOTE_INTRO_SEO),
     '/faq': { title: '몽골 여행 자주 묻는 질문 | 몽골리아 은하수', description: '몽골 투어 예약, 준비물, 결제와 취소에 관한 자주 묻는 질문을 확인하세요.' },
     '/reviews': { title: '몽골 여행 고객 후기 | 몽골리아 은하수', description: '몽골리아 은하수 여행 고객의 몽골 투어 후기를 확인하세요.' },
     '/custom-estimate': { title: '몽골 여행 맞춤 견적 | 몽골리아 은하수', description: '몽골 여행 일정과 인원, 희망 지역을 알려 주세요. 요청에 맞춘 몽골 투어 일정과 견적을 상담해 드립니다.' },
@@ -150,13 +160,21 @@ const imageMarkup = (image: unknown, alt: string) => {
     return url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" width="960" height="600" style="max-width:100%;height:auto" decoding="async">` : '';
 };
 const itemLinks = (items: Row[], prefix: string, nameKey = 'name') => `<ul>${items.map(item => `<li><a href="${prefix}/${encodedId(item.id)}">${escapeHtml(item[nameKey])}</a>${item.duration ? ` · ${escapeHtml(item.duration)}` : ''}${Number(item.price) > 0 ? ` · ${Number(item.price).toLocaleString('ko-KR')}원부터` : ''}</li>`).join('')}</ul>`;
+const pairList = (items: string[][]) => `<ul>${items.map(([name, line]) => `<li><strong>${escapeHtml(name)}</strong> ${escapeHtml(line)}</li>`).join('')}</ul>`;
+const outsideLinks = (items: { title: string; href: string }[]) => `<ul>${items.map(item => `<li><a href="${escapeHtml(item.href)}">${escapeHtml(item.title)}</a></li>`).join('')}</ul>`;
 const breadcrumbs = (name: string, path: string, section = '몽골 투어 상품', sectionPath = '/products') => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: '홈', item: canonicalUrl('/') },
     { '@type': 'ListItem', position: 2, name: section, item: canonicalUrl(sectionPath) },
     { '@type': 'ListItem', position: 3, name, item: canonicalUrl(path) },
 ] });
 
-export const fallbackMarkup = (page: PublicPage) => `<main id="public-page-content" style="max-width:1040px;margin:0 auto;padding:40px 24px;font-family:Pretendard,sans-serif;color:#0A1F2E;line-height:1.8"><nav aria-label="주요 메뉴"><a href="/">몽골리아 은하수</a> · <a href="/products">몽골 투어 상품</a> · <a href="/travel-guide">몽골 여행 가이드</a> · <a href="/custom-estimate">맞춤 견적</a></nav>${page.body}</main>`;
+export const fallbackMarkup = (page: PublicPage) => `<main id="public-page-content" style="max-width:1040px;margin:0 auto;padding:40px 24px;font-family:Pretendard,sans-serif;color:#0A1F2E;line-height:1.8"><nav aria-label="주요 메뉴"><a href="/">몽골리아 은하수</a> · <a href="/products">몽골 투어 상품</a> · <a href="/travel-guide">몽골 여행 가이드</a> · <a href="${QUOTE_INTRO_SEO.path}">맞춤 견적</a></nav>${page.body}</main>`;
+
+/** 테마 소개 페이지 링크. 관리자에서 숨기거나 지운 분류는 뺀다(승마는 분류가 아니라 늘 있다). */
+const themeLinks = (categories: Row[]) => {
+    const links = THEME_LINKS.filter(theme => theme.path === `/category/${HORSE_THEME.id}` || categories.some(category => theme.path === `/category/${category.id}`));
+    return `<h2>여행지별 소개</h2><ul>${links.map(theme => `<li><a href="${theme.path}">${escapeHtml(theme.label)}</a></li>`).join('')}</ul>`;
+};
 
 export async function readPublicPage(db: PublicDb, path: string): Promise<PublicPage> {
     path = path.replace(/\/+$/, '') || '/';
@@ -203,7 +221,7 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
         }
         if (faqs.length) page.body += `<h2>자주 묻는 질문</h2><dl>${faqs.map(faq => `<dt>${escapeHtml(faq.q)}</dt><dd>${escapeHtml(faq.a)}</dd>`).join('')}</dl>`;
         if (rated.length) page.body += `<h2>여행 후기</h2><ul>${rated.slice(0, 5).map(review => `<li>${escapeHtml(plainText(review.title) || plainText(review.content).slice(0, 60))} · 별점 ${Number(review.rating)}점<p>${escapeHtml(plainText(review.content).slice(0, 300))}</p></li>`).join('')}</ul>`;
-        page.body += '<p><a href="/custom-estimate">몽골 여행 상담·맞춤 견적 요청</a></p></article>';
+        page.body += `<p><a href="${QUOTE_INTRO_SEO.path}">몽골 여행 상담·맞춤 견적 요청</a></p></article>`;
         return page;
     }
     const articleMatch = path.match(/^\/travel-guide\/([^/]+)$/);
@@ -233,13 +251,18 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
         const category: Row | null = await db.prepare('SELECT * FROM categories WHERE id = ?').bind(id).first() || (id === HORSE_THEME.id ? HORSE_THEME : null);
         if (!category || category.is_active === 0 || category.is_active === false || !['product', '', null, undefined].includes(category.type) || category.id === 'all') return missing();
         const products = categoryProducts((await db.prepare("SELECT * FROM products WHERE status = 'active' ORDER BY sort_order ASC").all()).results || [], category);
-        page.title = `${category.name} 몽골 여행·투어 | ${BRAND.name}`;
-        page.description = plainText(category.landing_hero_subtitle || category.description || `${category.name} 몽골 투어 상품을 확인하세요.`).slice(0, 160);
+        const theme = Object.hasOwn(THEME_SEO, category.id) ? THEME_SEO[category.id] : undefined;
+        page.title = `${theme?.title || `${category.name} 몽골 여행·투어`} | ${BRAND.name}`;
+        page.description = theme?.description || plainText(category.landing_hero_subtitle || category.description || `${category.name} 몽골 투어 상품을 확인하세요.`).slice(0, 160);
         page.image = publicImageUrl(THEME_SHARE_IMAGES[category.id] || arrayValue(category.landing_hero_images)[0] || category.landing_hero_image || category.image) || page.image;
         page.canonical = canonicalUrl(`/category/${encodedId(category.id)}`);
-        if (!products.length) page.robots = 'noindex, follow';
+        // 테마 소개 페이지는 상품이 없어도 소개 내용이 있다. 그 밖의 빈 분류만 검색에서 뺀다.
+        if (!products.length && !theme) page.robots = 'noindex, follow';
         page.jsonLd = [breadcrumbs(category.name, `/category/${encodedId(category.id)}`), { '@context': 'https://schema.org', '@type': 'CollectionPage', name: page.title, description: page.description, url: page.canonical, inLanguage: 'ko' }];
-        page.body = `<h1>${escapeHtml(category.landing_hero_title || category.name)}</h1>${paragraphs(page.description)}${itemLinks(products, '/products')}`;
+        page.body = `<h1>${escapeHtml(theme?.heading || category.landing_hero_title || category.name)}</h1>${paragraphs(page.description)}`;
+        if (theme) page.body += `<h2>${escapeHtml(theme.listTitle)}</h2>${pairList(theme.list)}`;
+        if (products.length) page.body += `${theme ? '<h2>투어 상품</h2>' : ''}${itemLinks(products, '/products')}`;
+        if (theme) page.body += `<p><a href="${QUOTE_INTRO_SEO.path}">몽골 여행 상담·맞춤 견적 요청</a></p>`;
         return page;
     }
     const promotionMatch = path.match(/^\/promotions\/([^/]+)$/);
@@ -263,7 +286,7 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
     if (path === '/' || path === '/products') {
         const products = (await db.prepare("SELECT * FROM products WHERE status = 'active' ORDER BY sort_order ASC").all()).results || [];
         const categories = (await db.prepare("SELECT * FROM categories WHERE (is_active = 1 OR is_active IS NULL) AND (type = 'product' OR type IS NULL OR type = '') AND id != 'all' ORDER BY sort_order ASC").all()).results || [];
-        page.body = `<h1>${escapeHtml(path === '/' ? '몽골 여행·몽골 투어 전문 현지 여행사 몽골리아 은하수' : '몽골 여행·몽골 투어 상품')}</h1>${paragraphs(page.description)}<h2>지역·테마별 몽골 여행</h2>${itemLinks(categories.filter(category => products.some(product => matchesCategory(product, category))), '/category')}<h2>몽골 투어 상품</h2>${itemLinks(products.slice(0, 100), '/products')}`;
+        page.body = `<h1>${escapeHtml(path === '/' ? '몽골 여행·몽골 투어 전문 현지 여행사 몽골리아 은하수' : '몽골 여행·몽골 투어 상품')}</h1>${paragraphs(page.description)}<h2>지역·테마별 몽골 여행</h2>${itemLinks(categories.filter(category => products.some(product => matchesCategory(product, category))), '/category')}${themeLinks(categories)}<h2>몽골 투어 상품</h2>${itemLinks(products.slice(0, 100), '/products')}`;
         page.jsonLd = [{ '@context': 'https://schema.org', '@type': path === '/' ? 'WebSite' : 'CollectionPage', '@id': `${page.canonical}#${path === '/' ? 'website' : 'collection'}`, name: page.title, url: page.canonical, inLanguage: 'ko' }];
         if (path === '/') {
             page.jsonLd.push({ '@context': 'https://schema.org', '@type': 'TravelAgency', '@id': `${SEO_CONSTANTS.SITE_URL}/#organization`,
@@ -277,6 +300,29 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
     } else if (path === '/travel-guide') {
         const articles = (await readMagazineRows(db, 'created_at DESC')).filter(isPublishedMagazine);
         page.body = `<h1>몽골 여행 가이드</h1>${paragraphs(page.description)}${itemLinks(articles.slice(0, 100), '/travel-guide', 'title')}`;
+    } else if (path === GUIDE_ALL_SEO.path) {
+        const articles = (await readMagazineRows(db, 'created_at DESC')).filter(isPublishedMagazine);
+        page.body = `<h1>몽골 여행 전체 가이드</h1>${paragraphs(page.description)}${itemLinks(articles, '/travel-guide', 'title')}`;
+    } else if (path === GUIDE_BLOG_SEO.path || path === GUIDE_VIDEOS_SEO.path) {
+        // 화면과 같은 목록(관리자 ‘여행 가이드 관리’). 저장한 적이 없거나 읽지 못하면 화면처럼 처음 목록을 쓴다.
+        const saved: Row | null = await db.prepare('SELECT value FROM settings WHERE key = ?').bind(GUIDE_MEDIA_KEY).first().catch(() => null);
+        const media = visibleGuideMedia(parseGuideMedia(saved?.value));
+        page.body = path === GUIDE_BLOG_SEO.path
+            ? `<h1>몽골 여행 블로그 여행기</h1>${paragraphs(page.description)}${outsideLinks(media.blogs)}`
+            : `<h1>영상으로 보는 몽골</h1>${paragraphs(page.description)}${outsideLinks([
+                ...Object.values(media.videos).flat().map(video => ({ title: video.title, href: videoLink(video.id) })),
+                ...Object.values(media.shorts).flat().map(video => ({ title: video.title, href: shortLink(video.id) })),
+            ])}`;
+    } else if (path === QUOTE_INTRO_SEO.path) {
+        page.body = `<h1>몽골 여행 무료 견적</h1>${paragraphs(page.description)}<h2>단독투어가 특별한 이유</h2>${pairList(QUOTE_INTRO_SEO.reasons)}<h2>견적 요청 순서</h2><ol>${QUOTE_INTRO_SEO.steps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol><p><a href="/custom-estimate">무료 견적 받기</a></p>`;
+        page.jsonLd = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+            { '@type': 'ListItem', position: 1, name: '홈', item: canonicalUrl('/') },
+            { '@type': 'ListItem', position: 2, name: '맞춤 견적', item: page.canonical },
+        ] }];
+    } else if (path === '/custom-estimate') {
+        // 로그인해야 열리는 요청서다. 검색에는 소개 화면(/custom-estimate/intro)을 내보낸다.
+        page.robots = 'noindex, follow';
+        page.body = `<h1>몽골 여행 맞춤 견적</h1>${paragraphs(page.description)}<p><a href="${QUOTE_INTRO_SEO.path}">맞춤 견적 소개 보기</a></p>`;
     } else if (path === '/faq') {
         // 등록된 질문·답을 본문과 FAQ 구조화 정보로 싣는다. 표가 없거나 비어 있으면 제목만 남는다.
         const rows: Row[] = await db.prepare('SELECT question, answer FROM faqs WHERE is_active = 1 OR is_active IS NULL ORDER BY sort_order ASC').all()

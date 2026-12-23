@@ -32,6 +32,24 @@ test('테마 소개 페이지가 쓰는 사진 파일이 모두 있고 구역마
     for (const path of Object.values(THEME_SHARE_IMAGES)) assert.ok(existsSync(`public${path}`), path);
 });
 
+test('검색에 내보내는 테마 소개 글은 화면에 보이는 문구와 같다', async () => {
+    const { THEME_SEO, QUOTE_INTRO_SEO } = await load('src/constants/publicPageSeo.ts');
+    const khuvsgul = await load('src/components/theme-khuvsgul/khuvsgulContent.ts');
+    const screens = {
+        khuvsgul: { title: khuvsgul.HERO.title, items: khuvsgul.PLACES },
+        ...Object.fromEntries(THEMES.map((t) => [t.key === 'horse' ? HORSE_THEME.id : t.key, { title: t.hero.title, items: t.key === 'corporate' ? t.exps.items : t.places.items }])),
+    };
+    assert.deepEqual(Object.keys(screens).sort(), Object.keys(THEME_SEO).sort());
+    for (const [id, { title, items }] of Object.entries(screens)) {
+        assert.equal(THEME_SEO[id].heading, title, id);
+        assert.deepEqual(THEME_SEO[id].list, items.map((x) => [x.name, x.lines.filter(Boolean).join(' ')]), id);
+    }
+    const intro = readFileSync('src/components/estimate-intro/quoteIntroContent.ts', 'utf8');
+    assert.ok(intro.includes(`QUOTE_INTRO_PATH = '${QUOTE_INTRO_SEO.path}'`));
+    for (const [label, desc] of QUOTE_INTRO_SEO.reasons) assert.ok(intro.includes(`label: '${label}', desc: '${desc}'`), label);
+    for (const step of QUOTE_INTRO_SEO.steps) assert.ok(intro.includes(`title: '${step}'`), step);
+});
+
 test('승마 테마는 판매 중인 승마 투어를 정한 순서대로 보여 준다', () => {
     const [first, second] = Object.keys(HORSE_TOURS);
     assert.deepEqual(horseTours([{ id: second }, { id: 'other' }, { id: first }]).map((p) => p.id), [first, second]);

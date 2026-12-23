@@ -1,6 +1,7 @@
 import { SEO_CONSTANTS, isPublishedMagazine } from '../src/constants/seo.ts';
 import { HORSE_THEME } from '../src/constants/themePages.ts';
-import { categoryProducts, encodedId, publicImageUrl, publicProductImages, validLastmod, PUBLIC_STATIC_META } from './lib/publicSeo.ts';
+import { THEME_SEO } from '../src/constants/publicPageSeo.ts';
+import { categoryProducts, encodedId, publicImageUrl, publicProductImages, validLastmod, PUBLIC_STATIC_META, UNLISTED_STATIC_PATHS } from './lib/publicSeo.ts';
 import { readMagazineRows } from './lib/magazineRows.ts';
 
 interface Env { DB: D1Database }
@@ -15,12 +16,13 @@ export async function readSitemapEntries(db: any): Promise<SitemapEntry[]> {
     const magazines: Row[] = await readMagazineRows(db);
     const promotions: Row[] = (await db.prepare('SELECT * FROM promotions WHERE is_active = 1').all()).results || [];
     // Do not invent today's date for unchanged static pages, priority or change frequency.
-    const entries: SitemapEntry[] = Object.keys(PUBLIC_STATIC_META).filter(path => path !== '/guide-apply').map(path => ({ path }));
+    const entries: SitemapEntry[] = Object.keys(PUBLIC_STATIC_META).filter(path => !UNLISTED_STATIC_PATHS.includes(path)).map(path => ({ path }));
     for (const product of products) entries.push({ path: `/products/${encodedId(product.id)}`, lastmod: validLastmod(product.updated_at || product.created_at), images: publicProductImages(product).slice(0, 5) });
     if (!categories.some(category => category.id === HORSE_THEME.id)) categories.push(HORSE_THEME);
     const active = products.filter(product => product.status === 'active');
     for (const category of categories) {
-        if (!categoryProducts(active, category).length) continue;
+        // 테마 소개 페이지는 상품이 없어도 소개 내용이 있어 넣는다(publicSeo.ts의 noindex 규칙과 같다).
+        if (!Object.hasOwn(THEME_SEO, category.id) && !categoryProducts(active, category).length) continue;
         entries.push({ path: `/category/${encodedId(category.id)}` });
     }
     for (const magazine of magazines.filter(isPublishedMagazine)) entries.push({ path: `/travel-guide/${encodedId(magazine.id)}`, lastmod: validLastmod(magazine.updated_at || magazine.created_at), images: [publicImageUrl(magazine.thumbnail || magazine.image)].filter((image): image is string => !!image) });

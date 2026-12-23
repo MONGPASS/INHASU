@@ -11,6 +11,8 @@ import { readPublicPage, fallbackMarkup, publicImageUrl, plainText, productJsonL
 import { readSitemapEntries, renderSitemap, onRequestGet as sitemap } from '../functions/sitemap.xml.ts';
 import { onRequestGet as publicPage } from '../functions/[[path]].ts';
 import { isPrivateSeoPath, isPublishedMagazine, SEO_CONSTANTS } from '../src/constants/seo.ts';
+import { THEME_SEO } from '../src/constants/publicPageSeo.ts';
+import { THEME_LINKS } from '../src/constants/themePages.ts';
 
 async function fixture() {
     const raw = new DatabaseSync(':memory:');
@@ -155,6 +157,66 @@ test('sitemap publishes only canonical public pages/images and real update times
         assert.equal(entries.find(entry => entry.path === '/').lastmod, undefined);
         assert.doesNotMatch(xml, /<priority>|<changefreq>/);
         assert.equal(entries.find(entry => entry.path === '/category/terelj').lastmod, undefined);
+    } finally { db.raw.close(); }
+});
+
+test('소개·가이드 하위 화면은 404가 아니라 자기 제목과 내용으로 열리고 sitemap에 들어간다', async () => {
+    const db = await fixture();
+    try {
+        const paths = ['/custom-estimate/intro', '/travel-guide/all', '/travel-guide/blog', '/travel-guide/videos'];
+        const listed = (await readSitemapEntries(db)).map(entry => entry.path);
+        const titles = new Set();
+        for (const path of paths) {
+            const page = await readPublicPage(db, path);
+            assert.equal(page.status, 200, path);
+            assert.doesNotMatch(page.robots, /noindex/, path);
+            assert.equal(page.canonical, `https://mongolia-milkyway.com${path}`);
+            assert.match(page.body, /<h1>/, path);
+            titles.add(page.title);
+            assert.ok(listed.includes(path), path);
+        }
+        assert.equal(titles.size, paths.length);
+        const all = await readPublicPage(db, '/travel-guide/all');
+        assert.match(all.body, /href="\/travel-guide\/article-one"/);
+        assert.doesNotMatch(all.body, /article-draft/);
+
+        // 블로그·영상은 관리자가 저장한 목록에서 숨긴 것을 뺀다
+        const media = { blogs: [{ key: 'a', kind: '여행 팁', series: '팁', title: '보이는 <글>', href: 'https://blog.naver.com/a/1' }, { key: 'b', kind: '여행 팁', series: '팁', title: '숨긴 글', href: 'https://blog.naver.com/a/2', hidden: true }], videos: [{ id: 'idpAkbHGN_0', kind: 'VLOG', badge: 'VLOG', title: '초원 영상' }], shorts: [] };
+        db.raw.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('guide_media_v1', JSON.stringify(media));
+        const blog = await readPublicPage(db, '/travel-guide/blog');
+        assert.match(blog.body, /href="https:\/\/blog.naver.com\/a\/1">보이는 &lt;글&gt;</);
+        assert.doesNotMatch(blog.body, /숨긴 글/);
+        assert.match((await readPublicPage(db, '/travel-guide/videos')).body, /watch\?v=idpAkbHGN_0">초원 영상</);
+
+        // 로그인해야 열리는 견적 요청서 대신 소개 화면을 내보낸다
+        assert.equal(listed.includes('/custom-estimate'), false);
+        assert.match((await readPublicPage(db, '/custom-estimate')).robots, /noindex/);
+        assert.equal((await readPublicPage(db, '/travel-guide/none')).status, 404);
+    } finally { db.raw.close(); }
+});
+
+test('테마 소개 페이지는 상품이 없어도 소개 글로 검색에 나가고, 숨긴 분류는 나가지 않는다', async () => {
+    const db = await fixture();
+    try {
+        assert.deepEqual(Object.keys(THEME_SEO).map(id => `/category/${id}`).sort(), THEME_LINKS.map(link => link.path).sort());
+        for (const id of Object.keys(THEME_SEO)) if (id !== 'horse-riding-tour') db.raw.prepare('INSERT INTO categories (id,name,description,type,is_active) VALUES (?,?,?,?,?)').run(id, `분류 ${id}`, '짧은 설명', 'product', 1);
+        const listed = (await readSitemapEntries(db)).map(entry => entry.path);
+        const home = await readPublicPage(db, '/');
+        for (const [id, seo] of Object.entries(THEME_SEO)) {
+            const page = await readPublicPage(db, `/category/${id}`);
+            assert.equal(page.status, 200, id);
+            assert.doesNotMatch(page.robots, /noindex/, id);
+            assert.equal(page.title, `${seo.title} | 몽골리아 은하수`);
+            assert.equal(page.description, seo.description);
+            assert.ok(seo.description.length >= 80 && seo.description.length <= 160, `${id} 설명 ${seo.description.length}자`);
+            for (const [name] of seo.list) assert.ok(page.body.includes(`<strong>${name}</strong>`), `${id} ${name}`);
+            assert.ok(listed.includes(`/category/${id}`), id);
+            assert.ok(home.body.includes(`href="/category/${id}"`), id);
+        }
+        db.raw.prepare('UPDATE categories SET is_active = 0 WHERE id = ?').run('corporate');
+        assert.equal((await readPublicPage(db, '/category/corporate')).status, 404);
+        assert.equal((await readSitemapEntries(db)).some(entry => entry.path === '/category/corporate'), false);
+        assert.doesNotMatch((await readPublicPage(db, '/')).body, /category\/corporate/);
     } finally { db.raw.close(); }
 });
 

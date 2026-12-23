@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { useGuideMedia } from '../hooks/useGuideMedia';
 import { SEO } from '../components/seo/SEO';
+import { GUIDE_BLOG_SEO } from '../constants/publicPageSeo';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useSpotImages } from '../hooks/useSpotImages';
 import { DesktopLayout } from '../components/layout-desktop/DesktopLayout';
@@ -99,7 +100,7 @@ export function GuideBlogPage() {
         </a>
     );
 
-    const seo = <SEO title="블로그 여행기 | 몽골 여행 가이드" description="현지 여행사가 직접 다녀온 투어 후기와 여행 팁, 몽골 단기선교 이야기를 모았어요." canonical="/travel-guide/blog" />;
+    const seo = <SEO title={GUIDE_BLOG_SEO.title} description={GUIDE_BLOG_SEO.description} canonical={GUIDE_BLOG_SEO.path} />;
     const heroBlock = (
         <>
             {hero && <img src={hero} alt="" style={{ position: 'absolute', inset: 0, ...COVER }} />}
