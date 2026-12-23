@@ -64,6 +64,12 @@ test('저장한 사진과 설명은 어느 구역에든 남는다', () => {
     assert.equal(view.lines.find(line => line.text === '자유 시간').note, '쉬어요');
 });
 
+test('대표 명소가 없는 상품에 불러온 일정은 일정 항목의 둘째 사진으로 위 사진을 채운다', () => {
+    const [view] = model.buildDayViews([{ dayInfo: day.dayInfo, events: [item('모터보트 체험', '', ['/b1', '/b2']), item('승마 체험', '', ['/h1', '/h2'])] }]);
+    assert.deepEqual(view.photos, ['/hero', '/b2', '/h2']);
+    assert.deepEqual([view.main.image, view.cards[0].image], ['/b1', '/h1']);
+});
+
 test('다른 상품에서 불러온 일정도 같은 결과로 그린다', () => {
     const blocks = [{ id: 'a', type: 'dayInfo', content: day.dayInfo }, ...day.events.map((block, i) => ({ id: `t${i}`, ...block }))];
     const [info, ...events] = cloneItineraryBlocks(blocks, 1);

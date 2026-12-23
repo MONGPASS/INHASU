@@ -167,9 +167,10 @@ export function buildDayViews(groups: DayGroup[], options: { spots?: Representat
         const stored = [...new Set(own)];
         const items = events.filter(b => b.type === 'timeline').map(b => b.content as TimelineContent).filter(Boolean);
         const itemPhotos = items.flatMap(t => (t.images ?? []).filter(Boolean));
-        // 그날 사진이 3장보다 적으면 같은 여행지 명소 사진 → 일정 항목 사진 순서로 채운다
+        // 그날 사진이 3장보다 적으면 같은 여행지 명소 사진 → 일정 항목의 둘째 사진 순서로 채운다
         const spotPhotos = [spot?.img ?? '', ...(spot?.subImgs ?? [])].filter(src => src && !itemPhotos.includes(src));
-        const photos = [...new Set([...stored, ...spotPhotos])].slice(0, 3);
+        const secondPhotos = items.flatMap(t => (t.images ?? []).filter(Boolean).slice(1));
+        const photos = [...new Set([...stored, ...spotPhotos, ...secondPhotos])].slice(0, 3);
         if (photos.length === 0 && itemPhotos.length > 0) photos.push(itemPhotos[0]);
         const extra = stored.filter(src => !photos.includes(src));
 
@@ -185,7 +186,7 @@ export function buildDayViews(groups: DayGroup[], options: { spots?: Representat
         const rest = withPhoto.filter(t => t !== nightItem);
         const scenic = rest.filter(t => !ROUTINE.test(t.title ?? ''));
         const mainItem = scenic.find(t => known && findPlace(t.title ?? '')?.en === known.en)
-            ?? scenic[0] ?? (rest.length === 1 && !nightItem ? rest[0] : null);
+            ?? scenic[0] ?? (rest.length === 1 && !nightItem && extra.length === 0 ? rest[0] : null);
         const main = mainItem ? toScene(mainItem) : null;
         const cardItems = rest.filter(t => t !== mainItem);
         const cards = [
