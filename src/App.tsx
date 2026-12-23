@@ -6,7 +6,6 @@ import { Login } from './pages/Login'
 const TourProducts = lazy(() => import('./pages/TourProducts').then(module => ({ default: module.TourProducts })))
 const ProductDetail = lazy(() => import('./pages/ProductDetail').then(module => ({ default: module.ProductDetail })))
 const DocumentItinerary = lazy(() => import('./pages/DocumentItinerary').then(module => ({ default: module.DocumentItinerary })))
-const ItineraryReview = lazy(() => import('./pages/ItineraryReview'))
 const DocumentContract = lazy(() => import('./pages/DocumentContract').then(module => ({ default: module.DocumentContract })))
 const CategoryPage = lazy(() => import('./pages/CategoryPage').then(module => ({ default: module.CategoryPage })))
 const About = lazy(() => import('./pages/About').then(module => ({ default: module.About })))
@@ -146,7 +145,6 @@ function App() {
         {!isAdminRoute && !isGuidePrintRoute && !isContractPreview && <FloatingConsultation />}
         <Suspense fallback={<PageLoader />}>
           <Routes>
-            {!/(^|\.)mongolia-milkyway\.com$/.test(window.location.hostname) && <Route path="/itinerary-review" element={<ItineraryReview />} />}
             <Route path="/login" element={<Login />} />
             <Route path="/" element={
               <Layout>
