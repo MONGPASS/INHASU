@@ -5,7 +5,7 @@ import { ImageLightbox } from '../../common/ImageLightbox';
 import { ResponsiveProductImage } from '../../common/ResponsiveProductImage';
 import { ScaledDesign } from './DesignBlockView';
 import { activityIcons } from './itineraryIcons';
-import { buildDayViews, isWinterTour, stayTags, type DayGroup, type DayView, type ItineraryBlock, type Scene } from './itineraryDayModel';
+import { buildDayViews, isNone, isWinterTour, stayTags, type DayGroup, type DayView, type ItineraryBlock, type Scene } from './itineraryDayModel';
 import './DesignItinerary.css';
 
 /**
@@ -248,7 +248,8 @@ function DaySection({ d, view, label, showLabel, S, onOpen }: { d: DayInfoConten
     const place = view.place || title;
     const meals = [['조식', d.meals?.breakfast], ['중식', d.meals?.lunch], ['석식', d.meals?.dinner]].filter(([, value]) => value?.trim()) as [string, string][];
     const icons = activityIcons(view.lines.map(line => line.text));
-    const hasLeft = !!(view.placeEn || d.dayDate || meals.length > 0 || d.accommodation);
+    const hasStay = !!d.accommodation?.trim() && !isNone(d.accommodation);
+    const hasLeft = !!(view.placeEn || d.dayDate || meals.length > 0 || hasStay);
     const hasPlan = view.lines.length > 0 || !!view.move;
     const [hero, ...small] = view.photos;
     // 사진 카드는 두 칸씩, 홀수면 첫 장을 넓게
@@ -289,12 +290,12 @@ function DaySection({ d, view, label, showLabel, S, onOpen }: { d: DayInfoConten
                                     <div style={{ padding: `${S.mealPad}px 0`, borderBottom: `1px solid ${RULE}` }}>
                                         {meals.map(([name, value]) => (
                                             <div key={name} style={{ display: 'flex', gap: S.mealGap, fontSize: S.meal, lineHeight: S.mealLine }}>
-                                                <span style={{ flex: 'none', fontWeight: 800, color: HEAD }}>{name}</span><span style={{ color: BODY }}>{value === name ? '포함' : value}</span>
+                                                <span style={{ flex: 'none', fontWeight: 800, color: HEAD }}>{name}</span><span style={{ color: BODY }}>{isNone(value) ? '불포함' : value === name ? '포함' : value}</span>
                                             </div>
                                         ))}
                                     </div>
                                 )}
-                                {d.accommodation && <Stay d={d} S={S} onOpen={onOpen} />}
+                                {hasStay && <Stay d={d} S={S} onOpen={onOpen} />}
                             </div>
                         )}
                         {hasPlan && (

@@ -37,7 +37,7 @@ const PLACES: Place[] = [
     { en: 'YOLYN AM', names: ['욜링암', '욜린암'], tip: '협곡 길은 고르지 않고 계곡물이 흘러 미끄러워요. 편한 운동화를 신고, 승마 때는 마부의 안내를 꼭 따라 주세요.' },
     { en: 'BAYANZAG', names: ['바양작', '바얀작', '바양자그'], tip: '절벽 가장자리는 흙이 무르니 가까이 다가가지 마세요. 해 질 녘 사진은 가이드가 추천하는 자리에서 찍어요.' },
     { en: 'TSAGAAN SUVARGA', names: ['차강소브라가', '차간소브락', '차강소브락', '차간소브라가', '차강수와라가'], tip: '꼭 운동화를 신고 골짜기로 내려가 보세요. 경사가 있으니 미끄러지지 않게 조심해요.' },
-    { en: 'BAGA GAZRIIN CHULUU', names: ['바가가즈링', '바가가자르', '바가가즈'], tip: '바위 지대는 돌이 많고 미끄러워요. 운동화를 신고, 바위에 오를 때는 가이드 안내에 따라 주세요.' },
+    { en: 'BAGA GAZRIIN CHULUU', names: ['바가가즈링', '바그가즈', '바가가즈린', '바가가자르', '바가가즈'], tip: '바위 지대는 돌이 많고 미끄러워요. 운동화를 신고, 바위에 오를 때는 가이드 안내에 따라 주세요.' },
     { en: 'IKH GAZRIIN CHULUU', names: ['이흐가즈링', '이흐가자르', '이흐가즈'] },
     { en: 'TERELJ', names: ['테를지', '테렐지', '고르히'] },
     { en: 'ULAANBAATAR', names: ['울란바토르', '울란바타르'] },
@@ -77,12 +77,15 @@ export function dayPlaceName(title?: string): string {
 }
 
 /** 설명에 따로 한 줄로 적은 「이동 6시간 내외」 — 소개 글에서 빼 일정 칸의 제목 아래에 둔다 */
+const HOURS_LINE = /^(?:약\s*)?\d+(?:\s*[-~]\s*\d+)?\s*시간(?:\s*(?:내외|정도|거리|이상))?$/;
 const MOVE_LINE = /^(?:총\s*)?이동(?:\s*(?:시간|거리))?\s*[:：]?\s*(?:약\s*)?\d[^\n]{0,30}$/;
 export function splitDescription(text?: string): { intro: string; move: string } {
     const move: string[] = [];
     const intro = (text ?? '').split('\n').filter(line => {
-        if (!MOVE_LINE.test(line.trim())) return true;
-        move.push(line.trim());
+        // 「7-8시간」처럼 시간만 적은 줄도 그날 이동 시간이다
+        const hours = HOURS_LINE.test(line.trim());
+        if (!hours && !MOVE_LINE.test(line.trim())) return true;
+        move.push(hours ? `이동 ${line.trim()}` : line.trim());
         return false;
     });
     return { intro: intro.join('\n').replace(/\n{3,}/g, '\n\n').trim(), move: move.join(' · ') };
@@ -98,14 +101,19 @@ export function findSpot(name: string, spots: RepresentativeSpotSnapshot[]): Rep
         .sort((a, b) => a.name.length - b.name.length)[0] ?? null;
 }
 
+/** 「조식x」「숙소X」처럼 없다고 적은 값 */
+export const isNone = (value?: string) => /^(?:조식|중식|석식|숙소|숙박)?\s*[xX×✕]$/.test((value ?? '').trim());
+
 export interface StayTag { label: string; on: boolean }
 /** 「전기O」「샤워X」처럼 저장된 시설을 「전기 가능」「샤워 없음」으로, 나머지는 그대로 */
 export function stayTags(d: DayInfoContent): StayTag[] {
-    const raw = [d.accommodationType, d.accommodationOccupancy, ...(d.accommodationAmenities ?? []), ...(d.accommodationRoomAmenities ?? []), ...(d.accommodationSharedFacilities ?? [])];
+    const raw = [d.accommodationType, d.accommodationOccupancy, ...(d.accommodationAmenities ?? []), ...(d.accommodationRoomAmenities ?? []), ...(d.accommodationSharedFacilities ?? [])]
+        // 「전기 O 샤워 O 인터넷 가능」처럼 한 칸에 이어 적은 시설은 나눈다
+        .flatMap(value => (typeof value === 'string' ? value.split(/(?<=[가-힣]\s*[OXox○×✕])\s+(?=[가-힣])/) : []));
     const seen = new Set<string>();
     const tags: StayTag[] = [];
     for (const value of raw) {
-        const text = typeof value === 'string' ? value.trim() : '';
+        const text = value.trim();
         if (!text || text === d.accommodation?.trim()) continue;
         const marked = text.match(/^(.*[가-힣])\s*[:：]?\s*([OXox○×✕])$/);
         const on = !marked || /[Oo○]/.test(marked[2]);
@@ -144,9 +152,9 @@ export interface DayView {
     tip: string;
 }
 
-const NIGHT = /은하수\s*(?:헌팅|감상|관측|관찰|보기|촬영|체험|사진)|^은하수$|별\s*(?:보기|감상|관측|구경)|별밤|별빛/;
+const NIGHT = /은하수\s*(?:헌[팅텡]|감상|관측|관찰|보기|촬영|체험|사진)|^은하수$|별\s*(?:보기|감상|관측|구경)|별밤|별빛/;
 /** 여행지 장면이 아닌 진행 항목 — 큰 장면으로는 고르지 않는다 */
-const ROUTINE = /픽업|샌딩|체크\s*인|체크\s*아웃|장보기|환전|유심|식사|조식|중식|석식|공항|휴식|투어 종료/;
+const ROUTINE = /픽업|샌딩|체크\s*인|체크\s*아웃|장보기|환전|유심|식사|조식|중식|석식|공항|휴식|투어 종료|미팅|(?:이동|출발)$/;
 /** 사진 카드에 얹을 수 있는 설명 길이. 더 길면 일정 목록의 그 항목 아래에 둔다 */
 const CARD_NOTE = 40;
 

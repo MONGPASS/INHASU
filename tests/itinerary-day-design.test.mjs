@@ -90,3 +90,15 @@ test('시설 표기와 활동 아이콘', () => {
     assert.deepEqual(labels('승마체험', '승마 투어', '은하수 헌팅'), ['승마', '별 보기']);
     assert.deepEqual(labels('조식', '점심식사'), []);
 });
+
+test('운영 일정에 섞여 있는 표기도 정리해 보여 준다', () => {
+    assert.deepEqual(model.splitDescription('사막입니다.\n\n7-8시간'), { intro: '사막입니다.', move: '이동 7-8시간' });
+    assert.equal(model.splitDescription('이동 6시간 내외').move, '이동 6시간 내외');
+    assert.equal(model.splitDescription('승마 2시간 체험').move, '');
+    assert.ok(model.isNone('조식x') && model.isNone('숙소X') && !model.isNone('캠프식'));
+    assert.deepEqual(model.stayTags({ accommodationAmenities: ['전기 O 샤워 X 인터넷 가능'] }).map(t => t.label), ['전기 가능', '샤워 없음', '인터넷 가능']);
+    assert.equal(model.findPlace('바그가즈린촐로').en, 'BAGA GAZRIIN CHULUU');
+    const photo = (title, src) => ({ type: 'timeline', content: { title, description: '', images: [src] } });
+    const [view] = model.buildDayViews([{ dayInfo: { title: '차강소브라가' }, events: [photo('가이드 미팅 후 차강소브락 이동', '/meet'), photo('차강소브라가 도착 / 트래킹', '/walk')] }]);
+    assert.equal(view.main.image, '/walk');
+});
