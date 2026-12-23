@@ -617,29 +617,29 @@ export async function ensureSiteSchema(db: D1): Promise<string[]> {
     return log;
 }
 
-let ready: Promise<void> | null = null;
+let ready = false;
 
 /**
  * 요청을 처리하기 전에 사이트 표가 준비됐는지 확인한다. 서버 인스턴스마다 처음 한 번만 조회 한 번을 쓰고,
  * 버전이 맞으면 아무것도 하지 않는다. 처음 배포한 데이터베이스이거나 정의가 바뀌었으면 그때 맞춘다.
  * 실패해도 요청을 막지 않는다(다음 요청 때 다시 시도).
+ * ⚠ 진행 중인 확인(Promise)을 요청끼리 나눠 쓰지 말 것 — 처음 요청이 중간에 끊기면 Cloudflare가 그 조회를 버려
+ *   Promise가 끝나지 않고, 그것을 기다리는 다음 요청이 모두 멈춘다(2026-12-23). 끝난 사실만 기억한다.
  */
-export function siteSchemaReady(db: D1): Promise<void> {
-    if (!ready) {
-        ready = (async () => {
-            try {
-                const row = await db.prepare("SELECT v FROM schema_meta WHERE k = 'site'").first();
-                if (row && Number((row as any).v) >= SITE_SCHEMA_VERSION) return;
-            } catch {
-                // schema_meta 가 아직 없다 = 처음
-            }
-            await ensureSiteSchema(db);
-            await db.prepare('CREATE TABLE IF NOT EXISTS schema_meta (k TEXT PRIMARY KEY, v TEXT)').run();
-            await db.prepare("INSERT OR REPLACE INTO schema_meta (k, v) VALUES ('site', ?)").bind(String(SITE_SCHEMA_VERSION)).run();
-        })().catch((e) => {
-            ready = null;
-            console.error('site schema setup failed:', e);
-        });
+export async function siteSchemaReady(db: D1): Promise<void> {
+    if (ready) return;
+    try {
+        try {
+            const row = await db.prepare("SELECT v FROM schema_meta WHERE k = 'site'").first();
+            if (row && Number((row as any).v) >= SITE_SCHEMA_VERSION) { ready = true; return; }
+        } catch {
+            // schema_meta 가 아직 없다 = 처음
+        }
+        await ensureSiteSchema(db);
+        await db.prepare('CREATE TABLE IF NOT EXISTS schema_meta (k TEXT PRIMARY KEY, v TEXT)').run();
+        await db.prepare("INSERT OR REPLACE INTO schema_meta (k, v) VALUES ('site', ?)").bind(String(SITE_SCHEMA_VERSION)).run();
+        ready = true;
+    } catch (e) {
+        console.error('site schema setup failed:', e);
     }
-    return ready;
 }

@@ -122,6 +122,18 @@ test('siteSchemaReady 는 버전이 맞으면 다시 만들지 않는다', async
     assert.ok(columnsOf(db.raw, 'products').includes('representative_spots'));
 });
 
+test('처음 요청이 중간에 끊겨도 다음 요청은 기다리지 않는다', async () => {
+    const { siteSchemaReady, SITE_SCHEMA_VERSION } = await loadSiteSchema();
+    const cut = { prepare: () => ({ first: () => new Promise(() => {}) }) };
+    void siteSchemaReady(cut);
+    let reads = 0;
+    const db = { prepare: () => ({ first: async () => { reads++; return { v: String(SITE_SCHEMA_VERSION) }; } }) };
+    const waited = await Promise.race([siteSchemaReady(db).then(() => 'ok'), new Promise(resolve => setTimeout(() => resolve('멈춤'), 500))]);
+    assert.equal(waited, 'ok');
+    await siteSchemaReady(db);
+    assert.equal(reads, 1);
+});
+
 test('v2 상품 표는 대표 명소 칸을 자동 추가하고 기존 판매 포인트와 고객 문서를 보존한다', async () => {
     const { siteSchemaReady, ensureSiteSchema, SITE_SCHEMA_VERSION } = await loadSiteSchema();
     const db = quoteOnlyDatabase();
