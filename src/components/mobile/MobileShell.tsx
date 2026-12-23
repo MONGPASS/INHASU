@@ -167,7 +167,7 @@ export function MobileShell({ children, home = false, navRow = home, title, onBa
         enabled: panelOpen,
         staleTime: 1000 * 60 * 5,
         queryFn: async () => {
-            const data = await api.products.list();
+            const data = await api.products.tours();
             if (!Array.isArray(data)) return [];
             return data
                 .filter((p: { status?: string }) => p.status === 'active' || !p.status)

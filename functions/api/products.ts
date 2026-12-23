@@ -45,15 +45,21 @@ const savePackageType = async (db: any, id: string, data: any) => {
     }
 };
 
-// GET /api/products
+const SUMMARY_COLUMNS = 'id, name, category, price, original_price, is_popular, is_featured, popular, featured, status, package_type, main_images, duration, tags, sort_order, created_at';
+// 상세 디자인 블록에서 ‘지도 경유지’ 한 칸만 꺼낸다(themeProducts.ts의 mapStops와 같은 규칙: 비어 있지 않은 첫 블록).
+const MAP_STOPS = `(SELECT json_extract(b.value, '$.content.values.map_stops') FROM json_each(CASE WHEN json_valid(products.detail_blocks) THEN products.detail_blocks ELSE '[]' END) b
+    WHERE b.type = 'object' AND json_type(b.value, '$.content.values.map_stops') = 'text' AND trim(json_extract(b.value, '$.content.values.map_stops'), ' ' || char(9, 10, 13)) <> '' ORDER BY b.id LIMIT 1)`;
+
+// GET /api/products (?summary=1 카드용 짧은 목록, ?summary=tour 소개 글·예약 수·지도 경유지까지)
 app.get('/', async (c) => {
     const db = c.env.DB;
     try {
         const adminView = await hasAdminSession(c);
         const published = adminView ? '' : " WHERE status = 'active'";
         // Home cards need no long itinerary/detail JSON; keep the initial response small.
-        const fields = c.req.query('summary') === '1'
-            ? 'id, name, category, price, original_price, is_popular, is_featured, popular, featured, status, package_type, main_images, duration, tags, sort_order, created_at'
+        const summary = c.req.query('summary');
+        const fields = summary === '1' ? SUMMARY_COLUMNS
+            : summary === 'tour' ? `${SUMMARY_COLUMNS}, description, booking_count, ${MAP_STOPS} AS map_stops`
             : '*';
         let result;
         try {
@@ -86,6 +92,7 @@ app.get('/', async (c) => {
             isPopular: p.is_popular === 1 || p.popular === 1,
             sortOrder: p.sort_order || 0,
             packageType: toPackageType(p.package_type),
+            ...(summary === 'tour' ? { mapStops: p.map_stops || '' } : {}),
         }));
         return c.json(parsed);
     } catch (e: any) {

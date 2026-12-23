@@ -60,6 +60,8 @@ export default defineConfig({
   build: {
     // dist 비우기는 scripts/clean-dist.mjs 가 한다 (Node 24 의 rmSync 가 한글 파일명에서 충돌)
     emptyOutDir: false,
+    // scripts/route-assets.mjs가 읽고 지운다
+    manifest: true,
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
       output: {

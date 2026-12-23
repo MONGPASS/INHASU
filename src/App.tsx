@@ -3,12 +3,8 @@ import { useEffect, Suspense, lazy } from 'react'
 import { Layout } from './components/layout/Layout'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
-const TourProducts = lazy(() => import('./pages/TourProducts').then(module => ({ default: module.TourProducts })))
-const ProductDetail = lazy(() => import('./pages/ProductDetail').then(module => ({ default: module.ProductDetail })))
 const DocumentItinerary = lazy(() => import('./pages/DocumentItinerary').then(module => ({ default: module.DocumentItinerary })))
 const DocumentContract = lazy(() => import('./pages/DocumentContract').then(module => ({ default: module.DocumentContract })))
-const CategoryPage = lazy(() => import('./pages/CategoryPage').then(module => ({ default: module.CategoryPage })))
-const About = lazy(() => import('./pages/About').then(module => ({ default: module.About })))
 import { AdminGuard } from './components/auth/AdminGuard'
 import { AuthGuard } from './components/auth/AuthGuard'
 import { CustomerAccessGuard } from './components/auth/CustomerAccessGuard'
@@ -19,17 +15,22 @@ import { NotificationProvider } from './contexts/NotificationContext'
 import { FloatingConsultation } from './components/common/FloatingConsultation'
 import { AdminWorkspaceProvider } from './components/admin/AdminWorkspaceContext'
 import { adminPageLoaders } from './lib/adminPagePreload'
+import { publicPages } from './lib/pagePreload'
 import { legacyQuoteCustomerHref } from './utils/customerWorkspaceRoutes'
+
+// 손님이 많이 여는 화면은 미리 받아 둘 수 있게 따로 모아 두었다(lib/pagePreload.ts)
+const {
+    tours: TourProducts, tour: ProductDetail, category: CategoryPage,
+    guide: TravelGuide, guideAll: GuideAllPage, guideBlog: GuideBlogPage, guideVideos: GuideVideosPage, guideLodging: GuideLodgingPage, article: TravelGuideDetail,
+    calendar: Calendar2027, reviews: UserReviews, review: ReviewDetail, estimateIntro: CustomEstimateIntro, faq: FAQPage, about: About, promotions: Promotions,
+} = publicPages;
 
 // Lazy Load Pages - Handling Named Exports
 const Reservation = lazy(() => import('./pages/Reservation').then(module => ({ default: module.Reservation })))
 const Payment = lazy(() => import('./pages/Payment').then(module => ({ default: module.Payment })))
 const ReservationComplete = lazy(() => import('./pages/ReservationComplete').then(module => ({ default: module.ReservationComplete })))
-const UserReviews = lazy(() => import('./pages/UserReviews').then(module => ({ default: module.UserReviews })))
 const ReviewWrite = lazy(() => import('./pages/ReviewWrite').then(module => ({ default: module.ReviewWrite })))
-const ReviewDetail = lazy(() => import('./pages/ReviewDetail').then(module => ({ default: module.ReviewDetail })))
 const CustomEstimate = lazy(() => import('./pages/CustomEstimate').then(module => ({ default: module.CustomEstimate })))
-const CustomEstimateIntro = lazy(() => import('./pages/CustomEstimateIntro').then(module => ({ default: module.CustomEstimateIntro })))
 const EstimateDetail = lazy(() => import('./pages/EstimateDetail').then(module => ({ default: module.EstimateDetail })))
 const EstimateComplete = lazy(() => import('./pages/EstimateComplete').then(module => ({ default: module.EstimateComplete })))
 const CustomerLink = lazy(() => import('./pages/CustomerLink').then(module => ({ default: module.CustomerLink })))
@@ -39,19 +40,10 @@ const TravelMateDetail = lazy(() => import('./pages/TravelMateDetail').then(modu
 const TravelMateWrite = lazy(() => import('./pages/TravelMateWrite').then(module => ({ default: module.TravelMateWrite })))
 const ChatList = lazy(() => import('./pages/ChatList').then(module => ({ default: module.ChatList })))
 const ChatRoom = lazy(() => import('./pages/ChatRoom').then(module => ({ default: module.ChatRoom })))
-const Calendar2027 = lazy(() => import('./pages/Calendar2027').then(module => ({ default: module.Calendar2027 })))
-const TravelGuide = lazy(() => import('./pages/TravelGuide').then(module => ({ default: module.TravelGuide })))
-const GuideAllPage = lazy(() => import('./pages/GuideAllPage'))
-const GuideBlogPage = lazy(() => import('./pages/GuideBlogPage'))
-const GuideVideosPage = lazy(() => import('./pages/GuideVideosPage'))
-const GuideLodgingPage = lazy(() => import('./pages/GuideLodgingPage'))
-const TravelGuideDetail = lazy(() => import('./pages/TravelGuideDetail').then(module => ({ default: module.TravelGuideDetail })))
-const FAQPage = lazy(() => import('./pages/FAQ').then(module => ({ default: module.FAQPage })))
 const TermsOfService = lazy(() => import('./pages/TermsOfService').then(module => ({ default: module.TermsOfService })))
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy').then(module => ({ default: module.PrivacyPolicy })))
 const GuideApply = lazy(() => import('./pages/GuideApply').then(module => ({ default: module.GuideApply })))
 const BookingFlow = lazy(() => import('./pages/BookingFlow').then(module => ({ default: module.BookingFlow })))
-const Promotions = lazy(() => import('./pages/Promotions').then(module => ({ default: module.Promotions })))
 const PromotionDetail = lazy(() => import('./pages/PromotionDetail').then(module => ({ default: module.PromotionDetail })))
 const Contact = lazy(() => import('./pages/Contact').then(module => ({ default: module.Contact })))
 

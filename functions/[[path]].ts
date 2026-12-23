@@ -1,4 +1,5 @@
 import { SEO_CONSTANTS, isPrivateSeoPath } from '../src/constants/seo.ts';
+import { earlyMarkup, preloadMarkup, readSeed, routeFiles, seedMarkup } from './lib/pageBoot.ts';
 import { fallbackMarkup, readPublicPage, PUBLIC_STATIC_META } from './lib/publicSeo.ts';
 
 interface Env { DB: D1Database; ASSETS: { fetch(request: Request): Promise<Response> } }
@@ -49,6 +50,14 @@ export const onRequestGet: PagesFunction<Env> = async context => {
         assetRequest = new Request(context.request, { headers });
     }
 
+    // 문서 파일·검색용 내용·화면 자료를 차례로가 아니라 한꺼번에 읽는다(서버와 DB 사이를 한 번만 다녀오게).
+    const reading = spaDocument ? {
+        page: readPublicPage(context.env.DB, path),
+        seed: readSeed(context.env, url.origin, path),
+    } : undefined;
+    // 문서가 화면이 아니어서 아래에서 기다리지 않더라도 실패가 처리되지 않은 오류로 남지 않게 한다.
+    reading?.page.catch(() => {});
+
     // Avoid the preserved pre-integration admin.html asset in Cloudflare Pages.
     const response = path === '/admin' || path === '/admin/'
         ? await context.env.ASSETS.fetch(new Request(new URL('/', url), { headers: assetRequest.headers }))
@@ -68,7 +77,7 @@ export const onRequestGet: PagesFunction<Env> = async context => {
 
     let page;
     try {
-        page = await readPublicPage(context.env.DB, path);
+        page = await (reading?.page ?? readPublicPage(context.env.DB, path));
     } catch (error) {
         // A temporary database error is not a deleted product or an empty catalog.
         console.error('Public page metadata unavailable:', error);
@@ -88,6 +97,11 @@ export const onRequestGet: PagesFunction<Env> = async context => {
     headers.delete('Last-Modified');
     headers.set('X-Robots-Tag', page.robots);
     headers.set('Cache-Control', page.robots.startsWith('noindex') ? 'private, no-store' : 'public, max-age=0, must-revalidate');
+    const files = page.status === 200 ? routeFiles(shell, path) : [];
+    // 다음 방문부터 Cloudflare가 문서를 만드는 동안 이 파일들을 먼저 받게 알린다(Early Hints).
+    const entry = [...shell.matchAll(/<(?:script type="module"|link rel="modulepreload") crossorigin (?:src|href)="(\/assets\/[\w.-]+\.js)"/g)].map(match => match[1]);
+    for (const file of [...entry, ...files.filter(name => name.endsWith('.js'))]) headers.append('Link', `<${file}>; rel=modulepreload; crossorigin`);
+    const boot = page.status === 200 ? seedMarkup(await (reading?.seed ?? Promise.resolve({}))) : '';
     const original = new Response(response.body, { status: page.status, headers });
 
     const rewrite = new HTMLRewriter()
@@ -102,13 +116,16 @@ export const onRequestGet: PagesFunction<Env> = async context => {
         'meta[name="twitter:image"]': page.image,
     };
     for (const [selector, value] of Object.entries(tags)) rewrite.on(selector, { element(el) { el.setAttribute('content', value); el.setAttribute('data-rh', 'true'); } });
+    rewrite.on('#mw-route-assets', { element(el) { el.remove(); } });
     rewrite.on('head', { element(el) {
+        if (page.status === 200) el.prepend(earlyMarkup(path) + preloadMarkup(files), { html: true });
         for (const data of page.jsonLd) {
             // Escape all '<' characters so stored copy can never end the script element.
             const safe = JSON.stringify(data).replace(/</g, '\\u003c');
             el.append(`<script type="application/ld+json" data-rh="true">${safe}</script>`, { html: true });
         }
     } });
+    if (boot) rewrite.on('body', { element(el) { el.append(boot, { html: true }); } });
     if (page.body) rewrite.on('#root', { element(el) {
         // Everyone receives the same truthful public content. React replaces this root
         // when it mounts; it remains usable if JavaScript cannot load.

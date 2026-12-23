@@ -27,5 +27,15 @@ export async function onRequest(context) {
     /^image\/(jpeg|png|webp|gif|avif|heic|heif)$/.test(headers.get("Content-Type") || "") &&
     /^public(?:,|$)/.test(headers.get("Cache-Control") || "");
   if (pathname.startsWith("/api/") && !publicImage) headers.set("Cache-Control", "no-store");
+  const contentType = headers.get("Content-Type") || "";
+  if (response.status === 200 && !contentType.includes("text/html")) {
+    // 빌드가 내용 해시를 이름에 넣은 파일(/assets/index-AbCd1234.js)은 바뀌면 이름도 바뀐다. 다시 올 때 서버에 묻지 않는다.
+    if (/^\/assets\/[^/]+-[\w-]{8}\.(?:js|css|webp|png|jpe?g|svg|woff2)$/.test(pathname)) {
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    } else if (/^\/(?:img|fonts)\//.test(pathname) && /^(?:image|font)\//.test(contentType)) {
+      // 이름이 그대로인 사이트 사진: 4시간 뒤에는 저장된 것을 바로 보여 주면서 뒤에서 새 파일을 확인한다.
+      headers.set("Cache-Control", "public, max-age=14400, stale-while-revalidate=604800");
+    }
+  }
   return new Response(response.body, { status:response.status, statusText:response.statusText, headers });
 }
