@@ -18,6 +18,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { isPublicContentQuery, subscribeContentSaved } from './lib/publicContent'
 import { initAppInstall } from './lib/appInstall'
 import { clearPrepared, readBoot } from './lib/preparedData'
+import { fillFromSeed } from './lib/pageQueries'
 import { firstPage, initPagePreload } from './lib/pagePreload'
 
 // 홈 화면에 추가(앱 설치) 신호는 화면보다 먼저 올 수 있어 가장 먼저 듣는다.
@@ -63,6 +64,4 @@ const start = () => createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 )
-const waiting = firstPage(location.pathname)
-if (waiting) void waiting.then(start)
-else start()
+void Promise.all([firstPage(location.pathname), fillFromSeed(queryClient, location.pathname)]).catch(() => {}).then(start)

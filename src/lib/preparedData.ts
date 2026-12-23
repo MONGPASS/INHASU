@@ -35,6 +35,12 @@ export function takePrepared(url: string): Promise<unknown> | undefined {
     return entry.value.then((value) => (value === MISS || entries.get(url) !== entry ? undefined : structuredClone(value)));
 }
 
+/** 이 화면에 담겨 와야 할 자료가 모두 와 있는지 */
+export function hasSeed(pathname: string): boolean {
+    const path = trim(pathname), { seed } = pageData(path), now = Date.now();
+    return seed.length > 0 && seed.every((url) => { const entry = entries.get(url); return !!entry && entry.path === path && now <= entry.until; });
+}
+
 export function clearPrepared(): void { entries.clear(); }
 
 /** 곧 열 화면의 자료를 미리 받는다(같은 화면은 한동안 한 번만). */
