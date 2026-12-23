@@ -3,15 +3,15 @@
 
 <head>
   <script>
-    /* 화면 코드 파일을 못 받았을 때 스스로 다시 연다(2026-12-23). 새 버전을 올린 직후 몇십 초 동안 새 파일을 못 받거나,
-       예전 화면을 열어 둔 손님이 없어진 옛 파일을 찾을 때 생긴다. 2분 안에 세 번까지만 — 그 뒤에는 안내 화면(PageError)이 나온다. */
+    /* 화면 코드 파일을 못 받았을 때 스스로 다시 연다(2026-12-23). 새 버전을 올린 뒤 30초쯤은 옛 버전과 새 버전이 번갈아 답해 파일을 못 받거나,
+       예전 화면을 열어 둔 손님이 없어진 옛 파일을 찾을 때 생긴다. 2분 안에 여섯 번까지만 — 그 뒤에는 안내 화면(PageError)이 나온다. */
     window.__mwReopen = function () {
       try {
         var key = 'mw_reopen', now = Date.now(), saved = JSON.parse(sessionStorage.getItem(key) || 'null');
         var count = saved && now - saved.at < 120000 ? saved.count : 0;
-        if (count >= 3) return false;
+        if (count >= 6) return false;
         sessionStorage.setItem(key, JSON.stringify({ count: count + 1, at: now }));
-        setTimeout(function () { location.reload(); }, [1000, 4000, 10000][count]);
+        setTimeout(function () { location.reload(); }, [1000, 2000, 4000, 7000, 12000, 20000][count]);
         return true;
       } catch (e) { return false; }
     };

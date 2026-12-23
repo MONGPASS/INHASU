@@ -19,11 +19,11 @@ function page(now = 0) {
     return win;
 }
 
-test('코드 파일을 못 받으면 간격을 늘려 세 번까지만 다시 열고, 2분이 지나면 다시 센다', () => {
+test('코드 파일을 못 받으면 간격을 늘려 여섯 번까지만 다시 열고, 2분이 지나면 다시 센다', () => {
     const win = page();
-    assert.deepEqual([1, 2, 3, 4].map(() => win.__mwReopen()), [true, true, true, false]);
-    assert.deepEqual(win.waits, [1000, 4000, 10000]);
-    assert.equal(win.reloads, 3);
+    assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(() => win.__mwReopen()), [true, true, true, true, true, true, false]);
+    assert.deepEqual(win.waits, [1000, 2000, 4000, 7000, 12000, 20000]);
+    assert.equal(win.reloads, 6);
     win.now = 120001;
     assert.equal(win.__mwReopen(), true);
 });
