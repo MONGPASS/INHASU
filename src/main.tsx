@@ -9,6 +9,7 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
+import { PageError } from './components/common/PageError'
 import './i18n';
 import { UserProvider } from './contexts/UserContext'
 
@@ -53,6 +54,7 @@ import { ToastProvider } from './components/ui/Toast'
 const router = createBrowserRouter([{
   path: '*',
   element: <UserProvider><ToastProvider><App /></ToastProvider></UserProvider>,
+  errorElement: <PageError />,
 }]);
 
 const start = () => createRoot(document.getElementById('root')!).render(

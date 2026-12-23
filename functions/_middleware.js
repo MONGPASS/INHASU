@@ -37,5 +37,7 @@ export async function onRequest(context) {
       headers.set("Cache-Control", "public, max-age=14400, stale-while-revalidate=604800");
     }
   }
+  // 아직 없거나 없어진 코드 파일 자리에 나가는 문서는 저장하지 않는다 — 저장되면 파일이 생긴 뒤에도 화면이 안 열린다.
+  if (pathname.startsWith("/assets/") && contentType.includes("text/html")) headers.set("Cache-Control", "no-store");
   return new Response(response.body, { status:response.status, statusText:response.statusText, headers });
 }

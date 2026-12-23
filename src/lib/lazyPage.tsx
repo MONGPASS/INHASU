@@ -1,4 +1,5 @@
 import { lazy, useState, type ComponentType, type FunctionComponent } from 'react';
+import { pageCode } from './pageCode';
 
 /** 필요할 때 코드를 받는 화면. preload()로 미리 받아 두었으면 기다리는 화면 없이 바로 그린다. */
 export type LazyPage<P extends object> = FunctionComponent<P> & { preload: () => Promise<void> };
@@ -14,7 +15,7 @@ export function lazyPage<P extends object = object>(load: () => Promise<{ defaul
         ready = module.default as ComponentType<P>;
         return module;
     };
-    const Waiting = lazy(loadOnce) as unknown as ComponentType<P>;
+    const Waiting = lazy(() => pageCode(loadOnce)) as unknown as ComponentType<P>;
     const Page = (props: P) => {
         // 한 번 고른 쪽을 끝까지 쓴다 — 그리는 도중에 바뀌면 화면이 처음부터 다시 만들어진다.
         const [View] = useState<ComponentType<P>>(() => ready ?? Waiting);

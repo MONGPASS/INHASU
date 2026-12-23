@@ -1,8 +1,12 @@
 import { Routes, Route, Navigate, matchPath, useLocation } from 'react-router-dom'
-import { useEffect, Suspense, lazy } from 'react'
+import { useEffect, Suspense, lazy as reactLazy, type ComponentType } from 'react'
+import { pageCode } from './lib/pageCode'
 import { Layout } from './components/layout/Layout'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
+// 화면 코드를 못 받으면 잠시 뒤 스스로 다시 연다(lib/pageCode.ts)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const lazy = <T extends ComponentType<any>>(load: () => Promise<{ default: T }>) => reactLazy(() => pageCode(load))
 const DocumentItinerary = lazy(() => import('./pages/DocumentItinerary').then(module => ({ default: module.DocumentItinerary })))
 const DocumentContract = lazy(() => import('./pages/DocumentContract').then(module => ({ default: module.DocumentContract })))
 import { AdminGuard } from './components/auth/AdminGuard'
