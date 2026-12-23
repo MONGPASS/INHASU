@@ -227,3 +227,12 @@ test('단체·기업 견적서의 포함·불포함은 고친 경우에만 그 �
     assert.match(html, /Array\.isArray\(Q\.inclusions\)/, '견적서가 저장한 포함 목록을 읽는다');
     assert.match(html, /Array\.isArray\(Q\.exclusions\)/, '견적서가 저장한 불포함 목록을 읽는다');
 });
+
+test('단체 견적서 명함 사진은 받기 전에도 자리를 차지하고, 세부내역서 구역은 장을 나눌 수 있게 표시한다', () => {
+    const html = readFileSync('public/견적서.html', 'utf8');
+    const card = html.slice(html.indexOf('data-bd-card>'), html.indexOf('data-bd-card>') + 1200);
+    assert.match(card, /<img [^>]*width="1240" height="711"/, '크기가 없으면 사진이 늦게 뜰 때 명함이 장 끝에서 잘린다');
+    assert.match(html, /data-bd-rows="1" data-bd-tail="4"/, '세부 견적 표는 제목 줄을 되풀이하고 합계 줄을 떼어 놓지 않는다');
+    assert.match(html, /<div data-bd-block>\$\{head\(nextNo\(\), "포함 · 불포함 사항"\)\}/);
+    assert.match(html, /<div data-bd-block>\$\{head\(nextNo\(\), "결제 조건"\)\}/);
+});

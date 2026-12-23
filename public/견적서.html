@@ -753,7 +753,7 @@ const pgBreakdown = (() => {
     ${tl("견적일자")}<div style="grid-column:span 3; background:#fff; color:#0A1F2E; font-weight:700; padding:6px 12px;">${esc(Q.issueDate)}</div>
     ${tl("합계금액")}<div style="grid-column:span 3; background:#F1FCF8; color:#0A1F2E; font-weight:800; font-size:13px; padding:8px 12px;">일금 ${koreanWon(total)}원정 <span style="color:#1C8571;">(₩${num(total)})</span> <span style="color:#5C6B75; font-weight:600; font-size:11px;">· 부가세 ${vatOn ? "포함" : "불포함"}</span></div>
   </div>
-  <div style="${T} grid-template-columns:1.6fr 56px 1fr 1fr 0.8fr 1fr; margin-top:8px; font-size:11px;">
+  <div data-bd-rows="1" data-bd-tail="4" style="${T} grid-template-columns:1.6fr 56px 1fr 1fr 0.8fr 1fr; margin-top:8px; font-size:11px;">
     ${th("품명", "left")}${th("수량")}${th("단가")}${th("공급가액")}${th("세액")}${th("비고", "left")}
     ${rows.map(r => td(esc(r.name || "-"), "left") + td(num(r.qty), "center") + td(num(r.unit)) + td(num(r.supply)) + td(vatOn ? num(r.tax) : "-") + td(esc(r.note || ""), "left", "color:#5C6B75; font-weight:500;")).join("")}
     ${sumRow("공급가 소계", num(sup))}${sumRow("부가세 소계", vatOn ? num(tax) : "-")}${sumRow("합계", `${num(total)}원`, true)}
@@ -809,31 +809,31 @@ const pgBreakdown = (() => {
     ${tl("여행 기간")}${td(`${esc(Q.period || "-")} (${esc(Q.nights)})`, "left")}${tl("차량")}${td(esc(Q.vehicle || "-"), "left")}
   </div>
 
-  ${cs ? costPart() : ""}${pp ? ppPart() : (cs ? "" : moneyPart())}
+  ${cs ? `<div data-bd-block data-bd-split>${costPart()}</div>` : ""}${pp || !cs ? `<div data-bd-block>${pp ? ppPart() : moneyPart()}</div>` : ""}
 
   ${opts.length ? `<div data-bd-opts>${head(nextNo(), "추가 및 할인 사항")}
-  <div style="${T} grid-template-columns:1fr 200px;">
+  <div data-bd-rows="1" style="${T} grid-template-columns:1fr 200px;">
     ${th("항목", "left")}${th("계산")}
     ${opts.map(o => td(esc(o.label), "left") + td(esc(o.calc || "-"), "center")).join("")}
   </div>
   <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">추가 및 할인 사항은 위 ${cs ? "합계" : pp ? "총액" : "총 견적액"}에 포함되지 않았습니다.</div></div>` : ""}
 
   <div data-bd-rest>
-  ${head(nextNo(), "포함 · 불포함 사항")}
-  <div style="${T} grid-template-columns:80px 1fr 80px 1fr;">
+  <div data-bd-block>${head(nextNo(), "포함 · 불포함 사항")}
+  <div data-bd-rows="0" style="${T} grid-template-columns:80px 1fr 80px 1fr;">
     ${groups.map(([g, v], i) => tl(g) + td(v.map(esc).join(" · "), "left", i === groups.length - 1 && groups.length % 2 ? "grid-column:span 3;" : "")).join("")}
     <div style="background:#F7FAF9; color:#33434F; font-weight:700; padding:6px 12px;">불포함</div>${td(excList.length ? excList.map(esc).join(" · ") : "-", "left", "grid-column:span 3; color:#5C6B75;")}
-  </div>
+  </div></div>
 
-  ${head(nextNo(), "결제 조건")}
+  <div data-bd-block>${head(nextNo(), "결제 조건")}
   <div style="${T} grid-template-columns:80px 1.5fr 70px 1fr;">
     ${tl("결제 방법")}${td(esc(pr.payment || "-"), "left")}${tl("부가세")}${td(vatMode ? `부가세 ${vatMode === "include" ? "포함" : "불포함"}` : esc(pr.paymentNote || "-"), "left")}
     ${tl("입금 계좌")}${td(esc(B.account || "-"), "left")}${tl("유효기간")}${td(`${esc(pr.validUntil || "-")}까지`, "left")}
-  </div>
-  ${CORP ? `<div data-bd-card>${head(nextNo(), "담당 코디네이터")}
+  </div></div>
+  ${CORP ? `<div data-bd-block data-bd-card>${head(nextNo(), "담당 코디네이터")}
   <div style="font-size:11.5px; color:#5C6B75; margin:-2px 0 12px;">여행 준비부터 현지 일정까지 담당 코디네이터가 함께합니다. 궁금한 점은 언제든 연락해 주세요.</div>
   <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-    ${[["/img/brand/coordinator-card-front.webp", "몽골리아 은하수 명함 앞면"], ["/img/brand/coordinator-card-back.webp", "담당 코디네이터 명함 뒷면"]].map(([path, alt]) => `<div style="border:1px solid #E3E6E2; border-radius:10px; overflow:hidden; background:#fff; line-height:0;"><img src="${path}" alt="${alt}" style="display:block; width:100%; height:auto;"></div>`).join("")}
+    ${[["/img/brand/coordinator-card-front.webp", "몽골리아 은하수 명함 앞면"], ["/img/brand/coordinator-card-back-v2.webp", "담당 코디네이터 명함 뒷면"]].map(([path, alt]) => `<div style="border:1px solid #E3E6E2; border-radius:10px; overflow:hidden; background:#fff; line-height:0;"><img src="${path}" alt="${alt}" width="1240" height="711" style="display:block; width:100%; height:auto;"></div>`).join("")}
   </div></div>` : ""}
   </div>
   <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 견적서 및 세부내역서</span><span>01</span></div>
@@ -1032,31 +1032,89 @@ const renumberPages = () => document.querySelectorAll("#root .page .pfoot > span
 renumberPages(); // 폰트 로드 전 임시 번호
 /* 일정이 길어 한 장을 넘치면 자동으로 다음 장으로 분할. 웹폰트 로드 후 측정해야 행 높이가 정확 */
 /* 단체·기업 세부내역서: 추가 및 할인 사항이 있으면 늘 다음 장 맨 위에 둔다(오너 지정 2026-12-18).
-   그 밖에는 한 장을 넘칠 때만 포함·불포함과 결제 조건을 다음 장으로 넘긴다 */
+   그 밖에는 한 장을 넘칠 때만 다음 장으로 넘긴다. 포함·불포함 ~ 명함은 한 장에 들어가면 함께 옮기고,
+   그래도 넘치면 구역(포함·불포함 / 결제 조건 / 명함)마다 통째로 다음 장에 두며, 한 장보다 긴 표만 줄 단위로 나눈다.
+   높이는 휴대폰 축소(transform)에 영향받지 않는 offset 값으로 재고, 명함 사진은 받기 전에도 자리가 잡히도록 img에 크기를 적는다 */
 const splitBreakdown = () => {
-  const page = document.querySelector("#root .page[data-breakdown]");
-  const rest = page && page.querySelector("[data-bd-rest]");
-  const foot = page && page.querySelector(".pfoot");
-  if (!rest || !foot) return;
-  const opts = page.querySelector("[data-bd-opts]");
-  const moveOpts = !!opts;
-  if (!moveOpts && rest.getBoundingClientRect().bottom <= foot.getBoundingClientRect().top - 8) return;
-  const next = document.createElement("div");
-  next.className = "page"; next.style.cssText = page.style.cssText;
-  next.innerHTML = `<div class="eyebrow">QUOTATION &amp; COST BREAKDOWN</div><div style="color:#0A1F2E; font-size:22px; font-weight:800; letter-spacing:-0.02em; margin:6px 0 4px;">견적서 및 세부내역서 (계속)</div>`;
-  if (moveOpts) next.appendChild(opts);
-  next.appendChild(rest);
-  next.appendChild(foot.cloneNode(true));
-  page.after(next);
-  /* 담당 코디네이터 명함은 남는 자리를 두고 장 하단에 붙인다 */
-  const card = next.querySelector("[data-bd-card]");
-  const gap = card && next.querySelector(".pfoot").getBoundingClientRect().top - 24 - card.getBoundingClientRect().bottom;
+  const first = document.querySelector("#root .page[data-breakdown]");
+  const rest = first && first.querySelector("[data-bd-rest]");
+  if (!rest || !first.querySelector(".pfoot")) return;
+  const footOf = page => page.querySelector(".pfoot");
+  const bottom = el => el.offsetTop + el.offsetHeight;
+  const limit = page => footOf(page).offsetTop - 8;
+  let page = first, fresh = false;   // fresh: 이어지는 장에 아직 아무 구역도 없음
+  const newPage = () => {
+    const next = document.createElement("div");
+    next.className = "page"; next.style.cssText = first.style.cssText;
+    next.innerHTML = `<div class="eyebrow">QUOTATION &amp; COST BREAKDOWN</div><div style="color:#0A1F2E; font-size:22px; font-weight:800; letter-spacing:-0.02em; margin:6px 0 4px;">견적서 및 세부내역서 (계속)</div>`;
+    next.appendChild(footOf(first).cloneNode(true));
+    page.after(next); page = next; fresh = true;
+  };
+  const put = el => page.insertBefore(el, footOf(page));
+  /* 이 장에 들어가는 줄까지만 남기고 나머지 줄(제목 줄 반복, 합계 줄은 떼어 놓지 않음)을 새 구역으로 돌려준다 */
+  const splitRows = block => {
+    const table = block.querySelector("[data-bd-rows]");
+    if (!table) return null;
+    const rows = [];
+    let top = null;
+    Array.from(table.children).forEach(c => { if (c.offsetTop !== top) { rows.push([]); top = c.offsetTop; } rows[rows.length - 1].push(c); });
+    const headRows = Number(table.dataset.bdRows) || 0, tail = Number(table.dataset.bdTail) || 1;
+    const max = limit(page) - 2;
+    let n = 0;
+    while (n < rows.length && rows[n].every(c => bottom(c) <= max)) n += 1;
+    n = Math.min(n, rows.length - tail);
+    if (n <= headRows) return null;
+    const more = document.createElement("div");
+    const title = block.firstElementChild.cloneNode(true);
+    if (!block.hasAttribute("data-bd-more")) title.lastElementChild.insertAdjacentText("beforeend", " (계속)");
+    more.setAttribute("data-bd-more", "");
+    const body = table.cloneNode(false);
+    rows.slice(0, headRows).flat().forEach(c => body.appendChild(c.cloneNode(true)));
+    const after = [];
+    for (let el = table.nextElementSibling; el; el = el.nextElementSibling) after.push(el);
+    rows.slice(n).flat().forEach(c => body.appendChild(c));
+    more.append(title, body, ...after);
+    return more;
+  };
+  /* 구역 하나를 놓는다 — 넘치면 다음 장으로, 빈 장에서도 넘치면(또는 inPlace) 줄 단위로 나눈다 */
+  const place = (block, inPlace) => {
+    put(block);
+    if (bottom(block) > limit(page)) {
+      if (!fresh && !inPlace) { newPage(); put(block); }
+      if (bottom(block) > limit(page)) {
+        const more = splitRows(block);
+        if (more) { fresh = false; newPage(); place(more, true); return; }
+        if (!fresh) { newPage(); place(block, true); return; }
+      }
+    }
+    fresh = false;
+  };
+  const opts = first.querySelector("[data-bd-opts]");
+  const blocks = Array.from(first.querySelectorAll(":scope > [data-bd-block]"));
+  if (opts) opts.remove();
+  rest.remove();
+  blocks.forEach(b => b.remove());
+  blocks.forEach(b => place(b, b.hasAttribute("data-bd-split")));
+  if (opts) { newPage(); place(opts); }
+  put(rest);
+  if (bottom(rest) > limit(page) && !opts) { newPage(); put(rest); }
+  if (bottom(rest) > limit(page)) {
+    const parts = Array.from(rest.children);
+    rest.remove();
+    parts.forEach(b => place(b));
+  }
+  /* 담당 코디네이터 명함은 이어지는 장에서 남는 자리를 두고 장 하단에 붙인다(명함만 있는 장은 위에 둔다) */
+  const card = page.querySelector("[data-bd-card]");
+  const alone = card && !page.querySelector("[data-bd-block]:not([data-bd-card]), [data-bd-more], [data-bd-opts]");
+  if (!card || page === first || alone) return;
+  const gap = footOf(page).offsetTop - 24 - bottom(card);
   if (gap > 0) card.style.marginTop = `${gap}px`;
 };
 const finalizeSchedule = () => {
   paginateSchedule(); splitBreakdown(); renumberPages(); fitPages();
   if (location.hash === "#schedule") requestAnimationFrame(() => document.getElementById("schedule")?.scrollIntoView({ block:"start" }));
 };
+void document.body.offsetHeight; // 글꼴 받기를 시작시킨 뒤 ready를 기다린다(먼저 재면 글꼴이 바뀌며 넘칠 수 있다)
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(finalizeSchedule);
 else finalizeSchedule();
 document.title = CORP ? `${B.company}_${Q.customer}_단체기업견적서_${Q.quoteNo}` : `${B.company}_${Q.customer}님_맞춤견적서_${Q.quoteNo}`;
