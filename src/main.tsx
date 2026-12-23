@@ -67,4 +67,3 @@ const start = () => createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 void Promise.all([firstPage(location.pathname), fillFromSeed(queryClient, location.pathname)]).catch(() => {}).then(start)
-;(window as unknown as { __mwTest?: string }).__mwTest = 't3';
