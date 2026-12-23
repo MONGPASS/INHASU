@@ -48,7 +48,7 @@ test('미리 받은 자료는 그 화면에서 잠깐만 쓰고, 저장하거나
     globalThis.window = { location };
     const seed = { '/api/products?summary=1': [{ id: 'a' }] };
     const doc = text => ({ getElementById: () => (text == null ? null : { textContent: text }) });
-    const early = () => ({ location, __mwEarly: { '/api/reviews': Promise.resolve([1]), '/api/failed': Promise.reject(new Error('x')) } });
+    const early = () => ({ location, __mwEarly: { '/api/reviews': Promise.resolve([1]), '/api/failed': Promise.reject(new Error('x')), '/api/stuck': new Promise(() => {}) } });
     try {
         lib.readBoot(doc(JSON.stringify(seed)), early());
         const first = await lib.takePrepared('/api/products?summary=1');
@@ -56,6 +56,7 @@ test('미리 받은 자료는 그 화면에서 잠깐만 쓰고, 저장하거나
         assert.equal((await lib.takePrepared('/api/products?summary=1'))[0].id, 'a');
         assert.deepEqual(await lib.takePrepared('/api/reviews'), [1]);
         assert.equal(await lib.takePrepared('/api/failed'), undefined);
+        assert.equal(await lib.takePrepared('/api/stuck'), undefined, '답이 오지 않는 자료를 끝없이 기다리면 안 된다');
         assert.equal(lib.takePrepared('/api/unknown'), undefined);
         location.pathname = '/admin/products';
         assert.equal(lib.takePrepared('/api/products?summary=1'), undefined);

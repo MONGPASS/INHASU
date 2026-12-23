@@ -9,6 +9,8 @@ import { pageData } from '../constants/pageData';
  */
 const BOOT_LIFETIME = 10_000;
 const HOVER_LIFETIME = 20_000;
+/** 미리 부른 자료가 이만큼 안 오면 기다리지 않고 화면이 직접 다시 받는다(답이 끊긴 요청에 화면이 묶이지 않게). */
+const LATE = 4_000;
 
 interface Entry { path: string; until: number; value: Promise<unknown> }
 const entries = new Map<string, Entry>();
@@ -32,7 +34,8 @@ export function takePrepared(url: string): Promise<unknown> | undefined {
     const entry = entries.get(url);
     if (!entry || entry.path !== trim(window.location.pathname)) return undefined;
     if (Date.now() > entry.until) { entries.delete(url); return undefined; }
-    return entry.value.then((value) => (value === MISS || entries.get(url) !== entry ? undefined : structuredClone(value)));
+    const late = new Promise<unknown>((resolve) => { setTimeout(resolve, LATE, MISS); });
+    return Promise.race([entry.value, late]).then((value) => (value === MISS || entries.get(url) !== entry ? undefined : structuredClone(value)));
 }
 
 /** 이 화면에 담겨 와야 할 자료가 모두 와 있는지 */
