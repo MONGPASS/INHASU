@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 /** 견적 진행 단계(순서대로). 값은 서버(functions/lib/quoteStatusFeed.mjs)의 QUOTE_STAGES와 같다. */
 export const QUOTE_STAGE_LIST = [
-    { key: 'received', label: '견적접수' },
+    { key: 'received', label: '견적 작성중' },
     { key: 'quoted', label: '견적 발송완료' },
     { key: 'consulting', label: '투어상담중' },
 ] as const;
