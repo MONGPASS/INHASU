@@ -63,7 +63,6 @@ export function TourListDesktop() {
         });
         return sortTours(list, sort, stats);
     }, [products, query, sort, stats]);
-    const suggest = useMemo(() => [...products].sort((a, b) => rank(b) - rank(a)).slice(0, 3), [products]);
 
     const lengths = useMemo(() => tripLengths(products), [products]);
     const picked = lengths.find((l) => l.key === params.get('days'));
@@ -75,6 +74,11 @@ export function TourListDesktop() {
         return showRest ? { groups: all, hidden: 0 } : firstGroups(all);
     }, [query, items, picked, showRest]);
     const tabs = [{ key: '', label: '전체' }, ...lengths];
+    // 빈 화면의 ‘이런 투어는 어떠세요?’: 투어가 없는 일정(1박 2일)이면 가장 짧은 투어부터, 검색이면 추천 순서.
+    const suggest = useMemo(
+        () => (query ? [...products].sort((a, b) => rank(b) - rank(a)) : groupByLength(products).flatMap((g) => g.items)).slice(0, 3),
+        [query, products],
+    );
 
     const emptyTitle = query ? `‘${query}’에 맞는 투어를 찾지 못했어요` : `${picked?.label || '은하수'} 투어를 준비하고 있어요`;
     const showAll = () => setParams({}, { replace: true });
@@ -114,7 +118,7 @@ export function TourListDesktop() {
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
                         <h1 style={{ margin: 0, minWidth: 0, fontSize: 32, fontWeight: 700, lineHeight: 1.3, color: SD.gray900 }}>{query ? `‘${query}’ 검색 결과` : '일자별 은하수 투어'}</h1>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                            {loaded && items.length > 1 && <SortText value={sort} options={SORT_OPTIONS} onChange={setSort} />}
+                            {loaded && (query ? items : groups).length > 0 && <SortText value={sort} options={SORT_OPTIONS} onChange={setSort} />}
                             {query && (
                                 <button type="button" onClick={() => setParam('q', '')}
                                     style={{ display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 44, padding: 0, border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 14, color: SD.gray700, cursor: 'pointer' }}>

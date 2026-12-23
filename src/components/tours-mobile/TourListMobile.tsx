@@ -93,7 +93,7 @@ export function TourListMobile() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                     <h1 style={{ margin: 0, minWidth: 0, fontSize: query ? 20 : 24, fontWeight: 700, lineHeight: 1.35, color: SD.gray900, wordBreak: 'keep-all' }}>{query ? `‘${query}’ 검색 결과` : '일자별 은하수 투어'}</h1>
                     <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
-                        {loaded && items.length > 1 && <SortText value={sort} options={SORT_OPTIONS} onChange={setSort} size={13} />}
+                        {loaded && (query ? items : groups).length > 0 && <SortText value={sort} options={SORT_OPTIONS} onChange={setSort} size={13} />}
                         {query && (
                             <button type="button" onClick={() => setParam('q', '')} aria-label={`검색어 ‘${query}’ 지우기`}
                                 style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 2, minHeight: 44, padding: 0, border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 13, color: SD.gray700, cursor: 'pointer' }}>
