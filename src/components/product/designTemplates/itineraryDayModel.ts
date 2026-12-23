@@ -26,7 +26,7 @@ const PLACES: Place[] = [
     { en: 'URAN TOGOO', names: ['오랑터거', '우란터거', '오랑토고'], tip: '화산 길은 돌이 많아요. 운동화를 신고, 북쪽 지역은 아침저녁으로 쌀쌀하니 겉옷을 챙겨 주세요.' },
     { en: 'TERKHIIN TSAGAAN NUUR', names: ['테르힝차강', '테르힌차강', '차강호수', '차강노르'], tip: '화산 길은 검은 화산석이 많아 미끄러워요. 운동화를 신고, 호숫가는 바람이 강하니 겉옷을 챙겨 주세요.' },
     { en: 'KHORIDOL SARIDAG', names: ['허리덜'] },
-    { en: 'SHINE-IDER', names: ['신이데르'] },
+    { en: 'SHINE-IDER', names: ['신이데르', '신에데르'] },
     { en: 'TSENKHER', names: ['쳉헤르', '쳉헤르온천', '첸헤르'] },
     { en: 'HUSTAI', names: ['호스타이', '후스타이'], tip: '타히는 야생동물이라 가까이 다가가거나 먹이를 주면 안 돼요. 멀리서도 잘 볼 수 있게 망원경이나 줌 카메라를 챙기면 좋아요.' },
     { en: 'UGII LAKE', names: ['어기호수', '어기호', '우기호수'], tip: '호숫가는 햇볕이 강하고 바람이 불어요. 모자 · 선크림 · 얇은 겉옷을 챙겨 주세요.' },
@@ -44,6 +44,7 @@ const PLACES: Place[] = [
     { en: 'TSETSEE GUN', names: ['체체궁'] },
     { en: 'YAMAAT', names: ['야마트'] },
     { en: 'YOLT', names: ['열트'] },
+    { en: 'MURUN', names: ['무릉', '므릉'] },
     { en: 'NOMADIC SHOW', names: ['노마딕쇼', '유목민쇼'] },
 ];
 
@@ -155,6 +156,9 @@ export interface DayView {
 const NIGHT = /은하수\s*(?:헌[팅텡]|감상|관측|관찰|보기|촬영|체험|사진)|^은하수$|별\s*(?:보기|감상|관측|구경)|별밤|별빛/;
 /** 여행지 장면이 아닌 진행 항목 — 큰 장면으로는 고르지 않는다 */
 const ROUTINE = /픽업|샌딩|체크\s*인|체크\s*아웃|장보기|환전|유심|식사|조식|중식|석식|공항|휴식|투어 종료|미팅|(?:이동|출발)$/;
+const isRoutine = (title: string) => ROUTINE.test(title.replace(/\([^)]*\)/g, '').trim());
+/** 사진을 붙이지 않은 활동 ↔ 그 활동의 대표 명소 */
+const ACTIVITY_SPOTS = [/은하수/, /승마/, /낙타/, /샌드보드|모래썰매/, /거북바위/, /기마/, /아리[야아]?발/, /온천/, /에르덴조/, /자이[승슨]/, /유목민/, /광장/];
 /** 사진 카드에 얹을 수 있는 설명 길이. 더 길면 일정 목록의 그 항목 아래에 둔다 */
 const CARD_NOTE = 40;
 
@@ -162,6 +166,18 @@ const CARD_NOTE = 40;
 export function buildDayViews(groups: DayGroup[], options: { spots?: RepresentativeSpotSnapshot[]; winter?: boolean } = {}): DayView[] {
     const spots = options.spots ?? [];
     const introduced = new Set<string>();
+    // 상품 전체에서 이미 쓰는 사진 — 빈 장면을 대표 명소 사진으로 채울 때 같은 사진이 되풀이되지 않게
+    const shown = new Set(groups.flatMap(({ dayInfo: d, events }) => [d.heroImage ?? '', ...(d.galleryImages ?? []), ...events.flatMap(b => b.type === 'timeline' ? (b.content as TimelineContent)?.images ?? [] : blockImages(b))]));
+    /** 사진 없는 활동 항목 → 같은 활동의 대표 명소에서 아직 안 쓴 사진 */
+    const fill = (item?: TimelineContent, night = false): Scene | null => {
+        const title = item?.title?.trim() ?? '';
+        const match = night ? ACTIVITY_SPOTS[0] : ACTIVITY_SPOTS.find((word, i) => i > 0 && word.test(title));
+        if (!title || !match) return null;
+        const src = spots.filter(s => match.test(s.name ?? '')).flatMap(s => [s.img, ...(s.subImgs ?? [])]).find(v => v && !shown.has(v));
+        if (!src) return null;
+        shown.add(src);
+        return { title, description: '', image: src, images: [src] };
+    };
     return groups.map(({ dayInfo: d, events }) => {
         const place = dayPlaceName(d.title);
         const known = findPlace(place);
@@ -196,16 +212,18 @@ export function buildDayViews(groups: DayGroup[], options: { spots?: Representat
         const withPhoto = items.filter(t => (t.images ?? []).some(Boolean));
         const nightItem = [...withPhoto].reverse().find(t => NIGHT.test(t.title ?? '')) ?? null;
         const rest = withPhoto.filter(t => t !== nightItem);
-        const scenic = rest.filter(t => !ROUTINE.test(t.title ?? ''));
+        const scenic = rest.filter(t => !isRoutine(t.title ?? ''));
         const mainItem = scenic.find(t => known && findPlace(t.title ?? '')?.en === known.en)
-            ?? scenic[0] ?? (rest.length === 1 && !nightItem && extra.length === 0 ? rest[0] : null);
-        const main = mainItem ? toScene(mainItem) : null;
+            ?? scenic[0] ?? null;
+        photos.forEach(src => shown.add(src));
+        const bare = items.filter(t => !(t.images ?? []).some(Boolean));
+        const main = mainItem ? toScene(mainItem) : bare.filter(t => !NIGHT.test(t.title ?? '')).reduce<Scene | null>((found, t) => found ?? fill(t), null);
         const cardItems = rest.filter(t => t !== mainItem);
         const cards = [
             ...cardItems.map(toScene).map(scene => scene.description.length > CARD_NOTE ? { ...scene, description: '' } : scene),
             ...extra.filter(src => !used.has(src)).map(src => ({ title: '', description: '', image: src, images: [src] })),
         ];
-        const night = nightItem ? toScene(nightItem) : null;
+        const night = nightItem ? toScene(nightItem) : fill(bare.find(t => NIGHT.test(t.title ?? '')), true);
 
         const lines = items.filter(t => t.time || t.title || (t.description && !t.badge)).map(t => {
             const shown = t.badge || t === mainItem || t === nightItem || (cardItems.includes(t) && (t.description ?? '').trim().length <= CARD_NOTE);

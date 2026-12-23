@@ -102,3 +102,12 @@ test('운영 일정에 섞여 있는 표기도 정리해 보여 준다', () => {
     const [view] = model.buildDayViews([{ dayInfo: { title: '차강소브라가' }, events: [photo('가이드 미팅 후 차강소브락 이동', '/meet'), photo('차강소브라가 도착 / 트래킹', '/walk')] }]);
     assert.equal(view.main.image, '/walk');
 });
+
+test('사진 없는 활동은 같은 활동의 대표 명소 사진으로 채우고 되풀이하지 않는다', () => {
+    const item = title => ({ type: 'timeline', content: { title, description: '' } });
+    const day = () => ({ dayInfo: { title: '테를지' }, events: [item('승마 체험 (1시간 내외)'), item('은하수헌팅')] });
+    const activity = [{ name: '승마 투어', img: '/horse' }, { name: '몽골리아 은하수 헌팅', img: '/sky1', subImgs: ['/sky2'] }];
+    const views = model.buildDayViews([day(), day(), day()], { spots: activity });
+    assert.deepEqual(views.map(v => v.main?.image ?? null), ['/horse', null, null]);
+    assert.deepEqual(views.map(v => v.night?.image ?? null), ['/sky1', '/sky2', null]);
+});
