@@ -4,7 +4,7 @@ import { useHomeData } from '../../hooks/useHomeData';
 import { useHomeSettings } from '../../hooks/useHomeSettings';
 import { isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { HeartButton } from '../home-desktop/TourCard.desktop';
-import { categoryCircleImage, discountPct, inCategory, isPublished, useHomeReviews, type HomeProduct } from '../home-desktop/homeDesktopData';
+import { discountPct, isPublished, useHomeReviews, type HomeProduct } from '../home-desktop/homeDesktopData';
 import { ConnectSection } from '../home/ConnectSection';
 import { BenefitBandMobile } from '../home-mobile/BenefitBand.mobile';
 import { MagazineCardsMobile } from '../home-mobile/MagazineCards.mobile';
@@ -14,18 +14,14 @@ import { MLoading, MPhoto } from '../mobile/mobileUi';
 import { SD, SIcon } from '../site-seed/seed';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import { SortText } from '../tours-desktop/SortText';
-import { TOUR_STAY, regionTypeGroups, tourQuotePath } from '../tours-desktop/tourTypes';
+import { tourQuotePath } from '../tours-desktop/tourTypes';
+import { firstGroups, groupByLength, tripLengths, type LengthGroup } from '../tours-desktop/tourSections';
 import { SORT_OPTIONS, durationLabel, matchQuery, sortTours, type Sort } from './tourListFilters';
 
-type TripKey = '' | 'value' | 'full';
-const TYPE_OPTIONS: { key: TripKey; label: string }[] = [{ key: '', label: '전체' }, { key: 'value', label: '실속형' }, { key: 'full', label: '풀패키지' }];
-
-const rank = (p: HomeProduct) => Number(p.isPopular) * 2 + Number(p.isFeatured);
-
 /**
- * 휴대폰 투어 상품 목록(Claude Design ‘투어 상품 — 모바일’, 2026-11-26). 머리·메뉴 줄·바닥·하단 메뉴는 MobileShell이 그린다.
- * 제목 → 지역 칩(관리자 분류, 사진 동그라미) → 위에 붙는 상품 구분·정렬 줄 → 판매 BEST 3개 → 2열 목록 → 혜택 띠 · 매거진 · 문의(홈과 같은 부품).
- * 지역은 주소의 ?category=, 상품 구분은 ?type=(full·value), 검색어는 ?q=(머리 검색창)로 받는다.
+ * 휴대폰 투어 상품 목록. 머리·메뉴 줄·바닥·하단 메뉴는 MobileShell이 그린다. PC(TourListDesktop)와 같이 일정 길이로만 정리한다(2026-12-23 오너 요청).
+ * 제목 → 위에 붙는 일정 칩(전체 · 1박 2일 · 2박 3일 …) → 일정마다 2열 목록 → 혜택 띠 · 매거진 · 문의(홈과 같은 부품).
+ * 일정은 주소의 ?days=3-4(3박 4일), 검색어는 ?q=(머리 검색창)로 받는다.
  */
 export function TourListMobile() {
     const [params, setParams] = useSearchParams();
@@ -34,14 +30,12 @@ export function TourListMobile() {
     const { data, isLoading } = useHomeData();
     const { settings, isPending: settingsPending } = useHomeSettings();
     const { stats } = useHomeReviews();
-    const { categories, magazines } = data;
+    const { magazines } = data;
     const products = useMemo(() => data.products.filter(isPublished), [data.products]);
 
     const query = (params.get('q') || '').trim();
-    const cat = params.get('category') || 'all';
-    // 금액별 구분 버튼은 뺐다(2026-12-14) — 예전 ?type= 주소도 전체를 보여 준다
-    const type: TripKey = '';
     const [sort, setSort] = useState<Sort>('rec');
+    const [showRest, setShowRest] = useState(false);
 
     const setParam = (key: string, value: string) => {
         const next = new URLSearchParams(params);
@@ -50,134 +44,56 @@ export function TourListMobile() {
         setParams(next, { replace: true });
     };
 
-    const currentCat = categories.find((c) => c.id === cat);
-    const scoped = useMemo(
-        () => products.filter((p) => (!currentCat || inCategory(p, currentCat)) && (!type || p.packageType === type)),
-        [products, currentCat, type],
-    );
-    const items = useMemo(() => sortTours(scoped.filter((p) => matchQuery(p, query)), sort, stats), [scoped, query, sort, stats]);
-    // 판매 BEST: 인기·추천 표시 → 후기 수 순으로 3개. 검색 중에는 숨긴다.
-    const best = useMemo(
-        () => [...scoped].sort((a, b) => rank(b) - rank(a) || (stats[b.id]?.count ?? 0) - (stats[a.id]?.count ?? 0)).slice(0, 3),
-        [scoped, stats],
-    );
-
-    const regions = [
-        { id: 'all', label: '전체', img: products.find((p) => isUsableImage(p.mainImages[0]))?.mainImages[0] || '' },
-        ...categories.map((c) => ({
-            id: c.id,
-            label: c.name,
-            img: categoryCircleImage(c) || products.find((p) => inCategory(p, c) && isUsableImage(p.mainImages[0]))?.mainImages[0] || '',
-        })),
-    ];
-    const regionId = currentCat ? cat : 'all';
-
-    const regionName = currentCat?.name || '';
-    const typeName = TYPE_OPTIONS.find((o) => o.key === type && o.key)?.label || '';
-    const bestTitle = regionName ? `${regionName} 인기 은하수 투어` : '인기 은하수 투어';
-    // 인기 투어·지역 목록 대신 풀패키지·실속 구역으로 나눠 보여 준다(2026-12-14 오너 요청)
-    const regionSplit = !query; // 전체도 같은 규칙(2026-12-14 오너 요청: 금액별 구분 버튼은 뺀다)
-    const groups = useMemo(() => (regionSplit ? regionTypeGroups(items, regionName) : []), [regionSplit, items, regionName]);
-    const listTitle = query ? `‘${query}’ 검색 결과` : regionName || '몽골 전체 여행';
-    const emptyTitle = query ? `‘${query}’에 맞는 투어를 찾지 못했어요` : `${[regionName, typeName].filter(Boolean).join(' ') || '이 조건의'} 투어를 준비하고 있어요`;
-    const quotePath = tourQuotePath(type);
-
+    const items = useMemo(() => sortTours(products.filter((p) => matchQuery(p, query)), sort, stats), [products, query, sort, stats]);
+    const lengths = useMemo(() => tripLengths(products), [products]);
+    const picked = lengths.find((l) => l.key === params.get('days'));
+    const { groups, hidden } = useMemo((): { groups: LengthGroup<HomeProduct>[]; hidden: number } => {
+        if (query) return { groups: [], hidden: 0 };
+        const all = groupByLength(items);
+        if (picked) return { groups: all.filter((g) => g.key === picked.key), hidden: 0 };
+        return showRest ? { groups: all, hidden: 0 } : firstGroups(all);
+    }, [query, items, picked, showRest]);
+    const tabs = [{ key: '', label: '전체' }, ...lengths];
+    const emptyTitle = query ? `‘${query}’에 맞는 투어를 찾지 못했어요` : `${picked?.label || '은하수'} 투어를 준비하고 있어요`;
+    const quotePath = tourQuotePath('');
     const loaded = !isLoading;
-    const pickRegion = (id: string) => setParam('category', id === 'all' ? '' : id);
 
-    // 지역 칩이 위에 붙는 줄 뒤로 지나가면, 그 줄 위쪽에 지역 글자 탭을 보인다(PC의 붙는 지역 줄과 같은 역할).
+    // 칩 줄이 위에 붙었으면 아래 선을 보이고, 붙은 채로 고르면 목록 길이가 달라지므로 목록 처음으로 옮긴다.
+    const headRef = useRef<HTMLDivElement>(null);
     const chipsRef = useRef<HTMLDivElement>(null);
     const [stuck, setStuck] = useState(false);
     useEffect(() => {
         const onScroll = () => {
-            const el = chipsRef.current;
+            const el = headRef.current;
             if (el) setStuck(el.getBoundingClientRect().bottom < stickyTop);
         };
         onScroll();
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => window.removeEventListener('scroll', onScroll);
     }, [stickyTop]);
+    const pickDays = (key: string) => {
+        setParam('days', key);
+        if (stuck && headRef.current) window.scrollTo({ top: window.scrollY + headRef.current.getBoundingClientRect().bottom - stickyTop + 1 });
+    };
+    // 고른 칩이 옆으로 가려져 있으면 보이게 옮긴다.
+    useEffect(() => {
+        const row = chipsRef.current;
+        const chip = row?.querySelector<HTMLElement>('[aria-checked="true"]');
+        if (row && chip) row.scrollTo({ left: chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
+    }, [picked?.key, loaded]);
 
     return (
         <div style={{ background: SD.white, color: SD.gray900 }}>
-            <div style={{ padding: '16px 20px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div ref={headRef} style={{ padding: '16px 20px 4px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <nav aria-label="현재 위치" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: SD.gray600 }}>
                     <a {...linkTo(go, '/')} style={{ color: SD.gray600, textDecoration: 'none' }}>홈</a>
                     <span aria-hidden="true">/</span>
                     <span style={{ color: SD.gray900 }}>은하수 투어</span>
                 </nav>
-                <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: SD.gray900 }}>지역별 은하수 투어</h1>
-            </div>
-
-            <div ref={chipsRef} style={{ padding: '8px 0 4px' }}>
-                <div role="radiogroup" aria-label="여행 지역" data-noscroll="" style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', padding: '4px 20px' }}>
-                    {regions.map((r) => {
-                        const on = r.id === regionId;
-                        return (
-                            <button key={r.id} type="button" role="radio" aria-checked={on} onClick={() => pickRegion(r.id)}
-                                style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 10, height: 48, padding: '0 18px 0 4px', borderRadius: 9999, border: on ? `1.5px solid ${SD.gray900}` : `1px solid ${SD.gray200}`,
-                                    background: SD.white, fontFamily: 'inherit', fontSize: 14, fontWeight: on ? 700 : 400, color: SD.gray900, whiteSpace: 'nowrap', cursor: 'pointer', boxSizing: 'border-box' }}>
-                                <span style={{ position: 'relative', width: 40, height: 40, borderRadius: 9999, overflow: 'hidden', flex: 'none', background: SD.gray100 }}>
-                                    {isUsableImage(r.img) && <MPhoto src={r.img} sizes="48px" />}
-                                </span>
-                                <span>{r.label}</span>
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
-
-            <div style={{ position: 'sticky', top: stickyTop, zIndex: 8, background: SD.white, borderBottom: stuck ? `1px solid ${SD.gray200}` : 'none' }}>
-                {stuck && (
-                    <nav aria-label="여행 지역 바로가기" data-noscroll="" style={{ display: 'flex', gap: 22, overflowX: 'auto', scrollbarWidth: 'none', padding: '0 20px', }}>
-                        {regions.map((r) => {
-                            const on = r.id === regionId;
-                            return (
-                                <button key={r.id} type="button" aria-pressed={on} onClick={() => pickRegion(r.id)}
-                                    style={{ flex: 'none', height: 44, padding: '2px 2px 0', border: 'none', borderBottom: `2px solid ${on ? SD.mint500 : 'transparent'}`, background: 'transparent', fontFamily: 'inherit',
-                                        fontSize: 15, fontWeight: on ? 700 : 400, color: on ? SD.gray900 : SD.gray600, whiteSpace: 'nowrap', cursor: 'pointer', boxSizing: 'border-box' }}>
-                                    {r.label}
-                                </button>
-                            );
-                        })}
-                    </nav>
-                )}
-            </div>
-
-            {isLoading && <MLoading />}
-
-            {loaded && !query && !regionSplit && best.length > 0 && (
-                <section aria-label="인기 은하수 투어" style={{ paddingTop: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <h2 style={{ margin: 0, padding: '0 20px', fontSize: 18, fontWeight: 700, color: SD.gray900 }}>{bestTitle}</h2>
-                    <ol style={{ margin: 0, padding: '0 20px', listStyle: 'none', display: 'flex', flexDirection: 'column' }}>
-                        {best.map((p, i) => (
-                            <li key={p.id} style={{ borderBottom: `1px solid ${SD.gray100}` }}><BestRow p={p} rankNo={i + 1} /></li>
-                        ))}
-                    </ol>
-                </section>
-            )}
-
-            {loaded && regionSplit && groups.map((g, gi) => (
-                <section key={g.key} aria-label={g.title} style={{ padding: gi === 0 ? '20px 20px 0' : '32px 20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <h2 style={{ margin: 0, minWidth: 0, flex: '1 1 auto', fontSize: 17, fontWeight: 700, lineHeight: 1.4, color: SD.gray900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {g.title}
-                    </h2>
-                    {gi === 0 && <SortText value={sort} options={SORT_OPTIONS} onChange={setSort} size={13} />}
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '24px 12px' }}>
-                        {g.items.map((p) => <GridCard key={p.id} p={p} />)}
-                    </div>
-                </section>
-            ))}
-
-            {loaded && !(regionSplit && groups.length > 0) && (
-                <section aria-label="투어 목록" style={{ padding: '32px 20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                        <h2 style={{ margin: 0, minWidth: 0, flex: '1 1 auto', fontSize: 17, fontWeight: 700, lineHeight: 1.4, color: SD.gray900, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {listTitle}
-                        </h2>
-                        {items.length > 1 && <SortText value={sort} options={SORT_OPTIONS} onChange={setSort} size={13} />}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <h1 style={{ margin: 0, minWidth: 0, fontSize: query ? 20 : 24, fontWeight: 700, lineHeight: 1.35, color: SD.gray900, wordBreak: 'keep-all' }}>{query ? `‘${query}’ 검색 결과` : '일자별 은하수 투어'}</h1>
+                    <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
+                        {loaded && items.length > 1 && <SortText value={sort} options={SORT_OPTIONS} onChange={setSort} size={13} />}
                         {query && (
                             <button type="button" onClick={() => setParam('q', '')} aria-label={`검색어 ‘${query}’ 지우기`}
                                 style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 2, minHeight: 44, padding: 0, border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 13, color: SD.gray700, cursor: 'pointer' }}>
@@ -185,25 +101,59 @@ export function TourListMobile() {
                             </button>
                         )}
                     </div>
+                </div>
+            </div>
 
-                    {items.length > 0 ? (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '24px 12px' }}>
-                            {items.map((p) => <GridCard key={p.id} p={p} />)}
-                        </div>
-                    ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '28px 20px', borderRadius: 14, background: SD.gray50, textAlign: 'center' }}>
-                            <span style={{ width: 52, height: 52, borderRadius: 9999, background: SD.white, color: SD.gray700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                <SIcon name="mapFold" size={24} stroke={1.6} />
-                            </span>
-                            <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: SD.gray900, wordBreak: 'keep-all' }}>{emptyTitle}</p>
-                            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: SD.gray600 }}>원하는 일정과 인원을 알려주시면<br />맞춤 일정을 짜 드려요. 견적은 무료예요.</p>
-                            <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                                <button type="button" onClick={() => setParams({}, { replace: true })} style={{ ...SMALL_BUTTON, background: SD.white, color: SD.gray900, border: `1px solid ${SD.gray300}` }}>전체 투어 보기</button>
-                                <a {...linkTo(go, quotePath)} style={{ ...SMALL_BUTTON, background: SD.mint700, color: SD.white }}>맞춤 견적 요청</a>
-                            </div>
-                        </div>
-                    )}
+            {loaded && !query && (
+                <div style={{ position: 'sticky', top: stickyTop, zIndex: 8, background: SD.white, borderBottom: `1px solid ${stuck ? SD.gray200 : 'transparent'}` }}>
+                    <div ref={chipsRef} role="radiogroup" aria-label="여행 일정" data-noscroll="" style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', padding: '8px 20px' }}>
+                        {tabs.map((l) => {
+                            const on = l.key === (picked?.key || '');
+                            return (
+                                <button key={l.key} type="button" role="radio" aria-checked={on} onClick={() => pickDays(l.key)}
+                                    style={{ flex: 'none', height: 44, padding: '0 16px', borderRadius: 9999, border: `1px solid ${on ? SD.gray900 : SD.gray200}`, background: on ? SD.gray900 : SD.white, boxSizing: 'border-box',
+                                        fontFamily: 'inherit', fontSize: 14, fontWeight: on ? 700 : 400, color: on ? SD.white : SD.gray900, whiteSpace: 'nowrap', cursor: 'pointer' }}>
+                                    {l.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            {isLoading && <MLoading />}
+
+            {loaded && groups.map((g, i) => (
+                <section key={g.key || 'other'} aria-label={`${g.label} 은하수 투어`} style={{ padding: i === 0 ? '20px 20px 0' : '40px 20px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, lineHeight: 1.4, color: SD.gray900 }}>{g.label}</h2>
+                    <TourGrid items={g.items} />
                 </section>
+            ))}
+            {loaded && query && items.length > 0 && <div style={{ padding: '16px 20px 0' }}><TourGrid items={items} /></div>}
+
+            {hidden > 0 && (
+                <div style={{ padding: '32px 20px 0' }}>
+                    <button type="button" onClick={() => setShowRest(true)}
+                        style={{ ...SMALL_BUTTON, width: '100%', height: 48, gap: 6, background: SD.white, color: SD.gray900, border: `1px solid ${SD.gray300}` }}>
+                        긴 일정 투어 {hidden}개 더 보기<SIcon name="chevronDown" size={16} />
+                    </button>
+                </div>
+            )}
+
+            {loaded && (query ? items : groups).length === 0 && (
+                <div style={{ padding: '20px 20px 0' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '28px 20px', borderRadius: 14, background: SD.gray50, textAlign: 'center' }}>
+                        <span style={{ width: 52, height: 52, borderRadius: 9999, background: SD.white, color: SD.gray700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <SIcon name="mapFold" size={24} stroke={1.6} />
+                        </span>
+                        <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: SD.gray900, wordBreak: 'keep-all' }}>{emptyTitle}</p>
+                        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: SD.gray600 }}>원하는 일정과 인원을 알려주시면<br />맞춤 일정을 짜 드려요. 견적은 무료예요.</p>
+                        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                            <button type="button" onClick={() => setParams({}, { replace: true })} style={{ ...SMALL_BUTTON, background: SD.white, color: SD.gray900, border: `1px solid ${SD.gray300}` }}>전체 투어 보기</button>
+                            <a {...linkTo(go, quotePath)} style={{ ...SMALL_BUTTON, background: SD.mint700, color: SD.white }}>맞춤 견적 요청</a>
+                        </div>
+                    </div>
+                </div>
             )}
 
             {/* 혜택 배너를 모두 지웠으면 띠가 빠지므로 그 자리의 여백만 둔다 */}
@@ -224,33 +174,11 @@ function Price({ p, size }: { p: HomeProduct; size: number }) {
     );
 }
 
-/** 판매 BEST 한 줄: 128px 정사각 사진(순위 · 상품 구분) + 구분·기간 · 이름 · 숙박 · 가격. */
-function BestRow({ p, rankNo }: { p: HomeProduct; rankNo: number }) {
-    const go = useGo();
-    const img = p.mainImages[0];
-    const days = durationLabel(p.duration);
-    const kind = p.packageType ? (p.packageType === 'full' ? '풀패키지' : '실속형') : p.category;
+function TourGrid({ items }: { items: HomeProduct[] }) {
     return (
-        <a {...linkTo(go, `/products/${p.id}`)} style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '16px 0', color: SD.gray900, textDecoration: 'none' }}>
-            <span style={{ position: 'relative', flex: 'none', width: 128, height: 128, borderRadius: 10, overflow: 'hidden', background: SD.gray100 }}>
-                <MPhoto src={isUsableImage(img) ? img : undefined} alt={`${p.name} | ${p.category}`} sizes="128px" />
-                <span style={{ position: 'absolute', left: 0, top: 0, width: 26, height: 26, borderRadius: '10px 0 10px 0', background: SD.gray900, color: SD.white, fontSize: 13, fontWeight: 700,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {rankNo}<span style={HIDDEN}>위</span>
-                </span>
-                <TourTypeBadge type={p.packageType} size="sm" corner="bottom" />
-            </span>
-            <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span style={{ fontSize: 12, color: SD.gray600 }}>{[kind, days].filter(Boolean).join(' · ')}</span>
-                <span style={{ ...CLAMP2, fontSize: 15, fontWeight: 400, lineHeight: 1.4 }}>{p.name}</span>
-                {p.packageType && (
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: SD.gray700 }}>
-                        <SIcon name="homeRoof" size={14} stroke={1.6} />{TOUR_STAY[p.packageType]}
-                    </span>
-                )}
-                <span style={{ marginTop: 2 }}><Price p={p} size={17} /></span>
-            </span>
-        </a>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '24px 12px' }}>
+            {items.map((p) => <GridCard key={p.id} p={p} />)}
+        </div>
     );
 }
 
@@ -273,6 +201,5 @@ function GridCard({ p }: { p: HomeProduct }) {
 }
 
 const CLAMP2: CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' };
-const HIDDEN: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 };
 const SMALL_BUTTON: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: 40, padding: '0 14px', borderRadius: 8, boxSizing: 'border-box',
     fontFamily: 'inherit', fontSize: 14, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', cursor: 'pointer' };

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { SEO } from '../components/seo/SEO';
 import { useHomeData } from '../hooks/useHomeData';
 import { useIsDesktop } from '../hooks/useIsDesktop';
@@ -17,6 +18,11 @@ export const TourProducts: React.FC = () => {
     const isDesktop = useIsDesktop();
     // Same query the list components read, so the structured data costs no extra request.
     const { data } = useHomeData();
+    const [params] = useSearchParams();
+
+    // 예전 지역별 목록 주소(?category=)는 그 여행지의 소개 페이지로 넘긴다(2026-12-23부터 이 목록은 일자별로만 정리한다).
+    const region = params.get('category');
+    if (region && !params.get('q') && data.categories.some((c) => c.id === region)) return <Navigate to={`/category/${region}`} replace />;
 
     // ====== DESKTOP RENDER ======
     if (isDesktop) {
