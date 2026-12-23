@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+
+const load = async (file) => {
+    const { outputFiles } = await build({ entryPoints: [file], bundle: true, write: false, format: 'esm', platform: 'node' });
+    return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
+};
+const base = 'src/components/product/designTemplates';
+const model = await load(`${base}/itineraryDayModel.ts`);
+const { activityIcons } = await load(`${base}/itineraryIcons.ts`);
+const { cloneItineraryBlocks } = await load('src/components/admin/itineraryImport.ts');
+
+const item = (title, description = '', images = [], extra = {}) => ({ type: 'timeline', content: { id: title, title, description, images, ...extra } });
+const spots = [
+    { name: '홉스골 모터보트 체험', short: '모터보트에서 바라보는 풍경', img: '/boat' },
+    { name: '홉스골', short: '몽골의 바다, 홉스골 호수', img: '/lake1', subImgs: ['/lake2', '/lake3'] },
+];
+const day = {
+    dayInfo: { id: 'd2', dayLabel: '2일차', title: '에르덴트 · 홉스골', description: '호수를 만나요.\n\n이동 6시간 내외', heroImage: '/hero' },
+    events: [
+        item('조식'), item('순록 및 차탄민족 체험', '차탄족의 삶', ['/reindeer']), item('캠핑장 체크인', '짐을 풀어요', ['/camp']),
+        item('환전', '시내에서 바꿔요', [], { badge: '환전' }), item('은하수 헌팅', '밤하늘', ['/night']),
+    ],
+};
+
+test('여행지 표기가 달라도 같은 영문 지명을 찾고 모르는 곳은 비운다', () => {
+    for (const name of ['훕스골 호수', '홉스굴', '홉스골']) assert.equal(model.findPlace(name).en, 'KHUVSGUL');
+    assert.equal(model.findPlace('에르덴트').en, 'ERDENET');
+    assert.equal(model.findPlace('무릉').en, 'MURUN');
+    assert.equal(model.findPlace('이름 없는 곳'), null);
+    assert.equal(model.dayPlaceName('테를지 · 공항'), '테를지');
+    assert.equal(model.dayPlaceName('울란바토르 → 에르데넷'), '에르데넷');
+});
+
+test('저장된 일정만으로 일차의 모든 구역을 채운다', () => {
+    const [view] = model.buildDayViews([day], { spots });
+    assert.equal(view.placeEn, 'KHUVSGUL');
+    assert.equal(view.subtitle, '몽골의 바다, 홉스골 호수');
+    assert.equal(view.intro, '호수를 만나요.');
+    assert.equal(view.move, '이동 6시간 내외');
+    assert.deepEqual(view.photos, ['/hero', '/lake1', '/lake2']);
+    assert.equal(view.main.title, '순록 및 차탄민족 체험');
+    assert.deepEqual(view.cards.map(card => card.title), ['캠핑장 체크인']);
+    assert.equal(view.night.title, '은하수 헌팅');
+    assert.deepEqual(view.notices, [{ label: '환전', text: '시내에서 바꿔요' }]);
+    assert.match(view.tip, /호숫가/);
+});
+
+test('겨울 상품에는 여름 TIP을 붙이지 않고, 자료가 없으면 구역을 비운다', () => {
+    assert.equal(model.buildDayViews([day], { spots, winter: model.isWinterTour('겨울 은하수 대자연') })[0].tip, '');
+    const [bare] = model.buildDayViews([{ dayInfo: { id: 'x', dayLabel: '1일차', title: '이름 없는 곳' }, events: [item('산책')] }]);
+    assert.deepEqual([bare.placeEn, bare.subtitle, bare.tip, bare.main, bare.night], ['', '', '', null, null]);
+    assert.deepEqual([bare.photos, bare.cards, bare.notices], [[], [], []]);
+});
+
+test('저장한 사진과 설명은 어느 구역에든 남는다', () => {
+    const gallery = ['/hero', '/g1', '/g2', '/g3', '/g4'];
+    const long = '아주 긴 설명이라 사진 카드에는 얹지 않고 일정 목록의 그 항목 아래에 두어야 하는 문구입니다. 끝까지 보여야 합니다.';
+    const [view] = model.buildDayViews([{ dayInfo: { ...day.dayInfo, galleryImages: gallery }, events: [...day.events, item('승마 체험', long, ['/horse']), item('자유 시간', '쉬어요')] }], { spots });
+    const shown = [...view.photos, ...view.cards.map(card => card.image)];
+    for (const src of [...gallery, '/camp', '/horse']) assert.ok(shown.includes(src), src);
+    assert.equal(view.lines.find(line => line.text === '승마 체험').note, long);
+    assert.equal(view.lines.find(line => line.text === '자유 시간').note, '쉬어요');
+});
+
+test('다른 상품에서 불러온 일정도 같은 결과로 그린다', () => {
+    const blocks = [{ id: 'a', type: 'dayInfo', content: day.dayInfo }, ...day.events.map((block, i) => ({ id: `t${i}`, ...block }))];
+    const [info, ...events] = cloneItineraryBlocks(blocks, 1);
+    assert.deepEqual(model.buildDayViews([{ dayInfo: info.content, events }], { spots }), model.buildDayViews([day], { spots }));
+});
+
+test('시설 표기와 활동 아이콘', () => {
+    assert.deepEqual(model.stayTags({ accommodationAmenities: ['전기O', '샤워X', '4인 1실'] }), [{ label: '전기 가능', on: true }, { label: '샤워 없음', on: false }, { label: '4인 1실', on: true }]);
+    const labels = (...titles) => activityIcons(titles).map(icon => icon.label);
+    assert.deepEqual(labels('칭기스칸 기마동상·거북바위 관람'), ['칭기스칸 동상', '거북바위']);
+    assert.deepEqual(labels('승마체험', '승마 투어', '은하수 헌팅'), ['승마', '별 보기']);
+    assert.deepEqual(labels('조식', '점심식사'), []);
+});
