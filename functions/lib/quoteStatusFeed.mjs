@@ -1,12 +1,15 @@
 // 맞춤 견적 소개(/custom-estimate/intro)의 ‘견적 진행 현황’ 공개 목록.
 // 누구나 볼 수 있는 응답이라 개인정보는 서버에서 끊는다: DB에서 필요한 칸만 뽑고(연락처·이메일·요청 내용·메모·견적 금액은 읽지도 않음),
 // 응답에는 publicQuoteRow가 만든 5칸(stage·region·travel·people·received)만 넣는다. 이름·요청 번호·고객 링크는 넣지 않는다.
-import { WORKFLOW, workflowStatus } from '../api/_workflow.mjs';
 
 /** 화면에 보여 주는 3단계(순서대로) */
 export const QUOTE_STAGES = ['received', 'quoted', 'consulting'];
+/** 이 날(한국 시간) 이후 접수한 요청만 보여 준다(2026-12-23 오너 요청 ‘올해 것 모두’) */
+export const FEED_SINCE = '2026-01-01';
+/** 견적서를 보내지 않은 요청을 ‘견적 작성중’으로 보여 주는 기간(일) */
+export const UNSENT_DAYS = 14;
 /** 한 번에 내려 주는 줄 수 */
-export const QUOTE_FEED_LIMIT = 30;
+export const QUOTE_FEED_LIMIT = 300;
 
 const REGIONS = [
   { word: '중앙', label: '중앙몽골' },
@@ -45,30 +48,29 @@ export function koreaDate(value) {
 export const isTestName = name => /test|테스트|maidar|gantu/i.test(String(name || ''));
 
 /**
- * 저장된 요청 → 공개 단계. 목록에 넣지 않을 요청이면 null.
- *  received   견적 작성중: 견적서를 아직 보내지 않음(관리자가 ‘저장하기’만 한 견적 포함)
- *  quoted     견적 발송완료: 견적서를 고객에게 보냄(링크 공유하기)
+ * 저장된 요청 → 공개 단계. 목록에 넣지 않을 요청이면 null. 실제로 닿은 단계만 말한다.
+ *  received   견적 작성중: 견적서를 아직 보내지 않음(관리자가 ‘저장하기’만 한 견적 포함). 접수한 지 UNSENT_DAYS일이 지나면 뺀다
+ *  quoted     견적 발송완료: 견적서를 고객에게 보냄(링크 공유하기). 보낸 뒤 보류한 요청 포함
  *  consulting 투어상담중: 보낸 뒤 관리자가 ‘진행중’으로 바꿈 · 고객의 수정 요청 · 수락해서 예약금을 기다리는 중
- * 보류·완료·예약확정과 예약금 입금 뒤의 요청은 뺀다.
+ * 상담이 끝난 요청은 ‘투어상담중’이라고 하지 않고 끝난 결과를 말한다:
+ *  booked     예약확정: 예약금 입금 · 계약 서명 · 예약확정
+ *  completed  여행완료: 예약한 여행의 출발일이 지났거나 ‘완료’
+ *  closed     상담완료: 예약 없이 ‘완료’했거나 상담하던 여행의 출발일이 지남
  */
-export function quoteStage(row) {
+export function quoteStage(row, now = new Date()) {
   const status = row.status || '신규';
-  if (status !== '신규' && status !== '진행중') return null;
-  const flow = workflowStatus({
-    quote: row.has_quote ? {} : null,
-    decision: { status: row.decision },
-    booking: row.has_booking ? {
-      publishStatus: row.publish_status,
-      contract: { signedAt: row.signed_at },
-      contractInfo: { depositStatus: row.deposit_status },
-      depositRequest: { status: row.deposit_request },
-    } : null,
-  }, status);
-  if (flow === WORKFLOW.QUOTE_ACCEPTED || flow === WORKFLOW.BOOKING_PREPARED || flow === WORKFLOW.DEPOSIT_REQUESTED) return 'consulting';
-  if (flow === WORKFLOW.REQUESTED) return 'received';
-  if (flow !== WORKFLOW.QUOTE_SENT) return null;
-  if (!row.quote_sent) return 'received';
-  return status === '진행중' || Number(row.change_count) > 0 ? 'consulting' : 'quoted';
+  const today = koreaDate(now);
+  const departed = YMD.test(String(row.depart || '')) && row.depart < today;
+  const booked = status === '예약확정' || row.publish_status === 'published' || !!row.signed_at || row.deposit_status === '입금완료';
+  const accepted = row.decision === 'accepted' || !!row.has_booking;
+  const sent = !!row.has_quote && !!row.quote_sent;
+  if (status === '보류') return sent ? 'quoted' : null;
+  if (booked) return departed || status === '완료' ? 'completed' : 'booked';
+  if (status === '완료') return sent || accepted ? 'closed' : null;
+  if (accepted || (sent && (status === '진행중' || Number(row.change_count) > 0))) return departed ? 'closed' : 'consulting';
+  if (sent) return 'quoted';
+  const waited = now.getTime() - new Date(row.received_at).getTime();
+  return !departed && waited <= UNSENT_DAYS * 86400_000 ? 'received' : null;
 }
 
 const headcount = row => (Number(row.adult) || 0) + (Number(row.child) || 0) + (Number(row.infant) || 0);
@@ -87,18 +89,14 @@ export function publicQuoteRow(row, stage) {
 }
 
 export function buildQuoteFeed(rows, now = new Date()) {
-  const today = koreaDate(now);
-  const counts = { received: 0, quoted: 0, consulting: 0 };
   const items = [];
   for (const row of rows) {
-    if (isTestName(row.name)) continue;
-    if (YMD.test(String(row.depart || '')) && row.depart < today) continue; // 출발일이 지난 요청
-    const stage = quoteStage(row);
-    if (!stage) continue;
-    counts[stage]++;
-    if (items.length < QUOTE_FEED_LIMIT) items.push(publicQuoteRow(row, stage));
+    if (items.length >= QUOTE_FEED_LIMIT) break;
+    if (isTestName(row.name) || koreaDate(row.received_at) < FEED_SINCE) continue;
+    const stage = quoteStage(row, now);
+    if (stage) items.push(publicQuoteRow(row, stage));
   }
-  return { counts, items };
+  return { items };
 }
 
 // 사이트 견적 요청서로 들어온 것만(관리자가 직접 만든 견적·공유 견적 제외), 최신순.
@@ -117,10 +115,9 @@ const FEED_SQL = `SELECT r.name, r.received_at, r.status,
   COALESCE(json_type(r.data,'$.booking'),'')='object' AS has_booking,
   json_extract(r.data,'$.booking.publishStatus') AS publish_status,
   json_extract(r.data,'$.booking.contract.signedAt') AS signed_at,
-  json_extract(r.data,'$.booking.contractInfo.depositStatus') AS deposit_status,
-  json_extract(r.data,'$.booking.depositRequest.status') AS deposit_request
+  json_extract(r.data,'$.booking.contractInfo.depositStatus') AS deposit_status
 FROM requests r
-WHERE json_valid(r.data) AND COALESCE(NULLIF(r.status,''),'신규') IN ('신규','진행중')
+WHERE json_valid(r.data)
   AND COALESCE(json_extract(r.data,'$.source'),'') NOT IN ('walkin','course-share')`;
 // 관리자 계정으로 넣은 요청도 시험으로 본다.
 const NOT_STAFF = ` AND NOT EXISTS(SELECT 1 FROM customer_resource_links l JOIN users u ON u.id=l.user_id

@@ -14,10 +14,10 @@ const makeDb = ({ links = true } = {}) => {
     raw.exec('CREATE TABLE requests(id TEXT PRIMARY KEY,received_at TEXT,name TEXT,phone TEXT,destination TEXT,budget TEXT,status TEXT,memo TEXT,data TEXT,token TEXT)');
     if (links) raw.exec('CREATE TABLE customer_resource_links(source TEXT,resource_id TEXT,user_id TEXT,created_at TEXT);CREATE TABLE users(id TEXT,role TEXT)');
     let n = 0;
-    const add = (patch = {}, { status = '신규', name = '비밀이름', id = `secret-id-${++n}` } = {}) => {
+    const add = (patch = {}, { status = '신규', name = '비밀이름', id = `secret-id-${++n}`, at = new Date(Date.parse('2026-12-15T01:23:45Z') + Math.min(n, 400) * 60_000).toISOString() } = {}) => {
         const data = { id, token: 'secret-token', name, phone: '01098765432', email: 'secret@example.com', kakaoId: 'secret-kakao', request: '비밀 요청 내용', memo: '비밀 메모',
             destination: '고비사막 투어', depart: '2027-07-13', return_: '2027-07-19', adult: 3, child: 1, infant: 0, fileKey: 'uploads/secret.pdf', activities: [], ...patch };
-        raw.prepare('INSERT INTO requests VALUES(?,?,?,?,?,?,?,?,?,?)').run(id, `2026-12-${String(Math.min(n, 22)).padStart(2, '0')}T01:23:45.000Z`, name, data.phone, data.destination, '', status, data.memo, JSON.stringify(data), data.token);
+        raw.prepare('INSERT INTO requests VALUES(?,?,?,?,?,?,?,?,?,?)').run(id, at, name, data.phone, data.destination, '', status, data.memo, JSON.stringify(data), data.token);
         return id;
     };
     const db = { prepare: sql => ({ all: async () => ({ results: raw.prepare(sql).all() }) }) };
@@ -43,12 +43,28 @@ test('단계: 접수 → 견적서를 보냄 → 상담', async () => {
     assert.equal(await only({ ...sent, decision: { status: 'accepted' }, booking: { depositRequest: { status: 'requested' } } }), 'consulting');
 });
 
+test('끝난 요청은 상담중이라 하지 않고 실제 결과를 말한다', async () => {
+    const past = { depart: '2026-08-01' }, paid = { booking: { contractInfo: { depositStatus: '입금완료' } } };
+    assert.equal(await only(sent, { status: '예약확정' }), 'booked');
+    assert.equal(await only({ ...sent, ...paid }), 'booked');
+    assert.equal(await only({ ...sent, booking: { contract: { signedAt: '2026-12-01' } } }), 'booked');
+    assert.equal(await only({ ...sent, ...paid, ...past }, { status: '예약확정' }), 'completed');
+    assert.equal(await only({ ...sent, ...paid }, { status: '완료' }), 'completed');
+    assert.equal(await only(sent, { status: '완료' }), 'closed');
+    assert.equal(await only({ ...sent, ...past }, { status: '진행중' }), 'closed');
+    assert.equal(await only({ ...sent, ...past }), 'quoted');
+    assert.equal(await only({ ...sent, ...paid }, { status: '보류' }), 'quoted', '보류는 견적을 보낸 데까지만');
+});
+
 test('목록에서 빼는 요청', async () => {
-    for (const status of ['보류', '완료', '예약확정']) assert.equal(await only(sent, { status }), null, status);
-    assert.equal(await only({ ...sent, booking: { contractInfo: { depositStatus: '입금완료' } } }), null, '예약금 입금 뒤');
-    assert.equal(await only({ ...sent, booking: { contract: { signedAt: '2026-12-01' } } }), null);
-    assert.equal(await only({ depart: '2026-12-22' }), null, '출발일이 지남');
-    assert.equal(await only({ depart: '2026-12-23' }), 'received', '한국 시간 오늘은 남긴다');
+    assert.equal(await only({}, { status: '보류' }), null);
+    assert.equal(await only({}, { status: '완료' }), null);
+    assert.equal(await only({ depart: '2026-12-22' }), null, '보내지 않고 출발일이 지남');
+    assert.equal(await only({ depart: '2026-12-23' }, { at: '2026-12-20T00:00:00Z' }), 'received', '한국 시간 오늘은 남긴다');
+    assert.equal(await only({}, { at: '2026-12-10T00:00:00Z' }), 'received');
+    assert.equal(await only({}, { at: '2026-12-08T00:00:00Z' }), null, '보내지 않은 채 14일이 지남');
+    assert.equal(await only(sent, { at: '2025-12-31T15:00:00Z' }), 'quoted', '한국 시간 2026년 1월 1일');
+    assert.equal(await only(sent, { at: '2025-12-31T14:59:00Z' }), null, '지난해 요청');
     assert.equal(await only({ source: 'walkin' }), null);
     assert.equal(await only({ source: 'course-share' }), null);
     for (const name of ['견적요청TEST', '테스트', 'Maidar Gantu']) assert.equal(await only({}, { name }), null, name);
@@ -73,8 +89,7 @@ test('공개 응답에는 다섯 칸만 있고 고객 정보·번호·정확한 
     const text = await response.text(), body = JSON.parse(text);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('cache-control'), 'no-store');
-    assert.deepEqual(Object.keys(body).sort(), ['counts', 'items', 'ok']);
-    assert.deepEqual(Object.keys(body.counts), QUOTE_STAGES);
+    assert.deepEqual(Object.keys(body).sort(), ['items', 'ok']);
     assert.equal(body.items.length, 4);
     for (const item of body.items) assert.deepEqual(Object.keys(item).sort(), ['people', 'received', 'region', 'stage', 'travel']);
     for (const secret of [/비밀/, /secret/i, /98765432/, /@/, /2027-07/, /2026-12/, /13일/, /1234567/, /23명/, /교회/, /token|"id"|name|phone|email|memo|request/i])
@@ -90,13 +105,13 @@ test('뭉뚱그리기: 지역·인원·출발 시기', () => {
     assert.equal(publicTravel('비밀', 4), '출발일 미정');
 });
 
-test('건수는 전체, 줄은 정해진 수까지 최신순', async () => {
+test('줄은 정해진 수까지 최신순', async () => {
     const { db, add } = makeDb();
     for (let i = 0; i < QUOTE_FEED_LIMIT + 4; i++) add({});
     add(sent);
     const feed = await readQuoteFeed(db, NOW);
     assert.equal(feed.items.length, QUOTE_FEED_LIMIT);
-    assert.deepEqual(feed.counts, { received: QUOTE_FEED_LIMIT + 4, quoted: 1, consulting: 0 });
+    assert.equal(feed.items[0].stage, 'quoted');
 });
 
 test('읽지 못하면 오류 글 없이 503, 요청이 없으면 빈 목록(지어낸 줄 없음)', async () => {
@@ -104,7 +119,7 @@ test('읽지 못하면 오류 글 없이 503, 요청이 없으면 빈 목록(지
     const failed = await get({ prepare() { throw new Error('비밀 오류'); } });
     assert.equal(failed.status, 503);
     assert.deepEqual(await failed.json(), { ok: false, error: 'unavailable' });
-    assert.deepEqual(await (await get(makeDb().db)).json(), { ok: true, counts: { received: 0, quoted: 0, consulting: 0 }, items: [] });
+    assert.deepEqual(await (await get(makeDb().db)).json(), { ok: true, items: [] });
 });
 
 test('화면: PC·휴대폰이 같은 구역을 쓰고 단계 순서가 서버와 같다', () => {

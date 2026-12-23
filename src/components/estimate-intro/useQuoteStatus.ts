@@ -6,7 +6,9 @@ export const QUOTE_STAGE_LIST = [
     { key: 'quoted', label: '견적 발송완료' },
     { key: 'consulting', label: '투어상담중' },
 ] as const;
-export type QuoteStageKey = typeof QUOTE_STAGE_LIST[number]['key'];
+/** 상담이 끝난 요청의 결과. 세 단계를 모두 지난 줄이라 마지막 칸에 이 이름을 보여 준다. */
+export const QUOTE_RESULT_LABELS = { booked: '예약확정', completed: '여행완료', closed: '상담완료' } as const;
+export type QuoteStageKey = typeof QUOTE_STAGE_LIST[number]['key'] | keyof typeof QUOTE_RESULT_LABELS;
 
 /** 공개 목록 한 줄. 서버가 이미 가린 값이며 고객을 알아볼 수 있는 칸은 오지 않는다. */
 export interface QuoteStatusRow {
@@ -17,7 +19,6 @@ export interface QuoteStatusRow {
     received: string;
 }
 export interface QuoteStatusFeed {
-    counts: Record<QuoteStageKey, number>;
     items: QuoteStatusRow[];
 }
 
