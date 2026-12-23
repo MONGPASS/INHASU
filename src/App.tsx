@@ -5,8 +5,6 @@ import { Home } from './pages/Home'
 import { Login } from './pages/Login'
 const TourProducts = lazy(() => import('./pages/TourProducts').then(module => ({ default: module.TourProducts })))
 const ProductDetail = lazy(() => import('./pages/ProductDetail').then(module => ({ default: module.ProductDetail })))
-// 오너 확인용 임시 화면 — 운영 반영 전에 지운다
-const ItineraryReview = lazy(() => import('./pages/ItineraryReview'))
 const DocumentItinerary = lazy(() => import('./pages/DocumentItinerary').then(module => ({ default: module.DocumentItinerary })))
 const DocumentContract = lazy(() => import('./pages/DocumentContract').then(module => ({ default: module.DocumentContract })))
 const CategoryPage = lazy(() => import('./pages/CategoryPage').then(module => ({ default: module.CategoryPage })))
@@ -147,7 +145,6 @@ function App() {
         {!isAdminRoute && !isGuidePrintRoute && !isContractPreview && <FloatingConsultation />}
         <Suspense fallback={<PageLoader />}>
           <Routes>
-            {!/(^|\.)mongolia-milkyway\.com$/.test(window.location.hostname) && <Route path="/itinerary-review" element={<ItineraryReview />} />}
             <Route path="/login" element={<Login />} />
             <Route path="/" element={
               <Layout>
