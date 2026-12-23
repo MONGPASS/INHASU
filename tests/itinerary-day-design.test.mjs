@@ -70,6 +70,13 @@ test('대표 명소가 없는 상품에 불러온 일정은 일정 항목의 둘
     assert.deepEqual([view.main.image, view.cards[0].image], ['/b1', '/h1']);
 });
 
+test('큰 사진이 떠나온 곳의 명소 사진이면 도착지 사진을 앞에 둔다', () => {
+    const withCity = [...spots, { name: '에르덴트', short: '도시', img: '/city', subImgs: ['/hero'] }];
+    assert.deepEqual(model.buildDayViews([day], { spots: withCity })[0].photos, ['/lake1', '/lake2', '/lake3']);
+    const picked = { ...day, dayInfo: { ...day.dayInfo, galleryImages: ['/hero'] } };
+    assert.equal(model.buildDayViews([picked], { spots: withCity })[0].photos[0], '/hero');
+});
+
 test('다른 상품에서 불러온 일정도 같은 결과로 그린다', () => {
     const blocks = [{ id: 'a', type: 'dayInfo', content: day.dayInfo }, ...day.events.map((block, i) => ({ id: `t${i}`, ...block }))];
     const [info, ...events] = cloneItineraryBlocks(blocks, 1);

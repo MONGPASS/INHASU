@@ -163,14 +163,18 @@ export function buildDayViews(groups: DayGroup[], options: { spots?: Representat
         const subtitle = spot && !introduced.has(spot.name) && squash(short) !== squash(d.title ?? '') ? short : '';
         if (spot) introduced.add(spot.name);
 
-        const own = [d.heroImage ?? '', ...(d.galleryImages ?? []), ...events.flatMap(blockImages)].filter(Boolean);
-        const stored = [...new Set(own)];
+        const chosen = [...(d.galleryImages ?? []), ...events.flatMap(blockImages)].filter(Boolean);
+        // 코스를 불러오면 큰 사진 칸에 떠나온 곳의 명소 사진이 들어가기도 한다 — 도착지 명소 사진이 있으면 그것을 앞에 둔다
+        const departure = !!spot && !!d.heroImage && !chosen.includes(d.heroImage)
+            && spots.some(other => other !== spot && findPlace(other.name ?? '')?.en !== known?.en && [other.img, ...(other.subImgs ?? [])].includes(d.heroImage));
+        const hero = d.heroImage ? [d.heroImage] : [];
+        const stored = [...new Set(departure ? chosen : [...hero, ...chosen])];
         const items = events.filter(b => b.type === 'timeline').map(b => b.content as TimelineContent).filter(Boolean);
         const itemPhotos = items.flatMap(t => (t.images ?? []).filter(Boolean));
         // 그날 사진이 3장보다 적으면 같은 여행지 명소 사진 → 일정 항목의 둘째 사진 순서로 채운다
         const spotPhotos = [spot?.img ?? '', ...(spot?.subImgs ?? [])].filter(src => src && !itemPhotos.includes(src));
         const secondPhotos = items.flatMap(t => (t.images ?? []).filter(Boolean).slice(1));
-        const photos = [...new Set([...stored, ...spotPhotos, ...secondPhotos])].slice(0, 3);
+        const photos = [...new Set([...stored, ...spotPhotos, ...(departure ? hero : []), ...secondPhotos])].slice(0, 3);
         if (photos.length === 0 && itemPhotos.length > 0) photos.push(itemPhotos[0]);
         const extra = stored.filter(src => !photos.includes(src));
 
