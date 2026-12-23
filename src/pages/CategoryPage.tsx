@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useMemo, type ComponentType } from 'react';
+import React, { Suspense, useMemo } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -6,30 +6,14 @@ import { SEO } from '../components/seo/SEO';
 import type { CategoryLandingContent, RawProduct } from '../components/category/categoryContent';
 import { CategoryLandingDesktop } from '../components/category-desktop/CategoryLandingDesktop';
 import { CategoryLandingMobile } from '../components/category-mobile/CategoryLandingMobile';
-import { toThemeTour, type ThemeTour } from '../components/theme-shared/themeProducts';
-import type { LandThemeContent } from '../components/theme-shared/themeContent';
+import { toThemeTour } from '../components/theme-shared/themeProducts';
+import { THEMES } from '../components/theme-shared/themeViews';
 import { MW, MW_GRADIENT } from '../components/desktop-primitives/mwTokens';
 import { BRAND } from '../constants/company';
 import { SEO_CONSTANTS } from '../constants/seo';
 import { HORSE_THEME, THEME_SHARE_IMAGES, horseTours } from '../constants/themePages';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import type { Category } from '../types/category';
-
-type ThemeProps = { tours: ThemeTour[]; loading?: boolean; compact: boolean };
-/** 언덕이 있는 테마: 화면은 하나(LandTheme)이고 문구·사진 자료만 다르다. */
-const landTheme = (load: () => Promise<LandThemeContent>) => lazy(async () => {
-    const [{ LandTheme }, theme] = await Promise.all([import('../components/theme-shared/LandTheme'), load()]);
-    return { default: (props: ThemeProps) => <LandTheme theme={theme} {...props} /> };
-});
-// 테마 소개 디자인을 쓰는 분류. 고른 테마의 자료만 받는다.
-const THEMES: Record<string, ComponentType<ThemeProps>> = {
-    khuvsgul: lazy(() => import('../components/theme-khuvsgul/KhuvsgulTheme').then((m) => ({ default: m.KhuvsgulTheme }))),
-    gobi: landTheme(() => import('../components/theme-gobi/gobiContent').then((m) => m.GOBI)),
-    central: landTheme(() => import('../components/theme-central/centralContent').then((m) => m.CENTRAL)),
-    trekking: landTheme(() => import('../components/theme-trekking/trekkingContent').then((m) => m.TREKKING)),
-    corporate: landTheme(() => import('../components/theme-corporate/corporateContent').then((m) => m.CORPORATE)),
-    [HORSE_THEME.id]: landTheme(() => import('../components/theme-horse/horseContent').then((m) => m.HORSE)),
-};
 
 const SITE_URL = SEO_CONSTANTS.SITE_URL;
 const NO_PRODUCTS: RawProduct[] = [];

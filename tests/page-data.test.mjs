@@ -42,7 +42,7 @@ test('미리 담는 자료의 주소는 화면이 실제로 부르는 주소와 
 });
 
 test('미리 받은 자료는 그 화면에서 잠깐만 쓰고, 저장하거나 실패하면 서버에서 새로 받는다', async () => {
-    const lib = await load(`export { readBoot, takePrepared, clearPrepared, prepareData } from './src/lib/preparedData'; export { preloadTarget } from './src/lib/pagePreload';`, ['../pages/*', '../components/*']);
+    const lib = await load(`export { readBoot, takePrepared, clearPrepared, prepareData } from './src/lib/preparedData'; export { preloadTarget } from './src/lib/pagePreload';`, ['../pages/*', '../theme-*', './LandTheme']);
     const originals = [globalThis.window, globalThis.fetch, Date.now];
     const location = { pathname: '/products' };
     globalThis.window = { location };
