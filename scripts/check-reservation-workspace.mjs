@@ -17,6 +17,7 @@ import { onRequestGet as quoteGet, onRequestPatch as quotePatch, onRequestDelete
 import { onRequestGet as libraryGet, onRequestPut as libraryPut } from '../functions/api/data/[key].js';
 import { onRequestGet as quoteListGet, onRequestPost as quotePost } from '../functions/api/requests.js';
 import { onRequestGet as customerQuoteGet } from '../functions/api/my/[token].js';
+import { onRequestGet as quoteStatusGet } from '../functions/api/quote-status.js';
 import { onRequestGet as noticeGet, onRequestPost as noticePost } from '../functions/api/requests/[id]/itinerary-notice.js';
 import { adminProductDraftKey } from '../src/utils/adminProductDraft.ts';
 import { reservationDraftKey, reservationDraftFingerprint, readReservationDraft, writeReservationDraft } from '../src/utils/adminReservationDraft.ts';
@@ -240,6 +241,7 @@ const apiRequest = async (route, options = {}) => {
     const libraryMatch = url.pathname.match(/^\/api\/data\/([^/]+)$/);
     let handler;
     if (url.pathname === '/api/requests') handler = { GET: quoteListGet, POST: quotePost }[method];
+    else if (url.pathname === '/api/quote-status' && method === 'GET') handler = quoteStatusGet;
     else if (noticeMatch) { context.params = { id: decodeURIComponent(noticeMatch[1]) }; handler = { GET: noticeGet, POST: noticePost }[method]; }
     else if (quoteMatch) { context.params = { id: decodeURIComponent(quoteMatch[1]) }; handler = { GET: quoteGet, PATCH: quotePatch, DELETE: quoteDelete }[method]; }
     else if (customerMatch && method === 'GET') { context.params = { token: decodeURIComponent(customerMatch[1]) }; handler = customerQuoteGet; }

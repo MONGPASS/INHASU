@@ -4,10 +4,11 @@ import { SD, SD_CONTAINER } from '../site-seed/seed';
 import {
     HERO_PHOTOS, INTRO_EXCLUDED, INTRO_ICONS, INTRO_INCLUDED, INTRO_PHOTOS, INTRO_REGIONS, INTRO_STEPS, WHY_TABS, pickedNames, quoteFormLink,
 } from './quoteIntroContent';
+import { QuoteStatusSection } from './QuoteStatusSection';
 
 /**
  * PC 맞춤 견적 소개(디자인 ‘맞춤 견적 소개 (PC)’, 2026-11-30): 경로 → 소개(제목·무료 견적 받기 + 사진 4장)
- * → 가고 싶은 곳 고르기(여러 개) → 단독투어가 특별한 이유(탭 3개 · 사진 카드 2장) → 특징 3개 → 검은 견적 요청 띠.
+ * → 가고 싶은 곳 고르기(여러 개) → 견적 진행 현황(QuoteStatusSection) → 단독투어가 특별한 이유(탭 3개 · 사진 카드 2장) → 특징 3개 → 검은 견적 요청 띠.
  * 고른 지역은 ‘무료 견적 받기’ 주소(`?dest=`)로 요청서에 넘어간다.
  */
 export function QuoteIntroDesktop() {
@@ -76,6 +77,8 @@ export function QuoteIntroDesktop() {
                     여러 지역을 한 일정에 담을 수 있어요{names.length > 0 && <span style={{ color: SD.gray700 }}> · {names.join(', ')} 선택됨</span>}
                 </p>
             </section>
+
+            <QuoteStatusSection />
 
             <section aria-labelledby="qi-why" style={{ padding: '88px 0', background: SD.gray50 }}>
                 <div style={{ ...SD_CONTAINER, textAlign: 'center' }}>
