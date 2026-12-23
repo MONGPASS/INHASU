@@ -1,0 +1,8 @@
+/* 상품 일정표(여행지별 일정표 디자인). 영문 지명만 Montserrat이고 본문은 사이트 글꼴(Pretendard)이다. */
+@font-face{font-family:"Itinerary Montserrat";src:url("/fonts/Montserrat-latin.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0020-007E}
+.dit-design{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",-apple-system,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word;line-break:strict}
+.dit-design *{text-wrap:pretty}
+.dit-design h3{text-wrap:balance}
+.dit-design summary::-webkit-details-marker{display:none}
+.dit-design .dit-stay[open] .dit-chev{transform:rotate(180deg)}
+.dit-design .dit-photo:focus-visible{outline:3px solid #06C4A0;outline-offset:-3px}
