@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 
 const load = async (file) => {
@@ -115,4 +116,13 @@ test('사진 없는 활동은 같은 활동의 대표 명소 사진으로 채우
     const views = model.buildDayViews([day(), day(), day()], { spots: activity });
     assert.deepEqual(views.map(v => v.main?.image ?? null), ['/horse', null, null]);
     assert.deepEqual(views.map(v => v.night?.image ?? null), ['/sky1', '/sky2', null]);
+});
+
+test('일정에는 숙소 이름만 두고 사진·시설은 창에서만 보여 준다', async () => {
+    const page = await readFile(`${base}/DesignItinerary.tsx`, 'utf8');
+    const stay = page.slice(page.indexOf('function Stay('), page.indexOf('function DaySection('));
+    assert.match(stay, /<StayPopup /);
+    assert.doesNotMatch(stay, /tags\.map|<Photo|<details/);
+    const popup = await readFile(`${base}/StayPopup.tsx`, 'utf8');
+    for (const part of ['createPortal', 'showModal', 'lockBodyScroll', 'accommodationImages', 'accommodationDescription', 'accommodationAddress', 'stayTags']) assert.ok(popup.includes(part), part);
 });
