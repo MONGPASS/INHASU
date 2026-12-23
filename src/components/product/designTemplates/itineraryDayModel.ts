@@ -178,7 +178,7 @@ export function buildDayViews(groups: DayGroup[], options: { spots?: Representat
         shown.add(src);
         return { title, description: '', image: src, images: [src] };
     };
-    return groups.map(({ dayInfo: d, events }) => {
+    return groups.map(({ dayInfo: d, events }, index) => {
         const place = dayPlaceName(d.title);
         const known = findPlace(place);
         const spot = findSpot(place, spots);
@@ -188,19 +188,24 @@ export function buildDayViews(groups: DayGroup[], options: { spots?: Representat
         if (spot) introduced.add(spot.name);
 
         const chosen = [...(d.galleryImages ?? []), ...events.flatMap(blockImages)].filter(Boolean);
-        // 코스를 불러오면 큰 사진 칸에 떠나온 곳의 명소 사진이 들어가기도 한다 — 도착지 명소 사진이 있으면 그것을 앞에 둔다
-        const departure = !!spot && !!d.heroImage && !chosen.includes(d.heroImage)
-            && spots.some(other => other !== spot && findPlace(other.name ?? '')?.en !== known?.en && [other.img, ...(other.subImgs ?? [])].includes(d.heroImage));
-        const hero = d.heroImage ? [d.heroImage] : [];
-        const stored = [...new Set(departure ? chosen : [...hero, ...chosen])];
+        // 「어르헝폭포 → 쳉헤르 온천」처럼 옮겨 가는 날은 떠나온 곳의 명소 사진·소개가 저장돼 있기도 하다
+        // — 도착지 명소에 사진·소개가 있으면 그것을 앞에 두고, 떠나온 곳의 사진은 뒤로 보낸다(지우지 않는다)
+        const from = [...titlePlaces(d.title).slice(0, -1), dayPlaceName(groups[index - 1]?.dayInfo.title)].filter(name => name && findPlace(name)?.en !== known?.en);
+        const others = spot ? from.map(name => findSpot(name, spots)).filter(other => other !== null && other !== spot) as RepresentativeSpotSnapshot[] : [];
+        const own = new Set([spot?.img, ...(spot?.subImgs ?? [])]);
+        const away = (src: string) => !own.has(src) && others.some(other => [other.img, ...(other.subImgs ?? [])].includes(src));
+        const all = [...new Set([...(d.heroImage ? [d.heroImage] : []), ...chosen])];
+        const stored = all.filter(src => !away(src));
+        const left = all.filter(away);
+        const awayIntro = !!intro && !!spot?.desc?.trim() && others.some(other => !!other.desc && squash(other.desc) === squash(intro));
         const items = events.filter(b => b.type === 'timeline').map(b => b.content as TimelineContent).filter(Boolean);
         const itemPhotos = items.flatMap(t => (t.images ?? []).filter(Boolean));
         // 그날 사진이 3장보다 적으면 같은 여행지 명소 사진 → 일정 항목의 둘째 사진 순서로 채운다
         const spotPhotos = [spot?.img ?? '', ...(spot?.subImgs ?? [])].filter(src => src && !itemPhotos.includes(src));
         const secondPhotos = items.flatMap(t => (t.images ?? []).filter(Boolean).slice(1));
-        const photos = [...new Set([...stored, ...spotPhotos, ...(departure ? hero : []), ...secondPhotos])].slice(0, 3);
+        const photos = [...new Set([...stored, ...spotPhotos, ...left, ...secondPhotos])].slice(0, 3);
         if (photos.length === 0 && itemPhotos.length > 0) photos.push(itemPhotos[0]);
-        const extra = stored.filter(src => !photos.includes(src));
+        const extra = [...stored, ...left].filter(src => !photos.includes(src));
 
         const used = new Set(photos);
         const toScene = (t: TimelineContent): Scene => {
@@ -230,7 +235,7 @@ export function buildDayViews(groups: DayGroup[], options: { spots?: Representat
             return { text: [t.time, t.title].filter(Boolean).join(' '), note: shown ? '' : (t.description ?? '').trim() };
         });
         return {
-            place, placeEn: known?.en ?? '', subtitle, intro, move, photos, lines, main, cards, night,
+            place, placeEn: known?.en ?? '', subtitle, intro: awayIntro ? spot?.desc?.trim() ?? intro : intro, move, photos, lines, main, cards, night,
             notices: items.filter(t => t.badge && t.description?.trim()).map(t => ({ label: t.badge as string, text: t.description.trim() })),
             tip: options.winter ? '' : known?.tip ?? '',
         };

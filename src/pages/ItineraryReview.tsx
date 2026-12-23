@@ -136,7 +136,7 @@ function Wall({ product }: { product: TourProduct }) {
     return (
         <main ref={ref} data-mw-actionbar style={{ background: '#fff', padding: 8 }}>
             <style>{`.review-wall>div{justify-content:flex-start!important}.review-wall>div>div{overflow:visible!important}.review-wall .dit-design{width:auto!important;display:flex;gap:24px;align-items:flex-start;overflow:visible!important}.review-wall [data-itinerary-day]{width:430px;flex:none}`}</style>
-            <div className="review-wall" aria-hidden="true" style={{ zoom: 0.5 }}><DesignItinerary product={product} variant="mobile" /></div>
+            <div className="review-wall" aria-hidden="true" style={{ zoom: 0.46 }}><DesignItinerary product={product} variant="mobile" /></div>
         </main>
     );
 }

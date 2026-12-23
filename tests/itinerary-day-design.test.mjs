@@ -73,8 +73,13 @@ test('대표 명소가 없는 상품에 불러온 일정은 일정 항목의 둘
 test('큰 사진이 떠나온 곳의 명소 사진이면 도착지 사진을 앞에 둔다', () => {
     const withCity = [...spots, { name: '에르덴트', short: '도시', img: '/city', subImgs: ['/hero'] }];
     assert.deepEqual(model.buildDayViews([day], { spots: withCity })[0].photos, ['/lake1', '/lake2', '/lake3']);
-    const picked = { ...day, dayInfo: { ...day.dayInfo, galleryImages: ['/hero'] } };
-    assert.equal(model.buildDayViews([picked], { spots: withCity })[0].photos[0], '/hero');
+    // 떠나온 곳의 소개가 저장돼 있으면 도착지 소개로
+    const spotsWithText = withCity.map(spot => ({ ...spot, desc: `${spot.name} 소개` }));
+    const moved = { ...day, dayInfo: { ...day.dayInfo, description: '에르덴트 소개' } };
+    assert.match(model.buildDayViews([moved], { spots: spotsWithText })[0].intro, /홉스골/);
+    // 다른 명소 사진은 그대로 큰 사진으로 둔다
+    const other = [...spots, { name: '테를지', short: '', img: '/hero' }];
+    assert.equal(model.buildDayViews([day], { spots: other })[0].photos[0], '/hero');
 });
 
 test('다른 상품에서 불러온 일정도 같은 결과로 그린다', () => {
