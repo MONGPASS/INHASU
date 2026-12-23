@@ -1,4 +1,4 @@
-import type { DayInfoContent, DetailSlide, RepresentativeSpotSnapshot, TimelineContent } from '../../../types/product';
+import type { DayInfoContent, DetailSlide, PackageType, RepresentativeSpotSnapshot, TimelineContent } from '../../../types/product';
 import { MAP_DESTINATIONS } from './mapDestinations';
 
 /**
@@ -102,8 +102,8 @@ export function findSpot(name: string, spots: RepresentativeSpotSnapshot[]): Rep
         .sort((a, b) => a.name.length - b.name.length)[0] ?? null;
 }
 
-/** 「조식x」「숙소X」처럼 없다고 적은 값 */
-export const isNone = (value?: string) => /^(?:조식|중식|석식|숙소|숙박)?\s*[xX×✕]$/.test((value ?? '').trim());
+/** 「조식x」「호텔x」「숙박 없음」처럼 없다고 적은 값 */
+export const isNone = (value?: string) => /^(?:조식|중식|석식|숙소|숙박|호텔|게르)?\s*(?:[xX×✕]|없음)$/.test((value ?? '').trim());
 
 export interface StayTag { label: string; on: boolean }
 /** 「전기O」「샤워X」처럼 저장된 시설을 「전기 가능」「샤워 없음」으로, 나머지는 그대로 */
@@ -124,6 +124,44 @@ export function stayTags(d: DayInfoContent): StayTag[] {
         tags.push({ label, on });
     }
     return tags;
+}
+
+const LUXURY = /고급|디럭스|럭셔리|프리미엄|deluxe|luxury|premium/i;
+const STANDARD = /일반|스탠다드|스탠더드|standard/i;
+/** 숙소 글에서 알 수 있는 종류 — 두 등급을 함께 적은 「일반/고급게르」는 상품 구분으로, 알 수 없으면 빈칸 */
+function stayKind(text: string, packageType?: PackageType | null): string {
+    if (/게르|yurt|\bger\b/i.test(text)) {
+        const luxury = LUXURY.test(text), standard = STANDARD.test(text);
+        if (luxury && standard) return packageType ? (packageType === 'full' ? '고급 게르' : '일반 게르') : '';
+        return luxury ? '고급 게르' : standard ? '일반 게르' : '';
+    }
+    if (/호텔|hotel|[3-5]\s*성급/i.test(text)) return packageType ? (packageType === 'full' ? '4성급 호텔' : '3성급 호텔') : '';
+    return '';
+}
+
+/**
+ * 일정표의 숙소 줄과 숙소 창에 쓸 값(2026-12-23 오너 요청): 숙소 이름 대신 종류만 보여 준다.
+ * 게르는 저장된 등급대로 「고급 게르」「일반 게르」, 호텔은 풀패키지 「4성급 호텔」· 실속 「3성급 호텔」.
+ * 종류를 알 수 없는 숙소(현대식게르·여행자 숙소 등)는 저장된 이름을 그대로 둔다.
+ */
+export function stayView(d: DayInfoContent, packageType?: PackageType | null) {
+    const name = (d.accommodation ?? '').trim();
+    const type = (d.accommodationType ?? '').trim();
+    const kind = stayKind(type, packageType) || stayKind(name, packageType);
+    const tags = stayTags(d);
+    if (!kind) return { label: name, tags, subtitle: d.accommodationSubtitle ?? '', description: d.accommodationDescription ?? '', address: d.accommodationAddress ?? '' };
+    // 종류만 보여 주므로 숙소를 알 수 있는 이름·현지 이름·주소, 이름이 들어간 소개는 뺀다
+    const names = [name, ...name.split(/[()（）]/), d.accommodationSubtitle ?? ''].map(v => squash(v).toLowerCase()).filter(v => v.length > 2 && !stayKind(v, 'full'));
+    const says = (text: string) => names.some(v => squash(text).toLowerCase().includes(v));
+    const room = name.match(/\d+\s*인\s*\d+\s*실/)?.[0];
+    const rest = tags.filter(tag => tag.label !== type && !says(tag.label));
+    return {
+        label: kind,
+        tags: room && !rest.some(tag => squash(tag.label) === squash(room)) ? [{ label: room, on: true }, ...rest] : rest,
+        subtitle: '',
+        description: says(d.accommodationDescription ?? '') ? '' : d.accommodationDescription ?? '',
+        address: '',
+    };
 }
 
 /** image / slide 블록의 사진 */

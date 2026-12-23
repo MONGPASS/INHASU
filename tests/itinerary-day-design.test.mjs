@@ -118,11 +118,37 @@ test('사진 없는 활동은 같은 활동의 대표 명소 사진으로 채우
     assert.deepEqual(views.map(v => v.night?.image ?? null), ['/sky1', '/sky2', null]);
 });
 
-test('일정에는 숙소 이름만 두고 사진·시설은 창에서만 보여 준다', async () => {
+test('일정에는 숙소 종류만 두고 사진·시설은 창에서만 보여 준다', async () => {
     const page = await readFile(`${base}/DesignItinerary.tsx`, 'utf8');
     const stay = page.slice(page.indexOf('function Stay('), page.indexOf('function DaySection('));
     assert.match(stay, /<StayPopup /);
     assert.doesNotMatch(stay, /tags\.map|<Photo|<details/);
     const popup = await readFile(`${base}/StayPopup.tsx`, 'utf8');
-    for (const part of ['createPortal', 'showModal', 'lockBodyScroll', 'accommodationImages', 'accommodationDescription', 'accommodationAddress', 'stayTags']) assert.ok(popup.includes(part), part);
+    for (const part of ['createPortal', 'showModal', 'lockBodyScroll', 'images', 'stay.description', 'stay.address', 'tags']) assert.ok(popup.includes(part), part);
+});
+
+test('숙소 줄은 이름 대신 종류를 보여 준다', () => {
+    const label = (accommodation, packageType, more = {}) => model.stayView({ accommodation, ...more }, packageType).label;
+    assert.equal(label('테를지 롯지 (Terelj Lodge)', 'full', { accommodationType: '고급게르' }), '고급 게르');
+    assert.equal(label('Bayankhad Star Lodge(일반게르)', 'full', { accommodationType: '일반게르' }), '일반 게르');
+    assert.equal(label('Grand Hill Mongolia', 'full', { accommodationType: '호텔' }), '4성급 호텔');
+    for (const name of ['4성급', '3성급 호텔', '3성급/4성급 호텔', '4성급 호텔 2인1실']) {
+        assert.equal(label(name, 'full'), '4성급 호텔');
+        assert.equal(label(name, 'value'), '3성급 호텔');
+    }
+    assert.equal(label('일반/고급게르', 'full'), '고급 게르');
+    assert.equal(label('일반/고급게르', 'value'), '일반 게르');
+    // 저장된 게르 등급은 상품 구분으로 바꾸지 않는다
+    assert.equal(label('일반 게르', 'full'), '일반 게르');
+    // 종류를 알 수 없으면 저장된 이름 그대로
+    for (const name of ['현대식게르 4인1실', '므릉 여행자 숙소', '고급 캠프', '테를지 게르']) assert.equal(label(name, 'full'), name);
+    assert.equal(label('3성급 호텔', null), '3성급 호텔');
+    for (const name of ['숙소x', '호텔x', '게르x', '숙박 없음', '숙소 없음']) assert.ok(model.isNone(name), name);
+});
+
+test('숙소 창에는 숙소를 알 수 있는 이름·주소를 넣지 않는다', () => {
+    const stay = model.stayView({ accommodation: '테를지 롯지 (Terelj Lodge)', accommodationType: '고급게르', accommodationSubtitle: 'Тэрэлж', accommodationAddress: '테를지', accommodationDescription: 'Terelj Lodge는 조용합니다', accommodationAmenities: ['샤워'] }, 'full');
+    assert.deepEqual(stay, { label: '고급 게르', tags: [{ label: '샤워', on: true }], subtitle: '', description: '', address: '' });
+    assert.deepEqual(model.stayView({ accommodation: '4성급 호텔 2인1실' }, 'full').tags, [{ label: '2인1실', on: true }]);
+    assert.equal(model.stayView({ accommodation: '고급 게르', accommodationDescription: '샤워실이 있는 고급 게르' }, 'full').description, '샤워실이 있는 고급 게르');
 });

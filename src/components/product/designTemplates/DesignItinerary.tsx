@@ -5,7 +5,7 @@ import { ImageLightbox } from '../../common/ImageLightbox';
 import { ResponsiveProductImage } from '../../common/ResponsiveProductImage';
 import { ScaledDesign } from './DesignBlockView';
 import { activityIcons } from './itineraryIcons';
-import { buildDayViews, isNone, isWinterTour, stayTags, type DayGroup, type DayView, type ItineraryBlock, type Scene } from './itineraryDayModel';
+import { buildDayViews, isNone, isWinterTour, stayView, type DayGroup, type DayView, type ItineraryBlock, type Scene } from './itineraryDayModel';
 import { StayPopup } from './StayPopup';
 import './DesignItinerary.css';
 
@@ -155,7 +155,7 @@ export function DesignItinerary({ product, variant = 'desktop', collapsible = fa
                                     <Chevron size={S.rowIcon} color={MUTED} open={isOpen} />
                                 </button>
                             )}
-                            {isOpen && <DaySection d={day.dayInfo} view={views[i]} label={label} showLabel={!collapsible} S={S} onOpen={open} />}
+                            {isOpen && <DaySection d={day.dayInfo} packageType={product.packageType} view={views[i]} label={label} showLabel={!collapsible} S={S} onOpen={open} />}
                         </div>
                     );
                 })}
@@ -201,10 +201,11 @@ function NoteBox({ label, text, S }: { label: string; text: string; S: Sizes }) 
     );
 }
 
-/** 일정에는 숙소 이름만 — 사진·소개·시설은 이름을 누르면 뜨는 창(StayPopup)에 있다 */
-function Stay({ d, S }: { d: DayInfoContent; S: Sizes }) {
+/** 일정에는 숙소 종류만(고급 게르·4성급 호텔 …, stayView) — 사진·소개·시설은 누르면 뜨는 창(StayPopup)에 있다 */
+function Stay({ d, packageType, S }: { d: DayInfoContent; packageType: TourProduct['packageType']; S: Sizes }) {
     const [open, setOpen] = useState(false);
-    const hasMore = (d.accommodationImages ?? []).some(Boolean) || !!d.accommodationDescription || !!d.accommodationSubtitle || !!d.accommodationAddress || stayTags(d).length > 0;
+    const stay = stayView(d, packageType);
+    const hasMore = (d.accommodationImages ?? []).some(Boolean) || !!stay.description || !!stay.subtitle || !!stay.address || stay.tags.length > 0;
     const name: React.CSSProperties = { fontSize: S.stay, fontWeight: 800, color: HEAD, lineHeight: 1.35 };
     return (
         <div style={{ padding: `${S.stayPad}px 0`, borderBottom: `1px solid ${RULE}` }}>
@@ -212,18 +213,18 @@ function Stay({ d, S }: { d: DayInfoContent; S: Sizes }) {
                 <svg width={S.stayIcon} height={S.stayIcon} viewBox="0 0 24 24" fill="none" stroke={MINT} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg>
                 <span style={{ fontSize: S.stayLabel, fontWeight: 700, color: MUTED }}>숙소</span>
                 {hasMore ? (
-                    <button type="button" aria-haspopup="dialog" aria-label={`${d.accommodation} 숙소 정보 보기`} onClick={() => setOpen(true)}
+                    <button type="button" aria-haspopup="dialog" aria-label={`${stay.label} 숙소 정보 보기`} onClick={() => setOpen(true)}
                         style={{ ...name, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, minWidth: 0, padding: 0, border: 0, background: 'transparent', textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer' }}>
-                        {d.accommodation}<Chevron size={S.chev} color={TEAL} side />
+                        {stay.label}<Chevron size={S.chev} color={TEAL} side />
                     </button>
-                ) : <span style={{ ...name, minWidth: 0 }}>{d.accommodation}</span>}
+                ) : <span style={{ ...name, minWidth: 0 }}>{stay.label}</span>}
             </div>
-            {open && <StayPopup d={d} onClose={() => setOpen(false)} />}
+            {open && <StayPopup stay={stay} images={d.accommodationImages} onClose={() => setOpen(false)} />}
         </div>
     );
 }
 
-function DaySection({ d, view, label, showLabel, S, onOpen }: { d: DayInfoContent; view: DayView; label: string; showLabel: boolean; S: Sizes; onOpen: OpenPhotos }) {
+function DaySection({ d, packageType, view, label, showLabel, S, onOpen }: { d: DayInfoContent; packageType: TourProduct['packageType']; view: DayView; label: string; showLabel: boolean; S: Sizes; onOpen: OpenPhotos }) {
     const title = d.title || label;
     const place = view.place || title;
     const meals = [['조식', d.meals?.breakfast], ['중식', d.meals?.lunch], ['석식', d.meals?.dinner]].filter(([, value]) => value?.trim()) as [string, string][];
@@ -275,7 +276,7 @@ function DaySection({ d, view, label, showLabel, S, onOpen }: { d: DayInfoConten
                                         ))}
                                     </div>
                                 )}
-                                {hasStay && <Stay d={d} S={S} />}
+                                {hasStay && <Stay d={d} packageType={packageType} S={S} />}
                             </div>
                         )}
                         {hasPlan && (

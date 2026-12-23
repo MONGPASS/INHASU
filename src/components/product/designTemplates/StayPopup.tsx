@@ -1,22 +1,20 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { DayInfoContent } from '../../../types/product';
 import { lockBodyScroll } from '../../../utils/bodyScrollLock';
 import { ResponsiveProductImage } from '../../common/ResponsiveProductImage';
-import { stayTags } from './itineraryDayModel';
+import type { stayView } from './itineraryDayModel';
 
 /**
- * 일정표에서 숙소 이름을 누르면 화면 가운데에 뜨는 숙소 창 — 사진(넘겨 보기)·소개·시설·주소.
+ * 일정표에서 숙소 종류를 누르면 화면 가운데에 뜨는 숙소 창 — 사진(넘겨 보기)·소개·시설.
  * 일정표는 화면 폭에 맞춰 줄여 그리는 틀 안이라 body에 따로 그린다. 모양은 DesignItinerary.css의 .dit-pop.
  */
-export function StayPopup({ d, onClose }: { d: DayInfoContent; onClose: () => void }) {
+export function StayPopup({ stay, images, onClose }: { stay: ReturnType<typeof stayView>; images?: string[]; onClose: () => void }) {
     const dialog = useRef<HTMLDialogElement>(null);
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
     const [index, setIndex] = useState(0);
-    const photos = (d.accommodationImages ?? []).filter(Boolean);
-    const tags = stayTags(d);
-    const name = d.accommodation ?? '숙소';
+    const photos = (images ?? []).filter(Boolean);
+    const { label: name, tags } = stay;
 
     useLayoutEffect(() => {
         const el = dialog.current;
@@ -52,14 +50,14 @@ export function StayPopup({ d, onClose }: { d: DayInfoContent; onClose: () => vo
                 )}
                 <div className={photos.length > 0 ? 'dit-pop-text' : 'dit-pop-text is-plain'}>
                     <h3>{name}</h3>
-                    {d.accommodationSubtitle && <p className="dit-pop-sub">{d.accommodationSubtitle}</p>}
-                    {d.accommodationDescription && <p className="dit-pop-desc">{d.accommodationDescription}</p>}
+                    {stay.subtitle && <p className="dit-pop-sub">{stay.subtitle}</p>}
+                    {stay.description && <p className="dit-pop-desc">{stay.description}</p>}
                     {tags.length > 0 && (
                         <ul className="dit-pop-tags">
                             {tags.map(tag => <li key={tag.label} className={tag.on ? 'is-on' : undefined}>{tag.on && <Icon d="M5 12l5 5 9-10" size={13} />}{tag.label}</li>)}
                         </ul>
                     )}
-                    {d.accommodationAddress && <p className="dit-pop-sub">{d.accommodationAddress}</p>}
+                    {stay.address && <p className="dit-pop-sub">{stay.address}</p>}
                 </div>
             </div>
             <button type="button" className="dit-pop-close" aria-label="닫기" onClick={onClose}><Icon d="M6 6l12 12M18 6L6 18" /></button>
