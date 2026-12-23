@@ -133,7 +133,7 @@ function Track({ stage, compact }: { stage: QuoteStageKey; compact: boolean }) {
             {QUOTE_STAGE_LIST.map((s, i) => (
                 <span key={s.key} style={{ position: 'relative', height: 48, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
                     {i > 0 && <span aria-hidden="true" style={{ position: 'absolute', top: 11, left: '-50%', width: '100%', height: 2, background: i <= now ? SD.gray400 : SD.gray200 }} />}
-                    <span aria-hidden="true" style={{ position: 'relative', marginTop: i === now ? 5 : 7, width: i === now ? 14 : 10, height: i === now ? 14 : 10, borderRadius: 9999,
+                    <span aria-hidden="true" style={{ position: 'relative', zIndex: 1, marginTop: i === now ? 5 : 7, width: i === now ? 14 : 10, height: i === now ? 14 : 10, borderRadius: 9999,
                         background: i === now ? SD.mint500 : i < now ? SD.gray400 : SD.gray200 }} />
                     {i === now && <span style={{ fontSize: 13, fontWeight: 700, color: SD.mint700, whiteSpace: 'nowrap' }}>{s.label}</span>}
                 </span>
