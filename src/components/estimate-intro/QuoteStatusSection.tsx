@@ -8,7 +8,7 @@ const COLUMNS = 'minmax(0, 1fr) 420px';
 
 /**
  * 견적 진행 현황: 사이트로 들어온 견적 요청을 한 목록(최신순)으로 보여 주고, 줄마다 견적 작성중 → 견적 발송완료 → 투어상담중 가운데 어디인지 표시한다(상담이 끝난 줄은 마지막 칸에 결과를 적는다). 건수는 보여 주지 않는다(오너 요청).
- * 이름 자리의 ‘*** 님’은 모든 줄이 똑같은 고정 글자다(이름은 서버가 보내지 않는다). 요청이 없거나 읽지 못하면 구역을 그리지 않는다.
+ * 이름은 서버가 첫 글자만 남겨 보낸다. 요청이 없거나 읽지 못하면 구역을 그리지 않는다.
  */
 export function QuoteStatusSection({ compact = false }: { compact?: boolean }) {
     const { data, isPending } = useQuoteStatus();
@@ -50,7 +50,7 @@ export function QuoteStatusSection({ compact = false }: { compact?: boolean }) {
             </div>
 
             <p style={{ margin: compact ? '12px 0 0' : '16px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: compact ? 12 : 14, color: SD.gray600 }}>
-                <SIcon name="padlock" size={compact ? 14 : 16} />이름·연락처 같은 고객 정보는 공개하지 않아요
+                <SIcon name="padlock" size={compact ? 14 : 16} />이름은 일부만 보여 드리고, 연락처는 공개하지 않아요
             </p>
         </section>
     );
@@ -87,10 +87,10 @@ function Row({ row, compact, first }: { row: QuoteStatusRow; compact: boolean; f
     const text = (
         <div style={{ minWidth: 0 }}>
             <p style={{ margin: 0, fontSize: compact ? 15 : 17, lineHeight: 1.4, fontWeight: 700, color: SD.gray900 }}>
-                <span aria-hidden="true" style={{ color: SD.gray600, fontWeight: 500 }}>*** 님 · </span>{row.region} 맞춤 여행
+                <span style={{ color: SD.gray600, fontWeight: 500 }}>{row.name} 님 · </span>{row.region} 맞춤 여행
             </p>
             <p style={{ margin: '4px 0 0', fontSize: compact ? 13 : 14, lineHeight: 1.5, color: SD.gray600 }}>
-                {[row.travel, row.people, row.received].filter(Boolean).join(' · ')}
+                {row.travel} · {row.people}
             </p>
         </div>
     );

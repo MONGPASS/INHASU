@@ -1,6 +1,6 @@
 // 맞춤 견적 소개(/custom-estimate/intro)의 ‘견적 진행 현황’ 공개 목록.
 // 누구나 볼 수 있는 응답이라 개인정보는 서버에서 끊는다: DB에서 필요한 칸만 뽑고(연락처·이메일·요청 내용·메모·견적 금액은 읽지도 않음),
-// 응답에는 publicQuoteRow가 만든 5칸(stage·region·travel·people·received)만 넣는다. 이름·요청 번호·고객 링크는 넣지 않는다.
+// 응답에는 publicQuoteRow가 만든 5칸(stage·name·region·travel·people)만 넣는다. 이름은 첫 글자만 남기고, 요청 번호·고객 링크는 넣지 않는다.
 
 /** 화면에 보여 주는 3단계(순서대로) */
 export const QUOTE_STAGES = ['received', 'quoted', 'consulting'];
@@ -19,6 +19,14 @@ const REGIONS = [
 ];
 /** 여행지: 정해진 이름만 내보낸다. 관리자가 직접 적은 글(단체 이름이 들어갈 수 있음)은 ‘몽골’로 뭉뚱그린다. */
 export const publicRegion = value => REGIONS.find(r => String(value || '').includes(r.word))?.label || '몽골';
+
+/** 이름: 첫 글자만 남긴다(2026-12-23 오너 요청). 별은 늘 두 개라 이름 길이도 알 수 없다. 사람 이름 꼴(한글 2~4자, 영문 이름)이 아니거나 회사·단체 이름이면 모두 가린다. */
+const GROUP_NAME = /교회|성당|학교|대학|회사|여행|투어|단체|모임|동호|협회|재단|센터|그룹|팀$|company|corp|inc\b|ltd|group|church|school|team|travel|tour/i;
+export function publicName(value) {
+  const name = String(value || '').normalize('NFC').trim().replace(/\s*님$/, '');
+  const person = /^[가-힣]\s?[가-힣]{1,3}$/.test(name) || /^[A-Za-z][A-Za-z.'-]*(\s+[A-Za-z][A-Za-z.'-]*){0,3}$/.test(name);
+  return person && !GROUP_NAME.test(name) ? `${name[0]}**` : '***';
+}
 
 /** 인원: 정확한 수 대신 구간 */
 export function publicPeople(count) {
@@ -78,13 +86,12 @@ const headcount = row => (Number(row.adult) || 0) + (Number(row.child) || 0) + (
 /** 공개 응답 한 줄. 여기 적은 다섯 칸 말고는 내보내지 않는다. */
 export function publicQuoteRow(row, stage) {
   const count = headcount(row);
-  const received = YMD.exec(koreaDate(row.received_at));
   return {
     stage,
+    name: publicName(row.name),
     region: publicRegion(row.destination),
     travel: publicTravel(row.depart, count),
     people: publicPeople(count),
-    received: received ? `${received[1]}년 ${Number(received[2])}월 접수` : '',
   };
 }
 
@@ -100,7 +107,7 @@ export function buildQuoteFeed(rows, now = new Date()) {
 }
 
 // 사이트 견적 요청서로 들어온 것만(관리자가 직접 만든 견적·공유 견적 제외), 최신순.
-// 이름은 시험 요청을 빼는 데만 쓰고 응답에 넣지 않는다.
+// 이름은 시험 요청을 빼는 데 쓰고, 응답에는 publicName으로 가린 값만 넣는다.
 const FEED_SQL = `SELECT r.name, r.received_at, r.status,
   json_extract(r.data,'$.destination') AS destination,
   json_extract(r.data,'$.depart') AS depart,

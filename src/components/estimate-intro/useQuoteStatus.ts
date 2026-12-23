@@ -13,10 +13,11 @@ export type QuoteStageKey = typeof QUOTE_STAGE_LIST[number]['key'] | keyof typeo
 /** 공개 목록 한 줄. 서버가 이미 가린 값이며 고객을 알아볼 수 있는 칸은 오지 않는다. */
 export interface QuoteStatusRow {
     stage: QuoteStageKey;
+    /** 첫 글자만 남긴 이름(예: 김**) */
+    name: string;
     region: string;
     travel: string;
     people: string;
-    received: string;
 }
 export interface QuoteStatusFeed {
     items: QuoteStatusRow[];

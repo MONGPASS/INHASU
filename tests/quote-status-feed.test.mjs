@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequestGet } from '../functions/api/quote-status.js';
-import { QUOTE_FEED_LIMIT, QUOTE_STAGES, publicPeople, publicRegion, publicTravel, readQuoteFeed } from '../functions/lib/quoteStatusFeed.mjs';
+import { QUOTE_FEED_LIMIT, QUOTE_STAGES, publicName, publicPeople, publicRegion, publicTravel, readQuoteFeed } from '../functions/lib/quoteStatusFeed.mjs';
 
 const NOW = new Date('2026-12-23T03:00:00Z');
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
@@ -91,10 +91,15 @@ test('공개 응답에는 다섯 칸만 있고 고객 정보·번호·정확한 
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.deepEqual(Object.keys(body).sort(), ['items', 'ok']);
     assert.equal(body.items.length, 4);
-    for (const item of body.items) assert.deepEqual(Object.keys(item).sort(), ['people', 'received', 'region', 'stage', 'travel']);
-    for (const secret of [/비밀/, /secret/i, /98765432/, /@/, /2027-07/, /2026-12/, /13일/, /1234567/, /23명/, /교회/, /token|"id"|name|phone|email|memo|request/i])
+    for (const item of body.items) assert.deepEqual(Object.keys(item).sort(), ['name', 'people', 'region', 'stage', 'travel']);
+    for (const secret of [/비밀/, /secret/i, /98765432/, /@/, /2027-07/, /2026-12/, /13일/, /1234567/, /23명/, /교회/, /token|"id"|phone|email|memo|request/i])
         assert.doesNotMatch(text, secret);
-    assert.deepEqual(body.items[0], { stage: 'received', region: '몽골', travel: '2027년 출발', people: '10명 이상', received: '2026년 12월 접수' }, '단체는 지역 글과 달을 내보내지 않는다');
+    assert.deepEqual(body.items[0], { stage: 'received', name: '비**', region: '몽골', travel: '2027년 출발', people: '10명 이상' }, '단체는 지역 글과 달을 내보내지 않는다');
+});
+
+test('이름은 첫 글자만, 길이도 드러나지 않는다', () => {
+    assert.deepEqual([' 김민수', '김 민수 님', '남궁민수', '이순', 'John Smith', '김민수'.normalize('NFD')].map(publicName), ['김**', '김**', '남**', '이**', 'J**', '김**']);
+    for (const hidden of ['이', '01012345678', '(주)비밀', '비밀교회', '우리별여행사', '김민수 외 5명', 'Secret Church', '김민수/010', '', null]) assert.equal(publicName(hidden), '***', String(hidden));
 });
 
 test('뭉뚱그리기: 지역·인원·출발 시기', () => {
