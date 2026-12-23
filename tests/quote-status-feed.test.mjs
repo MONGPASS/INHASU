@@ -99,16 +99,12 @@ test('건수는 전체, 줄은 정해진 수까지 최신순', async () => {
     assert.deepEqual(feed.counts, { received: QUOTE_FEED_LIMIT + 4, quoted: 1, consulting: 0 });
 });
 
-test('미리보기 주소는 DB를 읽지 않고 표시된 예시만, 운영 주소는 예시를 쓰지 않는다', async () => {
-    const env = { DB: { prepare() { throw new Error('읽으면 안 됨'); } } };
-    const preview = await (await onRequestGet({ request: new Request('https://branch.inhasu.pages.dev/api/quote-status'), env })).json();
-    assert.equal(preview.sample, true);
-    const live = await onRequestGet({ request: new Request('https://mongolia-milkyway.com/api/quote-status'), env });
-    assert.equal(live.status, 503);
-    assert.deepEqual(await live.json(), { ok: false, error: 'unavailable' });
-    const empty = await (await onRequestGet({ request: new Request('https://mongolia-milkyway.com/api/quote-status'), env: { DB: makeDb().db } })).json();
-    assert.deepEqual(empty.items, []);
-    assert.equal(empty.sample, undefined);
+test('읽지 못하면 오류 글 없이 503, 요청이 없으면 빈 목록(지어낸 줄 없음)', async () => {
+    const get = DB => onRequestGet({ request: new Request('https://mongolia-milkyway.com/api/quote-status'), env: { DB } });
+    const failed = await get({ prepare() { throw new Error('비밀 오류'); } });
+    assert.equal(failed.status, 503);
+    assert.deepEqual(await failed.json(), { ok: false, error: 'unavailable' });
+    assert.deepEqual(await (await get(makeDb().db)).json(), { ok: true, counts: { received: 0, quoted: 0, consulting: 0 }, items: [] });
 });
 
 test('화면: PC·휴대폰이 같은 구역을 쓰고 단계 순서가 서버와 같다', () => {

@@ -1,6 +1,6 @@
 /* Cloudflare Pages Function · GET /api/quote-status
    맞춤 견적 소개의 ‘견적 진행 현황’ 공개 목록. 읽기만 하며, 가리는 규칙은 functions/lib/quoteStatusFeed.mjs 한 곳에 있다. */
-import { isPreviewHost, readQuoteFeed, sampleQuoteFeed } from '../lib/quoteStatusFeed.mjs';
+import { readQuoteFeed } from '../lib/quoteStatusFeed.mjs';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
@@ -8,8 +8,7 @@ const json = (obj, status = 200) =>
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
   });
 
-export async function onRequestGet({ request, env }) {
-  if (isPreviewHost(new URL(request.url).hostname)) return json({ ok: true, ...sampleQuoteFeed() });
+export async function onRequestGet({ env }) {
   try {
     return json({ ok: true, ...await readQuoteFeed(env.DB) });
   } catch {

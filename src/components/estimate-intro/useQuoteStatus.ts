@@ -19,8 +19,6 @@ export interface QuoteStatusRow {
 export interface QuoteStatusFeed {
     counts: Record<QuoteStageKey, number>;
     items: QuoteStatusRow[];
-    /** 미리보기 주소에서만 true — 지어낸 예시 */
-    sample?: boolean;
 }
 
 /** 새 요청이 저절로 보이도록 창에 돌아올 때와 1분마다 다시 읽는다. */

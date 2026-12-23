@@ -27,12 +27,6 @@ export function QuoteStatusSection({ compact = false }: { compact?: boolean }) {
                 </p>
             </div>
 
-            {data?.sample && (
-                <p style={{ margin: '0 0 12px', padding: '10px 14px', borderRadius: 10, background: SD.gray100, fontSize: 13, color: SD.gray700, textAlign: 'center' }}>
-                    미리보기용 예시예요. 실제 고객의 요청이 아니에요.
-                </p>
-            )}
-
             <div style={{ border: `1px solid ${SD.gray200}`, borderRadius: compact ? 16 : 20, overflow: 'hidden', background: SD.white }}>
                 {compact ? <StageStrip feed={data} /> : (
                     <div style={{ display: 'grid', gridTemplateColumns: COLUMNS, alignItems: 'center', padding: '18px 28px', background: SD.gray50, borderBottom: `1px solid ${SD.gray200}` }}>

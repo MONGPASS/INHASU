@@ -137,27 +137,3 @@ export async function readQuoteFeed(db, now = new Date()) {
   }
   return buildQuoteFeed(rows || [], now);
 }
-
-/** 미리보기 주소(*.pages.dev)는 운영 DB를 함께 쓰고 누구나 열 수 있어, 실제 요청 대신 지어낸 예시만 보여 준다. */
-export const isPreviewHost = hostname => /(^|\.)pages\.dev$/i.test(String(hostname || ''));
-
-export function sampleQuoteFeed() {
-  const row = (stage, region, travel, people, received) => ({ stage, region, travel, people, received });
-  const items = [
-    row('received', '고비사막', '2027년 7월 출발', '3~5명', '2026년 12월 접수'),
-    row('consulting', '홉스굴', '2027년 6월 출발', '1~2명', '2026년 12월 접수'),
-    row('quoted', '중앙몽골', '2027년 8월 출발', '6~9명', '2026년 12월 접수'),
-    row('received', '중앙몽골', '2027년 5월 출발', '1~2명', '2026년 12월 접수'),
-    row('consulting', '트레킹', '2027년 출발', '10명 이상', '2026년 12월 접수'),
-    row('quoted', '고비사막', '2027년 9월 출발', '3~5명', '2026년 12월 접수'),
-    row('consulting', '중앙몽골', '2027년 7월 출발', '3~5명', '2026년 11월 접수'),
-    row('quoted', '홉스굴', '2027년 7월 출발', '6~9명', '2026년 11월 접수'),
-    row('received', '몽골', '2027년 8월 출발', '1~2명', '2026년 11월 접수'),
-    row('consulting', '고비사막', '2027년 6월 출발', '3~5명', '2026년 11월 접수'),
-    row('quoted', '트레킹', '2027년 9월 출발', '1~2명', '2026년 11월 접수'),
-    row('consulting', '홉스굴', '2027년 8월 출발', '3~5명', '2026년 11월 접수'),
-  ];
-  const counts = { received: 0, quoted: 0, consulting: 0 };
-  items.forEach(item => { counts[item.stage]++; });
-  return { counts, items, sample: true };
-}
