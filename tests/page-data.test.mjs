@@ -169,8 +169,8 @@ test('이름에 내용 해시가 든 파일만 오래 저장하고, 없는 파�
         next: async () => new Response('body', { status, headers: { 'Content-Type': type, 'Cache-Control': 'no-cache' } }),
     })).headers.get('Cache-Control');
     for (const [url, type] of [['/assets/index-CDaOutIP.js', 'application/javascript'], ['/assets/index-Bm74iJMV.css', 'text/css; charset=utf-8'], ['/assets/logo_horizontal-BstgnGcK.webp', 'image/webp']]) assert.match(await run(url, type), /immutable/, url);
-    assert.equal(await run('/assets/index-CDaOutIP.js', 'text/html; charset=utf-8'), 'no-cache');
-    assert.equal(await run('/assets/index-CDaOutIP.js', 'application/javascript', 404), 'no-cache');
+    assert.equal(await run('/assets/index-CDaOutIP.js', 'text/html; charset=utf-8'), 'no-store');
+    assert.equal(await run('/assets/index-CDaOutIP.js', 'application/javascript', 404), 'no-store');
     for (const url of ['/booking.js', '/assets/guide-picket-template-dark-v2.png', '/assets/icons/line.webp', '/style.css']) assert.equal(await run(url, 'image/png'), 'no-cache', url);
     assert.equal(await run('/img/home/1.webp', 'image/webp'), 'public, max-age=14400, stale-while-revalidate=604800');
 });
