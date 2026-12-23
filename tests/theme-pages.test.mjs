@@ -71,7 +71,7 @@ test('모양 규칙은 소개 페이지 안에만 적용된다', () => {
 });
 
 test('PC·휴대폰 하단 ‘여행 상품’에 테마 소개 페이지가 모두 있고 주소가 실제 페이지와 같다', () => {
-    const page = readFileSync('src/pages/CategoryPage.tsx', 'utf8');
+    const page = readFileSync('src/components/theme-shared/themeViews.tsx', 'utf8');
     const footer = readFileSync('src/components/layout-desktop/DesktopFooter.tsx', 'utf8');
     const map = page.slice(page.indexOf('const THEMES'), page.indexOf('};', page.indexOf('const THEMES')));
     const themes = [...map.matchAll(/^    (?:(\w+)|\[HORSE_THEME\.id\]): /gm)].map((m) => m[1] || 'horse-riding-tour').sort();

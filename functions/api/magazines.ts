@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { requireAdmin, hasAdminSession } from '../lib/adminAuth';
+import { magazineColumns } from '../lib/magazineRows';
 import { isPublishedMagazine } from '../../src/constants/seo';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -27,8 +28,7 @@ const tagValue = (raw: unknown, fallback: string): string => {
 };
 
 const hasLegacyPublicationColumn = async (db: any): Promise<boolean> => {
-    const columns = await db.prepare('PRAGMA table_info(magazines)').all();
-    return (columns.results || []).some((column: any) => column.name === 'is_active');
+    return (await magazineColumns(db)).includes('is_active');
 };
 
 /**

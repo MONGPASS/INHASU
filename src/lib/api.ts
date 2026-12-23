@@ -4,6 +4,7 @@ import type { QuoteBookingSummary } from '../../functions/lib/quoteBookings';
 import type { AdminWorkspaceData } from '../types/adminWorkspace';
 import { INQUIRY_REQUEST_FAILED, type InquiryInput, type InquiryRecord, type InquiryStatus } from '../types/inquiry';
 import { customerLoginPath, customerLinkPath, type CustomerSource } from '../../public/customer-access.js';
+import { clearPrepared, takePrepared } from './preparedData';
 import { invalidateAdminReads, isAdminReadResource, readAdminCached } from './adminReadCache';
 
 const API_BASE = '/api';
@@ -28,8 +29,12 @@ async function request(url: string, options?: RequestInit) {
     const editing = !['GET', 'HEAD'].includes(method);
     // A pending read may describe the state before this write. Invalidate both
     // sides of a successful write, so it cannot become a later view's snapshot.
-    if (editing) invalidateAdminReads();
+    if (editing) { invalidateAdminReads(); clearPrepared(); }
     const load = async () => {
+        // 첫 문서가 담아 온 자료나 미리 받아 둔 자료가 있으면 서버에 다시 다녀오지 않는다(preparedData.ts).
+        const waiting = method === 'GET' ? takePrepared(url) : undefined;
+        const prepared = waiting && await waiting;
+        if (prepared !== undefined) return prepared;
         // credentials: 'include' guarantees the session cookie is sent even if the
         // API is ever served from a different origin (previews, custom domains).
         // Same-origin requests are unaffected.
@@ -143,6 +148,8 @@ export const api = {
     products: {
         list: async () => request(`${API_BASE}/products`),
         summary: async () => request(`${API_BASE}/products?summary=1`),
+        /** 카드·검색·관련 상품용 목록: summary + 소개 글·예약 수·지도 경유지. 일정·상세 내용(전체 약 1.3MB)은 없다. */
+        tours: async () => request(`${API_BASE}/products?summary=tour`),
         get: async (id: string) => request(`${API_BASE}/products/${id}`),
         create: async (data: any) => request(`${API_BASE}/products`, {
             method: 'POST',

@@ -1,87 +1,50 @@
-import React, { Suspense, lazy, type ComponentType } from 'react';
+import React, { Suspense, useMemo } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../lib/api';
 import { SEO } from '../components/seo/SEO';
 import type { CategoryLandingContent, RawProduct } from '../components/category/categoryContent';
 import { CategoryLandingDesktop } from '../components/category-desktop/CategoryLandingDesktop';
 import { CategoryLandingMobile } from '../components/category-mobile/CategoryLandingMobile';
-import { toThemeTour, type ThemeTour } from '../components/theme-shared/themeProducts';
-import type { LandThemeContent } from '../components/theme-shared/themeContent';
+import { toThemeTour } from '../components/theme-shared/themeProducts';
+import { categoryQuery, categoryToursQuery } from '../components/category/categoryQueries';
+import { THEMES } from '../components/theme-shared/themeViews';
 import { MW, MW_GRADIENT } from '../components/desktop-primitives/mwTokens';
 import { BRAND } from '../constants/company';
 import { SEO_CONSTANTS } from '../constants/seo';
 import { HORSE_THEME, THEME_SHARE_IMAGES, horseTours } from '../constants/themePages';
 import { THEME_SEO } from '../constants/publicPageSeo';
 import { useIsDesktop } from '../hooks/useIsDesktop';
-import type { Category } from '../types/category';
-
-type ThemeProps = { tours: ThemeTour[]; loading?: boolean; compact: boolean };
-/** 언덕이 있는 테마: 화면은 하나(LandTheme)이고 문구·사진 자료만 다르다. */
-const landTheme = (load: () => Promise<LandThemeContent>) => lazy(async () => {
-    const [{ LandTheme }, theme] = await Promise.all([import('../components/theme-shared/LandTheme'), load()]);
-    return { default: (props: ThemeProps) => <LandTheme theme={theme} {...props} /> };
-});
-// 테마 소개 디자인을 쓰는 분류. 고른 테마의 자료만 받는다.
-const THEMES: Record<string, ComponentType<ThemeProps>> = {
-    khuvsgul: lazy(() => import('../components/theme-khuvsgul/KhuvsgulTheme').then((m) => ({ default: m.KhuvsgulTheme }))),
-    gobi: landTheme(() => import('../components/theme-gobi/gobiContent').then((m) => m.GOBI)),
-    central: landTheme(() => import('../components/theme-central/centralContent').then((m) => m.CENTRAL)),
-    trekking: landTheme(() => import('../components/theme-trekking/trekkingContent').then((m) => m.TREKKING)),
-    corporate: landTheme(() => import('../components/theme-corporate/corporateContent').then((m) => m.CORPORATE)),
-    [HORSE_THEME.id]: landTheme(() => import('../components/theme-horse/horseContent').then((m) => m.HORSE)),
-};
 
 const SITE_URL = SEO_CONSTANTS.SITE_URL;
+const NO_PRODUCTS: RawProduct[] = [];
 
 // Fallback hero when admin hasn't configured the landing page yet.
 const FALLBACK_HERO = 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?w=1200';
-
-/** Row of /api/categories/:slug. */
-type CategoryRow = Category & { image?: string };
 
 export const CategoryPage: React.FC = () => {
     const { slug } = useParams<{ slug: string }>();
     const isDesktop = useIsDesktop();
 
-    const { data: category, isLoading: isLoadingCategory } = useQuery<CategoryRow | null>({
-        queryKey: ['category', slug],
-        queryFn: async () => {
-            if (!slug) return null;
-            try {
-                return await api.categories.get(slug);
-            } catch {
-                // 승마는 관리자 카테고리가 아니라 코드에 있는 테마다
-                return slug === HORSE_THEME.id ? (HORSE_THEME as CategoryRow) : null;
-            }
-        },
-        staleTime: 1000 * 60 * 5,
-    });
+    const { data: category, isLoading: isLoadingCategory } = useQuery(categoryQuery(slug));
 
     const categoryName: string | undefined = category?.name;
 
-    const { data: products = [], isLoading: isLoadingProducts } = useQuery({
-        queryKey: ['products-by-category', slug, categoryName],
-        enabled: !!slug,
-        queryFn: async () => {
-            if (!slug) return [];
-            const data: unknown = await api.products.list();
-            if (!Array.isArray(data)) return [];
-            if (slug === HORSE_THEME.id) return horseTours((data as RawProduct[]).filter((item) => item.status === 'active')).map(toThemeTour);
-            const normalize = (t: unknown) => (typeof t === 'string' && t ? t.toLowerCase().replace(/\s+/g, '') : '');
-            const targets = [normalize(slug), categoryName ? normalize(categoryName) : ''].filter(Boolean);
-            return (data as RawProduct[])
-                .filter((item) => {
-                    if (item.status !== 'active') return false;
-                    const cat = normalize(item.category || '');
-                    const tags = (Array.isArray(item.tags) ? item.tags : []).map(normalize);
-                    // Match if the product's stored category OR any of its tags matches the slug or the category display name.
-                    return targets.some((t) => cat === t || cat.includes(t) || tags.some((tag) => tag === t || tag.includes(t)));
-                })
-                .map(toThemeTour);
-        },
-        staleTime: 1000 * 60 * 5,
-    });
+    // 목록은 분류 이름을 기다리지 않고 한 번만 받아, 이름을 알게 되면 화면에서 다시 고른다.
+    const { data: rawProducts = NO_PRODUCTS, isLoading: isLoadingProducts } = useQuery(categoryToursQuery(slug));
+    const products = useMemo(() => {
+        const active = rawProducts.filter((item) => item.status === 'active');
+        if (slug === HORSE_THEME.id) return horseTours(active).map(toThemeTour);
+        const normalize = (t: unknown) => (typeof t === 'string' && t ? t.toLowerCase().replace(/\s+/g, '') : '');
+        const targets = [normalize(slug), normalize(categoryName)].filter(Boolean);
+        return active
+            .filter((item) => {
+                const cat = normalize(item.category || '');
+                const tags = (Array.isArray(item.tags) ? item.tags : []).map(normalize);
+                // Match if the product's stored category OR any of its tags matches the slug or the category display name.
+                return targets.some((t) => cat === t || cat.includes(t) || tags.some((tag) => tag === t || tag.includes(t)));
+            })
+            .map(toThemeTour);
+    }, [rawProducts, slug, categoryName]);
 
     // 예전 고비사막 주소(서버는 functions/[[path]].ts가 옮긴다)
     if (slug === 'gobi-desert') return <Navigate to="/category/gobi" replace />;
