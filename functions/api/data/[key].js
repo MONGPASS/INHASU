@@ -63,8 +63,10 @@ export async function onRequestGet({ request, params, env }) {
   const key = params.key;
   if (!ALLOWED.includes(key)) return json({ ok: false, error: "unknown key" }, 404);
   try {
-    await ensureTable(env);
-    const row = await env.DB.prepare("SELECT v, updated_at FROM kv WHERE k = ?").bind(key).first();
+    // 표가 있는지 먼저 확인하느라 DB를 두 번 다녀오지 않는다. 읽기가 실패할 때만 표를 만들고 다시 읽는다.
+    const read = () => env.DB.prepare("SELECT v, updated_at FROM kv WHERE k = ?").bind(key).first();
+    let row;
+    try { row = await read(); } catch { await ensureTable(env); row = await read(); }
     if (key === "vehicles" && new URL(request.url).searchParams.get("view") === "quote") {
       return json({ ok: true, vehicles: quoteVehicleCatalog(row ? JSON.parse(row.v) : {}) });
     }

@@ -16,7 +16,7 @@ export interface ThemeTour extends HomeProduct {
     tag?: string;
 }
 
-type RawThemeProduct = RawProduct & { detailBlocks?: unknown };
+type RawThemeProduct = RawProduct & { detailBlocks?: unknown; mapStops?: string };
 
 const record = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? v as Record<string, unknown> : {});
 
@@ -49,7 +49,7 @@ export function toThemeTour(raw: RawThemeProduct): ThemeTour {
     return {
         ...tour,
         shortName: day ? tour.name.replace(DEPARTURE, ' ').trim() : tour.name,
-        route: routeLabel(mapStops(raw.detailBlocks)),
+        route: routeLabel(raw.mapStops ?? mapStops(raw.detailBlocks)),
         stay: day ? `${day[1]}년 ${Number(day[2])}월 ${Number(day[3])}일 출발`
             : tour.packageType === 'full' ? '고급 게르 숙박' : tour.packageType === 'value' ? '일반 게르 숙박' : '',
     };

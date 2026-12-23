@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, type ComponentType } from 'react';
+import React, { Suspense, lazy, useMemo, type ComponentType } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -32,6 +32,7 @@ const THEMES: Record<string, ComponentType<ThemeProps>> = {
 };
 
 const SITE_URL = SEO_CONSTANTS.SITE_URL;
+const NO_PRODUCTS: RawProduct[] = [];
 
 // Fallback hero when admin hasn't configured the landing page yet.
 const FALLBACK_HERO = 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?w=1200';
@@ -59,28 +60,30 @@ export const CategoryPage: React.FC = () => {
 
     const categoryName: string | undefined = category?.name;
 
-    const { data: products = [], isLoading: isLoadingProducts } = useQuery({
-        queryKey: ['products-by-category', slug, categoryName],
+    // 목록은 분류 이름을 기다리지 않고 한 번만 받아, 이름을 알게 되면 화면에서 다시 고른다.
+    const { data: rawProducts = NO_PRODUCTS, isLoading: isLoadingProducts } = useQuery<RawProduct[]>({
+        queryKey: ['products-by-category', slug],
         enabled: !!slug,
         queryFn: async () => {
-            if (!slug) return [];
-            const data: unknown = await api.products.list();
-            if (!Array.isArray(data)) return [];
-            if (slug === HORSE_THEME.id) return horseTours((data as RawProduct[]).filter((item) => item.status === 'active')).map(toThemeTour);
-            const normalize = (t: unknown) => (typeof t === 'string' && t ? t.toLowerCase().replace(/\s+/g, '') : '');
-            const targets = [normalize(slug), categoryName ? normalize(categoryName) : ''].filter(Boolean);
-            return (data as RawProduct[])
-                .filter((item) => {
-                    if (item.status !== 'active') return false;
-                    const cat = normalize(item.category || '');
-                    const tags = (Array.isArray(item.tags) ? item.tags : []).map(normalize);
-                    // Match if the product's stored category OR any of its tags matches the slug or the category display name.
-                    return targets.some((t) => cat === t || cat.includes(t) || tags.some((tag) => tag === t || tag.includes(t)));
-                })
-                .map(toThemeTour);
+            const data: unknown = await api.products.tours();
+            return Array.isArray(data) ? data as RawProduct[] : [];
         },
         staleTime: 1000 * 60 * 5,
     });
+    const products = useMemo(() => {
+        const active = rawProducts.filter((item) => item.status === 'active');
+        if (slug === HORSE_THEME.id) return horseTours(active).map(toThemeTour);
+        const normalize = (t: unknown) => (typeof t === 'string' && t ? t.toLowerCase().replace(/\s+/g, '') : '');
+        const targets = [normalize(slug), normalize(categoryName)].filter(Boolean);
+        return active
+            .filter((item) => {
+                const cat = normalize(item.category || '');
+                const tags = (Array.isArray(item.tags) ? item.tags : []).map(normalize);
+                // Match if the product's stored category OR any of its tags matches the slug or the category display name.
+                return targets.some((t) => cat === t || cat.includes(t) || tags.some((tag) => tag === t || tag.includes(t)));
+            })
+            .map(toThemeTour);
+    }, [rawProducts, slug, categoryName]);
 
     // 예전 고비사막 주소(서버는 functions/[[path]].ts가 옮긴다)
     if (slug === 'gobi-desert') return <Navigate to="/category/gobi" replace />;

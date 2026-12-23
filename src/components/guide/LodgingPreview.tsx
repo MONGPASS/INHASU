@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { MPhoto } from '../mobile/mobileUi';
+import { takePrepared } from '../../lib/preparedData';
 import { lockBodyScroll } from '../../utils/bodyScrollLock';
 import { useGuideMedia } from '../../hooks/useGuideMedia';
 import { shortLink, shortThumb, videoThumb } from './guideMedia';
@@ -16,6 +17,8 @@ const COVER: CSSProperties = { width: '100%', height: '100%', objectFit: 'cover'
 const SHORT_KIND = '숙소 인증';
 
 async function readData(key: string) {
+    const prepared = await takePrepared(`/api/data/${key}`);
+    if (prepared !== undefined) return (prepared as { data?: unknown } | null)?.data ?? null;
     const res = await fetch(`/api/data/${key}`);
     if (!res.ok) throw new Error(`${key} ${res.status}`);
     return (await res.json())?.data ?? null;
