@@ -26,7 +26,6 @@ const {
 } = publicPages;
 
 // Lazy Load Pages - Handling Named Exports
-const TmpAudit = lazy(() => import('./pages/TmpAudit'));
 const Reservation = lazy(() => import('./pages/Reservation').then(module => ({ default: module.Reservation })))
 const Payment = lazy(() => import('./pages/Payment').then(module => ({ default: module.Payment })))
 const ReservationComplete = lazy(() => import('./pages/ReservationComplete').then(module => ({ default: module.ReservationComplete })))
@@ -146,7 +145,6 @@ function App() {
             } />
             <Route path="/category/:slug" element={<Layout><CategoryPage /></Layout>} />
             <Route path="/about" element={<Layout><About /></Layout>} />
-            <Route path="/tmp-audit" element={<TmpAudit />} />
             <Route path="/products" element={<TourProducts />} />
             <Route path="/products/:id" element={<ProductDetail />} />
             <Route path="/reservation/:id" element={<Reservation />} />
