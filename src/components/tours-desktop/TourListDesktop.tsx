@@ -11,6 +11,7 @@ import { categoryCircleImage, discountPct, inCategory, isPublished, useHomeRevie
 import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { durationLabel } from '../tours-mobile/tourListFilters';
 import { TourTypeBadge } from './TourTypeBadge';
+import { cardName } from '../../utils/tourName';
 import { TourInfoLines } from './TourInfoLines';
 import { SortText } from './SortText';
 import { regionTypeGroups, tourQuotePath } from './tourTypes';
@@ -488,7 +489,7 @@ function BestCard({ p, rankNo }: { p: HomeProduct; rankNo: number }) {
                 <TourTypeBadge type={p.packageType} size="md" corner="bottom" />
             </span>
             <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 4 }}>
-                <span style={{ ...CLAMP2, fontSize: 16, fontWeight: 400, lineHeight: 1.45 }}>{p.name}</span>
+                <span style={{ ...CLAMP2, fontSize: 16, fontWeight: 400, lineHeight: 1.45 }}>{cardName(p.name)}</span>
                 {tags && <span style={{ ...CLAMP2, fontSize: 13, lineHeight: 1.5, color: SD.gray600 }}>{tags}</span>}
                 <Price p={p} size={20} />
             </span>
@@ -496,7 +497,7 @@ function BestCard({ p, rankNo }: { p: HomeProduct; rankNo: number }) {
     );
 }
 
-/** 목록 카드: 4:3 사진(상품 구분 · 찜) · 지역 · 기간 · 이름(두 줄) · 숙박 · 가격. */
+/** 목록 카드: 4:3 사진(상품 구분 · 찜) · 지역 · 기간 · 이름 · 숙박 · 가격. */
 function TourGridCard({ p }: { p: HomeProduct }) {
     const open = useOpen(p);
     const img = p.mainImages[0];
@@ -511,7 +512,7 @@ function TourGridCard({ p }: { p: HomeProduct }) {
                 <HeartButton product={p} inset={12} />
             </div>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: SD.gray600 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' · ')}</p>
-            <h3 style={{ ...CLAMP2, margin: 0, minHeight: 48, fontSize: 17, fontWeight: 400, lineHeight: 1.4 }}>{p.name}</h3>
+            <h3 style={{ ...CLAMP2, margin: 0, fontSize: 17, fontWeight: 400, lineHeight: 1.4 }}>{cardName(p.name)}</h3>
             <TourInfoLines p={p} />
             <p style={{ margin: '6px 0 0' }}><Price p={p} size={20} /></p>
         </a>
@@ -533,7 +534,7 @@ function SuggestCard({ p }: { p: HomeProduct }) {
             </span>
             <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {type && <span style={{ fontSize: 12, color: SD.gray600 }}>{type}</span>}
-                <span style={{ ...CLAMP2, fontSize: 14, fontWeight: 400, lineHeight: 1.4 }}>{p.name}</span>
+                <span style={{ ...CLAMP2, fontSize: 14, fontWeight: 400, lineHeight: 1.4 }}>{cardName(p.name)}</span>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{won(p.price)}~</span>
             </span>
         </a>

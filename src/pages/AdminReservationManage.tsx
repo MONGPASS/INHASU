@@ -13,6 +13,7 @@ import type { ReservationDocContent } from '../components/admin/ReservationDocum
 import { decodeTemplateDescription, mergeDocumentSettings } from './AdminTemplateManage';
 import { toTourDateKey } from '../utils/formatDate';
 import { copyText } from '../utils/copyText';
+import { optionName } from '../utils/tourName';
 import { readDepositReport, type DepositReport } from '../utils/reservationDetail';
 import { bookingSheetHtml, downloadExcelHtml, drawGuidePicket, escHtml, lodgeSheetExcelHtml } from '../utils/reservationPrintDocuments';
 import { BRAND, DEPOSIT_ACCOUNT } from '../constants/company';
@@ -3602,7 +3603,7 @@ export const AdminReservationManage: React.FC<{ customerPage?: boolean; customer
                     <AdminField label="예약 상품 선택" className="rl-add-full" hint="기존 상품을 선택하면 해당 상품의 일정·사진·대표 명소를 사용합니다.">
                         {id => <AdminSelect id={id} value={addForm.productId} disabled={creating || productsLoading} placeholder={productsLoading ? '상품 정보를 불러오는 중…' : '맞춤 예약 · 직접 입력'}
                             onChange={value => { const product = products.find(p => p.id === value); setAddForm(f => ({ ...f, productId: value, ...(product ? { productName: product.name } : {}) })); }}
-                            options={[{ value: '', label: productsLoading ? '상품 정보를 불러오는 중…' : '맞춤 예약 · 직접 입력' }, ...products.filter(p => p.id).map(p => ({ value: String(p.id), label: p.name || String(p.id) }))]} />}
+                            options={[{ value: '', label: productsLoading ? '상품 정보를 불러오는 중…' : '맞춤 예약 · 직접 입력' }, ...products.filter(p => p.id).map(p => ({ value: String(p.id), label: p.name ? optionName({ name: p.name, duration: p.documentProduct?.duration, packageType: p.packageType as string }) : String(p.id) }))]} />}
                     </AdminField>
                     <AdminField label="고객명" required>{id => <AdminTextInput id={id} value={addForm.customerName} onChange={e => setAddForm(f => ({ ...f, customerName: e.target.value }))} placeholder="고객명" />}</AdminField>
                     <AdminField label="주문 경로">{id => <AdminSelect id={id} value={addForm.source} onChange={value => setAddForm(f => ({ ...f, source: value }))} options={SOURCE_OPTIONS.map(s => ({ value: s.v, label: s.l }))} />}</AdminField>

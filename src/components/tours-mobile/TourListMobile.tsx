@@ -13,6 +13,7 @@ import { useMobileShell } from '../mobile/mobileShellContext';
 import { MLoading, MPhoto } from '../mobile/mobileUi';
 import { SD, SIcon } from '../site-seed/seed';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
+import { cardName } from '../../utils/tourName';
 import { TourInfoLines } from '../tours-desktop/TourInfoLines';
 import { SortText } from '../tours-desktop/SortText';
 import { regionTypeGroups, tourQuotePath } from '../tours-desktop/tourTypes';
@@ -243,7 +244,7 @@ function BestRow({ p, rankNo }: { p: HomeProduct; rankNo: number }) {
             </span>
             <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span style={{ fontSize: 12, color: SD.gray600 }}>{[kind, days].filter(Boolean).join(' · ')}</span>
-                <span style={{ ...CLAMP2, fontSize: 15, fontWeight: 400, lineHeight: 1.4 }}>{p.name}</span>
+                <span style={{ ...CLAMP2, fontSize: 15, fontWeight: 400, lineHeight: 1.4 }}>{cardName(p.name)}</span>
                 <TourInfoLines p={p} compact />
                 <span style={{ marginTop: 2 }}><Price p={p} size={17} /></span>
             </span>
@@ -251,7 +252,7 @@ function BestRow({ p, rankNo }: { p: HomeProduct; rankNo: number }) {
     );
 }
 
-/** 2열 목록 카드: 정사각 사진(상품 구분 · 찜) · 지역 · 기간 · 이름 두 줄 · 가격. */
+/** 2열 목록 카드: 정사각 사진(상품 구분 · 찜) · 지역 · 기간 · 이름 · 가격. */
 function GridCard({ p }: { p: HomeProduct }) {
     const go = useGo();
     const img = p.mainImages[0];
@@ -263,7 +264,7 @@ function GridCard({ p }: { p: HomeProduct }) {
                 <HeartButton product={p} inset={8} small />
             </div>
             <p style={{ margin: '2px 0 0', fontSize: 12, color: SD.gray600 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' · ')}</p>
-            <h3 style={{ ...CLAMP2, margin: 0, minHeight: 39, fontSize: 14, fontWeight: 400, lineHeight: 1.4, wordBreak: 'keep-all' }}>{p.name}</h3>
+            <h3 style={{ ...CLAMP2, margin: 0, fontSize: 14, fontWeight: 400, lineHeight: 1.4, wordBreak: 'keep-all' }}>{cardName(p.name)}</h3>
             <TourInfoLines p={p} compact />
             <p style={{ margin: 0 }}><Price p={p} size={16} /></p>
         </a>

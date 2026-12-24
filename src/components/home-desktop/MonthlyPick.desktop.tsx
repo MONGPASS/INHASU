@@ -6,6 +6,7 @@ import type { Category } from '../../types/category';
 import { HOME_IMG, PICK_TABS } from '../home/homeContent';
 import { pickFallback, pickTabImage, slotProducts, type HomeSettings } from '../home/homeSettings';
 import type { HomeProduct } from './homeDesktopData';
+import { splitDeparture } from '../../utils/tourName';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 
 const CARD = 384, GAP = 28;
@@ -15,7 +16,8 @@ function PickCard({ p }: { p: HomeProduct }) {
     const navigate = useNavigate();
     const images = p.mainImages.filter(isUsableImage);
     const [a, b = a, c = b] = images;
-    const tags = [p.duration, ...p.tags.slice(0, 2)].filter(Boolean).map((t) => `#${t}`).join(' ');
+    const { name, departure } = splitDeparture(p.name);
+    const tags = [p.duration, departure, ...p.tags.slice(0, 2)].filter(Boolean).map((t) => `#${t}`).join(' ');
     const href = `/products/${p.id}`;
     const img = { width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8, display: 'block', background: SD.gray200 } as const;
     return (
@@ -29,7 +31,7 @@ function PickCard({ p }: { p: HomeProduct }) {
                 {b ? <img src={b} alt="" loading="lazy" decoding="async" style={img} /> : <span style={img} />}
                 {c ? <img src={c} alt="" loading="lazy" decoding="async" style={img} /> : <span style={img} />}
             </span>
-            <span style={{ fontSize: 20, fontWeight: 400, lineHeight: 1.35, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+            <span style={{ fontSize: 20, fontWeight: 400, lineHeight: 1.35, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
             <span style={{ fontSize: 14, color: SD.gray700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tags}</span>
             <span style={{ alignSelf: 'flex-end', marginTop: 10, fontSize: 22, fontWeight: 700 }}>
                 {won(p.price)}<span style={{ fontSize: 15, fontWeight: 400, color: SD.gray700 }}> ~</span>
