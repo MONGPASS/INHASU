@@ -82,7 +82,7 @@ const REGION: Record<Region, { en: string; where: string; route: string; trip: s
     central: { en: 'CENTRAL', where: '중앙몽골', route: '중앙몽골', trip: '중앙몽골 여행', brand: ['중앙몽골을 가장', '편안하게 가는 법'] },
     khuvsgul: { en: 'KHUVSGUL', where: '홉스골', route: '홉스골', trip: '홉스골 여행', brand: ['홉스골을 가장', '편안하게 가는 법'] },
     trekking: { en: 'TREKKING', where: '몽골 산길', route: '트레킹', trip: '트레킹 여행', brand: ['몽골 산길을 가장', '편안하게 걷는 법'] },
-    golf: { en: 'GOLF', where: '골프 여행', route: '골프', trip: '골프 여행', brand: ['몽골 라운드를 가장', '편안하게 즐기는 법'] },
+    golf: { en: 'GOLF', where: '몽골 초원', route: '골프', trip: '골프 여행', brand: ['몽골 라운드를 가장', '편안하게 즐기는 법'] },
 };
 const GOBI_PLACES = ['KHONGORYN ELS', 'YOLYN AM', 'BAYANZAG', 'TSAGAAN SUVARGA', 'BAGA GAZRIIN CHULUU', 'IKH GAZRIIN CHULUU'];
 
@@ -102,36 +102,34 @@ interface PoolPhoto { photo: string; needs?: string; pos?: string; alt?: string 
 const COVERS: Record<Exclude<Region, 'golf'>, PoolPhoto[]> = {
     gobi: [
         { photo: 'khongor-van', needs: 'KHONGORYN ELS', pos: '30% 50%' },
-        { photo: 'khongor-wide', needs: 'KHONGORYN ELS' },
         { photo: 'bayanzag', needs: 'BAYANZAG' },
+        { photo: 'khongor-wide', needs: 'KHONGORYN ELS' },
+        { photo: 'gobi/bayanzag-caravan', needs: 'BAYANZAG' },
         { photo: 'tsagaan-suvarga', needs: 'TSAGAAN SUVARGA' },
         { photo: 'ikh-gazriin', needs: 'IKH GAZRIIN CHULUU' },
         { photo: 'baga-gazriin', needs: 'BAGA GAZRIIN CHULUU' },
     ],
     central: [
         { photo: 'steppe-camel', needs: 'ELSEN TASARKHAI', pos: '50% 100%' },
-        { photo: 'central/minigobi-dunes', needs: 'ELSEN TASARKHAI' },
         { photo: 'orkhon-falls', needs: 'ORKHON FALLS' },
         { photo: 'tsenkher', needs: 'TSENKHER' },
-        { photo: 'central/erdene-stupas', needs: 'KHARKHORIN' },
         { photo: 'terelj-turtle', needs: 'TERELJ' },
-        { photo: 'central/terelj-horses', needs: 'TERELJ' },
+        { photo: 'central/orkhon-dusk', needs: 'ORKHON FALLS' },
     ],
     khuvsgul: [
         { photo: 'khuvsgul/lake-clear', needs: 'KHUVSGUL' },
         { photo: 'khuvsgul/lake-hill', needs: 'KHUVSGUL' },
-        { photo: 'khuvsgul/lakeshore-sky', needs: 'KHUVSGUL' },
         { photo: 'khuvsgul/lake-overlook', needs: 'KHUVSGUL' },
         { photo: 'khuvsgul/ridge-trek', needs: 'KHUVSGUL' },
-        { photo: 'steppe-road' },
+        { photo: 'khuvsgul/lake-speedboat', needs: 'KHUVSGUL' },
     ],
     trekking: [
         { photo: 'trekking/ridge-view' }, { photo: 'trekking/terelj-peak', needs: 'TERELJ' }, { photo: 'trekking/rock-range' },
-        { photo: 'trekking/yeltiin-rocks' }, { photo: 'terelj-turtle', needs: 'TERELJ' },
+        { photo: 'trekking/yeltiin-rocks' },
     ],
 };
 /** 같은 지역 상품끼리 표지가 겹치지 않게 상품 번호로 고른다(tests/common-tour-design.test.mjs가 지금 판매 중인 상품을 검사한다) */
-export const coverIndex = (id: string, count: number) => count < 2 ? 0 : (Number(id.replace(/\D/g, '').slice(-8)) % 9973) % count;
+export const coverIndex = (id: string, count: number) => count < 2 ? 0 : (Number(id.replace(/\D/g, '').slice(-8)) % 9973) * 519 % 10007 % count;
 
 /** 특별한 순간·이유·정리에 쓰는 지역 사진 — 앞에서부터 아직 안 쓴 것을 고른다 */
 const SCENES: Record<Region, PoolPhoto[]> = {
@@ -248,7 +246,7 @@ export function readDays(groups: DayGroup[], product: TourProduct, winter: boole
         const items = eventsOf(group);
         const name = (info.accommodation ?? '').trim();
         const kind = nightStay({ name, type: info.accommodationType, title: info.title }, product.packageType);
-        const stay = kind ? spaced(kind) : name && !isNone(name) ? name.replace(/\([^)]*\)/g, '').trim() : '';
+        const stay = kind ? spaced(kind) : name && !isNone(name) && !/(?:[xX×✕]|없음)$/.test(name) ? name.replace(/\([^)]*\)/g, '').trim() : '';
         return { info, items, places, stay, kind, airport: last && (names.some(n => AIRPORT.test(n)) || items.some(t => AIRPORT.test(t.title))), photo: views[index]?.photos[0] ?? '' };
     });
 }
@@ -275,15 +273,19 @@ function dayText(d: Day, first: boolean, last: boolean, pickup: boolean): string
     const doing = (active.length ? active : all).slice(0, 3);
     if (d.airport) {
         const start = eaten(d.info.meals?.breakfast) ? '아침을 먹고 ' : '';
+        if (!sights.length && active.length) return `${josa(joinWords(active.slice(0, 2)), '을', '를')} 즐긴 뒤 공항에서 여행을 마무리해요.`;
         return sights.length ? `${josa(joinWords(sights), '을', '를')} 둘러본 뒤 공항에서 여행을 마무리해요.` : `${start}공항으로 이동해 여행을 마무리해요.`;
     }
     const meet = first ? `${pickup ? '공항에서 ' : ''}가이드를 만나 ` : '';
     const dinner = FEAST.test(mealText(d)) ? ' 저녁엔 허르헉을 먹어요.' : '';
     if (sights.length && doing.length) return `${meet}${josa(joinWords(sights), '을', '를')} 보고, ${josa(joinWords(doing), '을', '를')} 즐겨요.${dinner}`;
     if (sights.length) return `${meet}${josa(joinWords(sights), '을', '를')} 둘러봐요.${dinner}`;
+    const seen = d.places[d.places.length - 1];
+    if (!active.length && all.length && seen && (PLACES[seen.en]?.noun || !PLACES[seen.en])) return `${meet}${josa(seen.name, '을', '를')} 둘러보고, 밤에는 은하수를 찾아 나서요.${dinner}`;
     if (doing.length) return `${meet}${josa(joinWords(doing), '을', '를')} 즐겨요.${dinner}`;
     const place = d.places[d.places.length - 1];
-    if (!place) return last ? '몽골에서의 마지막 시간을 보내요.' : '여유로운 시간을 보내요.';
+    if (last) return place ? `${toward(place.name)} 돌아와 여행을 마무리해요.` : '몽골에서의 여행을 마무리해요.';
+    if (!place) return '여유로운 시간을 보내요.';
     if (/호텔|숙소/.test(d.stay)) return `${meet}${toward(place.name)} 이동해 ${/호텔/.test(d.stay) ? '호텔' : '숙소'}에서 편히 쉬어요.`;
     if (PLACES[place.en] && !PLACES[place.en].noun) return `${meet}${toward(place.name)} 이동해요.${dinner}`;
     return `${meet}${josa(place.name, '을', '를')} 천천히 둘러봐요.${dinner}`;
@@ -362,8 +364,9 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
 
     // 표지
     const coverPool: PoolPhoto[] = ownFirst || region === 'golf' ? mains.map(photo => ({ photo })) : COVERS[region].filter(fits);
-    const covers = coverPool.length ? coverPool : mains.map(photo => ({ photo }));
-    const cover = covers.length ? covers[coverIndex(product.id, Math.min(covers.length, region === 'golf' ? 2 : covers.length))].photo : 'steppe-road';
+    const sharp = coverPool.filter(p => !(Number(p.photo.match(/_v1_(\d+)x\d+_/)?.[1]) < 800));
+    const covers = sharp.length ? sharp : coverPool.length ? coverPool : mains.map(photo => ({ photo }));
+    const cover = covers.length ? covers[coverIndex(product.id, covers.length)].photo : 'steppe-road';
     used.add(cover);
 
     // 제목 낱말: 일정에 있는 여행지의 모습에서
@@ -394,7 +397,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     // 두 칸씩 놓이는 줄이 비지 않게(1·2·1·2)
     if (tiles.length === 2 || tiles.length === 5) tiles.pop();
     const scenery = nouns.slice(0, 3);
-    const placesLead = region === 'golf' ? '라운드 사이사이에 만나는' : scenery.length > 2 ? `${josa(scenery[0], '과', '와')} ${scenery[1]}, ${scenery[2]}까지` : scenery.length === 2 ? `${josa(scenery[0], '과', '와')} ${scenery[1]}까지` : '하늘과 초원이 맞닿은';
+    const placesLead = region === 'golf' ? '라운드 사이사이에도' : scenery.length > 2 ? `${josa(scenery[0], '과', '와')} ${scenery[1]}, ${scenery[2]}까지` : scenery.length === 2 ? `${josa(scenery[0], '과', '와')} ${scenery[1]}까지` : '하늘과 초원이 맞닿은';
 
     // 체험 칸
     const experiences: CommonTour['experiences']['items'] = [];

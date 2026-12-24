@@ -7,8 +7,11 @@ import WIDTHS from './photoWidths.json';
 const widths = WIDTHS as Record<string, number>;
 export const isDesignPhoto = (name: string) => !/^(?:https?:|\/|data:)/.test(name);
 
+/** 폭 1920까지 있는 테마 사진(표지처럼 크게 쓰는 곳) */
+const LARGE = ['central/orkhon-dusk', 'gobi/bayanzag-caravan', 'khuvsgul/lake-clear', 'khuvsgul/lake-hill', 'khuvsgul/lake-overlook', 'khuvsgul/lake-speedboat', 'khuvsgul/ridge-trek', 'trekking/terelj-peak'];
+
 export function photoSource(name: string): { src: string; srcSet?: string } {
-    if (name.includes('/')) return { src: `/img/${name}-960.webp`, srcSet: `/img/${name}-480.webp 480w, /img/${name}-960.webp 960w` };
+    if (name.includes('/')) return { src: `/img/${name}-960.webp`, srcSet: `/img/${name}-480.webp 480w, /img/${name}-960.webp 960w${LARGE.includes(name) ? `, /img/${name}-1920.webp 1920w` : ''}` };
     const width = widths[name];
     const src = `/img/tour-common/${name}.webp`;
     return width > 520 ? { src, srcSet: `/img/tour-common/${name}-480.webp 480w, ${src} ${width}w` } : { src };

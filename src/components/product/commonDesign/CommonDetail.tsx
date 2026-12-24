@@ -39,11 +39,13 @@ export function CommonCompare({ compact = false }: { compact?: boolean }) {
     return <Frame compact={compact}><CompareSection k={compact ? PHONE_KIT : PC_KIT} reviewCount={reviews.length} /></Frame>;
 }
 
+const REVIEW_LABEL = { gobi: '고비사막', central: '중앙몽골', khuvsgul: '홉스골', trekking: '트레킹', golf: '골프' };
+
 /** 상품 소개 접기 안의 디자인 */
 export function CommonIntro({ product, tour, reviews, compact = false }: { product: TourProduct; tour: CommonTour; reviews: DesktopReview[]; compact?: boolean }) {
     const { reviews: all } = useDesktopReviews();
     const k = compact ? PHONE_KIT : PC_KIT;
-    const wall = useMemo(() => pickReviews(reviews, all, product.category), [reviews, all, product.category]);
+    const wall = useMemo(() => pickReviews(reviews, all, REVIEW_LABEL[tour.region]), [reviews, all, tour.region]);
     const stayWord = tour.stay.kind === 'luxury' || tour.stay.kind === 'standard' ? '게르' : '숙소';
     return (
         <Frame compact={compact}>

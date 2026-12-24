@@ -17,7 +17,7 @@ const plain = (text: string) => text.replace(/[\s*]/g, '');
 const partsOf = (text: string) => text.split('*').map((part, i) => ({ text: part, strong: i % 2 === 1 })).filter((part) => part.text);
 
 const GOOD = /최고|추천|감사|행복|친절|편안|편했|편하게|완벽|잊지\s*못|만족|추억|아름다|감동|깨끗|좋았|맛있/g;
-const DOUBT = /아쉬|불편|다만|걱정|부족|힘들|실망|춥|추웠|멀미|단점|하지만|그러나|지만|못\s*했|못했|않았|없었|늦|ㅠ|ㅜ|\d{2,}/;
+const DOUBT = /아쉬|불편|다만|걱정|부족|힘들|실망|춥|추웠|멀미|단점|하지만|그러나|지만|못\s*했|못했|않았|없었|늦|[ㅠㅜㅎㅋ]|대체|\d{2,}/;
 
 export const maskName = (author: string) => {
     const name = (author || '').replace(/[*＊]+.*/, '').trim();
@@ -47,7 +47,9 @@ function emphasise(line: string) {
     const words = line.split(' ');
     let size = 0;
     let at = words.length;
-    while (at > 1 && size < line.length * 0.45) { at -= 1; size += words[at].length + 1; }
+    // 「수·것·때」 같은 말에서 끊기지 않게 앞 낱말까지 함께 진하게
+    const loose = (word: string) => /^(?:수|것|때|데|줄|더|잘|또|있|없)/.test(word);
+    while (at > 1 && (size < line.length * 0.45 || loose(words[at]))) { at -= 1; size += words[at].length + 1; }
     return [{ text: `${words.slice(0, at).join(' ')} ` }, { text: words.slice(at).join(' '), strong: true }].filter((part) => part.text.trim());
 }
 

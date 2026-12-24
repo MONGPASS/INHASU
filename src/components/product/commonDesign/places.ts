@@ -19,8 +19,8 @@ export interface PlaceInfo {
 
 export const PLACES: Record<string, PlaceInfo> = {
     ULAANBAATAR: { name: '울란바토르', noun: '', line: '', at: [106.917, 47.921] },
-    ERDENET: { name: '에르덴트', noun: '', line: '', at: [104.08, 49.03] },
-    MURUN: { name: '므릉', noun: '', line: '', at: [100.16, 49.64] },
+    ERDENET: { name: '에르데네트', noun: '', line: '', at: [104.08, 49.03] },
+    MURUN: { name: '무릉', noun: '', line: '', at: [100.16, 49.64] },
     'KHONGORYN ELS': { name: '홍고린엘스', noun: '사막', line: '길이 약 100km, 높이 최대 300m의 모래언덕', photo: 'khongor', pos: '50% 60%', at: [102.15, 43.76] },
     'YOLYN AM': { name: '욜링암', noun: '협곡', line: '여름에도 얼음이 남는 독수리 계곡', winterLine: '바위산 사이로 이어지는 독수리 계곡', photo: 'yolyn-horses', pos: '50% 70%', at: [104.06, 43.49] },
     BAYANZAG: { name: '바양작', noun: '붉은 절벽', line: '석양에 붉게 타오르는 절벽', photo: 'bayanzag', at: [103.73, 44.14] },
@@ -67,7 +67,7 @@ export interface ExperienceInfo {
 
 export const EXPERIENCES: ExperienceInfo[] = [
     { word: '낙타 타기', title: '낙타 타기', line: '쌍봉낙타와 사막을 느긋하게', test: /낙타/, photo: 'camels', at: 'KHONGORYN ELS' },
-    { word: '낙타 타기', title: '낙타 타기', line: '초원과 사막 사이를 느긋하게', test: /낙타/, photo: 'camel-ride' },
+    { word: '낙타 타기', title: '낙타 타기', line: '쌍봉낙타 등에 올라 느긋하게', test: /낙타/, photo: 'camel-ride' },
     { word: '모래썰매', title: '모래썰매', line: '모래언덕을 단숨에', test: /모래썰매|샌드보드/, photo: 'sand-sledding' },
     { word: '모래언덕 오르기', title: '모래언덕 오르기', line: '정상에서 만나는 사막 풍경', test: /모래언덕\s*등산/, photo: 'dune-sunset' },
     { word: '협곡 트레킹', title: '욜링암 트레킹', line: '독수리 계곡 속으로 천천히', test: /욜[링린]암.*트[레래]킹/, photo: 'yolyn-walk' },
