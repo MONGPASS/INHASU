@@ -10,5 +10,6 @@ export default function PhotoReview() {
     const p = products[Number(q.get('p') ?? 0)];
     if (!p) return <div>loading {products.length}</div>;
     const phone = q.has('m');
-    return <div id="done"><b>{products.length} {p.name} {p.packageType}</b><div style={{ columns: phone ? undefined : 'auto 430px', columnGap: 10 }} className="rv"><style>{`.rv .dit-design>div{break-inside:avoid}${phone ? '' : '.rv{max-width:none}'}`}</style><div style={{ width: phone ? 390 : 625 }}><DesignItinerary product={p} variant={phone ? 'mobile' : 'desktop'} /></div></div></div>;
+    const w = phone ? 430 : 860, n = phone ? 8 : 4;
+    return <div id="done"><b>{products.length} {p.id} {p.name} {p.packageType}</b><div className="rv" ref={el => { el?.querySelectorAll('img').forEach(i => { i.loading = 'eager'; }); }} style={{ zoom: phone ? 0.38 : 0.38, width: w, height: 6500 }}><style>{`.rv *{overflow:visible}.rv .dit-photo{overflow:hidden!important}.rv .dit-design{display:grid;grid-template-columns:repeat(${n},${w}px);width:${n * w}px!important;align-items:start}`}</style><DesignItinerary product={p} variant={phone ? 'mobile' : 'desktop'} /></div></div>;
 }
