@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'react';
 import { ResponsiveProductImage } from '../../common/ResponsiveProductImage';
-import { isDesignPhoto, photoSource } from './photos';
+import { isDesignPhoto, photoRatio, photoSource, photoUrl } from './photos';
 
 /**
  * 공통 상품 디자인의 그리기 도구. 디자인 파일의 치수를 한 줄로 적는다 — `padding:100px 50px¦44px 20px`는
  * PC(860px)에서 앞 값, 휴대폰(430px)에서 뒤 값이고 ∅는 그 화면에 없는 값이다. 색·치수는 오너 디자인 값 그대로다.
  */
-export interface PicProps { n: string; alt: string; className?: string; style?: CSSProperties }
+export interface PicProps { n: string; alt: string; className?: string; style?: CSSProperties; /** 사진 칸의 폭 ‘PC¦휴대폰’(px) */ w?: string; /** 높이가 스타일에 없을 때 */ h?: string }
 export interface Kit {
     m: boolean;
     /** 스타일 한 줄 → React 스타일 */
@@ -38,9 +38,15 @@ function makeKit(m: boolean): Kit {
         cache.set(css, style as CSSProperties);
         return style as CSSProperties;
     };
-    const Pic = ({ n, alt, className, style }: PicProps) => isDesignPhoto(n)
-        ? <img {...photoSource(n)} alt={alt} className={className} style={style} sizes={`auto, ${m ? '100vw' : '720px'}`} loading="lazy" decoding="async" />
-        : <ResponsiveProductImage src={n} alt={alt} className={className} style={style} />;
+    // 칸을 가득 채우려고 잘라 키우는 만큼 큰 파일을 받는다(칸 폭만 보고 고르면 흐리다)
+    const Pic = ({ n, alt, className, style, w = '860¦430', h }: PicProps) => {
+        const height = parseFloat(h ? pick(h) : String(style?.height ?? '')) || 0;
+        const tall = h || /px$/.test(String(style?.height ?? '')) ? height : 0;
+        const sizes = `${Math.ceil(Math.max(parseFloat(pick(w)), tall * photoRatio(n)))}px`;
+        return isDesignPhoto(n)
+            ? <img {...photoSource(n)} alt={alt} className={className} style={style} sizes={sizes} loading="lazy" decoding="async" />
+            : <ResponsiveProductImage src={photoUrl(n)} alt={alt} className={className} style={style} sizes={sizes} />;
+    };
     return { m, s, pick, Pic };
 }
 
