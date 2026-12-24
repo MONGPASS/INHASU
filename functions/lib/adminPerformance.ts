@@ -33,19 +33,11 @@ async function readRecords(DB: any): Promise<{ records: Record<string, Performan
     return { records: Object.fromEntries(Object.entries(parsed).filter(([year, value]) => /^\d{4}$/.test(year) && validPerformanceRecord(value))) as any, version: text(row.updated_at) };
 }
 
-async function staffRequestIds(DB: any): Promise<Set<string>> {
-    try {
-        const { results } = await DB.prepare(`SELECT l.resource_id AS id FROM customer_resource_links l JOIN users u ON u.id = l.user_id
-            WHERE l.source = 'request' AND u.role = 'admin'`).all();
-        return new Set(results.map((r: any) => String(r.id)));
-    } catch (error) { if (/no such table/i.test(String(error))) return new Set(); throw error; }
-}
-
 export async function readAdminPerformance(DB: any, now = new Date()): Promise<AdminPerformanceData> {
-    const [requests, reservations, staff, { records, version }] = await Promise.all([
+    const [requests, reservations, { records, version }] = await Promise.all([
         DB.prepare('SELECT id, received_at, name, phone, status, data FROM requests ORDER BY received_at').all(),
         DB.prepare('SELECT id, customer_name, customer_phone, status, total_price, travelers, start_date, created_at, deposit_status FROM reservations').all(),
-        staffRequestIds(DB), readRecords(DB),
+        readRecords(DB),
     ]);
     const today = seoulDate(now.toISOString());
     const current = performanceSlot(today)!;
@@ -76,8 +68,8 @@ export async function readAdminPerformance(DB: any, now = new Date()): Promise<A
         try { data = JSON.parse(row.data || '{}'); if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(); }
         catch { skipped++; continue; }
         const rec = { ...data, id: row.id, name: row.name ?? data.name, phone: row.phone ?? data.phone, status: row.status || data.status, receivedAt: row.received_at || data.receivedAt };
-        // 고객이 정해지지 않은 공유 견적은 상담이 아니다.
-        if (rec.source === 'course-share' || staff.has(String(row.id)) || isTest(rec.name, rec.phone)) continue;
+        // 고객이 정해지지 않은 공유 견적은 상담이 아니다. 관리자 계정에 연결된 견적은 뺀다는 규칙을 두지 말 것 — 대신 접수하거나 링크를 열어 본 실제 고객도 연결돼 있다.
+        if (rec.source === 'course-share' || isTest(rec.name, rec.phone)) continue;
         const depart = toTourDateKey(rec.depart || rec.booking?.flight?.inDate);
         const at = performancePlace(seoulDate(rec.receivedAt), depart);
         if (!at) continue;
