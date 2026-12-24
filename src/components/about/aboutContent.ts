@@ -92,7 +92,7 @@ export const HISTORY: { year: string; list: HistoryItem[] }[] = [
     {
         year: '2024',
         list: [
-            { month: '3월', kind: '콘퍼런스', title: '한-몽 드론 협력 콘퍼런스 · 드론로드쇼', place: '울란바타르', jobs: ['행사장 대관', '통역 섭외', '부스 장치'], photos: [shot('drone', '무대 조명과 화면이 켜진 드론 콘퍼런스 행사장')] },
+            { month: '3월', kind: '콘퍼런스', title: '한-몽 드론 협력 콘퍼런스 · 드론로드쇼', place: '울란바타르', jobs: ['행사장 대관', '통역 섭외', '부스 장치'], photos: [shot('drone-show', '무대 조명과 화면이 켜진 드론 콘퍼런스 행사장')] },
             { kind: '회의 지원', title: '몽골 정부부처 민관 협력회의 지원', photos: [shot('council', '몽골 정부부처 회의실에서 열린 협력회의')] },
             { month: '8월', kind: '시연회', title: '안티드론 시스템 실장비 시연회 운영 지원', photos: [shot('demo', '초원에 천막을 치고 연 장비 시연회', 858)] },
             { month: '8월', kind: '부스 전시', title: '울란바타르 코리아위크 부스 설치', place: '울란바타르 도심 광장 실외 부스', photos: [shot('booth', '울란바타르 도심 광장에 설치한 전시 부스', 878)] },
@@ -101,7 +101,7 @@ export const HISTORY: { year: string; list: HistoryItem[] }[] = [
     {
         year: '2025',
         list: [
-            { kind: '선교 행사', title: '교회 몽골선교 투어 지원', photos: [shot('church', '강당에 모인 선교 투어 참가자들의 뒷모습')] },
+            { kind: '선교 행사', title: '교회 몽골선교 투어 지원', photos: [shot('mission', '강당에 모인 선교 투어 참가자들의 뒷모습')] },
             {
                 month: '9월', kind: '행사 운영 용역', title: 'K-모빌리티 중소기업 해외 진출 행사', place: '울란바타르 · 한국교통안전공단(TS)',
                 jobs: ['행사장 대관', '통역 배치', '케이터링', '공항·이동 차량', '숙소·식당 예약', '기관 방문·시찰'],
