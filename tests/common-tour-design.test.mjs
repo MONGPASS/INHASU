@@ -118,8 +118,8 @@ test('한 상품 화면에 같은 사진이 두 번 나오지 않고, 상품끼�
     // 고객이 견주어 보는 표지·여행지 칸에는 서로 다른 사진이 놓인다
     assert.notEqual(pair[0].cover.photo, pair[1].cover.photo);
     pair[0].places.tiles.forEach((tile, i) => assert.notEqual(tile.photo, pair[1].places.tiles[i].photo, tile.name));
-    // 겨울 상품에는 눈 사진과 계절이 드러나지 않는 사진만 고른다
-    for (const name of sets[2]) { const p = LIBRARY.find(v => v.n === name); if (p && !p.fixed) assert.ok(p.snow || p.season, name); }
+    // 겨울 상품에는 눈 사진과 계절이 드러나지 않는 사진만 고른다(모든 상품이 똑같이 쓰는 게르 비교 사진은 빼고)
+    for (const name of sets[2].filter(n => !model.GER_PHOTOS.includes(n))) { const p = LIBRARY.find(v => v.n === name); if (p && !p.fixed) assert.ok(p.snow || p.season, name); }
 });
 
 test('상품 사진 줄에 있는 사진은 아래에서 다시 쓰지 않는다', () => {
