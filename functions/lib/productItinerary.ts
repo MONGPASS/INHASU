@@ -4,6 +4,7 @@ import type { RepresentativeSpotSnapshot } from '../../src/types/product';
 import { readProductVehicle } from '../../src/utils/reservationAssignment.ts';
 import { resolveCancellationRows } from '../../src/constants/company.ts';
 import { toTourDateKey } from '../../src/utils/formatDate.ts';
+import { assignedStay, isStayKindName, nightStay, stayItem, stayItemText, stayText } from '../../src/utils/tourStay.ts';
 
 export function parseDocumentJson(value: any, fallback: any = null) {
     let result = value;
@@ -148,8 +149,49 @@ export function itineraryTerms(product: any, overview?: { includedText?: string;
     };
 }
 
-export function buildProductQuote({ reservation: r, template, product, days, brand, assignmentsVisible }: any) {
+const DOCUMENT_KINDS = /^(?:고급게르|일반게르|현대식게르|[3-5]성급 호텔|호텔|목조형 숙소)$/;
+/**
+ * 확정일정표의 숙소는 상품 상세와 같은 기준(utils/tourStay)으로 종류를 보여 준다(2026-12-24 오너 요청).
+ * 저장된 예약은 바꾸지 않는다. 실제 배정한 숙소와 고객 일정에 따로 적은 숙소 이름은 고객이 찾아가야 하므로 종류 아래에 남긴다.
+ */
+function withDocumentStays(days: any[], { reservation: r, product, assignmentsVisible }: any) {
     const custom = parseDocumentJson(r.document_content, {});
+    const chosen = parseDocumentJson(r.admin_operations, {})?.contractPackageType || product?.package_type || product?.packageType;
+    const packageType = chosen === 'full' || chosen === 'value' ? chosen : null;
+    const assignedDays = new Set(assignmentsVisible ? array(r.daily_accommodations).filter(a => text(a?.accommodation?.name).trim()).map(a => Number(a.day)) : []);
+    const planned = new Set(productScheduleDays(product).map(d => text(d.accommodation?.name).trim()));
+    return days.map((d: any) => {
+        const a = d.accommodation, name = text(a?.name).trim();
+        if (!name) return d;
+        const night = { name, type: text(a.type), title: text(d.title) || text(d.region) };
+        const assigned = assignedDays.has(d.day);
+        const kind = assigned ? assignedStay(night, packageType) : nightStay(night, packageType);
+        // 등급도 종류도 아닌 값(「테를지게르」)이면 저장된 이름을 그대로 둔다
+        if (!DOCUMENT_KINDS.test(kind)) return d;
+        const fix = (value: any) => typeof value === 'string' ? stayItemText(value, kind) : value;
+        const named = !isStayKindName(name) && (assigned || (Array.isArray(custom.days) && !planned.has(name)));
+        const next = { ...d, stayLabel: { name: kind, tags: named ? [name] : [] }, summary: fix(d.summary),
+            ...(Array.isArray(d.items) ? { items: d.items.map(fix) } : {}),
+            activities: array(d.activities).map(item => stayItem(item ?? {}, kind, night.title)) };
+        if (assigned) return next;
+        // 저장된 숙소와 묵는 숙소의 종류가 다르면 저장된 사진·시설은 다른 숙소의 것이다
+        const saved = nightStay({ name, type: night.type }, packageType);
+        const same = saved === kind || (saved.endsWith('호텔') && kind.endsWith('호텔'));
+        // 배정을 공개한 예약의 숙소 정보 쪽에는 이름·주소가 있는 숙소를 그대로 둔다
+        if (named || (same && assignmentsVisible && !isStayKindName(name))) return { ...next, accommodation: typeof a.type === 'string' && a.type && saved !== kind ? { ...a, type: kind } : a };
+        if (!same) return { ...next, accommodation: null };
+        const { location: _location, address: _address, ...rest } = a;
+        const about = text(a.description);
+        return { ...next, accommodation: { ...rest, name: kind, type: '', region: text(a.region),
+            tags: text(a.tags).split(',').map(s => s.trim()).filter(tag => tag && !/성급/.test(tag) && !tag.includes(name)).join(', '),
+            description: about.includes(name) ? '' : stayText(about, kind) } };
+    });
+}
+
+/** savedStay: 발송 이력의 문서 비교용 — 표시 규칙이 바뀐 것을 관리자가 문서를 고친 것으로 세지 않는다 */
+export function buildProductQuote({ reservation: r, template, product, days: savedDays, brand, assignmentsVisible, savedStay = false }: any) {
+    const custom = parseDocumentJson(r.document_content, {});
+    const days = savedStay ? savedDays : withDocumentStays(savedDays, { reservation: r, product, assignmentsVisible });
     const settings = custom.documentSettings || template?.documentSettings || {};
     const overview = settings.overview || {};
     const contract = parseDocumentJson(r.contract_data, {});
@@ -172,7 +214,7 @@ export function buildProductQuote({ reservation: r, template, product, days, bra
         d: d.day, date: d.date, dest: (text(d.title) || text(d.region) || `${d.day}일차`).slice(0, 80), move: text(d.move), dist: text(d.dist),
         items: Array.isArray(d.items) ? d.items.filter((item: any) => typeof item === 'string')
             : [...lines(d.summary), ...array(d.activities).map(a => [text(a.time), text(a.title)].filter(Boolean).join(' '))].filter(Boolean).slice(0, 5).map(s => s.slice(0, 100)),
-        stay: { name: (text(d.accommodation?.name) || '일정표 참조').slice(0, 80), tags: [] },
+        stay: d.stayLabel ?? { name: (text(d.accommodation?.name) || '일정표 참조').slice(0, 80), tags: [] },
         meals: ['breakfast', 'lunch', 'dinner'].map(k => (text(d.meals?.[k]) || '-').slice(0, 60)),
     }));
     const lodges = assignmentsVisible ? days.filter((d: any) => d.accommodation?.name).map((d: any) => {
@@ -210,7 +252,7 @@ export function buildProductQuote({ reservation: r, template, product, days, bra
             depositStatus: r.deposit_status === 'paid' ? '입금 확인 완료' : '입금 확인 중',
             balanceStatus: r.balance_status === 'paid' ? '결제 완료' : '현지 결제 예정',
             payment: '예약금: 계좌이체 · 잔금: 현지 현금 결제', paymentNote: '' },
-        included, excluded, intensity: 0, days: itineraryDays, detailDays: days, highlights,
+        included, excluded, intensity: 0, days: itineraryDays, detailDays: days.map(({ stayLabel: _stayLabel, ...d }: any) => d), highlights,
         refundRows: resolveCancellationRows(settings.contract?.cancellationRows),
         scheduleNotes: lines(settings.detail?.note),
         images: { cover: mainImages[0] || scheduleImages[0] || '', coverLabel: text(r.product_name) },

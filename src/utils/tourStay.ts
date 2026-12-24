@@ -58,11 +58,10 @@ const STAY_PLACES: StayPlace[] = [
 
 const AIRPORT = /공항|인천|출국|귀국/;
 const CAPITAL = /울란바[타토]르/;
-/** 그날 묵는 곳의 글 — 일차 제목의 마지막 지명(공항은 건너뛴다) */
-function lastPlace(title?: string | null): string {
-    const parts = (title ?? '').split(/\s*(?:,|，|、|→|➝|▶|>|~|·|\/)\s*|\s+-\s+/).filter(v => v.trim() && !AIRPORT.test(v));
-    return (parts[parts.length - 1] ?? '').replace(/\s/g, '').toLowerCase();
-}
+/** 일차 제목의 지명들(공항은 건너뛴다) */
+const placeNames = (title?: string | null) => (title ?? '').split(/\s*(?:,|，|、|→|➝|▶|>|~|·|\/)\s*|\s+-\s+/).map(v => v.trim()).filter(v => v && !AIRPORT.test(v));
+/** 그날 묵는 곳의 글 — 일차 제목의 마지막 지명 */
+const lastPlace = (title?: string | null) => (placeNames(title).pop() ?? '').replace(/\s/g, '').toLowerCase();
 
 /** 하룻밤의 숙소 종류. 묵지 않는 날과 알 수 없는 숙소는 빈칸 — 일정표와 카드가 같은 값을 쓰게 여기서만 정한다 */
 export function nightStay({ name, type, title }: StayNight, packageType?: PackageType | null): string {
@@ -79,6 +78,44 @@ export function nightStay({ name, type, title }: StayNight, packageType?: Packag
     if (place.ger === '일반게르') return '일반게르';
     return packageType === 'full' ? '고급게르' : saved;
 }
+
+/** 글에 적힌 호텔 등급을 그 밤의 등급으로 맞춘다 — 「호텔 체크인(3성급, 2인1실)」. 등급 없는 「호텔」이면 등급만 뺀다 */
+export function stayText(text: string, kind: string): string {
+    if (!kind.endsWith('호텔') || !/성급/.test(text)) return text;
+    const star = kind.match(/^\d성급/)?.[0] ?? '';
+    const next = text.replace(/\d(?:[.~-]\d)*\s*성급/g, star);
+    return star ? next : next.replace(/\(\s*,\s*/g, '(').replace(/\s*,\s*\)/g, ')').replace(/\s*\(\s*\)/g, '').replace(/ {2,}/g, ' ').trim();
+}
+/** 숙소를 적은 일정 줄(체크인 등)만 등급을 맞춘다 */
+export const stayItemText = (text: string, kind: string) => (/호텔|숙소|체크\s*인/.test(text) ? stayText(text, kind) : text);
+/**
+ * 일정 항목의 글을 그 밤의 숙소에 맞춘다. 체크인 항목의 설명이 다른 도시에 묵는 밤에도 「울란바타르 시내 호텔에서 …」로 저장돼 있으면
+ * 묵는 곳의 이름으로 바꿔 보여 준다(2026-12-24). 저장된 글은 그대로 둔다.
+ */
+export function stayItem<T extends { title?: string; description?: string }>(item: T, kind: string, nightTitle?: string | null): T {
+    const next = { ...item };
+    if (item.title) next.title = stayItemText(item.title, kind);
+    if (!item.description) return next;
+    next.description = stayItemText(item.description, kind);
+    const place = placeNames(nightTitle).pop();
+    if (place && !CAPITAL.test(place) && /체크\s*인/.test(item.title ?? '')) next.description = next.description.replace(/울란바[타토]르(?=\s*(?:시내\s*)?(?:호텔|숙소))/g, place);
+    return next;
+}
+
+/** 실제로 배정한 숙소의 종류 — 배정할 때 고른 등급 그대로다. 지역 기준은 등급을 적지 않은 배정에만 쓴다 */
+export function assignedStay({ name, type, title }: StayNight, packageType?: PackageType | null): string {
+    const grade = (type ?? '').trim();
+    const star = grade.match(/([3-5])\s*성급/);
+    if (star) return `${star[1]}성급 호텔`;
+    if (/게르/.test(grade)) return LUXURY.test(grade) ? '고급게르' : STANDARD.test(grade) ? '일반게르' : otherKind(grade);
+    return grade ? otherKind(grade) : nightStay({ name, type, title }, packageType);
+}
+
+/** 「고급게르 2인1실」「3성급 호텔」처럼 종류만 적은 이름 — 숙소를 알 수 있는 고유한 이름이 아니다 */
+export const isStayKindName = (name: string) => !name
+    .replace(/\([^)]*\)|（[^）]*）/g, m => (/[가-힣A-Za-z]/.test(m.replace(/인|실|성급|게르|호텔/g, '')) ? m : ''))
+    .replace(/\d(?:[.~-]\d)*\s*(?:성급|인|실)|고급|일반|디럭스|럭셔리|프리미엄|스탠[다더]드|현대식|목조형?|여행자|시내|울란바[타토]르|게르|호텔|숙소|숙박|캠프장?|또는|or/gi, '')
+    .replace(/[\s·,+/&()（）-]/g, '');
 
 /** 묵는 밤의 숙소 종류를 한 줄로 — 고급·일반 게르가 섞이면 「고급게르 + 일반게르」, 호텔도 「4성급 호텔 + 3성급 호텔」(2026-12-24 오너 확정) */
 export function stayLine(nights: StayNight[], packageType?: PackageType | null): string {
