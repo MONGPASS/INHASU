@@ -158,6 +158,10 @@ const breadcrumbs = (name: string, path: string, section = '몽골 투어 상품
 
 export const fallbackMarkup = (page: PublicPage) => `<main id="public-page-content" style="max-width:1040px;margin:0 auto;padding:40px 24px;font-family:Pretendard,sans-serif;color:#0A1F2E;line-height:1.8"><nav aria-label="주요 메뉴"><a href="/">몽골리아 은하수</a> · <a href="/products">몽골 투어 상품</a> · <a href="/travel-guide">몽골 여행 가이드</a> · <a href="/custom-estimate">맞춤 견적</a></nav>${page.body}</main>`;
 
+/** 목록 문구·링크에 쓰는 칸만 읽는다 — 전체를 읽으면 일정·상세 내용까지 1MB가 넘어 문서가 0.5초쯤 늦어졌다. */
+const activeProducts = async (db: PublicDb): Promise<Row[]> =>
+    (await db.prepare("SELECT id, name, category, tags, duration, price FROM products WHERE status = 'active' ORDER BY sort_order ASC").all()).results || [];
+
 export async function readPublicPage(db: PublicDb, path: string): Promise<PublicPage> {
     path = path.replace(/\/+$/, '') || '/';
     const meta = PUBLIC_STATIC_META[path] ?? { title: SEO_CONSTANTS.TITLE, description: SEO_CONSTANTS.DESCRIPTION };
@@ -172,7 +176,13 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
     const decodedId = (match: RegExpMatchArray) => { try { return decodeURIComponent(match[1]); } catch { return ''; } };
     const productMatch = path.match(/^\/products\/([^/]+)$/);
     if (productMatch) {
-        const product = await db.prepare('SELECT * FROM products WHERE id = ?').bind(decodedId(productMatch)).first();
+        const productId = decodedId(productMatch);
+        const [product, reviews] = await Promise.all([
+            db.prepare('SELECT * FROM products WHERE id = ?').bind(productId).first() as Promise<Row | null>,
+            // 후기 표가 없는 환경(견적 표만 있는 DB)에서도 상품 화면은 열려야 한다.
+            db.prepare('SELECT user_name, rating, title, content, created_at FROM reviews WHERE product_id = ? AND is_approved = 1 ORDER BY created_at DESC').bind(productId).all()
+                .then((res: { results?: Row[] }) => res.results || [], () => []) as Promise<Row[]>,
+        ]);
         if (!product || !['active', 'soldout'].includes(product.status)) return missing();
         // 제목·설명은 등록된 값(기간·지역·가격·포함 사항)만으로 만든다. 없는 내용을 지어내지 않는다.
         page.title = productTitle(product);
@@ -181,9 +191,6 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
         page.canonical = canonicalUrl(productPath(product));
         const days = productDays(product);
         const faqs = productFaqs(product);
-        // 후기 표가 없는 환경(견적 표만 있는 DB)에서도 상품 화면은 열려야 한다.
-        const reviews: Row[] = await db.prepare('SELECT user_name, rating, title, content, created_at FROM reviews WHERE product_id = ? AND is_approved = 1 ORDER BY created_at DESC').bind(product.id).all()
-            .then((res: { results?: Row[] }) => res.results || [], () => []);
         const rated = reviews.filter(review => Number(review.rating) >= 1 && Number(review.rating) <= 5);
         const productLd = productJsonLd(product, page.canonical);
         if (days.length) productLd.itinerary = { '@type': 'ItemList', numberOfItems: days.length, itemListElement: days.map((day, index) => ({ '@type': 'ListItem', position: index + 1, name: day.title, ...(day.text ? { description: day.text.slice(0, 300) } : {}) })) };
@@ -230,9 +237,13 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
     if (categoryMatch) {
         const id = decodedId(categoryMatch);
         // 승마는 관리자 카테고리가 아니라 코드에 있는 테마다
-        const category: Row | null = await db.prepare('SELECT * FROM categories WHERE id = ?').bind(id).first() || (id === HORSE_THEME.id ? HORSE_THEME : null);
+        const [row, rows] = await Promise.all([
+            db.prepare('SELECT * FROM categories WHERE id = ?').bind(id).first() as Promise<Row | null>,
+            activeProducts(db),
+        ]);
+        const category: Row | null = row || (id === HORSE_THEME.id ? HORSE_THEME : null);
         if (!category || category.is_active === 0 || category.is_active === false || !['product', '', null, undefined].includes(category.type) || category.id === 'all') return missing();
-        const products = categoryProducts((await db.prepare("SELECT * FROM products WHERE status = 'active' ORDER BY sort_order ASC").all()).results || [], category);
+        const products = categoryProducts(rows, category);
         page.title = `${category.name} 몽골 여행·투어 | ${BRAND.name}`;
         page.description = plainText(category.landing_hero_subtitle || category.description || `${category.name} 몽골 투어 상품을 확인하세요.`).slice(0, 160);
         page.image = publicImageUrl(THEME_SHARE_IMAGES[category.id] || arrayValue(category.landing_hero_images)[0] || category.landing_hero_image || category.image) || page.image;
@@ -244,13 +255,16 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
     }
     const promotionMatch = path.match(/^\/promotions\/([^/]+)$/);
     if (promotionMatch) {
-        const promotion = await db.prepare('SELECT * FROM promotions WHERE id = ?').bind(decodedId(promotionMatch)).first();
+        const [promotion, active] = await Promise.all([
+            db.prepare('SELECT * FROM promotions WHERE id = ?').bind(decodedId(promotionMatch)).first() as Promise<Row | null>,
+            activeProducts(db),
+        ]);
         if (!promotion || ![1, true].includes(promotion.is_active)) return missing();
         page.title = `${promotion.title} | ${BRAND.name}`;
         page.description = plainText(promotion.subtitle || promotion.title).slice(0, 160);
         page.image = publicImageUrl(promotion.image) || page.image;
         const ids = arrayValue(promotion.product_ids);
-        const products = ((await db.prepare("SELECT * FROM products WHERE status = 'active' ORDER BY sort_order ASC").all()).results || []).filter(product => ids.includes(product.id));
+        const products = active.filter(product => ids.includes(product.id));
         page.body = `<h1>${escapeHtml(promotion.title)}</h1>${paragraphs(promotion.subtitle)}${imageMarkup(promotion.image, promotion.title)}${itemLinks(products, '/products')}`;
         page.jsonLd = [breadcrumbs(promotion.title, path, '몽골 여행 기획전', '/promotions')];
         return page;
@@ -261,8 +275,8 @@ export async function readPublicPage(db: PublicDb, path: string): Promise<Public
         return missing();
     }
     if (path === '/' || path === '/products') {
-        const products = (await db.prepare("SELECT * FROM products WHERE status = 'active' ORDER BY sort_order ASC").all()).results || [];
-        const categories = (await db.prepare("SELECT * FROM categories WHERE (is_active = 1 OR is_active IS NULL) AND (type = 'product' OR type IS NULL OR type = '') AND id != 'all' ORDER BY sort_order ASC").all()).results || [];
+        const [products, categoryRows] = await Promise.all([activeProducts(db), db.prepare("SELECT * FROM categories WHERE (is_active = 1 OR is_active IS NULL) AND (type = 'product' OR type IS NULL OR type = '') AND id != 'all' ORDER BY sort_order ASC").all()]);
+        const categories = categoryRows.results || [];
         page.body = `<h1>${escapeHtml(path === '/' ? '몽골 여행·몽골 투어 전문 현지 여행사 몽골리아 은하수' : '몽골 여행·몽골 투어 상품')}</h1>${paragraphs(page.description)}<h2>지역·테마별 몽골 여행</h2>${itemLinks(categories.filter(category => products.some(product => matchesCategory(product, category))), '/category')}<h2>몽골 투어 상품</h2>${itemLinks(products.slice(0, 100), '/products')}`;
         page.jsonLd = [{ '@context': 'https://schema.org', '@type': path === '/' ? 'WebSite' : 'CollectionPage', '@id': `${page.canonical}#${path === '/' ? 'website' : 'collection'}`, name: page.title, url: page.canonical, inLanguage: 'ko' }];
         if (path === '/') {
