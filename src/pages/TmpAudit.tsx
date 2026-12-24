@@ -2,8 +2,20 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { groupItinerary } from '../components/product/detail/productDetailData';
 import { COMPARE_PHOTOS, GER_PHOTOS, NIGHT_PHOTOS, buildCommonTour } from '../components/product/commonDesign/tourModel';
+import type { TourProduct } from '../types/product';
+import { CommonIntro, CommonMoments, useCommonTour } from '../components/product/commonDesign/CommonDetail';
 import { knownAs } from '../components/product/commonDesign/photoPicker';
 import type { ItineraryBlock } from '../components/product/designTemplates/itineraryDayModel';
+
+function Column({ id, y }: { id: string; y: number }) {
+    const [p, setP] = useState<TourProduct | null>(null);
+    useEffect(() => { api.products.get(`prod-${id}`).then(setP); }, [id]);
+    return <div style={{ width: 430, height: 975, overflow: 'hidden', position: 'relative' }}><div style={{ transform: `translateY(${-y}px)` }}>{p && <Body p={p} />}</div></div>;
+}
+function Body({ p }: { p: TourProduct }) {
+    const tour = useCommonTour(p);
+    return <><CommonIntro product={p} tour={tour} reviews={[]} compact /><CommonMoments tour={tour} compact /></>;
+}
 
 export default function TmpAudit() {
     const [out, setOut] = useState<string[]>([]);
@@ -23,6 +35,9 @@ export default function TmpAudit() {
         }
         setOut(lines);
     })(); }, []);
+    const q = new URLSearchParams(location.search);
+    useEffect(() => { const t = setInterval(() => document.querySelectorAll('img').forEach(i => { i.loading = 'eager'; }), 500); return () => clearInterval(t); }, []);
+    if (q.get('ids')) return <div style={{ display: 'flex', gap: 8, background: '#fff' }}><style>{'[data-mo]{opacity:1!important;transform:none!important;filter:none!important}'}</style>{q.get('ids')!.split(',').map(id => <Column key={id} id={id} y={Number(q.get('y') ?? 0)} />)}</div>;
     if (location.search.includes('g=')) return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 4 }}>{new URLSearchParams(location.search).get('g')!.split(',').map(v => <div key={v} style={{ position: 'relative', height: 230 }}><img src={`/api/img/${v}_spot.webp`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onLoad={e => { const t = e.currentTarget; (t.nextSibling as HTMLElement).textContent = `${v} ${t.naturalWidth}x${t.naturalHeight}`; }} /><b style={{ position: 'absolute', left: 0, top: 0, background: '#fff', color: 'red' }}>{v}</b></div>)}</div>;
     return <div style={{ background: '#fff' }}>{out.map((v, i) => <p key={i} style={{ fontSize: 10, margin: 0 }}>{v}</p>)}</div>;
 }
