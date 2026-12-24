@@ -33,7 +33,7 @@ export const PLACES: Record<string, PlaceInfo> = {
     KHARKHORIN: { name: '하르허링', noun: '옛 수도', line: '13세기 몽골 제국의 수도', photo: 'kharkhorin', at: [102.845, 47.45] },
     'UGII LAKE': { name: '어기호수', noun: '호수', line: '초록 초원과 파란 호수가 맞닿은 곳', winterLine: '눈 덮인 초원 사이의 고요한 호수', photo: 'ugii-lake', at: [102.77, 47.79] },
     KHUVSGUL: { name: '홉스골 호수', noun: '호수', line: '‘몽골의 바다’라 불리는 맑은 호수', winterLine: '꽁꽁 얼어붙은 ‘몽골의 바다’', photo: 'khuvsgul/lake-overlook', at: [100.17, 50.9] },
-    TERELJ: { name: '테를지 국립공원', noun: '초원', line: '거북바위와 초원, 강이 어우러진 곳', photo: 'terelj-turtle', at: [107.75, 48.17] },
+    TERELJ: { name: '테를지 국립공원', noun: '초원', line: '거북바위와 초원, 강이 어우러진 곳', photo: 'terelj-turtle', at: [107.98, 48.32] },
     'TSETSEE GUN': { name: '체체궁산', noun: '능선', line: '복드칸 산맥의 숲길을 따라 오르는 산', at: [106.95, 47.55] },
     YAMAAT: { name: '야마트산', noun: '능선', line: '야생화와 기암괴석 사이로 걷는 능선' },
     YOLT: { name: '열트산', noun: '능선', line: '자작나무 숲과 초원을 지나는 산길' },

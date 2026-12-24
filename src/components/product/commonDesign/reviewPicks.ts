@@ -17,7 +17,7 @@ const plain = (text: string) => text.replace(/[\s*]/g, '');
 const partsOf = (text: string) => text.split('*').map((part, i) => ({ text: part, strong: i % 2 === 1 })).filter((part) => part.text);
 
 const GOOD = /최고|추천|감사|행복|친절|편안|편했|편하게|완벽|잊지\s*못|만족|추억|아름다|감동|깨끗|좋았|맛있/g;
-const DOUBT = /아쉬|불편|다만|걱정|부족|힘들|실망|춥|추웠|멀미|단점|하지만|그러나|지만|못\s*했|못했|않았|없었|늦|[ㅠㅜㅎㅋ]|대체|\d{2,}/;
+const DOUBT = /아쉬|불편|다만|걱정|부족|힘들|실망|춥|추웠|멀미|단점|하지만|그러나|지만|으면|하면|것임|못\s*했|못했|않았|없었|늦|[ㅠㅜㅎㅋ]|대체|\d{2,}/;
 
 export const maskName = (author: string) => {
     const name = (author || '').replace(/[*＊]+.*/, '').trim();
