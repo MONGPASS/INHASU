@@ -336,9 +336,11 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     const lodge = (stay.other?.photos.length ?? 0) > 1 ? stay.other!.photos.splice(1, 1)[0] : '';
     const fixedShot = (photo: string, alt: string, pos?: string): Shot => ({ photo, alt, pos });
     const road: Shot = (winter ? named(['snow-trail', 'snow-line', 'snow-hikers']) : named(['steppe-road', 'steppe-track'])) ?? big();
+    // 숙소 이야기에는 게르가 나온 사진을 쓴다(다른 자리가 먼저 가져가지 않게 앞에서 고른다)
+    const snowGer = winter && stay.kind === 'standard' ? named(['snow-galaxy', 'snow-gers', 'star-trails']) : null;
     const reasons: [Shot, Shot, Shot] = [
         (winter ? named(['snow-rider']) : rides ? named(['camel-group', 'mini-gobi', 'camel-ride']) : riding ? named(['horse-group', 'riders-line', 'steppe-riders']) : null) ?? big(),
-        luxury ? fixedShot('ger-stairs', '계단이 있는 고급 게르', '60% 60%') : stay.kind === 'standard' && !winter ? named(['gers-valley', 'rock-ger', 'dune-camp', 'dune-camel-rest', 'green-steppe']) ?? big() : lodge ? fixedShot(lodge, '초원의 숙소') : big(),
+        luxury ? fixedShot('ger-stairs', '계단이 있는 고급 게르', '60% 60%') : snowGer ? snowGer : stay.kind === 'standard' && !winter ? named(['gers-valley', 'rock-ger', 'dune-camp', 'dune-camel-rest', 'green-steppe']) ?? big() : lodge ? fixedShot(lodge, '초원의 숙소') : big(),
         (goes.has('YOLYN AM') ? named(['yolyn-walk', 'green-valley-walk']) : null) ?? big(),
     ];
     const brandShot = big();
