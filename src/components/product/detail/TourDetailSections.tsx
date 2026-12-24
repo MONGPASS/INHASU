@@ -38,7 +38,7 @@ const drawnWidth = (src: string, w: number, h: number) => Math.ceil(Math.max(w, 
 
 /**
  * PC 상품 사진 줄: 큰 정사각 · 작은 두 장 세로 · 넓은 한 장 묶음이 오른쪽 끝까지 이어지고 화살표로 넘긴다.
- * 사진이 네 장보다 적으면 빈자리가 남지 않게 줄 너비를 나눠 채운다(2026-12-24).
+ * 사진이 네 장까지면 빈자리가 남지 않게 줄 너비를 나눠 채운다(2026-12-24).
  * 사진을 누르거나 ‘사진 모두 보기’를 누르면 전체 사진 창이 열린다.
  */
 export function GalleryStrip({ images, name, onOpen }: { images: string[]; name: string; onOpen: () => void }) {
@@ -48,7 +48,7 @@ export function GalleryStrip({ images, name, onOpen }: { images: string[]; name:
     const [step, setStep] = useState(0);
 
     useLayoutEffect(() => {
-        const measure = () => setRoom(Math.max(0, (track.current?.scrollWidth || 0) - (viewport.current?.clientWidth || 0) + 32) * (images.length < 4 ? 0 : 1));
+        const measure = () => setRoom(Math.max(0, (track.current?.scrollWidth || 0) - (viewport.current?.clientWidth || 0) + 32) * (images.length <= 4 ? 0 : 1));
         measure();
         window.addEventListener('resize', measure);
         return () => window.removeEventListener('resize', measure);
@@ -59,7 +59,7 @@ export function GalleryStrip({ images, name, onOpen }: { images: string[]; name:
     }
 
     const shift = Math.min(step * (BIG + GAP), room);
-    const few = images.length < 4;
+    const few = images.length <= 4;
     const img = (i: number, w: number, h: number, grow = false) => (
         <button key={i} type="button" onClick={onOpen} aria-label={`사진 ${i + 1} 크게 보기`}
             style={{ position: 'relative', flex: grow ? `${w} 1 0` : 'none', width: grow ? undefined : w, minWidth: 0, height: h, padding: 0, border: 0, borderRadius: 10, overflow: 'hidden', background: SD.gray100, cursor: 'pointer' }}>
@@ -73,13 +73,13 @@ export function GalleryStrip({ images, name, onOpen }: { images: string[]; name:
     if (images.length === 3 && photoShape(images[0]) >= 1) {
         // 세 장: 넓은 한 장 + 작은 두 장(세로)
         tiles.push(img(0, FULL - SMALL - GAP, BIG, true), <div key="c" style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: GAP }}>{img(1, SMALL, SMALL)}{img(2, SMALL, SMALL)}</div>);
-    } else if (few) {
+    } else if (images.length < 4) {
         // 한두 장이거나 첫 장이 세로 사진: 사진 모양에 맞춰 나란히
         const shapes = images.map((src) => Math.min(1.5, Math.max(0.8, photoShape(src))));
         const room = (FULL - GAP * (images.length - 1)) / shapes.reduce((sum, v) => sum + v, 0);
         shapes.forEach((v, i) => tiles.push(img(i, Math.round(v * room), BIG, true)));
     }
-    for (let i = 0; !few && i < images.length; i += 4) {
+    for (let i = 0; images.length >= 4 && i < images.length; i += 4) {
         tiles.push(img(i, BIG, BIG));
         if (i + 1 < images.length) {
             tiles.push(
@@ -89,7 +89,7 @@ export function GalleryStrip({ images, name, onOpen }: { images: string[]; name:
                 </div>,
             );
         }
-        if (i + 3 < images.length) tiles.push(img(i + 3, WIDE, BIG));
+        if (i + 3 < images.length) tiles.push(img(i + 3, WIDE, BIG, few));
     }
     const arrow = (side: 'left' | 'right'): CSSProperties => ({ position: 'absolute', top: '50%', transform: 'translateY(-50%)', [side]: side === 'left' ? 16 : 48, width: 44, height: 44, border: 'none', borderRadius: 9999,
         background: SD.white, color: SD.gray900, boxShadow: '0 2px 6px rgba(0,0,0,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 });
