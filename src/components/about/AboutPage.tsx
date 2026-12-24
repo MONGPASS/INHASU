@@ -18,12 +18,12 @@ function Photo({ photo, sizes, eager = false }: { photo: AboutPhoto; sizes: stri
     );
 }
 
-const lines = (list: string[]) => list.map((line) => <span key={line} className="ln">{line}</span>);
+const lines = (list: string[], accent?: string) => list.map((line) => <span key={line} className={line === accent ? 'ln point' : 'ln'}>{line}</span>);
 
-function Head({ title, text }: { title: string[]; text: ReactNode }) {
+function Head({ title, text, accent }: { title: string[]; text: ReactNode; accent?: string }) {
     return (
         <div className="head">
-            <h2 data-mo="">{lines(title)}</h2>
+            <h2 data-mo="">{lines(title, accent)}</h2>
             <p data-mo="" data-d="100">{text}</p>
         </div>
     );
@@ -97,7 +97,7 @@ export function AboutPage({ compact }: { compact: boolean }) {
 
             <section className="dark">
                 <div className="col">
-                    <Head title={STORY.title} text={STORY.text} />
+                    <Head title={STORY.title} text={STORY.text} accent={STORY.accent} />
                     <Film />
                     <dl className="board">
                         {BOARD.map((row, i) => (
