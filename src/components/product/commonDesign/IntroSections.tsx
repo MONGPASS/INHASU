@@ -11,7 +11,7 @@ export function CoverSection({ k, cover }: { k: Kit; cover: CommonTour['cover'] 
     const size = `${Math.min(104, Math.floor(760 / longest))}px¦${Math.min(55, Math.floor(386 / longest))}px`;
     return (
     <section style={s('position:relative; height:1260px¦690px; overflow:hidden; background:#00243A')}>
-        <Pic h="1180¦640" className="kb" n={cover.photo} alt="" style={s('position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 50%')} />
+        <Pic h="1180¦640" className="kb" n={cover.photo} alt="" style={{ ...s('position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 50%'), objectPosition: cover.pos ?? '50% 50%' }} />
         <div style={s('position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,26,42,.8) 0%,rgba(0,26,42,.68) 20%,rgba(0,26,42,.62) 34%,rgba(0,26,42,.34) 52%,rgba(0,26,42,.03) 66%,rgba(0,20,32,.1) 78%,rgba(0,20,32,.5) 100%)')} />
         <div data-mo="rise" style={s('position:absolute; left:0; right:0; top:100px¦56px; text-align:center; color:#fff')}>
             <div style={s('font-family:Montserrat,Pretendard,sans-serif; font-size:23px¦13px; font-style:italic; font-weight:800; letter-spacing:.06em; color:#91FEE0')}>{cover.eyebrow}</div>
