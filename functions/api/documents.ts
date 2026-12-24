@@ -3,7 +3,7 @@ import { BRAND, COMPANY_INFO, DEPOSIT_ACCOUNT, resolveCancellationRows } from '.
 import { getSessionUser } from '../lib/userAuth';
 import { requireResourceAccess } from '../lib/customerAccess';
 import { requireAdmin } from '../lib/adminAuth';
-import { buildProductQuote, hasProductSchedule, itineraryTerms, loadProductDocument, mergeProductDays, productItineraryPublished } from '../lib/productItinerary';
+import { buildProductQuote, hasProductSchedule, itineraryTerms, loadProductDocument, mergeProductDays, productItineraryPublished, productScheduleDays } from '../lib/productItinerary';
 import { PRODUCT_CONTRACT_TERMS_VERSION, productContractTerms, productSignatureRecord, publicProductContract, validateProductSignature } from '../../src/utils/productContractSignature';
 import { documentRevision } from '../lib/adminDocumentRevision';
 import { dispatchCustomerNotification, type CustomerNotificationKind } from '../lib/customerNotifications';
@@ -68,7 +68,31 @@ const loadProductIncExc = async (db: any, productName?: string | null, productId
 
 // GET /api/documents/itinerary/:reservationId
 // 기존 가이드 API는 호환 유지. format=quote는 공개된 고객 문서 또는 관리자 미리보기만 반환한다.
+app.get('/staycheck', async (c) => { // TEMP 판매 중 상품의 공개 일정만
+    const rows = await c.env.DB.prepare("SELECT * FROM products WHERE status IN ('active','soldout') ORDER BY sort_order").all();
+    return c.text((rows.results || []).map((p: any) => {
+        const r = { product_id: p.id, start_date: '2027-07-01' };
+        const days = mergeProductDays(r, null, p);
+        const q = (savedStay: boolean) => buildProductQuote({ reservation: r, product: p, days, brand: {}, assignmentsVisible: false, savedStay });
+        const a = q(true), b = q(false);
+        return [`## ${p.id} ${p.name} ${p.package_type}`, ...a.days.map((d: any, i: number) => {
+            const change = a.detailDays[i].activities.flatMap((x: any, k: number) => { const y = b.detailDays[i].activities[k]; return /체크\s*인|호텔/.test(x.title) ? [`${x.title}: ${x.description}${y.title !== x.title || y.description !== x.description ? ` => ${y.title}: ${y.description}` : ''}`] : []; });
+            return `${d.d} [${d.dest}] ${d.stay.name} => ${b.days[i].stay.name}${change.length ? ' | ' + change.join(' ; ') : ''}`;
+        })].join('\n');
+    }).join('\n'));
+});
 app.get('/itinerary/:reservationId', async (c) => {
+    const sample = c.req.param('reservationId').match(/^(sample|assigned|before)-(prod-\d+)$/); // TEMP
+    if (sample) {
+        const product: any = await c.env.DB.prepare("SELECT * FROM products WHERE id = ? AND status = 'active'").bind(sample[2]).first();
+        if (!product) return c.json({ error: '없음' }, 404);
+        const n = productScheduleDays(product).length;
+        const end = new Date(Date.parse('2027-07-01T00:00:00Z') + (n - 1) * 86400000).toISOString().slice(0, 10);
+        const r = { id: 'sample', reservation_number: '예시', product_id: product.id, product_name: product.name, customer_name: '예시 고객', travelers: 4, start_date: '2027-07-01', end_date: end, status: 'confirmed', total_price: 0, deposit_amount: 0, balance_amount: 0,
+            ...(sample[1] === 'assigned' ? { daily_accommodations: JSON.stringify([{ day: 1, accommodation: { name: '예시 숙소 이름', type: '고급 게르' } }]) } : {}) };
+        return c.json({ quote: buildProductQuote({ reservation: r, product, template: null, days: mergeProductDays(r, null, product), assignmentsVisible: sample[1] === 'assigned', savedStay: sample[1] === 'before',
+            brand: { company: BRAND.name, companyEn: BRAND.nameEn.toUpperCase(), companyFull: BRAND.name + ' 현지 여행사' } }) });
+    }
     c.header('Cache-Control', 'private, no-store');
     const reservationId = c.req.param('reservationId');
     // The internal guide print client uses the default shape without a guide query.
