@@ -58,6 +58,7 @@ import promotions from './promotions';
 import inquiries from './inquiries';
 import adminBookings from './admin-bookings';
 import adminWorkspace from './admin-workspace';
+import adminPerformance from './admin-performance';
 import adminTraffic from './admin-traffic';
 import adminDeliveries from './admin-deliveries';
 import adminAssignments from './admin-assignments';
@@ -110,6 +111,7 @@ app.route('/promotions', promotions);
 app.route('/inquiries', inquiries);
 app.route('/admin/bookings', adminBookings);
 app.route('/admin/workspace', adminWorkspace);
+app.route('/admin/performance', adminPerformance);
 app.route('/admin/traffic', adminTraffic);
 
 // 첫 문서에 공개 자료를 담을 때(functions/lib/pageBoot.ts) 같은 응답을 서버 안에서 바로 만든다.

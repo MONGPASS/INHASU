@@ -1,11 +1,10 @@
-/* Admin Dashboard — Claude Design ‘관리자 대시보드 개선 시안’ 시안 A(업무함 + 카드형). 값은 --adm-* 토큰만 쓴다.
+/* Admin Dashboard — Claude Design ‘관리자 대시보드 개선 시안’ 시안 A(카드형). 2026-12-24 오너 요청으로 업무함 자리에 실적 비교표를 넣었다. 값은 --adm-* 토큰만 쓴다.
    카드: 흰 바탕 + 옅은 1px 테두리 + 16px 모서리, 그림자 없음. 시안의 Seed carrot(은하수 판 민트)은 --adm-accent*, blue·purple은 --adm-tag-*. */
 .dashboard { display: flex; flex-direction: column; gap: var(--adm-space-5); min-width: 0; font-variant-numeric: tabular-nums; }
 .dashboard a:focus-visible { outline: var(--adm-border-width) solid var(--adm-accent-strong); outline-offset: var(--adm-border-width); box-shadow: 0 0 0 var(--adm-border-width) var(--adm-accent-strong); }
 .srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* 색 묶음: 옅은 바탕 + 진한 글자(아이콘 칸·꼬리표·D-day) */
-.toneDanger { background: var(--adm-danger-soft); color: var(--adm-danger); }
 .toneAccent { background: var(--adm-accent-soft); color: var(--adm-accent-strong); }
 .toneBlue { background: var(--adm-tag-blue-soft); color: var(--adm-tag-blue); }
 .tonePurple { background: var(--adm-tag-purple-soft); color: var(--adm-tag-purple); }
@@ -28,9 +27,8 @@
   color: var(--adm-warn-strong); font-size: var(--adm-fs-small); line-height: var(--adm-lh); }
 .warning ul { margin: var(--adm-space-1) 0; padding-left: var(--adm-space-5); }
 .warning > span { display: block; font-size: var(--adm-fs-caption); }
-.partial, .partialFlat { margin: 0 var(--adm-space-6) var(--adm-space-2); padding: var(--adm-space-2) var(--adm-space-3); border-radius: var(--adm-radius-md); background: var(--adm-warn-soft);
+.partialFlat { margin: 0; padding: var(--adm-space-2) var(--adm-space-3); border-radius: var(--adm-radius-md); background: var(--adm-warn-soft);
   color: var(--adm-warn-strong); font-size: var(--adm-fs-caption); line-height: var(--adm-lh); }
-.partialFlat { margin: 0; }
 
 /* 핵심 지표 4칸 */
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--adm-space-4); }
@@ -48,11 +46,12 @@
 .kpiSub { min-width: 0; font-size: var(--adm-fs-caption); color: var(--adm-text-3); }
 .pill { flex: none; padding: var(--adm-space-1) var(--adm-space-2); border-radius: var(--adm-radius-pill); font-size: var(--adm-fs-caption); font-weight: var(--adm-fw-bold); white-space: nowrap; }
 
-/* 본문 두 칸: 왼쪽 업무함·작은 카드 둘 / 오른쪽 예약 구성·최근 예약·견적 문의 */
-.body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--adm-space-4); }
-.mainCol { flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: var(--adm-space-4); }
-.sideCol { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: var(--adm-space-4); }
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--adm-space-4); align-items: start; }
+/* 고른 실적 연도 */
+.yearBar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--adm-space-3); font-size: var(--adm-fs-small); color: var(--adm-text-3); }
+
+/* 실적 비교표 아래 카드: 세 칸 + 두 칸 */
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--adm-space-4); align-items: stretch; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--adm-space-4); align-items: stretch; }
 
 .card { display: flex; flex-direction: column; gap: var(--adm-space-4); min-width: 0; padding: var(--adm-space-5) var(--adm-space-6);
   border: var(--adm-border-width) solid var(--adm-line-subtle); border-radius: var(--adm-radius-lg); background: var(--adm-surface); }
@@ -61,31 +60,6 @@
 .cardTitle { margin: 0; font-size: var(--adm-fs-lead); font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
 .titleCount { color: var(--adm-accent-strong); }
 .cardNote { font-size: var(--adm-fs-small); color: var(--adm-text-3); }
-
-/* 오늘 처리할 일(업무함) */
-.queue { gap: 0; padding: 0; overflow: hidden; container-type: inline-size; }
-.queueHead { padding: var(--adm-space-5) var(--adm-space-6) var(--adm-space-1); }
-.queueTabs { padding: 0 var(--adm-space-3); overflow-x: auto; }
-.queueTable { padding: var(--adm-space-2) var(--adm-space-4) var(--adm-space-3); }
-.queueList { margin: 0; padding: 0; list-style: none; max-height: 560px; overflow-y: auto; }
-.queueGrid { display: grid; grid-template-columns: 96px minmax(0, 1.6fr) minmax(96px, 1fr) 56px minmax(104px, 1fr) 104px; align-items: center; column-gap: var(--adm-space-3); padding: 0 var(--adm-space-3); }
-.queueGridHead { min-height: var(--adm-h-36); border-radius: var(--adm-radius-mid); background: var(--adm-gray-50); font-size: var(--adm-fs-caption); font-weight: var(--adm-fw-bold); color: var(--adm-text-3); }
-.queueRow { min-height: calc(var(--adm-space-8) * 2); border-bottom: var(--adm-border-width) solid var(--adm-line-subtle); font-size: var(--adm-fs-body); }
-.queueRow:last-child { border-bottom: 0; }
-.dueCell { display: flex; }
-.due { display: inline-flex; align-items: center; justify-content: center; min-width: 84px; height: var(--adm-space-6); padding: 0 var(--adm-space-2-5); box-sizing: border-box;
-  border-radius: var(--adm-radius-pill); font-size: var(--adm-fs-caption); font-weight: var(--adm-fw-bold); white-space: nowrap; }
-.who { display: flex; flex-direction: column; gap: var(--adm-space-0-5); min-width: 0; }
-.who > b, .who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.who > b { font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
-.who > span { font-size: var(--adm-fs-caption); color: var(--adm-text-3); }
-.period, .category { color: var(--adm-text-2); white-space: nowrap; }
-.status { display: inline-flex; align-items: center; gap: var(--adm-space-1-5); min-width: 0; font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); }
-.statusDot { flex: none; width: 8px; aspect-ratio: 1; border-radius: var(--adm-radius-pill); background: currentColor; }
-.statusDanger { color: var(--adm-danger); }
-.statusInfo { color: var(--adm-tag-blue); }
-.statusNeutral { color: var(--adm-text-2); }
-.actionCell { display: flex; }
 
 /* 출발 준비 현황 */
 .plainList { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -138,28 +112,22 @@
 .empty { padding: var(--adm-space-5) var(--adm-space-3); text-align: center; }
 .empty p { margin: 0; font-size: var(--adm-fs-body); line-height: var(--adm-lh); color: var(--adm-text-2); }
 
-/* 좁은 업무함: 한 건을 두 줄로(출발 · 고객 · 버튼 / 기간 · 구분 · 상태) */
-@container (max-width: 640px) {
-  .queueGridHead { display: none; }
-  .queueGrid { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: var(--adm-space-1-5); padding-top: var(--adm-space-3); padding-bottom: var(--adm-space-3); }
-  .due { min-width: 0; }
-  .queueGrid > .period { grid-column: 1; grid-row: 2; font-size: var(--adm-fs-caption); }
-  .queueGrid > .category { display: none; }
-  .queueGrid > .status { grid-column: 2; grid-row: 2; }
-  .queueGrid > .actionCell { grid-column: 3; grid-row: 1 / 3; }
-}
 @media (max-width: 1100px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trio { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
   .card { padding: var(--adm-space-4); }
-  .queue { padding: 0; }
-  .queueHead { padding: var(--adm-space-4) var(--adm-space-4) var(--adm-space-1); }
-  .queueTabs { padding: 0 var(--adm-space-1); }
-  .queueTable { padding: var(--adm-space-1) var(--adm-space-2) var(--adm-space-2); }
-  .partial { margin: 0 var(--adm-space-4) var(--adm-space-2); }
-  .kpis { gap: var(--adm-space-3); }
-  .kpi { padding: var(--adm-space-4); }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  /* 휴대폰 지표는 이름 · 숫자 · 비교 글자만 촘촘하게(그림·화살표는 뺀다) */
+  .kpis { gap: var(--adm-space-2); }
+  .kpi { gap: var(--adm-space-1); padding: var(--adm-space-3); }
+  .kpiTop { display: none; }
+  .kpiText { gap: 0; }
+  .kpiLabel { font-size: var(--adm-fs-small); }
+  .kpiValue { font-size: var(--adm-fs-lead); }
+  .kpiFoot { gap: 0 var(--adm-space-2); }
+  .kpi .pill { padding: 0; background: none; }
   /* 조회 시각 · 새로고침 한 줄, 견적서 작성은 아래 꽉 찬 버튼 */
   .headTools { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; }
   .clock { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
