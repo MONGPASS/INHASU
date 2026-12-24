@@ -11,7 +11,7 @@ export function CourseSection({ k, course }: { k: Kit; course: CommonTour['cours
     return (
     <section style={s('position:relative; background:#EFEFED; padding:110px 50px 120px¦58px 18px 64px')}>
         <div style={s('position:absolute; left:0; right:0; top:0; height:800px¦470px; overflow:hidden; background:#00332E')}>
-            <Pic h="800¦470" n={course.photo} alt="" style={s('width:100%; height:100%; object-fit:cover; object-position:50% 60%')} />
+            <Pic n={course.photo} alt="" style={s('width:100%; height:100%; object-fit:cover; object-position:50% 60%')} />
             <div style={s('position:absolute; inset:0; background:linear-gradient(rgba(0,40,36,.74),rgba(0,40,36,.56) 55%,rgba(0,40,36,.5))')} />
         </div>
         <div data-mo="rise" style={s('position:relative; text-align:center; color:#fff')}>
@@ -64,7 +64,7 @@ export function CourseSection({ k, course }: { k: Kit; course: CommonTour['cours
                         {day.stay && <div style={s('display:inline-block; margin-top:10px¦6px; padding:6px 14px¦4px 9px; border-radius:99px; background:#F1F3F3; font-size:18px¦12px; font-weight:600; color:#50565B')}>{day.stay}</div>}
                     </div>
                     <div style={s('overflow:hidden; border-radius:14px¦9px')}>
-                        <Pic w="160¦78" className="thumb" n={day.photo} alt="" style={s(`display:block; width:100%; height:130px¦74px; object-fit:cover; object-position:${day.pos}; animation-delay:${(i * 1.1).toFixed(1)}s`)} />
+                        <Pic className="thumb" n={day.photo} alt="" style={s(`display:block; width:100%; height:130px¦74px; object-fit:cover; object-position:${day.pos}; animation-delay:${(i * 1.1).toFixed(1)}s`)} />
                     </div>
                 </div>
             ))}

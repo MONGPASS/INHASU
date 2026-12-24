@@ -34,7 +34,7 @@ function GerPanel({ k, first, note }: { k: Kit; first: 'a' | 'b'; note: string }
     const { m, s, Pic } = k;
     const [on, setOn] = useState(first);
     const a = useSlider(3, 4000);
-    const b = useSlider(3, 4000);
+    const b = useSlider(4, 4000);
     return (
 <div className="ger" data-on={on} style={s('margin-top:70px¦38px; background:#fff; padding-bottom:48px¦26px')}>
             <div style={s('padding:30px 30px 26px¦14px 12px 13px')}>
@@ -56,11 +56,11 @@ function GerPanel({ k, first, note }: { k: Kit; first: 'a' | 'b'; note: string }
                         <div className="gt" ref={a.ref} style={s('display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none')}>
                             {[
                                 ['ger-turtle-rock', '거북바위 아래 일반 게르', '60% 100%', '초원의 일반 게르'],
-                                ['ger-inside', '침대와 난로가 있는 일반 게르 내부', '50% 60%', '난로가 있는 실내'],
-                                ['green-steppe', '초록 언덕 아래의 일반 게르', '72% 100%', '언덕 아래 일반 게르'],
+                                ['ger-rocks', '바위산 아래 일반 게르와 말들', '80% 88%', '바위산 아래 일반 게르'],
+                                ['ger-night', '별을 비추는 여행자와 일반 게르 캠프', '50% 92%', '밤이 된 게르 캠프'],
                             ].map((v, i) => (
                                 <div key={i} style={s('position:relative; flex:0 0 760px¦0 0 386px; width:760px¦386px; height:600px¦330px; overflow:hidden; scroll-snap-align:start; background:#E3E4E0')}>
-                                    <Pic w="760¦386" n={v[0]} alt={v[1]} style={s(`display:block; width:100%; height:600px¦330px; object-fit:cover; object-position:${v[2]}`)} />
+                                    <Pic n={v[0]} alt={v[1]} style={s(`display:block; width:100%; height:600px¦330px; object-fit:cover; object-position:${v[2]}`)} />
                                     <div style={s('position:absolute; left:24px¦12px; top:24px¦12px; padding:9px 18px¦5px 11px; border-radius:99px; background:rgba(17,19,21,.72); color:#fff; font-size:19px¦13px; font-weight:600; letter-spacing:-0.02em')}>{v[3]}</div>
                                 </div>
                             ))}
@@ -116,18 +116,22 @@ function GerPanel({ k, first, note }: { k: Kit; first: 'a' | 'b'; note: string }
                     <div style={s('position:relative')}>
                         <div className="gt" ref={b.ref} style={s('display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none')}>
                             <div style={s('position:relative; flex:0 0 760px¦0 0 386px; width:760px¦386px; height:600px¦330px; overflow:hidden; scroll-snap-align:start; background:#E3E4E0')}>
-                                <Pic w="760¦386" n="ger-beds" alt="햇살이 드는 고급 게르 내부" style={s('display:block; width:100%; height:600px¦330px; object-fit:cover; object-position:50% 70%')} />
+                                <Pic n="ger-bathroom" alt="욕실이 딸린 고급 게르 내부" style={s('position:absolute; max-width:none; left:-25px¦-46px; top:0; width:800px¦440px; height:600px¦330px')} />
+                                <svg width={m ? '386' : '760'} height={m ? '330' : '600'} viewBox={m ? '0 0 386 330' : '0 0 760 600'} style={s('position:absolute; inset:0')}>
+                                    <circle cx={m ? '295' : '595'} cy={m ? '185' : '336'} r={m ? '50' : '92'} fill="none" stroke="#fff" strokeWidth={m ? '2' : '3'} strokeDasharray={m ? '6 5' : '9 7'} className={m ? 'ringb' : 'ringa'} />
+                                </svg>
                                 <div style={s('position:absolute; left:32px¦14px; bottom:32px¦14px; width:270px¦136px; height:270px¦136px; box-sizing:border-box; border-radius:50%; overflow:hidden; border:6px solid #fff¦4px solid #fff; background:#fff')}>
-                                    <Pic w="270¦136" n="ger-washroom" alt="게르 안에 있는 샤워실과 양변기" style={s('display:block; width:100%; height:270px¦136px; object-fit:cover; object-position:60% 60%')} />
+                                    <Pic n="ger-bathroom" alt="게르 안에 있는 양변기와 세면대" style={s('position:absolute; max-width:none; width:1640px¦836px; height:1230px¦627px; left:-1152px¦-588px; top:-554px¦-283px')} />
                                 </div>
                                 <div style={s('position:absolute; left:24px¦12px; top:24px¦12px; padding:9px 18px¦5px 11px; border-radius:99px; background:rgba(17,19,21,.72); color:#fff; font-size:19px¦13px; font-weight:600; letter-spacing:-0.02em')}>욕실이 딸린 실내</div>
                             </div>
                             {[
-                                ['ger-lodge', '계단과 데크가 있는 고급 게르', '50% 60%', '나무 데크가 있는 외관'],
-                                ['ger-row', '초원에 나란히 선 고급 게르', '60% 60%', '초원 위 고급 게르'],
+                                ['ger-skylight', '천창으로 빛이 드는 고급 게르', '50% 82%', '천창이 있는 실내'],
+                                ['ger-deck', '나무 데크가 있는 고급 게르', '50% 60%', '나무 데크가 있는 외관'],
+                                ['ger-steppe', '초원 위 고급 게르', '50% 70%', '초원 위 고급 게르'],
                             ].map((v, i) => (
                                 <div key={i} style={s('position:relative; flex:0 0 760px¦0 0 386px; width:760px¦386px; height:600px¦330px; overflow:hidden; scroll-snap-align:start; background:#E3E4E0')}>
-                                    <Pic w="760¦386" n={v[0]} alt={v[1]} style={s(`display:block; width:100%; height:600px¦330px; object-fit:cover; object-position:${v[2]}`)} />
+                                    <Pic n={v[0]} alt={v[1]} style={s(`display:block; width:100%; height:600px¦330px; object-fit:cover; object-position:${v[2]}`)} />
                                     <div style={s('position:absolute; left:24px¦12px; top:24px¦12px; padding:9px 18px¦5px 11px; border-radius:99px; background:rgba(17,19,21,.72); color:#fff; font-size:19px¦13px; font-weight:600; letter-spacing:-0.02em')}>{v[3]}</div>
                                 </div>
                             ))}
@@ -144,7 +148,7 @@ function GerPanel({ k, first, note }: { k: Kit; first: 'a' | 'b'; note: string }
                         ))}
                         <div style={s('position:absolute; right:24px¦12px; bottom:24px¦12px; padding:7px 16px¦4px 10px; border-radius:99px; background:rgba(17,19,21,.72); color:#fff; font-family:Montserrat,Pretendard,sans-serif; font-size:18px¦12px; font-weight:600')}>
                             <span>{b.at + 1}</span>
-                            {' / 3'}
+                            {' / 4'}
                         </div>
                     </div>
                     <div style={s('padding:44px 40px 0¦24px 14px 0; text-align:center')}>
@@ -195,7 +199,7 @@ function OtherStay({ k, name, photos }: { k: Kit; name: string; photos: string[]
                 <div className="gt" ref={slider.ref} style={s('display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none')}>
                     {photos.map((photo) => (
                         <div key={photo} style={s('position:relative; flex:0 0 760px¦0 0 386px; width:760px¦386px; height:600px¦330px; overflow:hidden; scroll-snap-align:start; background:#E3E4E0')}>
-                            <Pic w="760¦386" n={photo} alt={name} style={s('display:block; width:100%; height:600px¦330px; object-fit:cover')} />
+                            <Pic n={photo} alt={name} style={s('display:block; width:100%; height:600px¦330px; object-fit:cover')} />
                         </div>
                     ))}
                 </div>
@@ -212,12 +216,12 @@ function HotelPanel({ k, hotel }: { k: Kit; hotel: HotelCard }) {
 <div data-mo="rise" style={s('margin-top:24px¦12px; background:#fff')}>
             {hotel.photos.length > 2 && <div style={s('display:grid; grid-template-columns:1.1fr 1fr; gap:10px¦6px')}>
                 <div>
-                    <Pic w="400¦210" n={hotel.photos[0]} alt={hotel.title} style={s('display:block; width:100%; height:420px¦226px; object-fit:cover; object-position:50% 40%')} />
+                    <Pic n={hotel.photos[0]} alt={hotel.title} style={s('display:block; width:100%; height:420px¦226px; object-fit:cover; object-position:50% 40%')} />
                 </div>
                 <div style={s('display:grid; gap:10px¦6px')}>
                     {hotel.photos.slice(1, 3).map((photo) => (
                         <div key={photo}>
-                            <Pic w="360¦190" n={photo} alt={`${hotel.title} 객실`} style={s('display:block; width:100%; height:205px¦110px; object-fit:cover; object-position:50% 50%')} />
+                            <Pic n={photo} alt={`${hotel.title} 객실`} style={s('display:block; width:100%; height:205px¦110px; object-fit:cover; object-position:50% 50%')} />
                         </div>
                     ))}
                 </div>
@@ -255,7 +259,7 @@ export function CarSection({ k }: { k: Kit }) {
             </p>
         </div>
         <div data-mo="rise" style={s('position:relative; height:430px¦250px; margin-top:70px¦38px; border-radius:24px¦16px; overflow:hidden; box-shadow:0 6px 22px rgba(17,19,21,.07)¦0 3px 14px rgba(17,19,21,.07)')}>
-            <Pic h="430¦250" n="window-road" alt="차창 밖으로 보이는 초원길과 야크 떼" style={s('display:block; width:100%; height:100%; object-fit:cover; object-position:60% 62%')} />
+            <Pic n="window-road" alt="차창 밖으로 보이는 초원길과 야크 떼" style={s('display:block; width:100%; height:100%; object-fit:cover; object-position:60% 62%')} />
             <div style={s('position:absolute; inset:0; background:linear-gradient(90deg,rgba(8,16,14,.82),rgba(8,16,14,.5) 46%,rgba(8,16,14,0) 78%)')} />
             <div style={s('position:absolute; left:48px¦22px; top:50%; transform:translateY(-50%); color:#fff')}>
                 <div style={s('font-size:30px¦17px; line-height:1.4; letter-spacing:-0.04em; font-weight:500')}>함께 타는 다른 팀</div>
@@ -287,7 +291,7 @@ export function CarSection({ k }: { k: Kit }) {
                                 <div style={s('font-family:Montserrat,Pretendard,sans-serif; font-size:46px¦26px; line-height:1.2; font-weight:800; letter-spacing:-0.03em; color:#111315')}>{v[0]}</div>
                                 <div style={s('margin-top:4px¦2px; font-size:21px¦13.5px; letter-spacing:-0.03em; color:#50565B')}>{v[1]}</div>
                             </div>
-                            <Pic w="480¦284" n={v[2]} alt={v[3]} style={s('position:absolute; left:50%; bottom:-74px¦-49px; width:480px¦284px; height:480px¦284px; margin-left:-240px¦-142px; object-fit:contain')} />
+                            <Pic n={v[2]} alt={v[3]} style={s('position:absolute; left:50%; bottom:-74px¦-49px; width:480px¦284px; height:480px¦284px; margin-left:-240px¦-142px; object-fit:contain')} />
                         </div>
                     ))}
                 </div>
@@ -313,7 +317,7 @@ export function CarSection({ k }: { k: Kit }) {
                     ['6', 'Bus 보기', 'car-coach'],
                 ].map((v, i) => (
                     <button key={i} type="button" className="ct" aria-current={cars.at === i || undefined} onClick={() => cars.go(i)} aria-label={v[1]} style={s('min-width:0; height:76px¦44px; padding:0; border-radius:12px¦8px; background:#EEFEF8; overflow:hidden; cursor:pointer')}>
-                        <Pic w="96¦52" n={v[2]} alt="" style={s('display:block; width:100%; height:100%; object-fit:cover')} />
+                        <Pic n={v[2]} alt="" style={s('display:block; width:100%; height:100%; object-fit:cover')} />
                     </button>
                 ))}
             </div>
@@ -399,7 +403,7 @@ export function MealSection({ k, meals }: { k: Kit; meals: CommonTour['meals'] }
                         {meals.items.map((item) => (
                             <div key={item.name} style={s('flex:0 0 250px¦0 0 160px; margin-right:18px¦10px')}>
                                 <div style={s('height:190px¦120px; overflow:hidden')}>
-                                    <Pic w="300¦190" n={item.photo} alt={set ? '' : item.name} style={s('display:block; width:100%; height:190px¦120px; object-fit:cover; object-position:50% 50%')} />
+                                    <Pic n={item.photo} alt={set ? '' : item.name} style={s('display:block; width:100%; height:190px¦120px; object-fit:cover; object-position:50% 50%')} />
                                 </div>
                                 <div style={s('margin-top:16px¦9px; font-size:25px¦15.5px; font-weight:700; letter-spacing:-0.03em; color:#111315')}>{item.name}</div>
                                 <div style={s('margin-top:3px; font-size:19px¦12.5px; line-height:1.5; letter-spacing:-0.03em; color:#50565B')}>{item.text}</div>

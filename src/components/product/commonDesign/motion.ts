@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefO
 const still = () => typeof window === 'undefined' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** 계속 되풀이되는 움직임. 묶음(data-live·.flow)이 있으면 그 묶음이, 없으면 그 요소가 스스로 시작한다. commonDesign.css의 목록과 같다. */
-const LOOPS = '.kb,.whypop,.whybar,.whyshine,.tenline,.tenstar,.nox,.nohit,.bob,.track,.dasha,.dashb,.ping,.trail,.thumb,.shoot';
+const LOOPS = '.kb,.whypop,.whybar,.whyshine,.tenline,.tenstar,.nox,.nohit,.bob,.track,.dasha,.dashb,.ringa,.ringb,.ping,.trail,.thumb,.shoot';
 /** 떠오르는 움직임이 거의 끝난 다음에 되풀이 움직임을 시작한다(ms). */
 const AFTER_REVEAL = 450;
 /** 코스 줄마다 하나씩 늦춰 둔 시간(ms). CourseSection의 animation-delay와 같다. */

@@ -29,6 +29,10 @@
 .ctd .nohit{animation:ctd-hit 4.5s ease-out infinite}
 @keyframes ctd-bob{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -6px;rotate:5deg}}
 .ctd .bob{animation:ctd-bob 2.8s ease-in-out infinite}
+@keyframes ctd-ringa{to{stroke-dashoffset:-32}}
+@keyframes ctd-ringb{to{stroke-dashoffset:-22}}
+.ctd .ringa{animation:ctd-ringa 1.8s linear infinite}
+.ctd .ringb{animation:ctd-ringb 1.8s linear infinite}
 @keyframes ctd-flow{to{transform:translateX(var(--flow))}}
 .ctd .track{animation:ctd-flow 24s linear infinite}
 .ctd .flow:hover .track{animation-play-state:paused}
@@ -46,8 +50,8 @@
 .ctd .shoot{animation:ctd-shoot 7s ease-in infinite}
 
 /* 그 화면을 볼 때만 움직인다: motion.ts가 data-run을 붙인 자리(또는 그 안)만 돌고, 그 전에는 첫 모습으로 멈춰 있다. */
-.ctd[data-motion] :is(.kb,.whypop,.whybar,.whyshine,.tenline,.tenstar,.nox path,.nohit,.bob,.track,.dasha,.dashb,.ping,.trail,.thumb,.shoot){animation-fill-mode:backwards}
-.ctd[data-motion] :is(.kb,.whypop,.whybar,.whyshine,.tenline,.tenstar,.nox path,.nohit,.bob,.track,.dasha,.dashb,.ping,.trail,.thumb,.shoot):not([data-run],[data-run] *){animation-play-state:paused}
+.ctd[data-motion] :is(.kb,.whypop,.whybar,.whyshine,.tenline,.tenstar,.nox path,.nohit,.bob,.track,.dasha,.dashb,.ringa,.ringb,.ping,.trail,.thumb,.shoot){animation-fill-mode:backwards}
+.ctd[data-motion] :is(.kb,.whypop,.whybar,.whyshine,.tenline,.tenstar,.nox path,.nohit,.bob,.track,.dasha,.dashb,.ringa,.ringb,.ping,.trail,.thumb,.shoot):not([data-run],[data-run] *){animation-play-state:paused}
 
 .ctd .gt::-webkit-scrollbar{display:none}
 .ctd .gp{transition:opacity .35s}

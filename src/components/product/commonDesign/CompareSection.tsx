@@ -23,7 +23,7 @@ export function CompareSection({ k, reviewCount }: { k: Kit; reviewCount: number
         <div style={s('display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px¦10px')}>
             <div data-mo="rise" data-d="0" style={s('border-radius:22px¦14px; overflow:hidden; background:#02705E; --gk:#D5F5EC; --gv:#ffffff; --gl:rgba(255,255,255,.22)')}>
                 <div style={s('height:236px¦122px; overflow:hidden')}>
-                    <Pic w="400¦200" className="kb" n="ger-deck" alt="나무 데크가 있는 고급 게르" style={s('display:block; width:100%; height:236px¦122px; object-fit:cover; object-position:50% 60%')} />
+                    <Pic className="kb" n="ger-deck" alt="나무 데크가 있는 고급 게르" style={s('display:block; width:100%; height:236px¦122px; object-fit:cover; object-position:50% 60%')} />
                 </div>
                 <div style={s('padding:26px 28px 18px¦14px 14px 9px')}>
                     <div style={s('display:flex; align-items:center; justify-content:space-between; margin-bottom:18px¦10px')}>
@@ -93,7 +93,7 @@ export function CompareSection({ k, reviewCount }: { k: Kit; reviewCount: number
                 </div>
             </div>
             <div data-mo="rise" data-d="120" style={s('border-radius:22px¦14px; overflow:hidden; background:#EDFAF6')}>
-                <Pic w="400¦200" n="ger-rocks" alt="바위산 아래 일반 게르" style={s('display:block; width:100%; height:236px¦122px; object-fit:cover; object-position:78% 100%')} />
+                <Pic n="ger-rocks" alt="바위산 아래 일반 게르" style={s('display:block; width:100%; height:236px¦122px; object-fit:cover; object-position:78% 100%')} />
                 <div style={s('padding:26px 28px 18px¦14px 14px 9px')}>
                     <div style={s('display:flex; align-items:center; justify-content:space-between; margin-bottom:18px¦10px')}>
                         <h4 style={s('margin:0; font-size:36px¦19px; line-height:1.3; letter-spacing:-0.045em; font-weight:800; color:#111315')}>일반 게르</h4>
@@ -193,7 +193,7 @@ export function CompareSection({ k, reviewCount }: { k: Kit; reviewCount: number
             </div>
             <div style={s('display:grid; grid-template-columns:236px repeat(5,minmax(0,1fr))¦78px repeat(5,minmax(0,1fr)); align-items:center; padding:18px 0¦11px 0; border-top:1px solid #DDE1E4')}>
                 <div style={s('display:flex; align-items:center¦∅; gap:16px¦5px; flex-direction:∅¦column')}>
-                    <Pic w="116¦72" n="compare-tent" alt="숲속의 텐트" style={s('display:block; flex:none; width:116px¦72px; height:80px¦48px; border-radius:12px¦8px; object-fit:cover; filter:grayscale(.75)')} />
+                    <Pic n="compare-tent" alt="숲속의 텐트" style={s('display:block; flex:none; width:116px¦72px; height:80px¦48px; border-radius:12px¦8px; object-fit:cover; filter:grayscale(.75)')} />
                     <span style={s('font-size:25px¦13px; line-height:1.25; font-weight:700; letter-spacing:-0.05em; color:#33383C; text-align:∅¦center')}>텐트</span>
                 </div>
                 <div style={s('display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px¦3px; font-size:22px¦12.5px; line-height:1.25; font-weight:500; letter-spacing:-0.05em; color:#50565B; text-align:center')}>
@@ -218,7 +218,7 @@ export function CompareSection({ k, reviewCount }: { k: Kit; reviewCount: number
             </div>
             <div style={s('display:grid; grid-template-columns:236px repeat(5,minmax(0,1fr))¦78px repeat(5,minmax(0,1fr)); align-items:center; padding:18px 0¦11px 0; border-top:1px solid #DDE1E4')}>
                 <div style={s('display:flex; align-items:center¦∅; gap:16px¦5px; flex-direction:∅¦column')}>
-                    <Pic w="116¦72" n="compare-nomad-ger" alt="초원의 유목민 게르" style={s('display:block; flex:none; width:116px¦72px; height:80px¦48px; border-radius:12px¦8px; object-fit:cover; filter:grayscale(.75)')} />
+                    <Pic n="compare-nomad-ger" alt="초원의 유목민 게르" style={s('display:block; flex:none; width:116px¦72px; height:80px¦48px; border-radius:12px¦8px; object-fit:cover; filter:grayscale(.75)')} />
                     <span style={s('font-size:25px¦13px; line-height:1.25; font-weight:700; letter-spacing:-0.05em; color:#33383C; text-align:∅¦center')}>
                         {m ? '유목민 게르' : <>유목민<br />게르</>}
                     </span>
@@ -245,7 +245,7 @@ export function CompareSection({ k, reviewCount }: { k: Kit; reviewCount: number
         </div>
         <p style={s('margin:18px 0 0¦10px 0 0; font-size:19px¦12px; line-height:1.55; letter-spacing:-0.02em; color:#50565B')}>※ 고급 게르가 없는 지역에서는 일반 게르 등 그 지역 숙소에서 묵어요.</p>
         <div style={s('position:relative; margin:96px -50px 0¦50px -20px 0; overflow:hidden; background:#020B1C; color:#fff; text-align:center')}>
-            <Pic h="900¦480" className="kb" n="milkyway-dune" alt="모래언덕 위로 뜬 은하수" style={s('position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:58% 100%')} />
+            <Pic className="kb" n="milkyway-dune" alt="모래언덕 위로 뜬 은하수" style={s('position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:58% 100%')} />
             <div style={s('position:absolute; inset:0; background:linear-gradient(180deg,rgba(2,11,28,.78) 0%,rgba(2,11,28,.42) 34%,rgba(2,11,28,.5) 62%,rgba(2,11,28,.86) 100%)')} />
             <div style={s('position:relative; padding:100px 50px 330px¦54px 20px 176px')}>
                 <h3 data-mo="rise" style={s('margin:0; font-size:58px¦29px; line-height:1.36; letter-spacing:-0.045em; font-weight:800')}>여행을 맡기는 곳이 달라요</h3>

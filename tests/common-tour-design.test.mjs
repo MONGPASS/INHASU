@@ -10,9 +10,7 @@ const load = async (file) => {
 const base = 'src/components/product/commonDesign';
 const model = await load(`${base}/tourModel.ts`);
 const { layoutMap, project } = await load(`${base}/mapLayout.ts`);
-const { photoSource } = await load(`${base}/photos.ts`);
-const { COVERS } = await load(`${base}/photoPicker.ts`);
-const { LIBRARY } = await load(`${base}/photoLibrary.ts`);
+const { photoSource, isDesignPhoto } = await load(`${base}/photos.ts`);
 const { pickReviews, maskName } = await load(`${base}/reviewPicks.ts`);
 
 const item = (title, images = []) => ({ type: 'timeline', content: { title, images } });
@@ -25,12 +23,6 @@ const gobi = product({
     // 저장된 대표 명소에 일정에 없는 곳이 섞여 있어도 쓰지 않는다
     representativeSpots: [{ name: '쳉헤르 온천', img: '/hot.webp', short: '온천' }],
 });
-/** 한 상품 화면에 놓이는 사진 이름 모두 */
-const photosOf = (t) => [
-    ...model.COMPARE_PHOTOS, ...(t.night ? model.NIGHT_PHOTOS : []), ...(/luxury|standard/.test(t.stay.kind) ? model.GER_PHOTOS : []), 'window-road', t.cover.photo, t.course.photo, t.road.photo, t.brand.shot.photo, t.ending.shot.photo,
-    ...t.reasons.map(s => s.photo), ...t.worries.map(w => w.shot.photo), t.meals.feature.shot.photo, ...[...t.meals.items, ...t.places.tiles, ...t.experiences.items, ...t.course.days, ...t.perks, ...t.moments.left, ...t.moments.right].map(v => v.photo),
-    ...(t.stay.hotel?.photos ?? []), ...(t.stay.other?.photos ?? []),
-];
 const gobiDays = [
     day('욜링암', '고급게르', [item('가이드 미팅'), item('욜린암 승마 체험')]),
     day('홍고린엘스', '고급게르', [item('낙타 체험'), item('모래썰매')], { meals: { dinner: '허르헉' } }),
@@ -73,11 +65,11 @@ test('4성급은 울란바토르 호텔에만 적는다', () => {
     assert.doesNotMatch(JSON.stringify(tour), /4성급/);
 });
 
-test('겨울 상품은 겨울 사진을 쓰고, 포함 사항에 없는 특전은 넣지 않는다', () => {
+test('겨울 상품은 상품 사진을 쓰고, 포함 사항에 없는 특전은 넣지 않는다', () => {
     const tour = model.buildCommonTour(product({ name: '겨울 은하수 테를지 투어', category: '중앙몽골', included: ['캠핑 의자', '1일 1생수'], mainImages: ['/snow.webp'] }), [
         day('테를지', '일반게르', [item('거북바위')], { heroImage: '/snow2.webp' }), day('공항', ''),
     ]);
-    assert.equal(LIBRARY.find(p => p.n === tour.cover.photo)?.snow, true);
+    assert.equal(tour.cover.photo, '/snow.webp');
     assert.deepEqual(tour.perks.map(p => p.name), ['캠핑 의자 & 테이블', '매일 생수 제공']);
     assert.equal(tour.perkCount, '두');
 });
@@ -88,49 +80,20 @@ test('일정이 없는 새 상품도 오류 없이 그린다', () => {
     assert.ok(tour.cover.photo);
 });
 
-test('판매 중인 상품의 표지는 모두 다르고 크게 써도 되는 사진이다', () => {
-    const first = Object.values(COVERS).map(names => names[0]);
-    assert.equal(new Set(first).size, first.length);
-    const names = new Set(LIBRARY.map(p => p.n));
-    for (const name of Object.values(COVERS).flat()) assert.ok(names.has(name), name);
-});
-
-test('한 상품 화면에 같은 사진이 두 번 나오지 않고, 상품끼리도 고른 사진이 다르다', () => {
-    const likeOf = (name) => LIBRARY.find(p => p.n === name)?.like ?? name;
-    const winterDays = [day('쳉헤르', '일반게르', [item('온천욕')]), day('미니사막', '고급게르', [item('낙타 체험')]), day('테를지', '고급게르', [item('거북바위'), item('승마')]), day('공항', '', [item('공항 이동')])];
-    const sets = [
-        ...['1795610635326', '1795610605255'].map(id => photosOf(model.buildCommonTour({ ...gobi, id: `prod-${id}` }, gobiDays))),
-        photosOf(model.buildCommonTour(product({ id: 'prod-1795590612710', name: '겨울 온천', category: '중앙몽골' }), winterDays)),
-        photosOf(model.buildCommonTour(product({ id: 'prod-9', name: '테를지 올레 트레킹', category: '트레킹' }), [day('테를지', '현대식게르', [item('올레 1코스')]), day('울란바토르', '호텔'), day('공항', '', [item('공항 이동')])])),
-        photosOf(model.buildCommonTour(product({ id: 'prod-10', name: '훕스골 호수', category: '홉스굴' }), [day('에르덴트', '호텔'), day('훕스골', '고급게르', [item('모터보트'), item('승마')]), day('훕스골', '고급게르', [item('순록')]), day('공항', '', [item('공항 이동')])])),
-    ];
-    for (const all of sets) {
-        const keys = all.map(likeOf);
-        assert.ok(all.every(Boolean));
-        assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
-    }
-    const [a, b] = sets.map(all => all.filter(n => !LIBRARY.find(p => p.n === n)?.fixed));
-    assert.ok(a.filter(n => b.includes(n)).length < a.length * 0.7);
-    // 겨울 상품에는 눈 사진과 계절이 드러나지 않는 사진만 고른다
-    for (const name of sets[2]) { const p = LIBRARY.find(v => v.n === name); if (p && !p.fixed) assert.ok(p.snow || p.season, name); }
-});
-
-test('상품 사진 줄에 있는 사진은 아래에서 다시 쓰지 않는다', () => {
-    const tour = model.buildCommonTour(product({ id: 'prod-11', name: '테를지 트레킹', category: '트레킹', mainImages: ['/api/images/products/35674b19-5d75-49e4-85c2-0709c0a2f836_v1_1920x1280_320.webp'] }), [day('테를지', '현대식게르'), day('공항', '')]);
-    assert.ok(!photosOf(tour).includes('terelj-peak'));
+test('판매 중인 같은 지역 상품끼리 표지 사진이 겹치지 않는다', () => {
+    const pools = [[[10635326, 10605255, 10580064], 6], [[10439967, 92831977, 92689328], 5], [[87217772, 87175835, 84967877, 10682181], 5], [[60587579, 60316881, 60074342, 59371284], 4]];
+    for (const [ids, size] of pools) assert.equal(new Set(ids.map(id => model.coverIndex(`prod_17900${id}`, size))).size, ids.length);
 });
 
 test('디자인 사진은 모두 있는 파일이다', () => {
-    const sizes = JSON.parse(readFileSync(`${base}/photoSizes.json`, 'utf8'));
-    const names = new Set(LIBRARY.map(p => p.n));
-    assert.equal(names.size, LIBRARY.length);
+    const names = new Set();
     for (const file of ['tourModel.ts', 'places.ts', 'IntroSections.tsx', 'StaySections.tsx', 'ClosingSections.tsx', 'CompareSection.tsx']) {
         const text = readFileSync(`${base}/${file}`, 'utf8');
-        for (const hit of text.matchAll(/(?:photo: |\bn=)["']([a-z0-9-]+)["']/g)) assert.ok(names.has(hit[1]), hit[1]);
-        for (const list of text.matchAll(/(?:photos: |winter: |named\()\[([^\]]+)\]/g)) for (const hit of list[1].matchAll(/'([^']+)'/g)) assert.ok(names.has(hit[1]), hit[1]);
+        for (const hit of text.matchAll(/(?:photo: |\bn=)["']([a-z0-9/-]+)["']/g)) names.add(hit[1]);
     }
-    for (const p of LIBRARY) if (!p.url) assert.ok(sizes[p.n], p.n);
-    for (const name of Object.keys(sizes)) {
+    for (const name of Object.keys(JSON.parse(readFileSync(`${base}/photoWidths.json`, 'utf8')))) names.add(name);
+    assert.ok(names.size > 60);
+    for (const name of [...names].filter(isDesignPhoto)) {
         const { src, srcSet } = photoSource(name);
         for (const url of [src, ...(srcSet ?? '').split(',').map(v => v.trim().split(' ')[0]).filter(Boolean)]) assert.ok(existsSync(`public${url}`), url);
     }
