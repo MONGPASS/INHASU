@@ -68,7 +68,11 @@ test('상담은 고객마다 한 번, 투어확정은 예약금이 확인된 예
     f.request('사아', '2026-12-09T01:00:00Z', sent);                                          // 이미 확정한 고객의 다른 안
     f.request('자차', '2026-12-10T01:00:00Z', { booking: { contractInfo: { totalAmount: 700, depositStatus: '미입금' } } });
     f.request('카타', '2026-12-10T01:00:00Z', { status: '보류', ...sent });
-    f.request('공유', '2026-12-10T01:00:00Z', { source: 'course-share' });
+    // 코스 공유 견적: 고객 이름을 적었거나 예약이 된 것만 센다
+    const share = { source: 'course-share', ...sent };
+    f.request('여행 고객', '2026-12-10T01:00:00Z', share); f.request('은하수 호수 패키지 (3박 4일)', '2026-12-10T01:00:00Z', share);
+    f.request('파하', '2026-12-10T01:00:00Z', share);
+    f.request('은하수 남고비 7박8일', '2026-12-10T01:00:00Z', { ...share, ...paid(9000) });
     f.request('견적요청TEST', '2026-12-11T01:00:00Z', { phone: '010-1111-2222', ...paid(99999) });
     f.request('시험 전화', '2026-12-11T01:00:00Z', { phone: '01011112222', ...paid(99999) }); // 시험 견적과 같은 연락처
     // 관리자가 대신 접수했거나 링크를 열어 관리자 계정에 연결된 실제 고객도 센다
@@ -77,9 +81,9 @@ test('상담은 고객마다 한 번, 투어확정은 예약금이 확인된 예
     const data = await readAdminPerformance(f.DB, now);
     const y = year(data, 2027);
     assert.equal(data.currentYear, 2027);
-    assert.deepEqual(y.months.slice(0, 3), [{ inquiries: 2, bookings: 1, sales: 5000 }, { inquiries: 6, bookings: 1, sales: 3000 }, { inquiries: null, bookings: null, sales: null }]);
-    assert.equal(y.people, 4);
-    assert.equal(data.pending, 3, '가나 · 다라 · 자차');
+    assert.deepEqual(y.months.slice(0, 3), [{ inquiries: 2, bookings: 1, sales: 5000 }, { inquiries: 8, bookings: 2, sales: 12000 }, { inquiries: null, bookings: null, sales: null }]);
+    assert.equal(y.people, 6);
+    assert.equal(data.pending, 4, '가나 · 다라 · 자차 · 파하');
     assert.equal(year(data, 2026).source, 'none');
     assert.equal(year(data, 2026).months[9].bookings, null, 'a year without entered figures is never shown as a partial count');
 });

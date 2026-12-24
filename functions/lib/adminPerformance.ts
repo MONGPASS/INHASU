@@ -2,6 +2,7 @@ import type { AdminPerformanceData, PerformanceMonth, PerformanceRecord, Perform
 import { performancePlace, performanceSlot, validPerformanceRecord } from '../../src/utils/adminPerformance.ts';
 import { toTourDateKey } from '../../src/utils/formatDate';
 import { seoulDate } from './adminWorkspace';
+import { isPersonalCustomerRequest } from './customerAccess';
 import { isQuoteBooking, summarizeQuoteBooking } from './quoteBookings';
 import { isTestName } from './quoteStatusFeed.mjs';
 
@@ -68,8 +69,10 @@ export async function readAdminPerformance(DB: any, now = new Date()): Promise<A
         try { data = JSON.parse(row.data || '{}'); if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(); }
         catch { skipped++; continue; }
         const rec = { ...data, id: row.id, name: row.name ?? data.name, phone: row.phone ?? data.phone, status: row.status || data.status, receivedAt: row.received_at || data.receivedAt };
-        // 고객이 정해지지 않은 공유 견적은 상담이 아니다. 관리자 계정에 연결된 견적은 뺀다는 규칙을 두지 말 것 — 대신 접수하거나 링크를 열어 본 실제 고객도 연결돼 있다.
-        if (rec.source === 'course-share' || isTest(rec.name, rec.phone)) continue;
+        // 코스 공유 견적은 고객 이름을 적었거나 예약이 된 것만 고객 상담이다(이름이 ‘여행 고객’이거나 ‘… 3박 4일’ 같은 상품명이면 뺀다).
+        // 관리자 계정에 연결된 견적은 뺀다는 규칙을 두지 말 것 — 대신 접수하거나 링크를 열어 본 실제 고객도 연결돼 있다.
+        const shared = rec.source === 'course-share' && !isQuoteBooking(rec) && (!isPersonalCustomerRequest(rec.source, rec.name) || /\d\s*박/.test(text(rec.name)));
+        if (shared || isTest(rec.name, rec.phone)) continue;
         const depart = toTourDateKey(rec.depart || rec.booking?.flight?.inDate);
         const at = performancePlace(seoulDate(rec.receivedAt), depart);
         if (!at) continue;
