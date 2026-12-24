@@ -98,6 +98,8 @@ export interface RawProduct {
     main_images?: unknown;
     duration?: string;
     tags?: unknown;
+    stayLine?: string;
+    airportRide?: boolean;
 }
 
 const strings = (val: unknown): string[] => {
@@ -125,4 +127,6 @@ export const toTourProduct = (p: RawProduct): HomeProduct => ({
     mainImages: strings(p.mainImages || p.main_images),
     duration: p.duration || '',
     tags: strings(p.tags),
+    stayLine: p.stayLine || '',
+    airportRide: !!p.airportRide,
 });

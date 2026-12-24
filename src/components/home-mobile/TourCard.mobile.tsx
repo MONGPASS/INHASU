@@ -2,6 +2,7 @@ import { isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { discountPct, type HomeProduct } from '../home-desktop/homeDesktopData';
 import { HeartButton } from '../home-desktop/TourCard.desktop';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
+import { TourInfoLines } from '../tours-desktop/TourInfoLines';
 import { MPhoto } from '../mobile/mobileUi';
 import { SD } from '../site-seed/seed';
 import { linkTo, useGo } from './homeMobileData';
@@ -20,6 +21,7 @@ export function TourCardMobile({ p, width = 160 }: { p: HomeProduct; width?: num
             </div>
             {p.duration && <p style={{ margin: 0, fontSize: 12, color: SD.gray600 }}>{p.duration}</p>}
             <h3 style={{ margin: 0, fontSize: 14, fontWeight: 400, lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'keep-all' }}>{p.name}</h3>
+            <TourInfoLines p={p} compact />
             <p style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
                 {off > 0 && <span style={{ marginRight: 5, color: SD.red }}>{off}%</span>}
                 {won(p.price)}<span style={{ fontSize: 13, fontWeight: 400, color: SD.gray600 }}> ~</span>

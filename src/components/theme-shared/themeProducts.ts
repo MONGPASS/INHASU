@@ -10,7 +10,7 @@ export interface ThemeTour extends HomeProduct {
     shortName: string;
     /** ‘테를지 - 에르데넷 - …’ 상품 지도의 경유지(공항 제외). 없으면 빈 글자 */
     route: string;
-    /** ‘고급 게르 숙박’ 또는 출발일이 정해진 상품이면 출발일 */
+    /** 일정에서 읽은 숙소 줄(‘4성급 호텔 · 고급 게르’) 또는 출발일이 정해진 상품이면 출발일 */
     stay: string;
     /** 상품 구분 앞에 붙는 꼬리표(지역·겨울 등) */
     tag?: string;
@@ -51,7 +51,7 @@ export function toThemeTour(raw: RawThemeProduct): ThemeTour {
         shortName: day ? tour.name.replace(DEPARTURE, ' ').trim() : tour.name,
         route: routeLabel(raw.mapStops ?? mapStops(raw.detailBlocks)),
         stay: day ? `${day[1]}년 ${Number(day[2])}월 ${Number(day[3])}일 출발`
-            : tour.packageType === 'full' ? '고급 게르 숙박' : tour.packageType === 'value' ? '일반 게르 숙박' : '',
+            : tour.stayLine ?? '',
     };
 }
 

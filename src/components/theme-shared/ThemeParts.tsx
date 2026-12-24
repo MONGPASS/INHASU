@@ -6,6 +6,7 @@ import { lockBodyScroll } from '../../utils/bodyScrollLock';
 import { isUsableImage, MW_STICKY_TOP } from '../desktop-primitives/mwTokens';
 import { useMobileShell } from '../mobile/mobileShellContext';
 import { MPhoto } from '../mobile/mobileUi';
+import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import { durationLabel } from '../tours-mobile/tourListFilters';
 import { calm } from './themeMotion';
 import type { ThemeTour } from './themeProducts';
@@ -276,11 +277,11 @@ export function Experiences({ items, eyebrow, title, label, crest, compact }: { 
 }
 
 function TourRow({ tour, no }: { tour: ThemeTour; no?: number }) {
-    const chips = [tour.tag, tour.packageType === 'full' ? '풀패키지' : tour.packageType === 'value' ? '실속 패키지' : '', durationLabel(tour.duration)].filter(Boolean);
+    const chips = [tour.tag, durationLabel(tour.duration)].filter(Boolean);
     return (
         <Link to={`/products/${tour.id}`} className="tour zoomable">
             {no !== undefined && <span className="tour-no" aria-hidden="true">{no}</span>}
-            <div className="tour-photo"><MPhoto src={tour.mainImages.find(isUsableImage)} alt="" sizes="128px" style={{ background: 'transparent' }} /></div>
+            <div className="tour-photo"><MPhoto src={tour.mainImages.find(isUsableImage)} alt="" sizes="128px" style={{ background: 'transparent' }} /><TourTypeBadge type={tour.packageType} size="sm" /></div>
             <div className="tour-text">
                 <div className="kv-chips">{chips.map((c) => <span key={c}>{c}</span>)}</div>
                 <div className="tour-name">{tour.shortName}</div>
