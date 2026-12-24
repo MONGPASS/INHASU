@@ -101,7 +101,8 @@ function YearlyTable({ data }: { data: AdminPerformanceData }) {
     </AdminTable>;
 }
 
-export function PerformancePanel({ performance, year }: { performance: AdminPerformance; year: number }) {
+/** children은 월별 표와 연도별 표 사이에 들어간다. */
+export function PerformancePanel({ performance, year, children }: { performance: AdminPerformance; year: number; children?: React.ReactNode }) {
     const { data, loading, error } = performance;
     const [editing, setEditing] = useState(false);
     const state = !data && <p className={styles.state} role={loading ? 'status' : 'alert'}>{loading ? '실적을 불러오고 있습니다.' : error}</p>;
@@ -116,6 +117,7 @@ export function PerformancePanel({ performance, year }: { performance: AdminPerf
             </div>
             {data ? <MonthlyTable data={data} year={year} /> : state}
         </section>
+        {children}
         <section className={styles.card} aria-labelledby="dashboard-years-title">
             <div className={styles.head}><div>
                 <h2 id="dashboard-years-title">연도별 매출 비교</h2>

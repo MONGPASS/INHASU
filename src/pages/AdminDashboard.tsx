@@ -171,8 +171,7 @@ export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO
             {kpis.map(card => <Kpi key={card.label} card={card} />)}
         </section>
 
-        <PerformancePanel performance={performance} year={year} />
-
+        <PerformancePanel performance={performance} year={year}>
         <div className={styles.trio}>
             <section className={styles.card} aria-labelledby="dashboard-departures-title">
                 <CardHead id="dashboard-departures-title" title="출발 준비 현황" to="/admin/calendar" />
@@ -266,6 +265,7 @@ export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO
                 {!pendingInquiries.length && <SectionState loading={initialLoading} complete={availability.inquiries} error={error} empty="답변을 기다리는 문의가 없습니다." />}
             </section>
         </div>
+        </PerformancePanel>
     </div>;
 }
 

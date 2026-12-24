@@ -245,6 +245,8 @@ test('비교표는 11월부터 10월까지 세 해를 보여 주고 자료 없�
     assert.deepEqual(sales.map(r => r[0]), ['2027년', '2026년', '2025년']);
     assert.deepEqual(sales[0].slice(1, 5), ['7,654,321', '7,654,321', '—', '—']);
     assert.deepEqual([sales[1][1], sales[1][12], sales[1][13], sales[1][14]], ['0', '—', '20,000,000', '▲ 67%'], 'a real 0 stays 0, a missing month is —');
+    // 출발 준비·예약·문의 칸은 월별 표와 연도별 표 사이에 있다(2026-12-24 오너 요청).
+    assert.ok(monthly.includes('출발 준비 현황') && monthly.includes('견적 문의'));
     const yearly = html.slice(html.indexOf('연도별 매출 비교</h2>'));
     assert.ok(yearly.includes('120명') && yearly.includes('▲ 20%') && yearly.includes('진행 중'));
 });
