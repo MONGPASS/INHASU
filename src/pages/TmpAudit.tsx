@@ -1,21 +1,25 @@
 import { useEffect, useState } from 'react';
-import { buildCommonTour, readDays } from '../components/product/commonDesign/tourModel';
-import { groupItinerary } from '../components/product/detail/productDetailData';
 import { api } from '../lib/api';
 
 export default function TmpAudit() {
-    const [text, setText] = useState('loading');
+    const [urls, setUrls] = useState<string[]>([]);
+    const page = Number(new URLSearchParams(location.search).get('p') ?? 0);
+    const kind = new URLSearchParams(location.search).get('k') ?? 'd';
     useEffect(() => { (async () => {
         const list = await (await fetch('/api/products?summary=tour')).json() as { id: string }[];
-        const out: string[] = [];
+        const seen = new Map<string, string>();
         for (const { id } of list) {
             const p = await api.products.get(id);
-            const groups = groupItinerary(p).days.map((d) => ({ dayInfo: d.info, events: d.events })) as Parameters<typeof buildCommonTour>[1];
-            const t = buildCommonTour(p, groups);
-            const days = readDays(groups, p, t.winter);
-            out.push([id.slice(5), p.name, p.packageType, t.region, t.winter ? 'W' : '', days.map(d => d.places.map(x => x.en).join('+') + (d.airport ? '*' : '') + '/' + d.kind).join(' | '), 'X:' + t.experiences.items.map(e => e.title).join(','), 'T:' + t.places.tiles.map(e => e.name).join(','), 'P:' + t.perks.length, 'M:' + (p.mainImages ?? []).map(u => u.match(/_v1_(\d+x\d+)/)?.[1] ?? 'x').join(',')].join(' ; '));
+            const raw = kind === 'd' ? JSON.stringify(p.detailBlocks ?? p.detail_blocks) : JSON.stringify([p.mainImages, kind === 'm' ? '' : p.itineraryBlocks ?? p.itinerary_blocks]);
+            for (const m of raw.matchAll(/\/api\/im(?:g|ages)\/[^"|\\\s]+/g)) if (!seen.has(m[0]) && !/veh\d/.test(raw.slice(Math.max(0, m.index - 14), m.index))) seen.set(m[0], id);
         }
-        setText(out.join('\n') + '\nDONE');
-    })().catch(e => setText(String(e))); }, []);
-    return <pre style={{ whiteSpace: 'pre-wrap' }}>{text}</pre>;
+        setUrls([...seen.keys()]);
+    })(); }, [kind]);
+    return <div style={{ background: '#fff' }}><div>TOTAL {urls.length}</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10,1fr)', gap: 4 }}>
+            {urls.slice(page * 60, page * 60 + 60).map((u, i) => <div key={u} style={{ position: 'relative', height: 158 }}>
+                <img src={u} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onLoad={e => { const t = e.currentTarget; (t.nextSibling as HTMLElement).textContent = `${page * 60 + i} ${t.naturalWidth}x${t.naturalHeight}`; }} />
+                <b style={{ position: 'absolute', left: 0, top: 0, background: '#fff', color: 'red', fontSize: 14 }}>{i}</b></div>)}
+        </div>
+        <pre id="urls" style={{ fontSize: 10 }}>{urls.slice(page * 60, page * 60 + 60).map((u, i) => `${page * 60 + i} ${u}`).join('\n')}</pre></div>;
 }
