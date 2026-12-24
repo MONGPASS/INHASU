@@ -13,7 +13,7 @@
 .mwab :is(a,button):focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 .mwab .ln{display:block}
 .mwab .en,.mwab .num{font-family:var(--num);letter-spacing:0}
-.mwab .col{width:100%;max-width:1184px;margin:0 auto;padding:0 20px}
+.mwab .col{width:100%;max-width:1120px;margin:0 auto;padding:0 20px}
 .mwab h2{font-size:30px;line-height:1.3;font-weight:800;letter-spacing:-0.04em}
 .mwab h3{font-size:20px;line-height:1.4;font-weight:700;letter-spacing:-0.03em}
 .mwab .head{display:flex;flex-direction:column;gap:16px}
@@ -123,7 +123,7 @@
   .mwab .go{right:32px;bottom:32px;width:80px;height:80px}
   .mwab figcaption{padding:10px 0 0;font-size:16px}
   .mwab .board{margin-top:72px}
-  .mwab .board>div{grid-template-columns:180px 220px 1fr auto;align-items:center;gap:24px;min-height:88px;padding:0}
+  .mwab .board>div{grid-template-columns:160px 200px 1fr auto;align-items:center;gap:24px;min-height:88px;padding:0}
   .mwab .board dt,.mwab .board .what,.mwab .board a{font-size:16px}
   .mwab .board .place{font-size:22px}
   .mwab .people{padding:136px 0}
@@ -134,7 +134,7 @@
   .mwab .people h3 .en{display:inline;margin-left:8px;font-size:16px}
   .mwab .people li p{font-size:16px}
   .mwab .care{padding:136px 0}
-  .mwab .care .col{display:grid;grid-template-columns:400px minmax(0,640px);justify-content:space-between}
+  .mwab .care .col{display:grid;grid-template-columns:380px minmax(0,600px);justify-content:space-between}
   .mwab .care .side{position:sticky;top:120px;align-self:start}
   .mwab .care .head{flex-direction:column;align-items:flex-start;gap:20px}
   .mwab .care h2{font-size:42px}

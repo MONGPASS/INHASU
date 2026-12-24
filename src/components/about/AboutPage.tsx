@@ -73,7 +73,7 @@ function Film() {
                         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
                 ) : (
                     <button type="button" onClick={() => setOn(true)} aria-label={`${FILM.title} 영상 재생`}>
-                        <Photo photo={FILM.photo} sizes="(min-width: 1184px) 1120px, 100vw" />
+                        <Photo photo={FILM.photo} sizes="(min-width: 1120px) 1056px, 100vw" />
                         <span className="go">
                             <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.8v14.4L19.4 12z" /></svg>
                         </span>
@@ -121,7 +121,7 @@ export function AboutPage({ compact }: { compact: boolean }) {
                     <ul>
                         {PEOPLE.list.map((p, i) => (
                             <li key={p.en} data-mo="" data-d={i * 90}>
-                                <img src={`${p.photo}-784.webp`} srcSet={`${p.photo}-480.webp 480w, ${p.photo}-784.webp 784w`} sizes="(min-width: 1024px) 357px, 112px" width={784} height={1218} alt={`${p.role} ${p.name}`} loading="lazy" decoding="async" />
+                                <img src={`${p.photo}-784.webp`} srcSet={`${p.photo}-480.webp 480w, ${p.photo}-784.webp 784w`} sizes="(min-width: 1024px) 336px, 112px" width={784} height={1218} alt={`${p.role} ${p.name}`} loading="lazy" decoding="async" />
                                 <div>
                                     <span className="role">{p.role}</span>
                                     <h3>{p.name}<span className="en">{p.en}</span></h3>
@@ -139,7 +139,7 @@ export function AboutPage({ compact }: { compact: boolean }) {
                     <ol>
                         {CARE.list.map((item) => (
                             <li key={item.name} data-mo="">
-                                <div className="pic"><Photo photo={item.photo} sizes="(min-width: 1024px) 640px, 100vw" /></div>
+                                <div className="pic"><Photo photo={item.photo} sizes="(min-width: 1024px) 600px, 100vw" /></div>
                                 <span className="role">{item.name}</span>
                                 <h3>{item.title}</h3>
                                 <p>{item.text}</p>
@@ -165,7 +165,7 @@ export function AboutPage({ compact }: { compact: boolean }) {
 
             <section className="group">
                 <div className="col">
-                    <div className="pic" data-mo=""><Photo photo={GROUP.photo} sizes="(min-width: 1024px) 544px, 100vw" /></div>
+                    <div className="pic" data-mo=""><Photo photo={GROUP.photo} sizes="(min-width: 1024px) 492px, 100vw" /></div>
                     <div className="say">
                         <h2 data-mo="">{lines(GROUP.title)}</h2>
                         <p data-mo="" data-d="100">{GROUP.text}</p>
