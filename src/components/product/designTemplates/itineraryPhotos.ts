@@ -253,7 +253,8 @@ export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = 
     for (const i of order) {
         const view = views[i], text = titles[i], out = result[i];
         const base = PLACES[view.placeEn], snow = winter ? SNOW[view.placeEn] : undefined;
-        const lib = base && snow ? { ...base, top: [...snow.top, ...base.top], main: [...snow.main, ...base.main], cards: [...snow.cards, ...base.cards] } : base;
+        // 눈 풍경이 있는 곳에는 여름 풍경을 섞지 않는다(그날 볼거리 사진은 남긴다)
+        const lib = base && snow ? { ...base, top: snow.top.length ? snow.top : base.top, main: [...snow.main, ...base.main], cards: [...snow.cards, ...base.cards.filter(shot => shot.needs)] } : base;
         const share = <T,>(list: T[], max: number) => list.slice(0, Math.max(0, Math.min(max, Math.ceil(list.length / Math.max(1, visits(i))))));
         const covered: RegExp[] = [];
         const cover = (shot: Shot) => { if (shot.needs) covered.push(shot.needs); };

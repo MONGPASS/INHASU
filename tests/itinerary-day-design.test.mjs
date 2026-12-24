@@ -214,6 +214,7 @@ test('일정표 사진은 같은 장소의 큰 사진으로, 한 상품에서 �
     const snow = photos.arrangeDayPhotos(spa, new Set(['snow-tub']), [], true);
     assert.ok(snow[0].top[0].image.includes('snow-steam') && snow[1].main.image.includes('snow-turtle'));
     assert.ok(!JSON.stringify(photos.arrangeDayPhotos(spa)).includes('snow-') && !JSON.stringify(snow).includes('snow-tub'));
+    assert.ok(!JSON.stringify(snow[0]).includes('tsenkher-'), '눈 풍경과 여름 풍경을 섞지 않는다');
     for (let n = 1; n <= 7; n++) assert.equal(photos.cardRows(n).reduce((a, b) => a + b, 0), n);
 });
 
