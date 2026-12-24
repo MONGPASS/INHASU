@@ -364,7 +364,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     const fits = (p: PoolPhoto) => !p.needs || goes.has(p.needs);
     // 공항 대합실·주차장 사진은 여행 장면으로 쓰지 않는다
     const airportPhotos = new Set(own(/공항|미팅|픽업|샌딩|출국|귀국/));
-    const dayPhotos = days.filter(d => !d.airport).flatMap(d => [d.info.heroImage, ...(d.info.galleryImages ?? [])]).filter((v): v is string => !!v && !airportPhotos.has(v));
+    const dayPhotos = days.filter((d, i) => !d.airport && !(i === 0 && d.items.some(t => /공항|미팅/.test(t.title)))).flatMap(d => [d.info.heroImage, ...(d.info.galleryImages ?? [])]).filter((v): v is string => !!v && !airportPhotos.has(v));
 
     // 표지
     const coverPool: PoolPhoto[] = ownFirst || region === 'golf' ? mains.map(photo => ({ photo })) : COVERS[region].filter(fits);
