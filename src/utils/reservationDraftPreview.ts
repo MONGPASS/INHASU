@@ -5,13 +5,15 @@ export interface ReservationPreviewContext {
     customerName?: string; reservationNumber?: string; travelers?: number;
     totalAmount?: number; depositAmount?: number; balanceAmount?: number;
     included?: string[]; excluded?: string[];
+    /** 숙소 종류를 고객 문서와 같게 보이도록 예약 상품의 구분과 일정 */
+    packageType?: unknown; itineraryBlocks?: unknown;
 }
 export function buildReservationDraftPreview(content: ReservationDocContent, dates: { startDate: string; endDate: string }, context: ReservationPreviewContext = {}) {
     const reservation = { id: 'administrator-local-preview', product_name: content.name, customer_name: context.customerName || '',
         reservation_number: context.reservationNumber || '', travelers: context.travelers || 0,
         start_date: dates.startDate, end_date: dates.endDate, document_content: content,
         total_price: context.totalAmount || 0, deposit_amount: context.depositAmount || 0, balance_amount: context.balanceAmount || 0 };
-    return buildProductQuote({ reservation, product: { included: context.included || [], excluded: context.excluded || [] },
+    return buildProductQuote({ reservation, product: { included: context.included || [], excluded: context.excluded || [], package_type: context.packageType, itinerary_blocks: context.itineraryBlocks },
         days: mergeProductDays(reservation, null, null), assignmentsVisible: false,
         brand: { company: '몽골리아 은하수', companyEn: 'MONGOLIA MILKY WAY', companyFull: '몽골리아 은하수 현지 여행사' } });
 }

@@ -326,7 +326,7 @@ export function CarSection({ k }: { k: Kit }) {
         <div style={s('margin:64px 0 24px¦36px 0 14px; text-align:center; font-size:36px¦21px; line-height:1.4; font-weight:800; letter-spacing:-0.045em; color:#111315')}>인원에 맞춰 함께하는 사람</div>
         <div style={s('display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px¦10px')}>
             <div data-mo="rise" style={s('padding:34px 12px 34px¦20px 6px 20px; border-radius:24px¦16px; background:#fff; text-align:center; box-shadow:0 6px 22px rgba(17,19,21,.07)¦0 3px 14px rgba(17,19,21,.07)')}>
-                <div style={s('display:inline-block; padding:8px 24px¦5px 14px; border-radius:99px; background:#E1F6F0; font-family:Montserrat,Pretendard,sans-serif; font-size:27px¦16px; font-weight:800; letter-spacing:-0.03em; color:#02705E')}>2~3명</div>
+                <div style={s('display:inline-block; padding:8px 24px¦5px 14px; border-radius:99px; background:#E1F6F0; font-family:Montserrat,Pretendard,sans-serif; font-size:27px¦16px; font-weight:800; letter-spacing:-0.03em; color:#02705E')}>2~4명</div>
                 <div style={s('display:flex; justify-content:center; align-items:flex-start; gap:20px¦9px; margin-top:26px¦16px; min-height:104px¦63px')}>
                     <div>
                         <svg width={m ? '38' : '62'} height={m ? '38' : '62'} viewBox="0 0 24 24" style={s('display:block; margin:0 auto')}>
@@ -339,7 +339,7 @@ export function CarSection({ k }: { k: Kit }) {
                 <div style={s('margin-top:16px¦10px; font-size:20px¦12.5px; line-height:1.5; letter-spacing:-0.03em; color:#50565B')}>한 명이 안내와 운전을 함께</div>
             </div>
             <div data-mo="rise" style={s('padding:34px 12px 34px¦20px 6px 20px; border-radius:24px¦16px; background:#fff; text-align:center; box-shadow:0 6px 22px rgba(17,19,21,.07)¦0 3px 14px rgba(17,19,21,.07)')}>
-                <div style={s('display:inline-block; padding:8px 24px¦5px 14px; border-radius:99px; background:#E1F6F0; font-family:Montserrat,Pretendard,sans-serif; font-size:27px¦16px; font-weight:800; letter-spacing:-0.03em; color:#02705E')}>4~6명</div>
+                <div style={s('display:inline-block; padding:8px 24px¦5px 14px; border-radius:99px; background:#E1F6F0; font-family:Montserrat,Pretendard,sans-serif; font-size:27px¦16px; font-weight:800; letter-spacing:-0.03em; color:#02705E')}>5~6명</div>
                 <div style={s('display:flex; justify-content:center; align-items:flex-start; gap:20px¦9px; margin-top:26px¦16px; min-height:104px¦63px')}>
                     <div>
                         <svg width={m ? '38' : '62'} height={m ? '38' : '62'} viewBox="0 0 24 24" style={s('display:block; margin:0 auto')}>
