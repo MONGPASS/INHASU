@@ -4,6 +4,7 @@ import { api } from '../../../lib/api';
 import { useWishlist } from '../../../hooks/useWishlist';
 import type { ProductFAQ, TourProduct } from '../../../types/product';
 import { ResponsiveProductImage } from '../../common/ResponsiveProductImage';
+import { uploadedImageDimensions } from '../../../utils/productImage';
 import { isUsableImage, won } from '../../desktop-primitives/mwTokens';
 import type { HomeProduct } from '../../home-desktop/homeDesktopData';
 import { useMe } from '../../mypage-desktop/useMyPageData';
@@ -28,10 +29,16 @@ export function SectionTitle({ id, children, right, marginBottom = 16, compact =
 
 // ───────────────────────── 사진(PC) ─────────────────────────
 
-const BIG = 460, SMALL = 228, WIDE = 392, GAP = 4;
+const BIG = 460, SMALL = 228, WIDE = 392, GAP = 4, FULL = 1056;
+
+/** 사진의 가로÷세로(모르면 3:2) */
+export const photoShape = (src: string) => { const size = uploadedImageDimensions(src); return size ? size.width / size.height : 1.5; };
+/** 칸을 꽉 채워 자르므로, 칸 너비가 아니라 실제로 그려지는 사진 너비에 맞는 크기를 받는다(안 그러면 흐리다). */
+const drawnWidth = (src: string, w: number, h: number) => Math.ceil(Math.max(w, h * photoShape(src)));
 
 /**
  * PC 상품 사진 줄: 큰 정사각 · 작은 두 장 세로 · 넓은 한 장 묶음이 오른쪽 끝까지 이어지고 화살표로 넘긴다.
+ * 사진이 네 장보다 적으면 빈자리가 남지 않게 줄 너비를 나눠 채운다(2026-12-24).
  * 사진을 누르거나 ‘사진 모두 보기’를 누르면 전체 사진 창이 열린다.
  */
 export function GalleryStrip({ images, name, onOpen }: { images: string[]; name: string; onOpen: () => void }) {
@@ -41,7 +48,7 @@ export function GalleryStrip({ images, name, onOpen }: { images: string[]; name:
     const [step, setStep] = useState(0);
 
     useLayoutEffect(() => {
-        const measure = () => setRoom(Math.max(0, (track.current?.scrollWidth || 0) - (viewport.current?.clientWidth || 0) + 32));
+        const measure = () => setRoom(Math.max(0, (track.current?.scrollWidth || 0) - (viewport.current?.clientWidth || 0) + 32) * (images.length < 4 ? 0 : 1));
         measure();
         window.addEventListener('resize', measure);
         return () => window.removeEventListener('resize', measure);
@@ -52,17 +59,27 @@ export function GalleryStrip({ images, name, onOpen }: { images: string[]; name:
     }
 
     const shift = Math.min(step * (BIG + GAP), room);
-    const img = (i: number, w: number, h: number) => (
+    const few = images.length < 4;
+    const img = (i: number, w: number, h: number, grow = false) => (
         <button key={i} type="button" onClick={onOpen} aria-label={`사진 ${i + 1} 크게 보기`}
-            style={{ position: 'relative', flex: 'none', width: w, height: h, padding: 0, border: 0, borderRadius: 10, overflow: 'hidden', background: SD.gray100, cursor: 'pointer' }}>
-            <ResponsiveProductImage src={images[i]} alt={tourImageAlt(name, i)} sizes={`${w}px`} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding="async"
+            style={{ position: 'relative', flex: grow ? `${w} 1 0` : 'none', width: grow ? undefined : w, minWidth: 0, height: h, padding: 0, border: 0, borderRadius: 10, overflow: 'hidden', background: SD.gray100, cursor: 'pointer' }}>
+            <ResponsiveProductImage src={images[i]} alt={tourImageAlt(name, i)} sizes={`${drawnWidth(images[i], w, h)}px`} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding="async"
                 onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         </button>
     );
     // 네 장씩: 큰 정사각 → 작은 두 장(세로) → 넓은 한 장
     const tiles: ReactNode[] = [];
-    for (let i = 0; i < images.length; i += 4) {
+    if (images.length === 3 && photoShape(images[0]) >= 1) {
+        // 세 장: 넓은 한 장 + 작은 두 장(세로)
+        tiles.push(img(0, FULL - SMALL - GAP, BIG, true), <div key="c" style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: GAP }}>{img(1, SMALL, SMALL)}{img(2, SMALL, SMALL)}</div>);
+    } else if (few) {
+        // 한두 장이거나 첫 장이 세로 사진: 사진 모양에 맞춰 나란히
+        const shapes = images.map((src) => Math.min(1.5, Math.max(0.8, photoShape(src))));
+        const room = (FULL - GAP * (images.length - 1)) / shapes.reduce((sum, v) => sum + v, 0);
+        shapes.forEach((v, i) => tiles.push(img(i, Math.round(v * room), BIG, true)));
+    }
+    for (let i = 0; !few && i < images.length; i += 4) {
         tiles.push(img(i, BIG, BIG));
         if (i + 1 < images.length) {
             tiles.push(
@@ -78,12 +95,12 @@ export function GalleryStrip({ images, name, onOpen }: { images: string[]; name:
         background: SD.white, color: SD.gray900, boxShadow: '0 2px 6px rgba(0,0,0,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 });
 
     return (
-        <div ref={viewport} role="region" aria-label="상품 사진" style={{ position: 'relative', marginRight: -32, overflow: 'hidden', borderRadius: '10px 0 0 10px' }}>
-            <div ref={track} style={{ display: 'flex', gap: GAP, height: BIG, width: 'max-content', transition: 'transform 350ms ease', transform: `translateX(${-shift}px)` }}>{tiles}</div>
+        <div ref={viewport} role="region" aria-label="상품 사진" style={{ position: 'relative', marginRight: few ? 0 : -32, overflow: 'hidden', borderRadius: few ? 10 : '10px 0 0 10px' }}>
+            <div ref={track} style={{ display: 'flex', gap: GAP, height: BIG, width: few ? '100%' : 'max-content', transition: 'transform 350ms ease', transform: `translateX(${-shift}px)` }}>{tiles}</div>
             {shift > 0 && <button type="button" aria-label="이전 사진" onClick={() => setStep(Math.max(0, Math.ceil(shift / (BIG + GAP)) - 1))} style={arrow('left')}><SIcon name="chevronLeft" size={20} stroke={2} /></button>}
             {shift < room && <button type="button" aria-label="다음 사진" onClick={() => setStep(step + 1)} style={arrow('right')}><SIcon name="chevronRight" size={20} stroke={2} /></button>}
             <button type="button" onClick={onOpen}
-                style={{ position: 'absolute', right: 48, bottom: 16, display: 'inline-flex', alignItems: 'center', gap: 6, height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: SD.white, color: SD.gray900,
+                style={{ position: 'absolute', right: few ? 16 : 48, bottom: 16, display: 'inline-flex', alignItems: 'center', gap: 6, height: 40, padding: '0 14px', border: 'none', borderRadius: 8, background: SD.white, color: SD.gray900,
                     fontFamily: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1" /><rect x="13.5" y="3.5" width="7" height="7" rx="1" /><rect x="3.5" y="13.5" width="7" height="7" rx="1" /><rect x="13.5" y="13.5" width="7" height="7" rx="1" /></svg>
                 사진 모두 보기{images.length > 1 ? ` (${images.length})` : ''}

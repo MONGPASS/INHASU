@@ -16,7 +16,7 @@ import {
     type ShareResult, type TourDetailViewProps, type TourPricing,
     hasIncludedLists,
 } from '../product/detail/productDetailData';
-import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, IncludedFolds, RelatedRow, SectionTitle } from '../product/detail/TourDetailSections';
+import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, IncludedFolds, RelatedRow, SectionTitle, photoShape } from '../product/detail/TourDetailSections';
 import { NoticeSection, ReviewSection, TourPriceTable } from '../product/detail/TourDetailBlocks';
 import { SD, SIcon } from '../site-seed/seed';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
@@ -220,7 +220,7 @@ function PhotoCarousel({ images, name, onOpen }: { images: string[]; name: strin
                 {images.map((img, i) => (
                     <button key={i} type="button" onClick={onOpen} aria-label={`사진 ${i + 1} 크게 보기`}
                         style={{ position: 'relative', flex: '0 0 100%', aspectRatio: '4 / 3', padding: 0, border: 0, background: SD.gray100, scrollSnapAlign: 'start', cursor: 'pointer' }}>
-                        <ResponsiveProductImage src={img} alt={tourImageAlt(name, i)} sizes="100vw" loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding="async"
+                        <ResponsiveProductImage src={img} alt={tourImageAlt(name, i)} sizes={`${Math.ceil(Math.max(100, 75 * photoShape(img)))}vw`} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding="async"
                             onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
                             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     </button>
