@@ -89,7 +89,7 @@ app.get('/itinerary/:reservationId', async (c) => {
         const n = productScheduleDays(product).length;
         const end = new Date(Date.parse('2027-07-01T00:00:00Z') + (n - 1) * 86400000).toISOString().slice(0, 10);
         const r = { id: 'sample', reservation_number: '예시', product_id: product.id, product_name: product.name, customer_name: '예시 고객', travelers: 4, start_date: '2027-07-01', end_date: end, status: 'confirmed', total_price: 0, deposit_amount: 0, balance_amount: 0,
-            ...(sample[1] === 'assigned' ? { daily_accommodations: JSON.stringify([{ day: 1, accommodation: { name: '예시 숙소 이름', type: '고급 게르' } }]) } : {}) };
+            ...(sample[1] === 'assigned' ? { daily_accommodations: JSON.stringify([{ day: 1, accommodation: { name: '예시 호텔', type: '3성급 호텔' } }]) } : {}) };
         return c.json({ quote: buildProductQuote({ reservation: r, product, template: null, days: mergeProductDays(r, null, product), assignmentsVisible: sample[1] === 'assigned', savedStay: sample[1] === 'before',
             brand: { company: BRAND.name, companyEn: BRAND.nameEn.toUpperCase(), companyFull: BRAND.name + ' 현지 여행사' } }) });
     }
