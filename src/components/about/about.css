@@ -94,14 +94,19 @@
 .mwab .arrow{position:absolute;z-index:1;right:20px;bottom:24px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
 .mwab .places a:hover .arrow{background:#fff;color:var(--ink)}
 
-/* 6 단체 여행 */
-.mwab .group{padding:80px 0 44px}
-.mwab .group .col{display:grid;gap:32px}
-.mwab .say>p{margin-top:16px;font-size:16px;line-height:1.7;color:var(--ink2)}
-.mwab .say ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:24px}
-.mwab .say li{display:flex;align-items:center;gap:8px;font-size:15px}
-.mwab .say li svg{color:var(--mint-text)}
-.mwab .btn{display:inline-flex;align-items:center;justify-content:center;height:52px;margin-top:32px;padding:0 24px;border-radius:8px;background:var(--ink);color:#fff;font-size:16px;font-weight:700}
+/* 행사·전시와 협업한 업체 */
+.mwab .events{padding:80px 0;background:#fff}
+.mwab .events .point{color:var(--mint-text)}
+.mwab .cards{display:grid;gap:36px;margin-top:36px}
+.mwab .cards h3{margin-top:18px}
+.mwab .cards p{margin-top:6px;font-size:15px;line-height:1.65;color:var(--ink2)}
+.mwab .jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:40px;padding:22px 20px;border-radius:12px;background:var(--soft)}
+.mwab .jobs li{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.mwab .jobs svg{color:var(--mint-text)}
+.mwab .with{margin-top:56px;text-align:center}
+.mwab .logos{display:flex;flex-wrap:wrap;justify-content:center;gap:28px 0;margin-top:28px}
+.mwab .logos li{flex:0 0 33.333%;display:flex;align-items:center;justify-content:center;height:40px;padding:0 10px}
+.mwab .logos img{display:block;max-width:100%;max-height:36px;object-fit:contain}
 
 /* 떠오르기: motion.ts의 useReveal이 data-motion·data-in을 붙인다. 움직임을 끈 기기에서는 처음부터 다 보인다. */
 .mwab[data-motion] [data-mo]{opacity:0;transform:translateY(24px)}
@@ -152,12 +157,16 @@
   .mwab .txt b{font-size:44px}
   .mwab .txt .sub{font-size:16px}
   .mwab .arrow{right:40px;bottom:44px;width:52px;height:52px}
-  .mwab .group{padding:136px 0 72px}
-  .mwab .group .col{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:72px}
-  .mwab .group .pic{aspect-ratio:4/3}
-  .mwab .group h2{font-size:42px}
-  .mwab .say>p{font-size:17px}
-  .mwab .say li{font-size:16px}
+  .mwab .events{padding:136px 0}
+  .mwab .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:64px}
+  .mwab .cards h3{margin-top:22px;font-size:22px}
+  .mwab .cards p{font-size:16px}
+  .mwab .jobs{grid-template-columns:repeat(6,auto);justify-content:space-between;margin-top:56px;padding:26px 32px}
+  .mwab .jobs li{font-size:16px}
+  .mwab .with{margin-top:88px;font-size:22px}
+  .mwab .logos{gap:44px 0;margin-top:40px}
+  .mwab .logos li{flex-basis:20%;height:52px;padding:0 20px}
+  .mwab .logos img{max-height:48px}
 }
 @media (prefers-reduced-motion:reduce){
   .mwab .bar i{animation:none}

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ConnectSection } from '../home/ConnectSection';
+import { PARTNERS } from '../home/homeContent';
 import { useReveal } from '../product/commonDesign/motion';
 import { SIcon } from '../site-seed/seed';
-import { BOARD, CARE, FILM, GROUP, HERO, PEOPLE, PLACES, STORY, type AboutPhoto } from './aboutContent';
+import { BOARD, CARE, EVENTS, FILM, HERO, PEOPLE, PLACES, STORY, type AboutPhoto } from './aboutContent';
 import './about.css';
 
 /**
  * 여행사 소개(/about, 2026-12-24 오너 요청). 머리·바닥은 Layout이 그리고 여기는 본문만 그린다.
- * 순서: 첫 화면(사진 3장) → 어떤 여행사인지·영상 → 만든 사람 → 직접 하는 준비 → 여행지 → 단체 여행 → 협력 업체·문의·SNS(홈과 같은 부품).
+ * 순서: 첫 화면(사진 3장) → 어떤 여행사인지·영상 → 행사·전시와 협업한 업체 → 만든 사람 → 직접 하는 준비 → 여행지 → 문의·SNS(홈과 같은 부품).
  */
 function Photo({ photo, sizes, eager = false }: { photo: AboutPhoto; sizes: string; eager?: boolean }) {
     const file = (w: number) => `${photo.base}-${w}.webp`;
@@ -115,6 +116,26 @@ export function AboutPage({ compact }: { compact: boolean }) {
                 </div>
             </section>
 
+            <section className="events">
+                <div className="col">
+                    <Head title={EVENTS.title} text={EVENTS.text} accent={EVENTS.accent} />
+                    <ul className="cards">
+                        {EVENTS.list.map((item, i) => (
+                            <li key={item.title} data-mo="" data-d={i * 90}>
+                                <div className="pic"><Photo photo={item.photo} sizes="(min-width: 1024px) 350px, 100vw" /></div>
+                                <h3>{item.title}</h3>
+                                <p>{item.text}</p>
+                            </li>
+                        ))}
+                    </ul>
+                    <ul className="jobs" data-mo="">{EVENTS.items.map((item) => <li key={item}><SIcon name="checkMark" size={18} stroke={2} />{item}</li>)}</ul>
+                    <h3 className="with" data-mo="">{EVENTS.partners}</h3>
+                    <ul className="logos" data-mo="">
+                        {PARTNERS.map((partner) => <li key={partner.name}><img src={partner.image} alt={partner.name} loading="lazy" decoding="async" /></li>)}
+                    </ul>
+                </div>
+            </section>
+
             <section className="people">
                 <div className="col">
                     <Head title={PEOPLE.title} text={PEOPLE.text} />
@@ -163,19 +184,7 @@ export function AboutPage({ compact }: { compact: boolean }) {
                 ))}
             </section>
 
-            <section className="group">
-                <div className="col">
-                    <div className="pic" data-mo=""><Photo photo={GROUP.photo} sizes="(min-width: 1024px) 492px, 100vw" /></div>
-                    <div className="say">
-                        <h2 data-mo="">{lines(GROUP.title)}</h2>
-                        <p data-mo="" data-d="100">{GROUP.text}</p>
-                        <ul data-mo="" data-d="160">{GROUP.items.map((item) => <li key={item}><SIcon name="checkMark" size={18} stroke={2} />{item}</li>)}</ul>
-                        <Link to={GROUP.link.to} className="btn" data-mo="" data-d="220">{GROUP.link.label}</Link>
-                    </div>
-                </div>
-            </section>
-
-            <ConnectSection compact={compact} />
+            <ConnectSection compact={compact} partners={false} />
         </div>
     );
 }

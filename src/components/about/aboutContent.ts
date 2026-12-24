@@ -1,7 +1,7 @@
 /**
  * 여행사 소개(/about)의 문구·사진·링크. PC·휴대폰이 함께 쓴다.
  * 사실은 B2B·B2G 제안서(2026-12)와 사이트 바닥의 회사 정보에서 온 것만 적는다.
- * 만료되었거나 확인 중인 서류(인증서·협회·보증보험), 거래처 이름, 결제 조건은 적지 않는다.
+ * 만료되었거나 확인 중인 서류(인증서·협회·보증보험), 결제 조건은 적지 않는다.
  */
 import { KAKAO_CHANNEL_CHAT_URL } from '../../constants/company';
 
@@ -26,7 +26,7 @@ export const HERO = {
 export const STORY = {
     title: ['한국과 몽골에 동시에 등록된', '유일한 몽골 여행사'],
     accent: '유일한 몽골 여행사',
-    text: '2017년부터 쌓아 온 10년의 노하우로 여행을 만들어요. 울란바토르 본사가 현지를 준비하고, 상담부터 견적서와 일정표까지 모두 한국어로 도와드려요.',
+    text: '2017년부터 쌓아 온 10년의 노하우로 여행은 물론 행사와 전시까지 운영해요. 상담부터 견적서와 일정표까지 모두 한국어로 도와드려요.',
 };
 
 export const FILM = {
@@ -70,10 +70,16 @@ export const PLACES = [
     { name: '중앙몽골', en: 'Central Mongolia', text: '오르홍 폭포 · 쳉헤르 온천 · 테를지', to: '/category/central', photo: tour('orkhon-falls', [640, 1280, 1920], '무지개가 걸린 오르홍 폭포', '56% 50%') },
 ];
 
-export const GROUP = {
-    title: ['회사와 단체 여행도', '함께해요'],
-    text: '워크숍과 회의, 전시 부스, 의료·선교 행사까지 몽골 현지에서 준비하고 운영해 왔어요.',
-    items: ['행사 기획', '통역', '행사장 대여', '단체 차량', '케이터링', '현수막·출력물'],
-    link: { label: '기업·단체 여행 보기', to: '/category/corporate' },
-    photo: { base: '/img/corporate/group-ride', widths: [480, 960, 1200], alt: '초원에서 말을 타며 손을 흔드는 단체 여행자들' } as AboutPhoto,
+/** 여행만이 아니라 행사·전시도 맡는다는 차별점(2026-12-24 오너 요청: 다른 페이지로 연결하지 않고 여기서 보여 준다). 로고는 홈의 PARTNERS를 그대로 쓴다. */
+export const EVENTS = {
+    title: ['여행뿐만 아니라', '몽골 행사와 전시도 운영해요'],
+    accent: '몽골 행사와 전시도 운영해요',
+    text: '기획부터 행사장, 전시 부스, 통역, 현장 운영까지 몽골 현지에서 한 번에 맡아요. 정부 기관과 기업, 병원, 교회가 함께했어요.',
+    list: [
+        { title: '전시·박람회', text: '실내외 부스를 만들고 설치해요. 참가자 안내와 현장 관리까지 맡아요.', photo: { base: '/img/about/event-booth', widths: [480, 780], alt: '울란바타르 도심 광장에 설치한 전시 부스' } as AboutPhoto },
+        { title: '회의·콘퍼런스', text: '행사장을 빌리고 음향과 영상 장비, 좌석, 순차·동시통역을 준비해요.', photo: { base: '/img/about/event-stage', widths: [640, 1011], alt: '무대와 화면, 좌석을 준비한 콘퍼런스 행사장' } as AboutPhoto },
+        { title: '비즈니스 상담회', text: '상담 테이블과 현수막, 출력물을 갖추고 행사 내내 현장을 지켜요.', photo: { base: '/img/about/event-desk', widths: [640, 1280], alt: '상담 테이블과 홍보 배너를 차린 비즈니스 상담회장' } as AboutPhoto },
+    ],
+    items: ['행사 기획', '부스 제작', '행사장 대여', '통역', '케이터링', '단체 차량'],
+    partners: '함께한 기관과 기업',
 };
