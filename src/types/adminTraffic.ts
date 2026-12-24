@@ -10,4 +10,6 @@ export type AdminTrafficData =
         /** GA4 figures; `leads` counts generate_lead events sent after a confirmed quote request. */
         current: AdminTrafficTotals; previous: AdminTrafficTotals;
         channels: { name: AdminTrafficChannel; sessions: number; leads: number }[];
+        /** 전날 비교: 하루가 끝난 어제와 그제. 고른 기간과 관계없이 같다(오늘은 아직 덜 모여 늘 줄어 보이므로 쓰지 않는다). */
+        daily?: { visitors: [number, number]; channels: Partial<Record<AdminTrafficChannel, [number, number]>> };
     };

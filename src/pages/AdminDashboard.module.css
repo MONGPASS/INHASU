@@ -50,7 +50,6 @@
 .yearBar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--adm-space-3); font-size: var(--adm-fs-small); color: var(--adm-text-3); }
 
 /* 실적 비교표 아래 카드: 세 칸 + 두 칸 */
-.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--adm-space-4); align-items: stretch; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--adm-space-4); align-items: stretch; }
 
 .card { display: flex; flex-direction: column; gap: var(--adm-space-4); min-width: 0; padding: var(--adm-space-5) var(--adm-space-6);
@@ -78,22 +77,6 @@
 .progress > .tonePurple { background: var(--adm-tag-purple-solid); }
 .progressPct { flex: none; width: 36px; text-align: right; font-size: var(--adm-fs-caption); font-weight: var(--adm-fw-bold); color: var(--adm-text-2); }
 
-/* 예약 구성(도넛) — 비율은 TSX가 --dash-confirmed·--dash-waiting으로 준다 */
-.donut { align-self: center; display: flex; align-items: center; justify-content: center; width: 172px; aspect-ratio: 1; border-radius: var(--adm-radius-pill);
-  background: conic-gradient(var(--adm-accent) 0 var(--dash-confirmed, 0%), var(--adm-tag-blue-solid) 0 var(--dash-waiting, 0%), var(--adm-gray-200) 0); }
-.donutHole { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--adm-space-0-5); width: 116px; aspect-ratio: 1; border-radius: var(--adm-radius-pill); background: var(--adm-surface); }
-.donutHole b { font-size: var(--adm-fs-title); font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
-.donutHole span { font-size: var(--adm-fs-caption); color: var(--adm-text-3); }
-.legend { display: flex; flex-direction: column; gap: var(--adm-space-2-5); margin: 0; padding: 0; list-style: none; font-size: var(--adm-fs-body); color: var(--adm-ink); }
-.legend li { display: flex; align-items: center; gap: var(--adm-space-2-5); }
-.legend li > span:nth-child(2) { flex: 1; }
-.legend b { width: 48px; text-align: right; }
-.legendDot { flex: none; width: 10px; aspect-ratio: 1; border-radius: var(--adm-radius-pill); }
-.legendPct { color: var(--adm-text-2); }
-.fillAccent { background: var(--adm-accent); }
-.fillBlue { background: var(--adm-tag-blue-solid); }
-.fillGray { background: var(--adm-gray-200); }
-
 /* 최근 예약 · 견적 문의: 동그라미 + 두 줄 + 오른쪽 값 */
 .personRow { display: flex; align-items: center; gap: var(--adm-space-3); min-height: calc(var(--adm-h-52) + var(--adm-space-2)); color: inherit; text-decoration: none; }
 .personRow:hover b { text-decoration: underline; }
@@ -114,7 +97,6 @@
 
 @media (max-width: 1100px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .trio { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
   .card { padding: var(--adm-space-4); }

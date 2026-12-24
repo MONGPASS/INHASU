@@ -31,7 +31,7 @@ const DATE_RANGES: Record<AdminTrafficPeriod, [{ startDate: string; endDate: str
 // own key only: `in` would also accept prototype names such as "constructor"
 export const isTrafficPeriod = (value: string): value is AdminTrafficPeriod => Object.prototype.hasOwnProperty.call(DATE_RANGES, value);
 
-/** One batch: totals for both ranges, sessions by source, and quote leads by source. */
+/** One batch: totals for both ranges, sessions by source, quote leads by source, then yesterday vs the day before (visitors, sessions by source). */
 export function trafficReportRequest(period: AdminTrafficPeriod) {
     const [current, previous] = DATE_RANGES[period];
     const bySource = [{ name: 'sessionSource' }, { name: 'sessionMedium' }];
@@ -40,6 +40,8 @@ export function trafficReportRequest(period: AdminTrafficPeriod) {
         { dateRanges: [current, previous], metrics: [{ name: 'activeUsers' }, { name: 'sessions' }, { name: 'screenPageViews' }] },
         { dateRanges: [current], dimensions: bySource, metrics: [{ name: 'sessions' }], limit: 1000 },
         { dateRanges: [current, previous], dimensions: bySource, metrics: [{ name: 'eventCount' }], dimensionFilter: lead, limit: 1000 },
+        { dateRanges: DATE_RANGES.yesterday, metrics: [{ name: 'activeUsers' }] },
+        { dateRanges: DATE_RANGES.yesterday, dimensions: bySource, metrics: [{ name: 'sessions' }], limit: 1000 },
     ] };
 }
 
@@ -53,7 +55,7 @@ const rangeIndex = (report: GaReport, row: GaRow) => {
 };
 
 export function buildTrafficData(period: AdminTrafficPeriod, reports: GaReport[], generatedAt: string): AdminTrafficData {
-    const [totals, sessions, leads] = reports;
+    const [totals, sessions, leads, dayTotals, daySessions] = reports;
     const total = [{ visitors: 0, sessions: 0, pageViews: 0 }, { visitors: 0, sessions: 0, pageViews: 0 }];
     (totals?.rows || []).forEach(row => {
         const t = total[rangeIndex(totals, row)];
@@ -70,11 +72,21 @@ export function buildTrafficData(period: AdminTrafficPeriod, reports: GaReport[]
         leadTotals[index] += count;
         if (index === 0) channels.get(classifyTrafficSource(row.dimensionValues?.[0]?.value || '', row.dimensionValues?.[1]?.value || ''))!.leads += count;
     });
+    let daily: Extract<AdminTrafficData, { configured: true }>['daily'];
+    if (dayTotals && daySessions) {
+        daily = { visitors: [0, 0], channels: {} };
+        for (const row of dayTotals.rows || []) daily.visitors[rangeIndex(dayTotals, row)] += int(row.metricValues?.[0]?.value);
+        for (const row of daySessions.rows || []) {
+            const channel = classifyTrafficSource(row.dimensionValues?.[0]?.value || '', row.dimensionValues?.[1]?.value || '');
+            (daily.channels[channel] ||= [0, 0])[rangeIndex(daySessions, row)] += int(row.metricValues?.[0]?.value);
+        }
+    }
     return {
         configured: true, period, generatedAt,
         current: { ...total[0], leads: leadTotals[0] },
         previous: { ...total[1], leads: leadTotals[1] },
         channels: [...channels.values()],
+        ...(daily && { daily }),
     };
 }
 

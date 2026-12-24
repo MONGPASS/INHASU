@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { dashboardAnswerRate, dashboardAvailability, dashboardBookingSplit, dashboardDailyNew, dashboardDate, dashboardNumber, dashboardPeriod,
+import { dashboardAnswerRate, dashboardAvailability, dashboardDailyNew, dashboardDate, dashboardNumber, dashboardPeriod,
     dashboardRevenue, dashboardSeoulDate, dashboardShortRange, dashboardTaskCards, dashboardTimestamp, dashboardDepartures, dashboardMonthRange } from '../src/utils/adminDashboard.ts';
 
 const require = createRequire(import.meta.url);
@@ -183,11 +183,6 @@ test('예약 구분·7일 신규 예약·답변 처리율은 받은 자료만으
     const data = fixture();
     data.bookings.push({ ...booking('cancelled', 'product', 900000), status: 'cancelled' },
         { ...booking('waiting', 'quote_booking', null), status: 'reservation_requested', createdAt: '2026-10-09T03:00:00Z' });
-    const split = dashboardBookingSplit(data);
-    assert.equal(split.total, 3, 'cancelled bookings are left out');
-    assert.deepEqual(split.confirmed, { count: 2, amount: 3300000 });
-    assert.deepEqual(split.waiting, { count: 1, amount: null });
-
     const days = dashboardDailyNew(data);
     assert.equal(days.length, 7);
     // Same rule as the server's todayReservations: every booking received that day, cancelled included.
@@ -231,8 +226,8 @@ test('지표 카드는 고른 해의 상담·확정·대기·매출이고 전년
     assert.ok(html.includes('확정대기: 3건'));
     assert.ok(html.includes('확정매출: 15,308,642원') && html.includes('전년 같은 달 2,000,000원'));
     for (const href of ['/admin/quote-desk/builder', '/admin/reservations', '/admin/calendar', '/admin/quote-desk/inbox']) assert.ok(html.includes(`href="${href}"`), href);
-    for (const title of ['월별 실적 비교', '연도별 매출 비교', '출발 준비 현황', '유입 경로', '예약 구성', '최근 예약', '견적 문의']) assert.ok(html.includes(title), title);
-    assert.ok(!html.includes('오늘 처리할 일'));
+    for (const title of ['월별 실적 비교', '연도별 매출 비교', '출발 준비 현황', '유입 경로', '최근 예약', '견적 문의']) assert.ok(html.includes(title), title);
+    for (const gone of ['오늘 처리할 일', '예약 구성']) assert.ok(!html.includes(gone), gone);
 });
 
 test('비교표는 11월부터 10월까지 세 해를 보여 주고 자료 없는 달을 0으로 적지 않는다', () => {
@@ -245,8 +240,8 @@ test('비교표는 11월부터 10월까지 세 해를 보여 주고 자료 없�
     assert.deepEqual(sales.map(r => r[0]), ['2027년', '2026년', '2025년']);
     assert.deepEqual(sales[0].slice(1, 5), ['7,654,321', '7,654,321', '—', '—']);
     assert.deepEqual([sales[1][1], sales[1][12], sales[1][13], sales[1][14]], ['0', '—', '20,000,000', '▲ 67%'], 'a real 0 stays 0, a missing month is —');
-    // 출발 준비·예약·문의 칸은 월별 표와 연도별 표 사이에 있다(2026-12-24 오너 요청).
-    assert.ok(monthly.includes('출발 준비 현황') && monthly.includes('견적 문의'));
+    // 순서는 카드 → 출발 준비·예약·문의 칸 → 월별 표 → 연도별 표(2026-12-24 오너 요청).
+    assert.ok(html.indexOf('출발 준비 현황') < html.indexOf('월별 실적 비교</h2>') && html.indexOf('견적 문의</h2>') < html.indexOf('월별 실적 비교</h2>'));
     const yearly = html.slice(html.indexOf('연도별 매출 비교</h2>'));
     assert.ok(yearly.includes('120명') && yearly.includes('▲ 20%') && yearly.includes('진행 중'));
 });

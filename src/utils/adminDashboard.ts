@@ -110,16 +110,6 @@ export function dashboardRevenue(data: AdminWorkspaceData | null, period: Revenu
     return { value: sold.reduce((total, b) => total + (b.totalAmount ?? 0), 0), range };
 }
 
-/** Confirmed vs waiting bookings; an unknown amount makes that group's total unavailable, never zero. */
-export function dashboardBookingSplit(data: AdminWorkspaceData | null) {
-    const bookings = data?.bookings.filter(b => b.status !== 'cancelled') || [];
-    const group = (name: DashboardBookingGroup) => {
-        const list = bookings.filter(b => dashboardBookingGroup(b.status) === name);
-        return { count: list.length, amount: list.some(b => b.totalAmount === null) ? null : list.reduce((total, b) => total + (b.totalAmount ?? 0), 0) };
-    };
-    return { total: bookings.length, confirmed: group('confirmed'), waiting: group('waiting') };
-}
-
 /** New bookings per Korean-time reception day for the 7 days ending today, oldest first. */
 export function dashboardDailyNew(data: AdminWorkspaceData | null): { key: string; label: string; count: number; today: boolean }[] {
     if (!data || !isDateKey(data.today)) return [];

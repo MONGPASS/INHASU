@@ -28,8 +28,16 @@
 .tone3 { background: var(--adm-tag-lime-solid); }
 .toneRest { background: var(--adm-gray-300); }
 
+/* 전날 비교(어제와 그제) */
+.daily { display: flex; flex-wrap: wrap; gap: var(--adm-space-1) var(--adm-space-3); margin: 0; font-size: var(--adm-fs-small); color: var(--adm-text-2); }
+.daily b { color: var(--adm-ink); }
+.up { font-weight: var(--adm-fw-bold); color: var(--adm-accent-strong); }
+.fall, .same { color: var(--adm-text-2); }
+.rowHead { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: var(--adm-space-2-5); font-size: var(--adm-fs-caption); color: var(--adm-text-3); text-align: right; }
+.day { text-align: right; white-space: nowrap; color: var(--adm-text-2); }
+
 .list { display: flex; flex-direction: column; gap: var(--adm-space-2-5); margin: 0; padding: 0; list-style: none; }
-.row { display: grid; grid-template-columns: 12px minmax(0, 1fr) 48px 64px; align-items: center; gap: var(--adm-space-2-5); font-size: var(--adm-fs-small); color: var(--adm-ink); }
+.row { display: grid; grid-template-columns: 12px minmax(0, 1fr) 40px 56px 96px; align-items: center; gap: var(--adm-space-2-5); font-size: var(--adm-fs-small); color: var(--adm-ink); }
 .dot { width: 10px; aspect-ratio: 1; border-radius: var(--adm-radius-pill); }
 .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .share { text-align: right; color: var(--adm-text-2); }

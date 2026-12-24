@@ -135,3 +135,16 @@ test('유입 경로 기간은 오늘·어제·7일·30일·90일이고 각각 �
     for (const period of ['today', 'yesterday', '7d', '30d', '90d']) assert.ok(isTrafficPeriod(period), period);
     for (const period of ['1d', '365d', '', 'constructor']) assert.ok(!isTrafficPeriod(period), period);
 });
+
+test('전날 비교는 고른 기간과 관계없이 하루가 끝난 어제와 그제를 쓴다', () => {
+    for (const period of ['today', '30d']) for (const request of trafficReportRequest(period).requests.slice(3))
+        assert.deepEqual(request.dateRanges, [{ startDate: 'yesterday', endDate: 'yesterday' }, { startDate: '2daysAgo', endDate: '2daysAgo' }]);
+    const day = { dimensionHeaders: [{ name: 'dateRange' }], rows: [row(['date_range_0'], [12]), row(['date_range_1'], [8])] };
+    const sources = { dimensionHeaders: [{ name: 'sessionSource' }, { name: 'sessionMedium' }, { name: 'dateRange' }], rows: [
+        row(['naver', 'organic', 'date_range_0'], [5]), row(['m.search.naver.com', 'referral', 'date_range_0'], [2]), row(['naver', 'organic', 'date_range_1'], [3]),
+        row(['facebook', 'social', 'date_range_1'], [4]),
+    ] };
+    const data = buildTrafficData('30d', [...gaReports(), day, sources], '2026-12-24T01:00:00.000Z');
+    assert.deepEqual(data.daily, { visitors: [12, 8], channels: { '네이버 검색': [7, 3], '페이스북': [0, 4] } });
+    assert.equal(buildTrafficData('30d', gaReports(), '').daily, undefined, '비교 자료가 없으면 0으로 꾸미지 않는다');
+});
