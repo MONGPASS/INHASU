@@ -124,7 +124,7 @@ export function DesignItinerary({ product, variant = 'desktop', collapsible = fa
         return {
             groups: all,
             views: dayViews,
-            photos: arrangeDayPhotos(dayViews, shownInCommonDesign(product, all)),
+            photos: arrangeDayPhotos(dayViews, shownInCommonDesign(product, all), undefined, isWinterTour(product.name)),
             legacy: blocks.length === 0 ? (product.itineraryImages ?? []) : [],
         };
     }, [product]);

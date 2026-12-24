@@ -209,6 +209,11 @@ test('일정표 사진은 같은 장소의 큰 사진으로, 한 상품에서 �
     // 상품 소개에 나온 사진은 다시 쓰지 않는다
     const again = photos.arrangeDayPhotos(views, new Set(['terelj-turtle']));
     assert.ok(!JSON.stringify(again).includes('itinerary/terelj-turtle.webp'));
+    // 겨울 상품은 같은 장소의 눈 풍경을 먼저, 상품 소개에 나온 것은 빼고
+    const spa = model.buildDayViews([block('1', '쳉헤르 온천', '온천욕'), block('2', '테를지', '거북바위 관람')], {});
+    const snow = photos.arrangeDayPhotos(spa, new Set(['snow-tub']), [], true);
+    assert.ok(snow[0].top[0].image.includes('snow-steam') && snow[1].main.image.includes('snow-turtle'));
+    assert.ok(!JSON.stringify(photos.arrangeDayPhotos(spa)).includes('snow-') && !JSON.stringify(snow).includes('snow-tub'));
     for (let n = 1; n <= 7; n++) assert.equal(photos.cardRows(n).reduce((a, b) => a + b, 0), n);
 });
 
@@ -217,6 +222,7 @@ test('일정표 사진 파일이 모두 있다', async () => {
     const source = await readFile(`${base}/itineraryPhotos.ts`, 'utf8');
     const names = new Set([...source.matchAll(/\bn: '([\w/-]+)'/g)].map(m => m[1]));
     for (const name of names) {
+        if (new RegExp(`n: '${name}', url: `).test(source)) continue;
         if (name.includes('/')) {
             const widths = source.match(new RegExp(`'${name}': \\[([\\d, ]+)\\]`))[1].split(', ');
             for (const w of widths) assert.ok(existsSync(`public/img/${name}-${w}.webp`), `${name}-${w}`);

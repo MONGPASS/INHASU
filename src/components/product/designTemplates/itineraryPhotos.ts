@@ -10,6 +10,8 @@ import { isRoutine, type DayView, type Scene } from './itineraryDayModel';
 interface Shot {
     /** public/img/itinerary의 이름. ‘/’가 들어 있으면 테마 페이지 사진 */
     n: string;
+    /** 관리자에 이미 올린 사진이면 그 주소 */
+    url?: string;
     /** 사진에서 보일 자리(object-position) */
     pos?: string;
     /** 카드 문구 — 두 줄이면 위·아래에 하나씩 */
@@ -171,6 +173,22 @@ const SIGHTS: { test: RegExp; shots: Shot[] }[] = [
     { test: /광장/, shots: [{ n: 'ub-square', pos: '52% 50%', cap: ['도시의 중심, 수흐바타르 광장'] }] },
     { test: /자이[승슨]/, shots: [{ n: 'ub-zaisan', pos: '50% 75%', cap: ['도시가 한눈에 보이는 언덕', '자이승 전망대'] }] },
 ];
+/** 겨울 상품에서 먼저 쓰는 눈 풍경 — 장소를 아는 사진만 적는다 */
+const HOT_SPRING = '산과 숲에 둘러싸인 골짜기에서 솟아나는 천연 온천이에요.\n노천탕에 느긋하게 몸을 담그고\n장거리 이동의 피로를 풀어 보세요.';
+const SNOW: Record<string, PlaceShots> = {
+    TSENKHER: {
+        top: [{ n: 'snow-tub', pos: '50% 70%', same: 'snow-tub' }, { n: 'snow-steam', pos: '50% 62%', same: 'snow-steam' }, { n: 'snow-bath', pos: '50% 50%', same: 'snow-bath' }],
+        main: [
+            { n: 'snow-hotspring', url: '/api/images/products/3ffe8e42-6251-406c-9af1-856cfae18520_v1_1920x1275_320-640-960-1280.webp', same: 'snow-hotspring', title: '숲으로 둘러싸인 천연 온천, 쳉헤르 온천', text: HOT_SPRING },
+            { n: 'snow-pool', url: '/api/images/products/9126abd6-9c31-45d8-9ae1-4c89ad405abb_v1_1200x896_320-640-960.webp', same: 'snow-pool', title: '숲으로 둘러싸인 천연 온천, 쳉헤르 온천', text: HOT_SPRING },
+        ],
+        cards: [{ n: 'snow-bath', cap: ['눈꽃 숲 앞의 온천'], same: 'snow-bath' }, { n: 'snow-steam', pos: '50% 60%', cap: ['김이 오르는 노천온천'], same: 'snow-steam' }],
+    },
+    TERELJ: {
+        top: [], cards: [],
+        main: [{ n: 'snow-turtle', pos: '50% 65%', same: 'snow-turtle', needs: TURTLE, title: '테를지의 명물, 거북바위', text: '오랜 세월 풍화로 만들어진 거대한 ‘거북바위’는\n공원을 지키는 수호신으로 전해지는 명소예요.' }],
+    },
+};
 const TERELJ_RIDE: Shot = { n: 'terelj-riding', cap: ['초원을 말 타고 달려요!'] };
 
 const NIGHTS: (Shot & { at?: string })[] = [
@@ -179,7 +197,7 @@ const NIGHTS: (Shot & { at?: string })[] = [
 ];
 
 /** 폭 1400보다 좁은 사진 */
-const WIDTHS: Record<string, number> = { 'kharkhorin-stupas': 1100, 'kharkhorin-wall': 1100, 'elsen-view': 1080, 'elsen-ride': 1361, 'elsen-sled': 1080, 'elsen-group': 1361, 'khongor-ger-camel': 1100, 'yolyn-flowers': 1100, 'suvarga-edge': 1100 };
+const WIDTHS: Record<string, number> = { 'kharkhorin-stupas': 1100, 'kharkhorin-wall': 1100, 'elsen-view': 1080, 'elsen-ride': 1361, 'elsen-sled': 1080, 'elsen-group': 1361, 'khongor-ger-camel': 1100, 'yolyn-flowers': 1100, 'suvarga-edge': 1100, 'snow-steam': 1080, 'snow-bath': 1080 };
 const THEME_WIDTHS: Record<string, number[]> = {
     'trekking/ridge-view': [480, 960, 1260], 'trekking/terelj-peak': [480, 960, 1920], 'trekking/yeltiin-rocks': [480, 960], 'trekking/turtle-side': [480, 960],
     'trekking/rock-rest': [480, 891], 'trekking/forest-climb': [480, 891], 'trekking/backpack-forest': [480, 831], 'gobi/dune-milkyway': [480, 960, 1800],
@@ -188,6 +206,8 @@ const pathOf = (name: string) => {
     const widths = THEME_WIDTHS[name];
     return widths ? `/img/${name}-${widths[widths.length - 1]}.webp` : `/img/itinerary/${name}.webp`;
 };
+
+const srcOf = (shot: Shot) => shot.url ?? pathOf(shot.n);
 
 /** 우리 사진이면 화면 크기에 맞는 파일 목록(srcset), 저장된 사진이면 없음 */
 export function itineraryPhotoSet(src: string): string | undefined {
@@ -213,11 +233,11 @@ const MAX_CARDS = 7;
  * 모든 일차의 사진을 함께 고른다. shown은 같은 화면의 상품 소개에 이미 나온 사진(이름 또는 주소).
  * 같은 여행지에 여러 날 머물면 그 여행지 사진을 날마다 나눠 쓴다.
  */
-export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = new Set(), spots: RepresentativeSpotSnapshot[] = []): DayPhotos[] {
+export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = new Set(), spots: RepresentativeSpotSnapshot[] = [], winter = false): DayPhotos[] {
     const used = new Set<string>();
     const every = views.flatMap(view => view.lines.map(line => line.text)).join(' / ');
-    const free = (shot: Shot, titles: string) => !used.has(shot.n) && !(shot.same && shown.has(shot.same)) && (!shot.needs || shot.needs.test(titles)) && !shot.unless?.test(every);
-    const take = <T extends Shot>(shot: T): T => { used.add(shot.n); return shot; };
+    const free = (shot: Shot, titles: string) => !used.has(shot.n) && !(shot.same && shown.has(shot.same)) && !(shot.url && (used.has(shot.url) || shown.has(shot.url))) && (!shot.needs || shot.needs.test(titles)) && !shot.unless?.test(every);
+    const take = <T extends Shot>(shot: T): T => { used.add(shot.n); if (shot.url) used.add(shot.url); return shot; };
     const freeSaved = (src?: string): src is string => !!src && !used.has(src) && !shown.has(src);
     const takeSaved = (src: string) => { used.add(src); return src; };
 
@@ -232,7 +252,8 @@ export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = 
     const order = [...views.keys()].sort((a, b) => Number(leaving[a]) - Number(leaving[b]) || a - b);
     for (const i of order) {
         const view = views[i], text = titles[i], out = result[i];
-        const lib = PLACES[view.placeEn];
+        const base = PLACES[view.placeEn], snow = winter ? SNOW[view.placeEn] : undefined;
+        const lib = base && snow ? { ...base, top: [...snow.top, ...base.top], main: [...snow.main, ...base.main], cards: [...snow.cards, ...base.cards] } : base;
         const share = <T,>(list: T[], max: number) => list.slice(0, Math.max(0, Math.min(max, Math.ceil(list.length / Math.max(1, visits(i))))));
         const covered: RegExp[] = [];
         const cover = (shot: Shot) => { if (shot.needs) covered.push(shot.needs); };
@@ -241,11 +262,11 @@ export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = 
         const kept = keepOne ? [...(lib?.top ?? []), ...(lib?.cards ?? [])].filter(shot => !shot.needs && free(shot, text)).pop() : undefined;
         const left = (list: Shot[] = []) => list.filter(shot => free(shot, text) && shot.n !== kept?.n);
         const scenery = () => left(lib?.cards.filter(shot => !shot.needs));
-        const addTop = (shot: Shot) => { take(shot); cover(shot); out.top.push({ image: pathOf(shot.n), pos: shot.pos }); };
+        const addTop = (shot: Shot) => { take(shot); cover(shot); out.top.push({ image: srcOf(shot), pos: shot.pos }); };
 
         // 큰 장면
         const main = leaving[i] ? undefined : lib?.main.find(shot => free(shot, text));
-        if (main) { take(main); cover(main); out.main = { title: main.title, description: main.text, image: pathOf(main.n), images: [pathOf(main.n)], pos: main.pos }; }
+        if (main) { take(main); cover(main); out.main = { title: main.title, description: main.text, image: srcOf(main), images: [srcOf(main)], pos: main.pos }; }
 
         // 맨 위 사진
         view.photos.filter(src => isLarge(src) && freeSaved(src)).slice(0, 3).forEach(src => out.top.push({ image: takeSaved(src) }));
@@ -255,9 +276,11 @@ export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = 
         if (out.top.length === 0 && kept) addTop(kept);
 
         // 사진 카드: 그날의 볼거리·활동 → 저장된 활동 사진 → 여행지 풍경
-        const card = (shot: Shot) => { take(shot); cover(shot); out.cards.push({ image: pathOf(shot.n), pos: shot.pos, caption: shot.cap ?? [view.place], images: [pathOf(shot.n)] }); };
+        const card = (shot: Shot) => { take(shot); cover(shot); out.cards.push({ image: srcOf(shot), pos: shot.pos, caption: shot.cap ?? [view.place], images: [srcOf(shot)] }); };
         for (const sight of SIGHTS) {
             if (!sight.test.test(text)) continue;
+            // 겨울에는 눈 덮인 온천 사진이 큰 장면에 있어 여름 온천 사진을 더하지 않는다
+            if (snow && main?.n.startsWith('snow') && sight.shots[0].n === 'tsenkher-pool') { covered.push(sight.test); continue; }
             const inMain = !!main?.needs && main.needs.source === sight.test.source;
             const shot = inMain ? undefined : sight.shots.find(s => free(s, text));
             if (shot) card(shot);
@@ -291,7 +314,7 @@ export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = 
             const saved = view.night.images.find(src => isLarge(src) && freeSaved(src));
             const shot = saved ? undefined : NIGHTS.find(s => (!s.at || s.at === view.placeEn) && free(s, text));
             if (saved) out.night = { ...view.night, image: takeSaved(saved) };
-            else if (shot) { take(shot); out.night = { ...view.night, image: pathOf(shot.n), images: [pathOf(shot.n)], pos: shot.pos }; }
+            else if (shot) { take(shot); out.night = { ...view.night, image: srcOf(shot), images: [srcOf(shot)], pos: shot.pos }; }
         }
     }
     return result;
