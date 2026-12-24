@@ -58,6 +58,13 @@ app.get('/', async (c) => {
         const published = adminView ? '' : " WHERE status = 'active'";
         // Home cards need no long itinerary/detail JSON; keep the initial response small.
         const summary = c.req.query('summary');
+        if (summary === 'staycheck') { // TEMP
+            const rows = await db.prepare("SELECT id, name, category, duration, package_type, status, included, itinerary_blocks FROM products WHERE status IN ('active','soldout') ORDER BY sort_order").all();
+            return c.text((rows.results || []).map((p: any) => [`## ${p.id} | ${p.name} | ${p.category} | ${p.duration} | ${p.package_type} | ${p.status}`,
+                '포함: ' + safeParse(p.included).filter((x: string) => /픽업|샌딩|호텔|게르|숙박|숙소/.test(x)).join(' / '),
+                ...safeParse(p.itinerary_blocks).map((b: any) => b.type === 'dayInfo' ? `D ${b.content.dayLabel} [${b.content.title}] 숙소=${b.content.accommodation} 종류=${b.content.accommodationType} 정원=${b.content.accommodationOccupancy}`
+                    : b.type === 'timeline' && /픽업|샌딩|미팅|체크|숙박|캠프|호텔|게르/.test(`${b.content.title}`) ? `  - ${b.content.time || ''} ${b.content.title}` : '').filter(Boolean)].join('\n')).join('\n'));
+        }
         const fields = summary === '1' ? SUMMARY_COLUMNS
             : summary === 'tour' ? `${SUMMARY_COLUMNS}, description, booking_count, ${MAP_STOPS} AS map_stops`
             : '*';
