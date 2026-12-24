@@ -51,7 +51,7 @@ export function CourseSection({ k, course }: { k: Kit; course: CommonTour['cours
             </div>
             )}
             {course.days.map((day, i) => (
-                <div key={i} data-mo="left" data-d={(i % 5) * 90} style={s(`display:grid; grid-template-columns:72px 1fr 160px¦42px 1fr 78px; gap:26px¦12px; margin-top:${i ? '34px¦22px' : '0px'}; align-items:start`)}>
+                <div key={i} data-mo="left" data-live="" data-seq={i} data-d={(i % 5) * 90} style={s(`display:grid; grid-template-columns:72px 1fr 160px¦42px 1fr 78px; gap:26px¦12px; margin-top:${i ? '34px¦22px' : '0px'}; align-items:start`)}>
                     <div style={s('position:relative; align-self:stretch')}>
                         {i < course.days.length - 1 && <div style={s('position:absolute; left:36.0px¦21.0px; top:72px¦42px; bottom:-34px¦-22px; width:3px; margin-left:-1.5px; background:#DDF5EE')}>
                             <div className="trail" style={s(`width:100%; height:100%; background:#06C4A0; animation-delay:${(i * 1.1).toFixed(1)}s`)} />

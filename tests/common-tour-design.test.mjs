@@ -163,3 +163,14 @@ test('겨울왕국만 예전 상세로 두고 새 상품은 공통 디자인을 
     assert.equal(usesCommonDesign({ id: 'prod-1795610605255' }), true);
     assert.equal(usesCommonDesign({ id: 'prod-new' }), true);
 });
+
+test('되풀이 움직임은 모두 그 화면을 볼 때 시작하는 목록에 있다', () => {
+    const css = readFileSync('src/components/product/commonDesign/commonDesign.css', 'utf8');
+    const motion = readFileSync('src/components/product/commonDesign/motion.ts', 'utf8');
+    const listed = motion.match(/const LOOPS = '([^']+)'/)[1].split(',');
+    const paused = css.match(/:is\(([^)]+)\):not\(\[data-run\],\[data-run\] \*\)\{animation-play-state:paused\}/)[1].split(',');
+    const looping = [...css.matchAll(/^\.ctd (\.[a-z]+)(?: path)?\{[^}]*animation:[^}]*infinite/gm)].map((m) => m[1]);
+    assert.ok(looping.length >= 14);
+    for (const name of looping) assert.ok(listed.includes(name) && paused.some((item) => item.split(' ')[0] === name), name);
+    assert.equal(paused.length, listed.length);
+});

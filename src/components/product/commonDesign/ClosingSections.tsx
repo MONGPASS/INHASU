@@ -26,7 +26,7 @@ export function NightSection({ k }: { k: Kit }) {
     const { s, Pic } = k;
     return (
     <section style={s('background:#02100E')}>
-        <div style={s('position:relative; height:760px¦440px; overflow:hidden')}>
+        <div data-live="" style={s('position:relative; height:760px¦440px; overflow:hidden')}>
             <Pic h="900¦480" className="kb" n="milkyway-gers" alt="은하수 아래 나란히 선 게르" style={s('position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:44% 60%; filter:brightness(1.2)')} />
             <div style={s('position:absolute; inset:0; background:radial-gradient(ellipse 60% 34% at 50% 44%,rgba(2,16,14,.5),rgba(2,16,14,0)),linear-gradient(rgba(2,16,14,0) 70%,rgba(2,16,14,.5))')} />
             {[

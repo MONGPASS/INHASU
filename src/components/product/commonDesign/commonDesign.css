@@ -45,6 +45,10 @@
 @keyframes ctd-shoot{0%{opacity:0;transform:rotate(24deg) translateX(0)}3%{opacity:1}12%,100%{opacity:0;transform:rotate(24deg) translateX(420px)}}
 .ctd .shoot{animation:ctd-shoot 7s ease-in infinite}
 
+/* 그 화면을 볼 때만 움직인다: motion.ts가 data-run을 붙인 자리(또는 그 안)만 돌고, 그 전에는 첫 모습으로 멈춰 있다. */
+.ctd[data-motion] :is(.kb,.whypop,.whybar,.whyshine,.tenline,.tenstar,.nox path,.nohit,.bob,.track,.dasha,.dashb,.ping,.trail,.thumb,.shoot){animation-fill-mode:backwards}
+.ctd[data-motion] :is(.kb,.whypop,.whybar,.whyshine,.tenline,.tenstar,.nox path,.nohit,.bob,.track,.dasha,.dashb,.ping,.trail,.thumb,.shoot):not([data-run],[data-run] *){animation-play-state:paused}
+
 .ctd .gt::-webkit-scrollbar{display:none}
 .ctd .gp{transition:opacity .35s}
 .ctd .gb{background:transparent;color:#50565B;transition:background .25s,color .25s}
