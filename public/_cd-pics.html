@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>pics</title><style>body{font:11px sans-serif;margin:4px}img{height:88px;margin:1px;vertical-align:top}div{white-space:nowrap}</style><div id="o">loading</div><script>
+const J=v=>{try{return typeof v==='string'?JSON.parse(v):v}catch{return null}};
+(async()=>{const q=new URLSearchParams(location.search);const ps=await (await fetch('/api/products')).json();let h='';const f=q.get('f')||'';
+for(const p of ps){ if(p.status!=='active'||!(p.id+p.name+p.category).match(new RegExp(f)))continue;
+ const it=J(p.itineraryBlocks??p.itinerary_blocks)||[],db=J(p.detailBlocks??p.detail_blocks)||[],sp=J(p.representativeSpots??p.representative_spots)||[];
+ let a=[];if(q.has('m'))a.push(...(J(p.mainImages??p.main_images)||[]));
+ if(q.has('b'))a.push(...db.filter(b=>b.type==='image').map(b=>b.content));
+ if(q.has('e'))for(const b of it){const c=b.content||{};if(b.type==='dayInfo')a.push(c.heroImage,...(c.galleryImages||[]));else a.push(...(c.images||[]).slice(0,1))}
+ if(q.has('s'))a.push(...sp.flatMap(s=>[s.img,...(s.subImgs||[])]));
+ a=[...new Set(a.filter(Boolean))];
+ h+='<div>'+p.id.slice(-8)+' '+p.name+' '+a.length+'<br>'+a.slice(0,q.get('n')||14).map(u=>'<img src="'+u+'">').join('')+'</div>'}
+document.getElementById('o').innerHTML=h})()
+</script>
