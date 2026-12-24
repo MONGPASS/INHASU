@@ -1,3 +1,4 @@
+import PhotoReview from "./pages/PhotoReview";
 import { Routes, Route, Navigate, matchPath, useLocation } from 'react-router-dom'
 import { useEffect, Suspense, lazy } from 'react'
 import { Layout } from './components/layout/Layout'
@@ -137,6 +138,7 @@ function App() {
         {!isAdminRoute && !isGuidePrintRoute && !isContractPreview && <FloatingConsultation />}
         <Suspense fallback={<PageLoader />}>
           <Routes>
+            <Route path="/photo-review" element={<PhotoReview />} />
             <Route path="/login" element={<Login />} />
             <Route path="/" element={
               <Layout>
