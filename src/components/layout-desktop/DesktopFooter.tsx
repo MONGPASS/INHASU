@@ -33,7 +33,7 @@ const COLUMNS: { h: string; items: FooterLink[] }[] = [
     {
         h: '회사',
         items: [
-            { label: '회사 소개', path: '/about' },
+            { label: '여행사 소개', path: '/about' },
             { label: '여행 후기', path: '/reviews' },
             { label: '자주 묻는 질문', path: '/faq' },
             { label: '카카오톡 문의', href: KAKAO_CHANNEL_CHAT_URL },
@@ -92,7 +92,7 @@ const KoreaFlag = ({ height = 16 }: { height?: number }) => (
 
 /** 휴대폰 바닥의 링크 한 줄(디자인 ‘사이트 하단’ 2차 compact). */
 const COMPACT_LINKS: FooterLink[] = [
-    { label: '회사 소개', path: '/about' },
+    { label: '여행사 소개', path: '/about' },
     { label: '여행 후기', path: '/reviews' },
     { label: '자주 묻는 질문', path: '/faq' },
     { label: '카카오톡 문의', href: KAKAO_CHANNEL_CHAT_URL },

@@ -139,7 +139,7 @@ export const PUBLIC_STATIC_META: Record<string, { title: string; description: st
     '/contact': { title: '몽골 여행 상담 문의 | 몽골리아 은하수', description: '몽골 투어 일정, 예약과 결제에 관한 궁금한 점을 한국어로 문의하세요.' },
     '/terms-of-service': { title: '이용약관 | 몽골리아 은하수', description: '몽골리아 은하수 이용약관입니다.' },
     '/privacy-policy': { title: '개인정보처리방침 | 몽골리아 은하수', description: '몽골리아 은하수 개인정보처리방침입니다.' },
-    '/about': { title: '몽골 현지 여행사 소개 | 몽골리아 은하수', description: '한국인 고객을 위한 몽골 현지 여행사 몽골리아 은하수를 소개합니다.' },
+    '/about': { title: '몽골 현지 여행사 소개 | 몽골리아 은하수', description: '2017년에 시작한 몽골 현지 여행사 몽골리아 은하수. 한국어 가이드와 차량, 숙소를 몽골 현지에서 직접 준비하고 고비사막·홉스골·중앙몽골·테를지를 함께 여행해요.' },
     '/guide-apply': { title: '가이드 지원 | 몽골리아 은하수', description: '몽골리아 은하수 가이드 지원 안내입니다.' },
 };
 
