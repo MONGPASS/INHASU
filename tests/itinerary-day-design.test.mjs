@@ -176,3 +176,52 @@ test('저장된 숙소와 실제 숙소의 종류가 다르면 그 숙소의 사
     assert.deepEqual(model.stayView({ ...camp, title: '홉스골 호수' }, 'full'), { label: '고급게르', tags: [], images: [], subtitle: '', description: '', address: '' });
     assert.deepEqual(model.stayView({ ...camp, title: '홉스골 호수' }, 'value').images, ['/camp.webp']);
 });
+
+const line = (text, note = '') => ({ text, note });
+test('짧은 준비 항목만 순서 그대로 한 줄로 모은다', () => {
+    const join = (...lines) => model.joinShortLines(lines).map(row => row.text);
+    assert.deepEqual(join(line('가이드 미팅'), line('유심'), line('환전'), line('장보기'), line('승마 체험')), ['가이드 미팅', '유심 · 환전 · 장보기', '승마 체험']);
+    // 설명이 있는 항목은 합치지 않고, 어떤 항목도 빠지거나 순서가 바뀌지 않는다
+    const source = [line('유심'), line('환전', '시내에서 바꿔요'), line('장보기'), line('칭기스칸 기마동상 관람'), line('캠핑장 체크인'), line('저녁 식사')];
+    const copy = structuredClone(source);
+    const rows = model.joinShortLines(source);
+    assert.deepEqual(rows.flatMap(row => row.text.split(' · ')), source.map(row => row.text));
+    assert.ok(rows.some(row => row.text === '환전' && row.note === '시내에서 바꿔요'));
+    assert.deepEqual(source, copy, '저장된 일정은 그대로다');
+});
+
+test('일정표 사진은 같은 장소의 큰 사진으로, 한 상품에서 한 번만', async () => {
+    const photos = await load(`${base}/itineraryPhotos.ts`);
+    const block = (id, title, ...events) => ({ dayInfo: { id, dayLabel: id, title, heroImage: '/low' }, events: events.map(e => item(e, '', [`/low-${e}`])) });
+    const views = model.buildDayViews([
+        block('1', '공항 · 테를지국립공원', '유심', '장보기', '칭기스칸 기마동상 관람', '거북바위 관람', '승마 체험', '은하수 헌팅'),
+        block('2', '테를지 · 홉스골', '모터보트 체험', '열트산 트레킹'),
+        block('3', '이름 없는 곳', '산책'),
+        block('4', '테를지 · 공항', '조식 후 출발'),
+    ], {});
+    const list = photos.arrangeDayPhotos(views);
+    const all = list.flatMap(d => [...d.top, ...d.cards, d.main, d.night].filter(Boolean).map(p => p.image));
+    assert.equal(new Set(all).size, all.length);
+    assert.ok(!all.includes('/low-유심') && !all.includes('/low-장보기'));
+    assert.ok(list[0].top.every(p => p.image.startsWith('/img/')));
+    assert.equal(list[2].top[0].image, '/low', '우리 사진이 없는 곳은 저장된 사진 그대로');
+    assert.ok(!all.some(src => src.includes('terelj-rocks')), '열트산과 같은 사진은 겹치지 않는다');
+    // 상품 소개에 나온 사진은 다시 쓰지 않는다
+    const again = photos.arrangeDayPhotos(views, new Set(['terelj-turtle']));
+    assert.ok(!JSON.stringify(again).includes('itinerary/terelj-turtle.webp'));
+    for (let n = 1; n <= 7; n++) assert.equal(photos.cardRows(n).reduce((a, b) => a + b, 0), n);
+});
+
+test('일정표 사진 파일이 모두 있다', async () => {
+    const { existsSync, readdirSync } = await import('node:fs');
+    const source = await readFile(`${base}/itineraryPhotos.ts`, 'utf8');
+    const names = new Set([...source.matchAll(/\bn: '([\w/-]+)'/g)].map(m => m[1]));
+    for (const name of names) {
+        if (name.includes('/')) {
+            const widths = source.match(new RegExp(`'${name}': \\[([\\d, ]+)\\]`))[1].split(', ');
+            for (const w of widths) assert.ok(existsSync(`public/img/${name}-${w}.webp`), `${name}-${w}`);
+        } else for (const end of ['', '-700']) assert.ok(existsSync(`public/img/itinerary/${name}${end}.webp`), name + end);
+    }
+    const unused = readdirSync('public/img/itinerary').filter(f => !names.has(f.replace(/(-700)?\.webp$/, '')));
+    assert.deepEqual(unused, []);
+});

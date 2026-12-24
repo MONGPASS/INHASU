@@ -59,12 +59,6 @@ app.get('/', async (c) => {
         const published = adminView ? '' : " WHERE status = 'active'";
         // Home cards need no long itinerary/detail JSON; keep the initial response small.
         const summary = c.req.query('summary');
-        if (summary === 'linecheck') { // TEMP
-            const rows = await db.prepare("SELECT id, name, package_type, itinerary_blocks FROM products WHERE status IN ('active','soldout') ORDER BY sort_order").all();
-            return c.text((rows.results || []).map((p: any) => [`## ${p.id} | ${p.name} | ${p.package_type}`,
-                ...safeParse(p.itinerary_blocks).map((b: any) => b.type === 'dayInfo' ? `D ${b.content.title}`
-                    : b.type === 'timeline' ? `- ${b.content.time || ''}|${b.content.title || ''}|${(b.content.description || '').trim().length}|${(b.content.images || []).length}|${b.content.badge || ''}` : '').filter(Boolean)].join('\n')).join('\n'));
-        }
         const short = summary === '1' || summary === 'tour';
         const fields = summary === '1' ? `${SUMMARY_COLUMNS}, ${STAY_COLUMNS}`
             : summary === 'tour' ? `${SUMMARY_COLUMNS}, ${STAY_COLUMNS}, description, booking_count, ${MAP_STOPS} AS map_stops`

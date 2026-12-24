@@ -41,7 +41,7 @@ const PLACES: Record<string, PlaceShots> = {
     KHUVSGUL: {
         covers: /호수/,
         top: [
-            { n: 'khuvsgul-view', same: 'khuvsgul/lake-overlook' }, { n: 'khuvsgul-boat', pos: '50% 58%', same: 'khuvsgul/lake-speedboat', needs: /보트/ }, { n: 'khuvsgul-grazing' },
+            { n: 'khuvsgul-boat', pos: '50% 58%', same: 'khuvsgul/lake-speedboat', needs: /보트/ }, { n: 'khuvsgul-grazing' },
             { n: 'khuvsgul-spring' }, { n: 'khuvsgul-riders', same: 'horse/lakeside-ride', needs: RIDE }, { n: 'khuvsgul-clear', same: 'khuvsgul/lake-clear' },
         ],
         main: [
