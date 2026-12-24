@@ -59,29 +59,6 @@ app.get('/', async (c) => {
         const published = adminView ? '' : " WHERE status = 'active'";
         // Home cards need no long itinerary/detail JSON; keep the initial response small.
         const summary = c.req.query('summary');
-        if (summary === 'starcheck') { // TEMP: 이미 공개 응답에 있는 문구에서 호텔 등급 표현만 찾는다
-            const out: string[] = [];
-            const re = /[45] ?성|네 ?성|사성급|특급|star hotel/gi;
-            const walk = (path: string, v: any, title = ''): void => {
-                if (typeof v === 'string') {
-                    if (/^\s*[[{]/.test(v)) { try { const j = JSON.parse(v); if (j && typeof j === 'object') return walk(path, j, title); } catch { /* text */ } }
-                    const t = v.replace(/data:[^"')]+/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
-                    for (const m of t.matchAll(re)) out.push(`${path} {${title}}: …${t.slice(Math.max(0, m.index! - 90), m.index! + 90)}…`);
-                } else if (Array.isArray(v)) v.forEach((x, i) => walk(`${path}[${i}]`, x, title));
-                else if (v && typeof v === 'object') { const tt = v.dest || (v.dayLabel ? `${v.dayLabel} ${v.title}` : '') || title; for (const [k, x] of Object.entries(v)) walk(`${path}.${k}`, x, String(tt)); }
-            };
-            for (const [name, sql] of [
-                ['products', "SELECT * FROM products WHERE status IN ('active','soldout')"],
-                ['magazines', 'SELECT * FROM magazines WHERE is_active = 1'], ['settings', 'SELECT * FROM settings'],
-                ['faqs', 'SELECT * FROM faqs'], ['categories', 'SELECT * FROM categories'], ['banners', 'SELECT * FROM banners'],
-                ['promotions', 'SELECT * FROM promotions WHERE is_active = 1'],
-                ['kv', "SELECT * FROM kv WHERE k IN ('courses','snippets','spots')"],
-            ]) {
-                try { for (const r of ((await db.prepare(sql).all()).results || []) as any[]) walk(`${name}/${r.name || r.title || r.key || r.k || r.id}`, r); out.push(`-- ${name} ok`); }
-                catch (e: any) { out.push(`-- ${name} FAIL ${e.message}`); }
-            }
-            return c.text(out.join('\n'));
-        }
         const short = summary === '1' || summary === 'tour';
         const fields = summary === '1' ? `${SUMMARY_COLUMNS}, ${STAY_COLUMNS}`
             : summary === 'tour' ? `${SUMMARY_COLUMNS}, ${STAY_COLUMNS}, description, booking_count, ${MAP_STOPS} AS map_stops`
