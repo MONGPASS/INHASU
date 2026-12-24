@@ -1,0 +1,60 @@
+/**
+ * 공통 상품 디자인이 쓰는 여행지·볼거리·체험 자료.
+ * 문구·사진은 오너 디자인(Claude Design ‘상품 상세’ 중앙몽골·고비 판) 값이고, 디자인에 없는 지역은 대표 명소에 등록된 소개를 줄인 것이다.
+ * en은 일정표(itineraryDayModel의 findPlace)가 돌려주는 영문 지명과 같아야 한다.
+ */
+export const PLACES = {
+    ULAANBAATAR: { name: '울란바토르', noun: '', line: '', at: [106.917, 47.921] },
+    ERDENET: { name: '에르덴트', noun: '', line: '', at: [104.08, 49.03] },
+    MURUN: { name: '므릉', noun: '', line: '', at: [100.16, 49.64] },
+    'KHONGORYN ELS': { name: '홍고린엘스', noun: '사막', line: '길이 약 100km, 높이 최대 300m의 모래언덕', photo: 'khongor', pos: '50% 60%', at: [102.15, 43.76] },
+    'YOLYN AM': { name: '욜링암', noun: '협곡', line: '여름에도 얼음이 남는 독수리 계곡', winterLine: '바위산 사이로 이어지는 독수리 계곡', photo: 'yolyn-horses', pos: '50% 70%', at: [104.06, 43.49] },
+    BAYANZAG: { name: '바양작', noun: '붉은 절벽', line: '석양에 붉게 타오르는 절벽', photo: 'bayanzag', at: [103.73, 44.14] },
+    'TSAGAAN SUVARGA': { name: '차강소브라가', noun: '하얀 절벽', line: '몽골의 그랜드캐년이라 불리는 하얀 절벽', photo: 'tsagaan-suvarga', pos: '50% 60%', at: [105.78, 44.6] },
+    'BAGA GAZRIIN CHULUU': { name: '바가가즈링촐로', noun: '바위 지대', line: '초원 위에 솟은 화강암 바위', photo: 'baga-gazriin', at: [106.05, 46.2] },
+    'IKH GAZRIIN CHULUU': { name: '이흐가즈링촐로', noun: '바위 지대', line: '기암괴석이 숨어 있는 오지', photo: 'ikh-gazriin', pos: '50% 60%', at: [107.05, 45.52] },
+    TSENKHER: { name: '쳉헤르 온천', noun: '온천', line: '숲속에서 솟는 약 87℃의 천연 온천', photo: 'tsenkher', at: [101.73, 47.19] },
+    'ELSEN TASARKHAI': { name: '미니사막', noun: '사막', line: '고비까지 가지 않아도 되는 엘승타사르하이', photo: 'mini-gobi', pos: '50% 70%', at: [103.66, 47.33] },
+    'ORKHON FALLS': { name: '오르홍 폭포', noun: '폭포', line: '초원 한가운데 약 20m를 떨어지는 폭포', photo: 'orkhon-falls', at: [101.96, 46.79] },
+    KHARKHORIN: { name: '하르허링', noun: '옛 수도', line: '13세기 몽골 제국의 수도', photo: 'kharkhorin', at: [102.845, 47.45] },
+    'UGII LAKE': { name: '어기호수', noun: '호수', line: '초록 초원과 파란 호수가 맞닿은 곳', winterLine: '눈 덮인 초원 사이의 고요한 호수', photo: 'ugii-lake', at: [102.77, 47.79] },
+    KHUVSGUL: { name: '홉스골 호수', noun: '호수', line: '‘몽골의 바다’라 불리는 맑은 호수', winterLine: '꽁꽁 얼어붙은 ‘몽골의 바다’', photo: 'khuvsgul/lake-overlook', at: [100.17, 50.9] },
+    TERELJ: { name: '테를지 국립공원', noun: '초원', line: '거북바위와 초원, 강이 어우러진 곳', photo: 'terelj-turtle', at: [107.75, 48.17] },
+    'TSETSEE GUN': { name: '체체궁산', noun: '능선', line: '복드칸 산맥의 숲길을 따라 오르는 산', at: [106.95, 47.55] },
+    YAMAAT: { name: '야마트산', noun: '능선', line: '야생화와 기암괴석 사이로 걷는 능선' },
+    YOLT: { name: '열트산', noun: '능선', line: '자작나무 숲과 초원을 지나는 산길' },
+};
+/** 제목의 낱말을 고르는 순서 — 앞에 있는 것부터 */
+export const NOUN_ORDER = ['협곡', '온천', '옛 수도', '폭포', '능선', '하얀 절벽', '붉은 절벽', '바위 지대', '사막', '초원', '호수'];
+/** 일정 항목에 적힌 볼거리 — 들르는 날의 한 줄 소개와 여행지 칸에 쓴다 */
+export const SIGHTS = [
+    { name: '거북바위', short: '거북바위', line: '거북을 꼭 닮은 화강암 바위', test: /거북바위/, photo: 'ger-turtle-rock' },
+    { name: '아리야발 사원', short: '아리야발 사원', line: '산속에 자리한 명상과 힐링의 사원', test: /아리[야아]?발/, photo: 'trekking/ariyabal-temple' },
+    { name: '칭기즈칸 기마동상', short: '칭기즈칸 기마동상', line: '높이 40m의 스테인리스 기마상', test: /기마\s*동[상산]|기마상/ },
+    { name: '에르덴조 사원', short: '에르덴조 사원', line: '하르허링의 불교 역사가 담긴 사원', test: /에르덴조/, photo: 'central/erdene-gate' },
+    { name: '수흐바타르 광장', short: '수흐바타르 광장', line: '울란바토르의 중심이 되는 광장', test: /(?:칭기[스즈]칸|수흐바타르)\s*광장/ },
+    { name: '자이승 전망대', short: '자이승 전망대', line: '울란바토르 시내가 한눈에 들어오는 언덕', test: /자이[승슨]/ },
+];
+export const EXPERIENCES = [
+    { word: '낙타 타기', title: '낙타 타기', line: '쌍봉낙타와 사막을 느긋하게', test: /낙타/, photo: 'camels', at: 'KHONGORYN ELS' },
+    { word: '낙타 타기', title: '낙타 타기', line: '초원과 사막 사이를 느긋하게', test: /낙타/, photo: 'camel-ride' },
+    { word: '모래썰매', title: '모래썰매', line: '모래언덕을 단숨에', test: /모래썰매|샌드보드/, photo: 'sand-sledding' },
+    { word: '모래언덕 오르기', title: '모래언덕 오르기', line: '정상에서 만나는 사막 풍경', test: /모래언덕\s*등산/, photo: 'dune-sunset' },
+    { word: '협곡 트레킹', title: '욜링암 트레킹', line: '독수리 계곡 속으로 천천히', test: /욜[링린]암.*트[레래]킹/, photo: 'yolyn-walk' },
+    { word: '절벽 길 걷기', title: '절벽 길 걷기', line: '깎아지른 절벽 사이를 따라', test: /바양작.*(?:탐방|트[레래]킹|관[광람])|차[강간]소브[라락].*(?:관[광람]|트[레래]킹)/, photo: 'bayanzag-traveler', at: 'BAYANZAG' },
+    { word: '온천욕', title: '온천욕', line: '숲속 온천에 몸을 담그고', test: /온천욕/, photo: 'tsenkher-pool' },
+    { word: '모터보트', title: '모터보트', line: '맑은 호수 위를 시원하게', test: /모터\s*보트/, photo: 'khuvsgul/lake-speedboat' },
+    { word: '차탄족 체험', title: '차탄족 체험', line: '순록과 함께 사는 사람들', test: /순록|차탄/, photo: 'khuvsgul/tsaatan-reindeer' },
+    { word: '승마', title: '욜링암 승마', line: '독수리 계곡을 말과 함께', test: /승마/, photo: 'yolyn-riding', at: 'YOLYN AM' },
+    { word: '승마', title: '호숫가 승마', line: '홉스골 호숫가를 말과 함께', test: /승마/, photo: 'khuvsgul/lakeside-horses', at: 'KHUVSGUL' },
+    { word: '승마', title: '초원 승마', line: '끝없는 초원을 말과 함께', test: /승마/, photo: 'horse-group' },
+    { word: '유목민 게르 방문', title: '유목민 게르 방문', line: '따뜻한 차와 이야기', test: /유목민/, photo: 'nomad-family' },
+    { word: '체체궁산 트레킹', title: '체체궁산 트레킹', line: '숲길을 따라 정상까지', test: /체체궁.*트[레래]킹/ },
+    { word: '야마트산 트레킹', title: '야마트산 트레킹', line: '기암괴석 사이 능선을 따라', test: /야마트.*트[레래]킹/ },
+    { word: '열트산 트레킹', title: '열트산 트레킹', line: '자작나무 숲과 초원 사이로', test: /열트.*트[레래]킹/ },
+    { word: '몽골 올레 걷기', title: '몽골 올레 걷기', line: '테를지의 숲과 강을 따라', test: /올레/, photo: 'trekking/pine-gravel' },
+    { word: '18홀 라운드', title: '골프 라운드', line: '초원 위 코스에서 즐기는 18홀', test: /18홀/ },
+    { word: '전통 공연', title: '몽골 전통 공연', line: '마두금 연주와 흐미, 전통 춤', test: /(?:전통|민속)\s*공연/ },
+    { word: '캠프파이어', title: '캠프파이어', line: '별 아래 불가에서', test: /캠프\s*파이어/, photo: 'campfire' },
+    { word: '은하수 헌팅', title: '은하수 헌팅', line: '불빛 없는 밤하늘 아래에서', test: /은하수/, photo: 'perk-milkyway' },
+];

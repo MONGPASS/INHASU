@@ -1,0 +1,66 @@
+/* 모든 상품이 함께 쓰는 상세 디자인(2026-12-24). 움직임·색은 오너 디자인 값 그대로이고 모두 .ctd 아래에 둔다. */
+@font-face{font-family:"Montserrat";src:url("/fonts/Montserrat-latin.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0020-007E}
+.ctd{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",-apple-system,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word;background:#fff;color:#111315}
+.ctd img{max-width:none}
+.ctd[data-motion] [data-mo]{opacity:0;transform:translateY(44px);transition:opacity .75s cubic-bezier(.2,.8,.2,1) var(--mo-delay,0ms),transform .75s cubic-bezier(.2,.8,.2,1) var(--mo-delay,0ms)}
+.ctd[data-motion] [data-mo=left]{transform:translateX(-46px)}
+.ctd[data-motion] [data-mo=pop]{transform:translateY(26px) scale(.92)}
+.ctd[data-motion] [data-mo=zoom]{transform:scale(.4);transform-origin:0 50%}
+.ctd[data-motion] [data-mo][data-in]{opacity:1;transform:none}
+
+@keyframes ctd-kb{from{scale:1}to{scale:1.08}}
+.ctd .kb{animation:ctd-kb 14s ease-in-out infinite alternate}
+@keyframes ctd-pop{0%{scale:1}4%{scale:var(--pop,1.1)}9%{scale:.98}13%,100%{scale:1}}
+.ctd .whypop{animation:ctd-pop 5s ease-out infinite}
+.ctd.is-phone{--pop:1.08}
+@keyframes ctd-bar{0%{scale:0 1;opacity:1}14%,94%{scale:1 1;opacity:1}100%{scale:1 1;opacity:0}}
+.ctd .whybar{animation:ctd-bar 5s cubic-bezier(.2,.8,.2,1) infinite}
+@keyframes ctd-shine{0%,16%{background-position:100% 0}42%,100%{background-position:0 0}}
+.ctd .whyshine{animation:ctd-shine 5s ease-in-out infinite}
+@keyframes ctd-line{0%{stroke-dashoffset:1}38%,100%{stroke-dashoffset:0}}
+.ctd .tenline{animation:ctd-line 8s ease-out infinite}
+@keyframes ctd-spark{0%{opacity:.25;scale:.6}5%{opacity:1;scale:1.7}10%,100%{opacity:1;scale:1}}
+.ctd .tenstar{transform-box:fill-box;transform-origin:center;animation:ctd-spark 8s ease-out infinite}
+@keyframes ctd-nox{0%{stroke-dashoffset:1}12%,100%{stroke-dashoffset:0}}
+@keyframes ctd-nox2{0%,10%{stroke-dashoffset:1}22%,100%{stroke-dashoffset:0}}
+.ctd .nox path{stroke-dasharray:1;animation:ctd-nox 4.5s cubic-bezier(.5,0,.2,1) infinite}
+.ctd .nox path+path{animation-name:ctd-nox2}
+@keyframes ctd-hit{0%,20%{scale:1;rotate:0deg}24%{scale:1.22;rotate:-7deg}28%{scale:.94;rotate:5deg}32%{scale:1.04;rotate:-2deg}36%,100%{scale:1;rotate:0deg}}
+.ctd .nohit{animation:ctd-hit 4.5s ease-out infinite}
+@keyframes ctd-bob{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -6px;rotate:5deg}}
+.ctd .bob{animation:ctd-bob 2.8s ease-in-out infinite}
+@keyframes ctd-ringa{to{stroke-dashoffset:-32}}
+@keyframes ctd-ringb{to{stroke-dashoffset:-22}}
+.ctd .ringa{animation:ctd-ringa 1.8s linear infinite}
+.ctd .ringb{animation:ctd-ringb 1.8s linear infinite}
+@keyframes ctd-flow{to{transform:translateX(var(--flow))}}
+.ctd .track{animation:ctd-flow 24s linear infinite}
+.ctd .flow:hover .track{animation-play-state:paused}
+@keyframes ctd-dasha{to{stroke-dashoffset:-24}}
+@keyframes ctd-dashb{to{stroke-dashoffset:-17}}
+.ctd .dasha{animation:ctd-dasha 1.1s linear infinite}
+.ctd .dashb{animation:ctd-dashb 1.1s linear infinite}
+@keyframes ctd-ping{0%{scale:1;box-shadow:0 0 0 0 rgba(6,196,160,.55)}10%{scale:1.1;box-shadow:0 0 0 12px rgba(6,196,160,0)}20%,100%{scale:1;box-shadow:0 0 0 0 rgba(6,196,160,0)}}
+.ctd .ping{animation:ctd-ping 10s ease-out infinite}
+@keyframes ctd-trail{0%{scale:1 0}18%,100%{scale:1 1}}
+.ctd .trail{transform-origin:50% 0;animation:ctd-trail 10s linear infinite}
+@keyframes ctd-thumb{0%,24%,100%{scale:1}10%{scale:1.12}}
+.ctd .thumb{animation:ctd-thumb 10s ease-in-out infinite}
+@keyframes ctd-shoot{0%{opacity:0;transform:rotate(24deg) translateX(0)}3%{opacity:1}12%,100%{opacity:0;transform:rotate(24deg) translateX(420px)}}
+.ctd .shoot{animation:ctd-shoot 7s ease-in infinite}
+
+.ctd .gt::-webkit-scrollbar{display:none}
+.ctd .gp{transition:opacity .35s}
+.ctd .gb{background:transparent;color:#50565B;transition:background .25s,color .25s}
+.ctd .gb:hover{color:#111315}
+.ctd .ger[data-on=a] .gp-b,.ctd .ger[data-on=b] .gp-a{opacity:0;visibility:hidden}
+.ctd .ger[data-on=a] .gb-a,.ctd .ger[data-on=b] .gb-b{background:#02705E;color:#fff}
+.ctd .ct{border:2px solid transparent;opacity:.6;transition:opacity .25s,border-color .25s}
+.ctd .ct:hover,.ctd .ct[aria-current=true]{opacity:1}
+.ctd .ct[aria-current=true]{border-color:#06C4A0}
+.ctd button:focus-visible{outline:3px solid #111315;outline-offset:2px}
+
+@media (prefers-reduced-motion:reduce),print{
+.ctd *{animation:none!important}
+.ctd[data-motion] [data-mo]{opacity:1;transform:none;transition:none}
+}

@@ -23,21 +23,6 @@ const hideBroken = (e: { currentTarget: HTMLImageElement }) => {
 
 // ───────────────────────── sections ─────────────────────────
 
-/** All tour pages show the approved comparison above the optional product design. */
-export function ProductComparisonBanner({ compact = false }: { compact?: boolean }) {
-    return (
-        <img
-            src="/img/milkyway-tour-comparison.png"
-            alt="몽골리아 은하수의 실속형·풀패키지 숙소와 여행 서비스 비교표"
-            width={1075}
-            height={2048}
-            loading="lazy"
-            decoding="async"
-            style={{ display: 'block', width: '100%', height: 'auto', marginTop: compact ? 20 : 28, borderRadius: compact ? 0 : 16 }}
-        />
-    );
-}
-
 /** 투어 소개: the admin-written description (HTML). */
 export function OverviewBody({ product, compact = false }: { product: TourProduct; compact?: boolean }) {
     const text: CSSProperties = { margin: 0, fontSize: compact ? 15 : 16, lineHeight: compact ? 1.9 : 2, color: MW.ink2, textWrap: 'pretty', overflowWrap: 'anywhere' };
@@ -126,6 +111,8 @@ export function DetailBlocks({ product, compact = false, withItinerary = true, p
                         return <div key={key} style={{ height: divider.height, margin: compact ? '0 16px' : 0, borderBottom: divider.style === 'line' ? `1px solid ${MW.line}` : 'none' }} />;
                     }
                     if (b.type === 'design') {
+                        // 상품 소개는 모든 상품이 commonDesign을 함께 쓴다 — 예전 디자인 블록의 소개 섹션은 그리지 않는다
+                        if (part === 'intro') return null;
                         if (part && !designBlockHasPart(b.content as DesignBlockContent, part)) return null;
                         return (
                             <div
