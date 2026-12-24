@@ -329,7 +329,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     ].filter((v): v is { photo: string; name: string; text: string } => !!v);
 
     // 큰 사진: 이유 → 브랜드 → 마무리 → 코스 바탕 → 초원길 순서로 크게 써도 선명한 사진부터
-    const big = () => shotOf(photos.scene(true) || photos.stored([...dayPhotos, ...mains]) || cover);
+    const big = () => shotOf(photos.scene(true, false) || photos.stored([...dayPhotos, ...mains]) || cover);
     const named = (names: string[]) => { const photo = photos.named(names); return photo ? shotOf(photo) : null; };
     const rides = goes.has('KHONGORYN ELS') || goes.has('ELSEN TASARKHAI');
     const riding = allItems.some(t => /승마/.test(t.title));
@@ -363,7 +363,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
         const names = d.places.length;
         if (d.airport && names === 0) return 'airport-lounge';
         const golf = region === 'golf' && d.items.some(t => /18홀|라운드|라운딩/.test(t.title)) ? photos.named(['golf-course', 'golf-flag', 'golf-putt', 'golf-players', 'golf-cart', 'golf-ball']) : '';
-        return golf || [...d.places].reverse().map(p => photos.place(p.en)).find(Boolean) || photos.scene() || photos.stored([d.photo]) || (i ? 'airport-lounge' : cover);
+        return golf || [...d.places].reverse().map(p => photos.place(p.en)).find(Boolean) || photos.scene(false, d.places.some(p => p.en === 'ULAANBAATAR')) || photos.stored([d.photo]) || (i ? 'airport-lounge' : cover);
     });
     const moments = Array.from({ length: 10 }, () => photos.scene()).filter(Boolean).map(photo => shotOf(photo));
     const answers = (shot: Shot, ask: string, answer: [string, string]) => ({ shot, ask, answer });

@@ -43,7 +43,7 @@ export interface PhotoPicker {
     /** 남은 사진이 없는 여행지: 상품 위쪽 사진 줄에만 있는 사진을 한 번 */
     again: (en: string) => string;
     /** 이 상품의 어느 풍경이든 — 덜 나온 여행지부터 */
-    scene: (big?: boolean) => string;
+    scene: (big?: boolean, city?: boolean) => string;
     /** 상품에 등록한 사진 중 아직 안 쓴 것 */
     stored: (urls: (string | undefined)[]) => string;
     /** 다른 구역이 정해 놓고 쓰는 사진을 미리 뺀다 */
@@ -86,8 +86,10 @@ export function makePicker(product: Pick<TourProduct, 'id' | 'mainImages'>, regi
     const first = (pool: LibraryPhoto[], big: boolean) => pool.find((p) => free(p.n) && (!big || p.big)) ?? (big ? pool.find((p) => free(p.n)) : undefined);
 
     for (const url of product.mainImages ?? []) if (url) { used.add(keyOf(url)); gallery.add(keyOf(url)); }
-    const scene = (big = false) => {
-        const open = list.filter((p) => free(p.n));
+    const scene = (big = false, city = true) => {
+        // 도시 사진은 울란바토르가 어울리는 자리에만(city) 쓴다
+        const left = list.filter((p) => free(p.n)), away = left.filter((p) => ![...CITY, 'ZAISAN'].includes(placeOf(p)));
+        const open = city || !away.length ? left : away;
         const pool = big && open.some((p) => p.big) ? open.filter((p) => p.big) : open;
         const count = (p: LibraryPhoto) => { const at = placeOf(p); return ((seen.get(at) ?? 0) + (CITY.includes(at) ? 1 : 0)) / (share.get(at) ?? 1); };
         const least = Math.min(...pool.filter((p) => !winter || p.snow || !pool.some((o) => o.snow)).map(count));
