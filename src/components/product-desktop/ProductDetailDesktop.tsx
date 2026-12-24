@@ -4,6 +4,8 @@ import { useWishlist } from '../../hooks/useWishlist';
 import { MW_STICKY_TOP, cleanTitle } from '../desktop-primitives/mwTokens';
 import { ConnectSection } from '../home/ConnectSection';
 import { OverviewBody, DetailBlocks, PhotoOverlay, ProductComparisonBanner } from '../product/detail/DetailParts';
+import { CommonCompare, CommonIntro, CommonMoments, useCommonTour } from '../product/commonDesign/CommonDetail';
+import { usesCommonDesign } from '../product/commonDesign/usesCommonDesign';
 import { DesignItinerary } from '../product/designTemplates/DesignItinerary';
 import {
     detailFlags, detailTabs, summariseReviews, useTourReviews, tourFacts, tourGallery, usePopularTours, useRelatedTours, useSectionTabs, useTourFaqItems, useTourPricing,
@@ -39,6 +41,8 @@ export function ProductDetailDesktop({ product, reviews, onBook, onShare, previe
     const summary = useMemo(() => summariseReviews(reviews), [reviews]);
     // 이 투어 후기 + 같은 지역 다른 투어의 후기(여행 후기)
     const shownReviews = useTourReviews(product, summary.list);
+    const tour = useCommonTour(product);
+    const common = usesCommonDesign(product);
     const gallery = useMemo(() => tourGallery(product), [product]);
     const faq = useTourFaqItems(product);
     const flags = detailFlags(product);
@@ -156,20 +160,21 @@ export function ProductDetailDesktop({ product, reviews, onBook, onShare, previe
                     <section>
                         <SectionTitle id="td-about">투어 소개</SectionTitle>
                         <OverviewBody product={product} />
-                        <ProductComparisonBanner />
-                        {flags.hasDetail && (
-                            <div style={{ marginTop: 28 }}>
-                                <CollapsibleDetail open={detailOpen} onToggle={() => setDetailOpen(!detailOpen)}>
-                                    <DetailBlocks product={product} withItinerary={false} part="intro" />
-                                </CollapsibleDetail>
-                            </div>
-                        )}
+                        {/* 모든 상품 공통 디자인(commonDesign): 비교표 → 접히는 상품 소개. 관리자가 올린 상세 사진이 있으면 그 앞에 */}
+                        {common ? <div style={{ marginTop: 28, borderRadius: 16, overflow: 'hidden' }}><CommonCompare /></div> : <ProductComparisonBanner />}
+                        {(common || flags.hasDetail) && <div style={{ marginTop: 28 }}>
+                            <CollapsibleDetail open={detailOpen} onToggle={() => setDetailOpen(!detailOpen)}>
+                                {flags.hasDetail && <DetailBlocks product={product} withItinerary={false} part="intro" />}
+                                {common && <CommonIntro product={product} tour={tour} reviews={shownReviews} />}
+                            </CollapsibleDetail>
+                        </div>}
                     </section>
 
                     {flags.hasItinerary && (
                         <section>
                             <SectionTitle id="td-plan">일정</SectionTitle>
                             <div data-itinerary-design style={{ borderRadius: 16, overflow: 'hidden' }}><DesignItinerary product={product} collapsible /></div>
+                            {common && <div style={{ marginTop: 28, borderRadius: 16, overflow: 'hidden' }}><CommonMoments tour={tour} /></div>}
                         </section>
                     )}
 

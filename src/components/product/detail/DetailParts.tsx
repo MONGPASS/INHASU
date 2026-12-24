@@ -11,6 +11,7 @@ import DesignBlockView from '../designTemplates/DesignBlockView';
 import { DesignItinerary } from '../designTemplates/DesignItinerary';
 import { priceRowsFromOptions } from '../designTemplates/pricing';
 import { designBlockHasPart, designPartOf, designShowsItinerary, detailFlags, tourImageAlt, type DesignPart } from './productDetailData';
+import { usesCommonDesign } from '../commonDesign/usesCommonDesign';
 
 /**
  * 투어 상세(PC·휴대폰)가 함께 쓰는 관리자 작성 내용 부품: 투어 소개 글 · 상세 정보 블록(긴 그림, 사진 묶음, 디자인 틀) · 전체 사진 창.
@@ -23,7 +24,7 @@ const hideBroken = (e: { currentTarget: HTMLImageElement }) => {
 
 // ───────────────────────── sections ─────────────────────────
 
-/** All tour pages show the approved comparison above the optional product design. */
+/** 예전 비교표 그림. 공통 디자인을 쓰지 않는 상품(usesCommonDesign)에만 남아 있다. */
 export function ProductComparisonBanner({ compact = false }: { compact?: boolean }) {
     return (
         <img
@@ -126,6 +127,8 @@ export function DetailBlocks({ product, compact = false, withItinerary = true, p
                         return <div key={key} style={{ height: divider.height, margin: compact ? '0 16px' : 0, borderBottom: divider.style === 'line' ? `1px solid ${MW.line}` : 'none' }} />;
                     }
                     if (b.type === 'design') {
+                        // 상품 소개는 commonDesign이 그린다 — 예전 디자인 블록의 소개 섹션은 그 디자인을 쓰지 않는 상품에만 그린다
+                        if (part === 'intro' && usesCommonDesign(product)) return null;
                         if (part && !designBlockHasPart(b.content as DesignBlockContent, part)) return null;
                         return (
                             <div
