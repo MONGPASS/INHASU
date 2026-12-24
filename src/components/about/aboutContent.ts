@@ -47,9 +47,9 @@ export const PEOPLE = {
     title: ['2017년,', '두 사람이 시작했어요'],
     text: `한국에서 관광을 공부한 빌궁과 한국어를 전공한 강톨가가 함께 세웠어요. 2022년에는 벌러르가 한국 대리점을 열었고, 올해로 ${new Date().getFullYear() - 2016}년째 여행을 만들고 있어요.`,
     list: [
-        { name: '빌궁', en: 'D. Bilguun', role: '대표', lines: ['경희대학교 호텔관광학과 졸업'], photo: '/img/about/bilguun' },
-        { name: '강톨가', en: 'M. Gantulga', role: '부대표', lines: ['울란바타르대학교 한국어학과 졸업'], photo: '/img/about/gantulga' },
-        { name: '벌러르', en: 'D. Bolor', role: '한국 대리점 대표', lines: ['이화여자대학교 교육공학과 석사 졸업'], photo: '/img/about/bolor' },
+        { name: '빌궁', en: 'D. Bilguun', role: '대표', lines: ['경희대학교 호텔관광학과 졸업'], photo: '/img/about/bilguun-field', widths: [360, 611], height: 764 },
+        { name: '강톨가', en: 'M. Gantulga', role: '부대표', lines: ['울란바타르대학교 한국어학과 졸업'], photo: '/img/about/gantulga-city', widths: [360, 552], height: 690 },
+        { name: '벌러르', en: 'D. Bolor', role: '한국 대리점 대표', lines: ['이화여자대학교 교육공학과 석사 졸업'], photo: '/img/about/bolor', widths: [480, 784], height: 1218 },
     ],
 };
 

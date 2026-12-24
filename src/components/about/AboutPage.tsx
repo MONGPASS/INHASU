@@ -121,7 +121,7 @@ export function AboutPage({ compact }: { compact: boolean }) {
                     <ul>
                         {PEOPLE.list.map((p, i) => (
                             <li key={p.en} data-mo="" data-d={i * 90}>
-                                <img src={`${p.photo}-784.webp`} srcSet={`${p.photo}-480.webp 480w, ${p.photo}-784.webp 784w`} sizes="(min-width: 1024px) 336px, 112px" width={784} height={1218} alt={`${p.role} ${p.name}`} loading="lazy" decoding="async" />
+                                <img src={`${p.photo}-${p.widths[1]}.webp`} srcSet={p.widths.map((w) => `${p.photo}-${w}.webp ${w}w`).join(', ')} sizes="(min-width: 1024px) 336px, 112px" width={p.widths[1]} height={p.height} alt={`${p.role} ${p.name}`} loading="lazy" decoding="async" />
                                 <div>
                                     <span className="role">{p.role}</span>
                                     <h3>{p.name}<span className="en">{p.en}</span></h3>
