@@ -13,7 +13,7 @@ export function CompareSection({ k, reviewCount }: { k: Kit; reviewCount: number
             <p style={s('margin:0; font-size:28px¦15px; line-height:1.5; letter-spacing:-0.03em; color:#50565B')}>여행의 품질만큼은 절대 타협하지 않습니다</p>
             <h2 style={s('margin:14px 0 0¦8px 0 0; font-size:52px¦26px; line-height:1.3; letter-spacing:-0.045em; font-weight:700; color:#111315')}>
                 {'몽골리아 은하수가 타 여행사보다 '}
-                <span className="whypop" style={s('display:block; position:relative; isolation:isolate; width:fit-content; margin:0 auto; font-size:128px¦68px; line-height:1.2; font-weight:900; letter-spacing:-0.055em; white-space:nowrap')}>
+                <span data-live="" className="whypop" style={s('display:block; position:relative; isolation:isolate; width:fit-content; margin:0 auto; font-size:128px¦68px; line-height:1.2; font-weight:900; letter-spacing:-0.055em; white-space:nowrap')}>
                     <span className="whybar" style={s('position:absolute; z-index:-1; left:-14px¦-7px; right:-14px¦-7px; bottom:14px¦8px; height:46px¦24px; border-radius:8px¦5px; background:#A6F0E0; transform-origin:0 50%')} />
                     <span className="whyshine" style={s('display:block; padding:0 .06em 0 0; color:transparent; background-image:linear-gradient(100deg,#02705E 44%,#14A58C 50%,#02705E 56%); background-size:300% 100%; background-position:100% 0; -webkit-background-clip:text; background-clip:text')}>압도적인 이유</span>
                 </span>
@@ -263,7 +263,7 @@ export function CompareSection({ k, reviewCount }: { k: Kit; reviewCount: number
                         ))}
                     </span>
                 </div>
-                <div data-mo="rise" style={s('margin-top:70px¦38px')}>
+                <div data-mo="rise" data-live="" style={s('margin-top:70px¦38px')}>
                     <svg viewBox="0 0 760 210" style={s('display:block; width:100%; height:auto; overflow:visible')}>
                         <path className="tenline" d="M34 176L112 150L186 164L262 126L338 138L414 98L490 112L566 70L640 80L720 34" pathLength="1" strokeDasharray="1" fill="none" stroke="#A6F0E0" strokeWidth={m ? '4' : '2.5'} strokeLinejoin="round" opacity=".85" />
                         {[
@@ -341,7 +341,7 @@ export function CompareSection({ k, reviewCount }: { k: Kit; reviewCount: number
         </div>
         <div data-mo="rise" style={s('margin-top:44px¦24px; border-radius:26px¦16px; background:#F1F2F3; padding:34px 0 40px¦18px 0 21px')}>
             <div style={s('text-align:center; font-size:28px¦15px; line-height:1.4; font-weight:800; letter-spacing:-0.04em; color:#33383C')}>타 여행사</div>
-            <div style={s('display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:24px¦13px')}>
+            <div data-live="" style={s('display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:24px¦13px')}>
                 {[
                     ['0s', '전화 상담 어려움'],
                     ['0.7s', '중간 대리 과정'],
