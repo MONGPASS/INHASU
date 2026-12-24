@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>img</title><body style="margin:0;font:11px sans-serif"><script>
+fetch('/api/products').then(r=>r.json()).then(d=>{d=d.products||d.data||d;for(const p of d){let b=p.detailBlocks??p.detail_blocks;if(typeof b=='string')b=JSON.parse(b);const im=[];for(const x of b||[]){const i=x.type=='design'?[]:(x.content?.images||[x.content?.url||x.content]);if(x.type!='divider')for(const u of i)if(typeof u=='string')im.push(u)}
+if(!im.length)continue;const e=document.createElement('div');e.setAttribute('aria-hidden','true');e.style='display:inline-block;margin:3px;border:1px solid #ccc;vertical-align:top';e.innerHTML='<b>'+p.name+'</b> '+im.map(u=>u.split('/').pop().slice(0,14)).join(' ')+'<br>'+im.map(u=>'<img src="'+u+'" style="height:190px">').join('');document.body.append(e)}document.title='done'})
+</script>
