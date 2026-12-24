@@ -7,6 +7,7 @@ import { isUsableImage, MW_STICKY_TOP } from '../desktop-primitives/mwTokens';
 import { useMobileShell } from '../mobile/mobileShellContext';
 import { MPhoto } from '../mobile/mobileUi';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
+import { StayText } from '../tours-desktop/TourInfoLines';
 import { durationLabel } from '../tours-mobile/tourListFilters';
 import { calm } from './themeMotion';
 import type { ThemeTour } from './themeProducts';
@@ -286,7 +287,7 @@ function TourRow({ tour, no }: { tour: ThemeTour; no?: number }) {
                 <div className="kv-chips">{chips.map((c) => <span key={c}>{c}</span>)}</div>
                 <div className="tour-name">{tour.shortName}</div>
                 {tour.route && <div className="tour-route">{tour.route}</div>}
-                {tour.stay && <div className="tour-stay">{tour.stay}</div>}
+                {tour.stay && <div className="tour-stay"><StayText line={tour.stay} /></div>}
                 <div className="tour-price">{Math.round(tour.price).toLocaleString('ko-KR')}<small>원~</small></div>
             </div>
         </Link>

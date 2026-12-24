@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { hasAirportRide, stayLine } from '../src/utils/tourStay.ts';
+import { hasAirportRide, nightStay, stayLine } from '../src/utils/tourStay.ts';
 import { STAY_COLUMNS, productStay } from '../functions/lib/productStay.ts';
 
 const line = (names, type) => stayLine(names.map((name) => ({ name })), type);
@@ -41,10 +41,38 @@ test('목록 SQL이 일정에서 숙소와 미팅 항목을 꺼내고, 깨진 �
     const db = new DatabaseSync(':memory:');
     db.exec('CREATE TABLE products (id TEXT, package_type TEXT, included TEXT, itinerary_blocks TEXT)');
     const add = db.prepare('INSERT INTO products VALUES (?, ?, ?, ?)');
-    const day = (accommodation, accommodationType) => ({ type: 'dayInfo', content: { accommodation, accommodationType } });
-    add.run('a', 'full', '["픽업 & 샌딩"]', JSON.stringify([day('4성급 호텔'), { type: 'timeline', content: { title: '울란바타르 가이드 미팅' } }, 'x', { type: 'image', content: '/a.webp' }, day('Terelj', '고급게르'), day('숙소x')]));
+    const day = (accommodation, accommodationType, title) => ({ type: 'dayInfo', content: { title, accommodation, accommodationType } });
+    add.run('a', 'full', '["픽업 & 샌딩"]', JSON.stringify([day('4성급 호텔'), { type: 'timeline', content: { title: '울란바타르 가이드 미팅' } }, 'x', { type: 'image', content: '/a.webp' }, day('Terelj', '고급게르'), day('일반 게르', '', '홉스골 호수'), day('숙소x')]));
     add.run('b', 'value', null, '{깨짐');
     add.run('c', null, '["픽업 & 샌딩"]', null);
     const rows = db.prepare(`SELECT id, package_type, ${STAY_COLUMNS} FROM products ORDER BY id`).all();
     assert.deepEqual(rows.map(productStay), [{ stayLine: '4성급 호텔 · 고급게르', airportRide: false }, { stayLine: '', airportRide: false }, { stayLine: '', airportRide: true }]);
+});
+
+test('지역별 실제 숙소(오너가 알려 준 값)가 저장된 숙소 글보다 먼저다', () => {
+    const night = (title, name, type = 'full') => nightStay({ title, name }, type);
+    for (const place of ['신이데르', '테르힝차강 호수', '테르힌차간노르', '볼간', '오랑터거', '바양작 · 바그가즈린촐로', '이흐가즈린 촐로']) assert.equal(night(place, '고급 게르'), '일반게르', place);
+    for (const place of ['차강소브라가', '욜린암', '욜린암 · 헝고린 엘스', '바양작', '에르덴트 · 홉스골', '홉스골 호수']) {
+        assert.equal(night(place, 'Bayankhad Star Lodge(일반게르)'), '고급게르', place);
+        assert.equal(night(place, '일반 게르', 'value'), '일반게르', place);
+    }
+    // 4성급은 울란바타르 호텔뿐 — 지방은 풀패키지도 3성급, 등급을 듣지 못한 볼간은 「호텔」
+    assert.equal(night('홉스골 · 에르덴트', '4성급'), '3성급 호텔');
+    assert.equal(night('므릉', '므릉 여행자 숙소 (겨울 운영 확인)'), '3성급 호텔');
+    assert.equal(night('에르덴트', '3성급', 'value'), '3성급 호텔');
+    assert.equal(night('볼간', '3성급 호텔'), '호텔');
+    // 정하지 않은 지역·묵지 않는 날은 그대로
+    assert.equal(night('바그가즈린촐로 · 테를지', '일반 게르'), '일반게르');
+    assert.equal(night('울란바타르', '3성급 호텔'), '4성급 호텔');
+    assert.equal(night('테를지>울란바타르', 'Grand Hill 호텔'), '4성급 호텔');
+    assert.equal(night('울란바타르', '3성급', 'value'), '3성급 호텔');
+    assert.equal(night('홉스골', '목조형 숙소'), '목조형 숙소');
+    assert.equal(night('바양작 · 공항', '숙소x'), '');
+});
+
+test('실제 상품 일정의 카드 줄', () => {
+    const tour = (days, type) => stayLine(days.map(([title, name]) => ({ title, name })), type);
+    assert.equal(tour([['차강소브라가', '일반 게르'], ['바그가즈린촐로', '일반 게르'], ['테를지', '일반 게르'], ['울란바타르', '3성급 호텔']], 'full'), '4성급 호텔 · 고급게르 + 일반게르');
+    assert.equal(tour([['테를지', '고급 게르'], ['에르덴트', '3성급 호텔'], ['홉스골 호수', '일반게르'], ['울란바타르', '4성급 호텔']], 'full'), '4성급 호텔 + 3성급 호텔 · 고급게르');
+    assert.equal(tour([['공항 · 에르덴트', '4성급'], ['에르덴트 · 홉스골', '고급 게르'], ['에르덴트 · 테를지국립공원', '고급 게르']], 'full'), '3성급 호텔 · 고급게르');
 });

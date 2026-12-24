@@ -14,16 +14,22 @@ function Line({ icon, compact, children }: { icon: ReactNode; compact: boolean; 
     );
 }
 
+/** 「4성급 호텔 + 3성급 호텔 · 고급게르」 — 줄이 넘치면 ‘·’에서 먼저, 그래도 길면 ‘+’에서 나눈다 */
+export function StayText({ line }: { line: string }) {
+    const parts = line.split(' · ');
+    return <>{parts.map((part, i) => <span key={part}>{i > 0 && ' '}<span style={{ display: 'inline-block' }}>{part.replace(/(\S) (?=호텔|숙소)/g, '$1\u00a0')}{i < parts.length - 1 && '\u00a0·'}</span></span>)}</>;
+}
+
 /**
  * 투어 카드 이름 아래 안내(2026-12-24 오너 디자인): 숙소 종류 · 공항 픽업·샌딩.
  * 값은 서버가 상품 일정과 포함 사항에서 계산해 보낸다(utils/tourStay.ts). 알 수 없는 줄은 뺀다.
- * `compact`는 휴대폰의 좁은 카드 — 글자 12px, 픽업 줄은 짧게. 「고급게르 + 일반게르」는 줄이 넘쳐도 가운데서 끊지 않는다.
+ * `compact`는 휴대폰의 좁은 카드 — 글자 12px, 픽업 줄은 짧게.
  */
 export function TourInfoLines({ p, compact = false, style }: { p: HomeProduct; compact?: boolean; style?: CSSProperties }) {
     if (!p.stayLine && !p.airportRide) return null;
     return (
         <span style={{ display: 'flex', flexDirection: 'column', gap: compact ? 3 : 5, ...style }}>
-            {p.stayLine && <Line icon={BED} compact={compact}>{p.stayLine.replace(' + ', '\u00a0+\u00a0')}</Line>}
+            {p.stayLine && <Line icon={BED} compact={compact}><StayText line={p.stayLine} /></Line>}
             {p.airportRide && <Line icon={VAN} compact={compact}>공항 픽업·샌딩{!compact && ' (항공편에 맞춤)'}</Line>}
         </span>
     );
