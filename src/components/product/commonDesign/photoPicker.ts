@@ -32,7 +32,7 @@ export const COVERS: Record<string, string[]> = {
     '1796987217772': ['khuvsgul-overlook'], '1796987175835': ['khuvsgul-hill'], '1796984967877': ['khuvsgul-ridge'], '1795610682181': ['khuvsgul-sky'],
     '1797260587579': ['terelj-horses', 'terelj-wide'], '1797260316881': ['ridge-view'], '1797260074342': ['rock-range', 'terelj-wide'], '1797259371284': ['pine-gravel'],
     '1797582657354': ['golf-ball'], '1797582646538': ['golf-cart'],
-    '1795590612710': ['snow-hotspring', 'snow-tub'], '1795590088179': ['snow-chairs', 'snow-line'], '1795511258568': ['snow-lake'], '1795507788962': ['snow-tree'], '1795419019385': ['snow-turtle'], '1794910559687': ['snow-hikers'],
+    '1795590612710': ['snow-hotspring', 'snow-tub'], '1795590088179': ['snow-chairs', 'snow-line'], '1795511258568': ['snow-lake'], '1795507788962': ['snow-galaxy', 'snow-tree'], '1795419019385': ['snow-turtle'], '1794910559687': ['snow-hikers'],
 };
 
 export interface PhotoPicker {
