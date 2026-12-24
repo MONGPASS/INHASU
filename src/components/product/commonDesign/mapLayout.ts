@@ -8,7 +8,7 @@ export function project([lon, lat]: [number, number]): [number, number] {
     return [APEX.x + radius * Math.sin(angle), APEX.y + radius * Math.cos(angle)];
 }
 
-export interface MapMark { label: string; no: number; x: number; y: number; dx: number; dy: number; anchor: 'start' | 'middle' | 'end' }
+export interface MapMark { label: string; no: number; x: number; y: number; dx: number; dy: number; textAnchor: 'start' | 'middle' | 'end' }
 interface Box { x0: number; y0: number; x1: number; y1: number }
 
 const RATIO = 338 / 222;
@@ -38,22 +38,22 @@ export function layoutMap(stops: MapStop[], route: [number, number][], phone: bo
         const [x, y] = points[i];
         const w = [...stop.label].reduce((sum, c) => sum + (c === ' ' ? 0.3 : 0.93), 0) * font;
         const rise = r + font * 0.75;
-        const sides: { dx: number; dy: number; anchor: MapMark['anchor'] }[] = [
-            { dx: gap, dy: 0, anchor: 'start' }, { dx: -gap, dy: 0, anchor: 'end' },
-            { dx: 0, dy: -rise, anchor: 'middle' }, { dx: 0, dy: rise, anchor: 'middle' },
+        const sides: { dx: number; dy: number; textAnchor: MapMark['textAnchor'] }[] = [
+            { dx: gap, dy: 0, textAnchor: 'start' }, { dx: -gap, dy: 0, textAnchor: 'end' },
+            { dx: 0, dy: -rise, textAnchor: 'middle' }, { dx: 0, dy: rise, textAnchor: 'middle' },
         ];
         const cost = sides.map((side) => {
-            const x0 = x + side.dx - (side.anchor === 'start' ? 0 : side.anchor === 'end' ? w : w / 2);
+            const x0 = x + side.dx - (side.textAnchor === 'start' ? 0 : side.textAnchor === 'end' ? w : w / 2);
             const box: Box = { x0, x1: x0 + w, y0: y + side.dy - font * 0.6, y1: y + side.dy + font * 0.6 };
             const outside = w * font * 1.2 - hit(box, frame);
             const bumps = [...placed, ...circles.filter((_, j) => j !== i)].reduce((sum, other) => sum + hit(box, other), 0);
             // 바깥쪽(가운데에서 먼 쪽)이 길과 덜 겹친다
-            const inward = side.anchor === 'start' ? left + width / 2 - x : side.anchor === 'end' ? x - left - width / 2 : side.dy < 0 ? y - top - height / 2 : top + height / 2 - y;
-            return { box, side, total: outside * 6 + bumps * 4 + Math.max(0, inward) * 0.05 * font + (side.anchor === 'middle' ? font : 0) };
+            const inward = side.textAnchor === 'start' ? left + width / 2 - x : side.textAnchor === 'end' ? x - left - width / 2 : side.dy < 0 ? y - top - height / 2 : top + height / 2 - y;
+            return { box, side, total: outside * 6 + bumps * 4 + Math.max(0, inward) * 0.05 * font + (side.textAnchor === 'middle' ? font : 0) };
         });
         const best = cost.reduce((a, b) => (b.total < a.total ? b : a));
         placed.push(best.box);
-        return { label: stop.label, no: stop.no, x: round(x), y: round(y), dx: round(best.side.dx), dy: round(best.side.dy), anchor: best.side.anchor };
+        return { label: stop.label, no: stop.no, x: round(x), y: round(y), dx: round(best.side.dx), dy: round(best.side.dy), textAnchor: best.side.textAnchor };
     });
     return {
         scale: round(scale), marks,

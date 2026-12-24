@@ -1,5 +1,5 @@
 import type { DayInfoContent, RepresentativeSpotSnapshot, TimelineContent, TourProduct } from '../../../types/product';
-import { hasAirportRide, stayKind, stayLine } from '../../../utils/tourStay';
+import { hasAirportRide, nightStay } from '../../../utils/tourStay';
 import { buildDayViews, findPlace, findSpot, isNone, isWinterTour, titlePlaces, type DayGroup } from '../designTemplates/itineraryDayModel';
 import { EXPERIENCES, NOUN_ORDER, PLACES, SIGHTS } from './places';
 
@@ -220,6 +220,8 @@ interface Day {
     places: { en: string; name: string }[];
     airport: boolean;
     stay: string;
+    /** 숙소 종류(고급게르·일반게르·4성급 호텔 …) — 투어 카드와 같은 규칙(utils/tourStay.ts) */
+    kind: string;
     photo: string;
 }
 
@@ -245,8 +247,9 @@ export function readDays(groups: DayGroup[], product: TourProduct, winter: boole
         if (here.length) before = here[here.length - 1].en;
         const items = eventsOf(group);
         const name = (info.accommodation ?? '').trim();
-        const stay = name && !isNone(name) ? spaced(stayLine([{ name, type: info.accommodationType }], product.packageType) || name.replace(/\([^)]*\)/g, '').trim()) : '';
-        return { info, items, places, stay, airport: last && (names.some(n => AIRPORT.test(n)) || items.some(t => AIRPORT.test(t.title))), photo: views[index]?.photos[0] ?? '' };
+        const kind = nightStay({ name, type: info.accommodationType, title: info.title }, product.packageType);
+        const stay = kind ? spaced(kind) : name && !isNone(name) ? name.replace(/\([^)]*\)/g, '').trim() : '';
+        return { info, items, places, stay, kind, airport: last && (names.some(n => AIRPORT.test(n)) || items.some(t => AIRPORT.test(t.title))), photo: views[index]?.photos[0] ?? '' };
     });
 }
 
@@ -289,22 +292,20 @@ function dayText(d: Day, first: boolean, last: boolean, pickup: boolean): string
 // ───────────────────────── 숙소 ─────────────────────────
 
 function staySection(days: Day[], product: TourProduct, own: (test: RegExp) => string[]): CommonTour['stay'] {
-    const full = product.packageType === 'full';
-    const nights = days.map((d, i) => ({ d, i, kind: stayKind((d.info.accommodationType ?? '').trim(), product.packageType) || stayKind((d.info.accommodation ?? '').trim(), product.packageType) })).filter(n => n.d.stay);
+    const nights = days.map((d, i) => ({ d, i, kind: d.kind })).filter(n => n.d.stay);
     const luxury = nights.filter(n => n.kind === '고급게르');
     const standard = nights.filter(n => n.kind === '일반게르');
     const placesOf = (list: typeof nights) => [...new Set(list.map(n => n.d.places[n.d.places.length - 1]?.name).filter((v): v is string => !!v && v !== '울란바토르'))];
-    const otherNights = nights.filter(n => !n.kind && !/호텔/.test(n.d.stay));
+    const otherNights = nights.filter(n => !/^(?:고급|일반)게르$/.test(n.kind) && !/호텔/.test(n.d.stay));
     const hotelNight = nights.find(n => /호텔/.test(n.d.stay) && n.d.places.some(p => p.en === 'ULAANBAATAR')) ?? nights.find(n => /호텔/.test(n.d.stay));
     let hotel: HotelCard | null = null;
     if (hotelNight) {
-        const grade = product.packageType ? (full ? '4성급 호텔' : '3성급 호텔') : '호텔';
         const inCity = hotelNight.d.places.some(p => p.en === 'ULAANBAATAR');
         const city = hotelNight.d.places[hotelNight.d.places.length - 1]?.name ?? '';
-        const photos = full ? ['hotel-night', 'hotel-twin', 'hotel-double'] : own(/호텔/).slice(0, 3);
+        const photos = hotelNight.kind === '4성급 호텔' ? ['hotel-night', 'hotel-twin', 'hotel-double'] : own(/호텔/).slice(0, 3);
         hotel = {
             label: hotelNight.i === 0 ? '도착한 첫날 밤' : inCity ? '초원에서 돌아온 밤' : '이동 중에 쉬어 가는 밤',
-            title: [city, grade].filter(Boolean).join(' '),
+            title: [city, hotelNight.d.stay].filter(Boolean).join(' '),
             text: hotelNight.i === 0 ? ['긴 비행의 피로는 호텔에서 먼저 풀어요.', '2인 1실로 편하게 쉬고 초원으로 떠나요.'] : inCity ? ['여정의 피로는 시내 호텔에서 풀어요.', '2인 1실로 편하게 쉬고 여행을 이어 가요.'] : ['먼 길을 가는 날에는 호텔에서 쉬어요.', '2인 1실로 편하게 쉬고 다시 떠나요.'],
             photos: photos.length >= 3 || photos.length === 1 ? photos : photos.slice(0, 1),
         };

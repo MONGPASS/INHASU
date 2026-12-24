@@ -42,7 +42,7 @@ export function CourseSection({ k, course }: { k: Kit; course: CommonTour['cours
                     <path className={m ? 'dashb' : 'dasha'} fill="none" stroke="#029F85" strokeWidth={1.7 * f} strokeLinecap="round" strokeDasharray={m ? '1 7.5' : '1 5'} d={map.route} />
                     {map.marks.map((mark) => (
                         <g key={mark.label} transform={`translate(${mark.x},${mark.y})`}>
-                            <text x={mark.dx} y={mark.dy} fontSize={(m ? 13 : 11) * f} fontWeight="800" fill="#111315" paintOrder="stroke" stroke="#fff" strokeWidth={3 * f} strokeLinejoin="round" dominantBaseline="central" textAnchor={mark.anchor}>{mark.label}</text>
+                            <text x={mark.dx} y={mark.dy} fontSize={(m ? 13 : 11) * f} fontWeight="800" fill="#111315" paintOrder="stroke" stroke="#fff" strokeWidth={3 * f} strokeLinejoin="round" dominantBaseline="central" textAnchor={mark.textAnchor}>{mark.label}</text>
                             <circle r={(m ? 8.6 : 7.6) * f} fill="#fff" stroke="#029F85" strokeWidth={1.5 * f} />
                             <text fontSize={(m ? 9.5 : 8) * f} fontWeight="900" fill="#02705E" textAnchor="middle" dominantBaseline="central">{mark.no}</text>
                         </g>
