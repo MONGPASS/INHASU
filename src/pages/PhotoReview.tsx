@@ -15,5 +15,5 @@ export default function PhotoReview() {
     if (!p) return <div>loading {products.length}</div>;
     const phone = q.has('m');
     const w = phone ? 430 : 860, n = phone ? 8 : 4;
-    return <div id="done"><b>{products.length} {p.id} {p.name} {p.packageType}</b><pre>{low}</pre><div aria-hidden="true" className="rv" ref={el => { el?.querySelectorAll('img').forEach(i => { i.loading = 'eager'; }); }} style={{ zoom: phone ? 0.38 : 0.38, width: w, height: 6500 }}><style>{`.rv *{overflow:visible!important}.rv .dit-photo{overflow:hidden!important}.rv .dit-design{display:grid;grid-template-columns:repeat(${n},${w}px);width:${n * w}px!important;align-items:start}`}</style><DesignItinerary product={p} variant={phone ? 'mobile' : 'desktop'} /></div></div>;
+    return <div id="done"><b>{products.length} {p.id} {p.name} {p.packageType}</b><div aria-hidden="true" className="rv" ref={el => { el?.querySelectorAll('img').forEach(i => { i.loading = 'eager'; }); }} style={{ zoom: phone ? 0.38 : 0.38, width: w, height: 6500 }}><style>{`.rv *{overflow:visible!important}.rv .dit-photo{overflow:hidden!important}.rv .dit-design{display:grid;grid-template-columns:repeat(${n},${w}px);width:${n * w}px!important;align-items:start}`}</style><DesignItinerary product={p} variant={phone ? 'mobile' : 'desktop'} /></div></div>;
 }

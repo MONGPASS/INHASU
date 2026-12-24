@@ -235,8 +235,8 @@ export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = 
         const cover = (shot: Shot) => { if (shot.needs) covered.push(shot.needs); };
         // 돌아가는 날에 쓸 한 장은 남긴다
         const keepOne = !leaving[i] && leaving.some((v, j) => v && same(i)(views[j]));
-        const kept = keepOne ? [...(lib?.top ?? []), ...(lib?.cards ?? [])].filter(shot => !shot.needs && free(shot, text)).pop()?.n : undefined;
-        const left = (list: Shot[] = []) => list.filter(shot => free(shot, text) && shot.n !== kept);
+        const kept = keepOne ? [...(lib?.top ?? []), ...(lib?.cards ?? [])].filter(shot => !shot.needs && free(shot, text)).pop() : undefined;
+        const left = (list: Shot[] = []) => list.filter(shot => free(shot, text) && shot.n !== kept?.n);
         const scenery = () => left(lib?.cards.filter(shot => !shot.needs));
         const addTop = (shot: Shot) => { take(shot); cover(shot); out.top.push({ image: pathOf(shot.n), pos: shot.pos }); };
 
@@ -249,6 +249,7 @@ export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = 
         if (lib) share(left(lib.top), 3 - out.top.length).forEach(addTop);
         // 석 장이 안 되면 풍경 사진에서 채운다(카드 두 장은 남기고)
         if (out.top.length < 3) scenery().slice(leaving[i] ? 0 : 2).slice(0, 3 - out.top.length).forEach(addTop);
+        if (out.top.length === 0 && kept) addTop(kept);
 
         // 사진 카드: 그날의 볼거리·활동 → 저장된 활동 사진 → 여행지 풍경
         const card = (shot: Shot) => { take(shot); cover(shot); out.cards.push({ image: pathOf(shot.n), pos: shot.pos, caption: shot.cap ?? [view.place], images: [pathOf(shot.n)] }); };
@@ -279,7 +280,7 @@ export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = 
         if (out.top.length === 0) {
             // 돌아가는 날에는 흐린 사진을 되풀이하지 않는다
             const saved = [...view.photos, ...spots.filter(s => s.name && view.place.includes(s.name)).map(s => s.img)].filter((src): src is string => freeSaved(src) && (!leaving[i] || uploadWidth(src) >= 1000));
-            saved.slice(0, lib ? 1 : 3).forEach(src => out.top.push({ image: takeSaved(src) }));
+            saved.slice(0, lib || /AIRPORT/.test(view.placeEn) ? 1 : 3).forEach(src => out.top.push({ image: takeSaved(src) }));
         }
 
         // 밤하늘
