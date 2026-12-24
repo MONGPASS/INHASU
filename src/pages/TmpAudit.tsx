@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { groupItinerary } from '../components/product/detail/productDetailData';
 import { COMPARE_PHOTOS, GER_PHOTOS, NIGHT_PHOTOS, buildCommonTour } from '../components/product/commonDesign/tourModel';
+import { knownAs } from '../components/product/commonDesign/photoPicker';
 import type { ItineraryBlock } from '../components/product/designTemplates/itineraryDayModel';
 
 export default function TmpAudit() {
@@ -17,8 +18,8 @@ export default function TmpAudit() {
                 ['표지', [t.cover.photo]], ['이유', t.reasons.map(s => s.photo)], ['걱정', t.worries.map(s => s.shot.photo)], ['브랜드', [t.brand.shot.photo]], ['초원길', [t.road.photo]], ['숙소', [...(/lux|sta/.test(t.stay.kind) ? GER_PHOTOS : []), ...(t.stay.other?.photos ?? [])]], ['호텔', t.stay.hotel?.photos ?? []],
                 ['식사', [t.meals.feature.shot.photo, ...t.meals.items.map(s => s.photo)]], ['코스바탕', [t.course.photo]], ['코스일차', t.course.days.map(s => s.photo)], ['여행지', t.places.tiles.map(s => s.photo)], ['마무리', [t.ending.shot.photo]], ['체험', t.experiences.items.map(s => s.photo)], ['특전', t.perks.map(s => s.photo)], ['순간', [...t.moments.left, ...t.moments.right].map(s => s.photo)], ['고정', [...COMPARE_PHOTOS, ...(t.night ? NIGHT_PHOTOS : [])]],
             ];
-            const all = spot.flatMap(s => s[1]);
-            lines.push(`## ${id} ${p.name} ${p.packageType} ${t.region}${t.winter ? ' winter' : ''} n=${all.length} DUP=${all.filter((v, i) => all.indexOf(v) !== i).join(',')}`, ...spot.map(([k, v]) => `${k}: ${v.join(', ')}`), `tiles ${t.places.tiles.map(x => `${x.name}=${x.photo}`).join(', ')}`, `days ${t.course.days.map((x) => `${x.name}=${x.photo}`).join(', ')}`);
+            const all = spot.flatMap(s => s[1]).map(v => knownAs(v)?.n ?? v);
+            lines.push(`##${p.mainImages?.map((v: string) => knownAs(v)?.n ?? '-').join(' ')}## ${id} ${p.name} ${p.packageType} ${t.region}${t.winter ? ' winter' : ''} n=${all.length} DUP=${all.filter((v, i) => all.indexOf(v) !== i).join(',')}`, ...spot.map(([k, v]) => `${k}: ${v.join(', ')}`), `tiles ${t.places.tiles.map(x => `${x.name}=${x.photo}`).join(', ')}`, `days ${t.course.days.map((x) => `${x.name}=${x.photo}`).join(', ')}`);
         }
         setOut(lines);
     })(); }, []);

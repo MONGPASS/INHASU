@@ -271,7 +271,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
         if (tiles.length === 6 || (info && !info.noun)) continue;
         const spot = findSpot(p.name, spots) ?? spots.find(s => s.name && p.name && s.name.includes(p.name)) ?? null;
         const stored = [...placeDays(p.en), spot?.img, ...(spot?.subImgs ?? [])];
-        const photo = photos.place(p.en) || photos.stored(stored);
+        const photo = photos.place(p.en) || photos.stored(stored) || photos.again(p.en);
         if (photo) tiles.push({ name: p.name, line: (winter && info?.winterLine) || info?.line || spot?.short?.trim() || '', photo, pos: libraryPhoto(photo)?.pos ?? '50% 50%' });
     }
     for (const s of SIGHTS) {

@@ -40,6 +40,8 @@ export interface PhotoPicker {
     named: (names: string[], anywhere?: boolean) => string;
     /** 그 여행지의 사진 */
     place: (en: string, big?: boolean) => string;
+    /** 남은 사진이 없는 여행지: 상품 위쪽 사진 줄에만 있는 사진을 한 번 */
+    again: (en: string) => string;
     /** 이 상품의 어느 풍경이든 — 덜 나온 여행지부터 */
     scene: (big?: boolean) => string;
     /** 상품에 등록한 사진 중 아직 안 쓴 것 */
@@ -60,6 +62,7 @@ export function knownAs(url: string): LibraryPhoto | undefined {
 export function makePicker(product: Pick<TourProduct, 'id' | 'mainImages'>, region: string, goes: Set<string>, winter: boolean): PhotoPicker {
     const turn = orderOf(product.id ?? '');
     const used = new Set<string>();
+    const gallery = new Set<string>();
     const seen = new Map<string, number>();
     const placeOf = (p?: LibraryPhoto) => p?.at?.find((en) => goes.has(en)) ?? p?.at?.[0] ?? '';
     const keyOf = (name: string) => { const p = libraryPhoto(name) ?? knownAs(name); return p?.like ?? p?.n ?? fileOf(name); };
@@ -82,7 +85,7 @@ export function makePicker(product: Pick<TourProduct, 'id' | 'mainImages'>, regi
     for (const p of own) { const at = placeOf(p); share.set(at, CITY.includes(at) ? 1.2 : (share.get(at) ?? 0) + weight(at)); }
     const first = (pool: LibraryPhoto[], big: boolean) => pool.find((p) => free(p.n) && (!big || p.big)) ?? (big ? pool.find((p) => free(p.n)) : undefined);
 
-    for (const url of product.mainImages ?? []) if (url) used.add(keyOf(url));
+    for (const url of product.mainImages ?? []) if (url) { used.add(keyOf(url)); gallery.add(keyOf(url)); }
     const scene = (big = false) => {
         const open = list.filter((p) => free(p.n));
         const pool = big && open.some((p) => p.big) ? open.filter((p) => p.big) : open;
@@ -103,6 +106,11 @@ export function makePicker(product: Pick<TourProduct, 'id' | 'mainImages'>, regi
             // 같은 지역 상품끼리 같은 여행지 칸에 같은 사진이 나오지 않게 여행지 안에서도 돌린다
             const pick = first(rotate(pool, 1), big);
             return pick ? use(pick.n) : '';
+        },
+        again: (en) => {
+            const pick = list.find((p) => p.at?.includes(en) && gallery.has(keyOf(p.n)));
+            if (pick) gallery.delete(keyOf(pick.n));
+            return pick?.n ?? '';
         },
         stored: (urls) => {
             const url = urls.find((v) => !!v && free(v));
