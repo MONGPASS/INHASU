@@ -119,7 +119,7 @@ export function AboutPage({ compact }: { compact: boolean }) {
             <section className="events">
                 <div className="col">
                     <Head title={EVENTS.title} text={EVENTS.text} accent={EVENTS.accent} />
-                    <ul className="cards">
+                    <ul className="kinds">
                         {EVENTS.list.map((item, i) => (
                             <li key={item.title} data-mo="" data-d={i * 90}>
                                 <div className="pic"><Photo photo={item.photo} sizes="(min-width: 1024px) 350px, 100vw" /></div>

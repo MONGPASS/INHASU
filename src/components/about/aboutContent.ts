@@ -77,7 +77,7 @@ export const EVENTS = {
     text: '기획부터 행사장, 전시 부스, 통역, 현장 운영까지 몽골 현지에서 한 번에 맡아요. 정부 기관과 기업, 병원, 교회가 함께했어요.',
     list: [
         { title: '전시·박람회', text: '실내외 부스를 만들고 설치해요. 참가자 안내와 현장 관리까지 맡아요.', photo: { base: '/img/about/event-booth', widths: [480, 780], alt: '울란바타르 도심 광장에 설치한 전시 부스' } as AboutPhoto },
-        { title: '회의·콘퍼런스', text: '행사장을 빌리고 음향과 영상 장비, 좌석, 순차·동시통역을 준비해요.', photo: { base: '/img/about/event-stage', widths: [640, 1011], alt: '무대와 화면, 좌석을 준비한 콘퍼런스 행사장' } as AboutPhoto },
+        { title: '회의·콘퍼런스', text: '행사장을 빌리고 음향과 영상 장비, 좌석, 순차·동시통역을 준비해요.', photo: { base: '/img/about/event-hall', widths: [640, 1011], alt: '무대와 화면, 좌석을 준비한 콘퍼런스 행사장' } as AboutPhoto },
         { title: '비즈니스 상담회', text: '상담 테이블과 현수막, 출력물을 갖추고 행사 내내 현장을 지켜요.', photo: { base: '/img/about/event-desk', widths: [640, 1280], alt: '상담 테이블과 홍보 배너를 차린 비즈니스 상담회장' } as AboutPhoto },
     ],
     items: ['행사 기획', '부스 제작', '행사장 대여', '통역', '케이터링', '단체 차량'],

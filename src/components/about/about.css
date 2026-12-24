@@ -97,9 +97,9 @@
 /* 행사·전시와 협업한 업체 */
 .mwab .events{padding:80px 0;background:#fff}
 .mwab .events .point{color:var(--mint-text)}
-.mwab .cards{display:grid;gap:36px;margin-top:36px}
-.mwab .cards h3{margin-top:18px}
-.mwab .cards p{margin-top:6px;font-size:15px;line-height:1.65;color:var(--ink2)}
+.mwab .kinds{display:grid;gap:36px;margin-top:36px}
+.mwab .kinds h3{margin-top:18px}
+.mwab .kinds p{margin-top:6px;font-size:15px;line-height:1.65;color:var(--ink2)}
 .mwab .jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:40px;padding:22px 20px;border-radius:12px;background:var(--soft)}
 .mwab .jobs li{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
 .mwab .jobs svg{color:var(--mint-text)}
@@ -158,9 +158,9 @@
   .mwab .txt .sub{font-size:16px}
   .mwab .arrow{right:40px;bottom:44px;width:52px;height:52px}
   .mwab .events{padding:136px 0}
-  .mwab .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:64px}
-  .mwab .cards h3{margin-top:22px;font-size:22px}
-  .mwab .cards p{font-size:16px}
+  .mwab .kinds{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:64px}
+  .mwab .kinds h3{margin-top:22px;font-size:22px}
+  .mwab .kinds p{font-size:16px}
   .mwab .jobs{grid-template-columns:repeat(6,auto);justify-content:space-between;margin-top:56px;padding:26px 32px}
   .mwab .jobs li{font-size:16px}
   .mwab .with{margin-top:88px;font-size:22px}
