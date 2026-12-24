@@ -40,7 +40,7 @@ export const FILM = {
 export const BOARD: { label: string; place: string; text: string; link?: { label: string; to?: string; href?: string } }[] = [
     { label: '본사', place: '울란바토르', text: '가이드와 차량, 숙소를 준비하고 여행을 운영해요' },
     { label: '한국 대리점', place: '대한민국', text: '여행 상담과 견적을 도와드려요', link: { label: '카카오톡 상담', href: KAKAO_CHANNEL_CHAT_URL } },
-    { label: '여행지', place: '몽골 네 지역', text: '고비사막 · 홉스골 · 중앙몽골 · 테를지', link: { label: '투어 보기', to: '/products' } },
+    { label: '여행지', place: '몽골 전 지역', text: '고비사막 · 홉스골 · 중앙몽골 · 테를지', link: { label: '투어 보기', to: '/products' } },
 ];
 
 export const PEOPLE = {
