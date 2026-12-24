@@ -4,12 +4,12 @@ import { ConnectSection } from '../home/ConnectSection';
 import { PARTNERS } from '../home/homeContent';
 import { useReveal } from '../product/commonDesign/motion';
 import { SIcon } from '../site-seed/seed';
-import { BOARD, CARE, EVENTS, FILM, HERO, PEOPLE, PLACES, STORY, type AboutPhoto } from './aboutContent';
+import { BOARD, CARE, EVENTS, FILM, HERO, HISTORY, PEOPLE, PLACES, STORY, type AboutPhoto } from './aboutContent';
 import './about.css';
 
 /**
  * 여행사 소개(/about, 2026-12-24 오너 요청). 머리·바닥은 Layout이 그리고 여기는 본문만 그린다.
- * 순서: 첫 화면(사진 3장) → 어떤 여행사인지·영상 → 행사·전시와 협업한 업체 → 만든 사람 → 직접 하는 준비 → 여행지 → 문의·SNS(홈과 같은 부품).
+ * 순서: 첫 화면(사진 3장) → 어떤 여행사인지·영상 → 행사·전시 연혁과 협업한 업체 → 만든 사람 → 선입견을 깨는 준비 → 여행지 → 문의·SNS(홈과 같은 부품).
  */
 function Photo({ photo, sizes, eager = false }: { photo: AboutPhoto; sizes: string; eager?: boolean }) {
     const file = (w: number) => `${photo.base}-${w}.webp`;
@@ -63,21 +63,46 @@ function Hero() {
     );
 }
 
-/** 영상: 누르기 전에는 사진만 보이고, 누르면 그때 유튜브 재생기를 불러온다(첫 화면 속도). 사이트 전체의 no-referrer를 이 재생기에만 푼다(유튜브가 요구). */
+const SOUND_OFF = 'M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5zM16 9.6l4.8 4.8M20.8 9.6 16 14.4';
+
+/**
+ * 영상: 화면에 절반 넘게 들어오면 소리 없이 저절로 틀고 끝나면 처음부터 되풀이한다(2026-12-24 오너 요청). 브라우저가 소리 있는 자동 재생을 막으므로 소리는 누르면 켠다.
+ * 유튜브 재생기는 그때 불러온다(첫 화면 속도). ‘동작 줄이기’ 기기에서는 예전처럼 사진만 보이고 눌러야 튼다.
+ * 사이트 전체의 no-referrer를 이 재생기에만 푼다(유튜브가 요구).
+ */
 function Film() {
-    const [on, setOn] = useState(false);
+    const frame = useRef<HTMLDivElement>(null);
+    const [mode, setMode] = useState<'photo' | 'silent' | 'loud'>('photo');
+    useEffect(() => {
+        const el = frame.current;
+        if (!el || !window.IntersectionObserver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const seen = new IntersectionObserver((entries) => {
+            if (!entries.some((e) => e.isIntersecting)) return;
+            seen.disconnect();
+            setMode((now) => (now === 'photo' ? 'silent' : now));
+        }, { threshold: 0.5 });
+        seen.observe(el);
+        return () => seen.disconnect();
+    }, []);
+    const src = `https://www.youtube-nocookie.com/embed/${FILM.id}?autoplay=1&loop=1&playlist=${FILM.id}&rel=0&playsinline=1${mode === 'silent' ? '&mute=1&controls=0' : ''}`;
     return (
         <figure className="film" data-mo="">
-            <div className="frame">
-                {on ? (
-                    <iframe src={`https://www.youtube-nocookie.com/embed/${FILM.id}?autoplay=1&rel=0&playsinline=1`} title={FILM.title} referrerPolicy="strict-origin-when-cross-origin"
-                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
-                ) : (
-                    <button type="button" onClick={() => setOn(true)} aria-label={`${FILM.title} 영상 재생`}>
+            <div className="frame" ref={frame}>
+                {mode === 'photo' ? (
+                    <button type="button" className="still" onClick={() => setMode('loud')} aria-label={`${FILM.title} 영상 재생`}>
                         <Photo photo={FILM.photo} sizes="(min-width: 1120px) 1056px, 100vw" />
                         <span className="go">
                             <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.8v14.4L19.4 12z" /></svg>
                         </span>
+                    </button>
+                ) : (
+                    <iframe key={mode} src={src} title={FILM.title} referrerPolicy="strict-origin-when-cross-origin"
+                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+                )}
+                {mode === 'silent' && (
+                    <button type="button" className="hear" onClick={() => setMode('loud')}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={SOUND_OFF} /></svg>
+                        소리 켜기
                     </button>
                 )}
             </div>
@@ -119,15 +144,29 @@ export function AboutPage({ compact }: { compact: boolean }) {
             <section className="events">
                 <div className="col">
                     <Head title={EVENTS.title} text={EVENTS.text} accent={EVENTS.accent} />
-                    <ul className="kinds">
-                        {EVENTS.list.map((item, i) => (
-                            <li key={item.title} data-mo="" data-d={i * 90}>
-                                <div className="pic"><Photo photo={item.photo} sizes="(min-width: 1024px) 350px, 100vw" /></div>
-                                <h3>{item.title}</h3>
-                                <p>{item.text}</p>
-                            </li>
+                    <div className="log">
+                        {HISTORY.map((group) => (
+                            <section key={group.year} aria-label={`${group.year}년`}>
+                                <h3 className="year" data-mo="">{group.year}</h3>
+                                <ol>
+                                    {group.list.map((item) => (
+                                        <li key={item.title} data-mo="">
+                                            <span className="month">{item.month}</span>
+                                            <div className={item.photos.length > 1 ? 'shots many' : 'shots'}>
+                                                {item.photos.map((photo) => <div key={photo.base} className="pic"><Photo photo={photo} sizes="(min-width: 1024px) 400px, 90vw" /></div>)}
+                                            </div>
+                                            <div className="about">
+                                                <span className="kind">{item.kind}</span>
+                                                <h4>{item.title}</h4>
+                                                {item.place && <p>{item.place}</p>}
+                                                {item.jobs && <ul className="did">{item.jobs.map((job) => <li key={job}>{job}</li>)}</ul>}
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ol>
+                            </section>
                         ))}
-                    </ul>
+                    </div>
                     <ul className="jobs" data-mo="">{EVENTS.items.map((item) => <li key={item}><SIcon name="checkMark" size={18} stroke={2} />{item}</li>)}</ul>
                     <h3 className="with" data-mo="">{EVENTS.partners}</h3>
                     <ul className="logos" data-mo="">
@@ -156,12 +195,12 @@ export function AboutPage({ compact }: { compact: boolean }) {
 
             <section className="care">
                 <div className="col">
-                    <div className="side"><Head title={CARE.title} text={CARE.text} /></div>
+                    <div className="side"><Head title={CARE.title} text={CARE.text} accent={CARE.accent} /></div>
                     <ol>
                         {CARE.list.map((item) => (
                             <li key={item.name} data-mo="">
                                 <div className="pic"><Photo photo={item.photo} sizes="(min-width: 1024px) 600px, 100vw" /></div>
-                                <span className="role">{item.name}</span>
+                                <p className="doubt">“{item.doubt}”</p>
                                 <h3>{item.title}</h3>
                                 <p>{item.text}</p>
                             </li>

@@ -6,7 +6,7 @@
   --num:"About Montserrat","Pretendard",sans-serif;
   color:var(--ink);background:#fff;word-break:keep-all;letter-spacing:-0.02em}
 .mwab *{box-sizing:border-box}
-.mwab :is(h1,h2,h3,p,ul,ol,dl,dd,figure){margin:0;padding:0}
+.mwab :is(h1,h2,h3,h4,p,ul,ol,dl,dd,figure){margin:0;padding:0}
 .mwab :is(ul,ol){list-style:none}
 .mwab a{color:inherit;text-decoration:none}
 .mwab button{appearance:none;margin:0;padding:0;border:0;background:transparent;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
@@ -47,10 +47,11 @@
 .mwab .dark .head p{color:rgba(255,255,255,.76)}
 .mwab .film{margin:36px -20px 0}
 .mwab .frame{position:relative;aspect-ratio:16/9;overflow:hidden;background:#17171a}
-.mwab .frame iframe,.mwab .frame button{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-.mwab .frame button img{transition:transform .8s cubic-bezier(.2,.7,.2,1)}
-.mwab .frame button:hover img{transform:scale(1.03)}
+.mwab .frame iframe,.mwab .still{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.mwab .still img{transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.mwab .still:hover img{transform:scale(1.03)}
 .mwab .go{position:absolute;right:16px;bottom:16px;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--mint);color:#032B25}
+.mwab .frame .hear{position:absolute;right:16px;bottom:16px;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--mint);color:#032B25;font-size:15px;font-weight:700}
 .mwab figcaption{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 20px 0;font-size:14px;color:rgba(255,255,255,.76)}
 .mwab figcaption .num{margin-left:10px}
 .mwab figcaption a,.mwab .board a{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:700;color:#fff;white-space:nowrap}
@@ -76,7 +77,8 @@
 .mwab .care{padding:80px 0;background:var(--soft)}
 .mwab .care ol{display:grid;gap:48px;margin-top:36px}
 .mwab .pic{position:relative;aspect-ratio:3/2;border-radius:16px;overflow:hidden;background:var(--line)}
-.mwab .care .role{margin-top:20px}
+.mwab .care .point{color:var(--mint-text)}
+.mwab .care li .doubt{margin-top:20px;font-size:15px;color:var(--ink3)}
 .mwab .care h3{margin-top:4px}
 .mwab .care li p{margin-top:8px;font-size:16px;line-height:1.7;color:var(--ink2)}
 
@@ -97,10 +99,28 @@
 /* 행사·전시와 협업한 업체 */
 .mwab .events{padding:80px 0;background:#fff}
 .mwab .events .point{color:var(--mint-text)}
-.mwab .kinds{display:grid;gap:36px;margin-top:36px}
-.mwab .kinds h3{margin-top:18px}
-.mwab .kinds p{margin-top:6px;font-size:15px;line-height:1.65;color:var(--ink2)}
-.mwab .jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:40px;padding:22px 20px;border-radius:12px;background:var(--soft)}
+/* 연혁: 왼쪽 세로줄에 해(큰 점)와 달(작은 점)을 단다. */
+.mwab .log{margin-top:36px}
+.mwab .log ol{position:relative;padding-left:26px}
+.mwab .log ol::before{content:"";position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--line)}
+.mwab .year{position:relative;padding:0 0 20px 26px;font-family:var(--num);font-size:28px;font-weight:800;line-height:1}
+.mwab .year::before{content:"";position:absolute;left:0;top:6px;width:16px;height:16px;border-radius:50%;background:var(--mint-text)}
+.mwab .year::after{content:"";position:absolute;left:7px;top:22px;bottom:0;width:2px;background:var(--line)}
+.mwab .log ol>li{position:relative;padding-bottom:40px}
+.mwab .log ol>li::before{content:"";position:absolute;left:-24px;top:4px;width:12px;height:12px;border-radius:50%;border:3px solid var(--mint);background:#fff}
+.mwab .month{display:block;min-height:20px;margin-bottom:10px;font-size:15px;font-weight:700;line-height:20px;color:var(--mint-text)}
+.mwab .month:empty{min-height:0;margin:0}
+.mwab .shots{display:grid;gap:8px}
+.mwab .shots.many{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mwab .shots.many .pic:first-child{grid-column:1/-1}
+.mwab .log .pic{border-radius:12px}
+.mwab .log .about{margin-top:14px}
+.mwab .kind{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:700;color:var(--ink2)}
+.mwab .log h4{margin-top:8px;font-size:18px;font-weight:700;line-height:1.45}
+.mwab .log .about p{margin-top:4px;font-size:14px;color:var(--ink2)}
+.mwab .did{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.mwab .did li{padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--ink2)}
+.mwab .jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:8px;padding:22px 20px;border-radius:12px;background:var(--soft)}
 .mwab .jobs li{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
 .mwab .jobs svg{color:var(--mint-text)}
 .mwab .with{margin-top:56px;text-align:center}
@@ -148,7 +168,7 @@
   .mwab .care .head{flex-direction:column;align-items:flex-start;gap:20px}
   .mwab .care h2{font-size:42px}
   .mwab .care ol{gap:88px;margin-top:0}
-  .mwab .care .role{margin-top:28px;font-size:16px}
+  .mwab .care li .doubt{margin-top:28px;font-size:17px}
   .mwab .care li p{font-size:17px}
   .mwab .places{grid-template-columns:repeat(3,minmax(0,1fr))}
   .mwab .places a{height:min(46vw,720px)}
@@ -158,10 +178,23 @@
   .mwab .txt .sub{font-size:16px}
   .mwab .arrow{right:40px;bottom:44px;width:52px;height:52px}
   .mwab .events{padding:136px 0}
-  .mwab .kinds{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:64px}
-  .mwab .kinds h3{margin-top:22px;font-size:22px}
-  .mwab .kinds p{font-size:16px}
-  .mwab .jobs{grid-template-columns:repeat(6,auto);justify-content:space-between;margin-top:56px;padding:26px 32px}
+  .mwab .frame .hear{right:24px;bottom:24px;min-height:48px;padding:0 20px;font-size:16px}
+  .mwab .log{margin-top:72px}
+  .mwab .year{padding:0 0 32px 160px;font-size:40px}
+  .mwab .year::before{left:112px;top:12px}
+  .mwab .year::after{left:119px;top:28px}
+  .mwab .year{display:block;text-indent:-160px}
+  .mwab .log ol{padding-left:160px}
+  .mwab .log ol::before{left:119px}
+  .mwab .log ol>li{display:grid;grid-template-columns:400px minmax(0,1fr);gap:0 40px;align-items:center;padding-bottom:44px}
+  .mwab .log ol>li::before{left:-46px;top:6px}
+  .mwab .month,.mwab .month:empty{position:absolute;left:-160px;top:0;margin:0;font-size:18px;line-height:24px}
+  .mwab .log .about{margin-top:0}
+  .mwab .log h4{margin-top:12px;font-size:22px}
+  .mwab .log .about p{margin-top:6px;font-size:16px}
+  .mwab .kind,.mwab .did li{font-size:14px}
+  .mwab .did{gap:8px;margin-top:16px}
+  .mwab .jobs{grid-template-columns:repeat(6,auto);justify-content:space-between;margin-top:16px;padding:26px 32px}
   .mwab .jobs li{font-size:16px}
   .mwab .with{margin-top:88px;font-size:22px}
   .mwab .logos{gap:44px 0;margin-top:40px}

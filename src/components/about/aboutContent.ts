@@ -44,8 +44,8 @@ export const BOARD: { label: string; place: string; text: string; link?: { label
 ];
 
 export const PEOPLE = {
-    title: ['2017년,', '두 사람이 시작했어요'],
-    text: `한국에서 관광을 공부한 빌궁과 한국어를 전공한 강톨가가 함께 세웠어요. 2022년에는 벌러르가 한국 대리점을 열었고, 올해로 ${new Date().getFullYear() - 2016}년째 여행을 만들고 있어요.`,
+    title: ['2017년, 두 사람의 마음이', '길이 되었어요'],
+    text: `한국에서 관광을 배운 빌궁과 한국어를 배운 강톨가. 초원에 낸 첫 길에 2022년 한국의 벌러르가 함께했고, ${new Date().getFullYear() - 2016}년째인 지금도 누군가의 첫 은하수를 준비해요.`,
     list: [
         { name: '빌궁', en: 'D. Bilguun', role: '대표', lines: ['경희대학교 호텔관광학과 졸업'], photo: '/img/about/bilguun-field', widths: [360, 611], height: 764 },
         { name: '강톨가', en: 'M. Gantulga', role: '부대표', lines: ['울란바타르대학교 한국어학과 졸업'], photo: '/img/about/gantulga-city', widths: [360, 552], height: 690 },
@@ -53,14 +53,16 @@ export const PEOPLE = {
     ],
 };
 
+/** 몽골 여행에 대한 선입견을 하나씩 깨는 구역(2026-12-24 오너 요청). doubt가 선입견, title이 답이다. */
 export const CARE = {
-    title: ['여행에 필요한 준비를', '직접 해요'],
-    text: '가이드와 차량, 숙소, 식사까지 몽골 현지에서 우리 손으로 챙겨요.',
+    title: ['몽골 여행의 선입견,', '설계부터 깨요'],
+    accent: '설계부터 깨요',
+    text: '멀고 불편하고 힘들 것 같다는 생각. 우리는 그 걱정에서 여행 설계를 시작해요.',
     list: [
-        { name: '가이드', title: '모두 한국어를 해요', text: '전문 가이드 자격 교육을 마치고 3년 이상 일한 가이드가 함께해요.', photo: tour('yolyn-walk', [640, 1280, 1920], '욜링암 골짜기를 함께 걷는 여행자들') },
-        { name: '차량', title: '비포장길을 잘 아는 기사가 운전해요', text: '4인승부터 45인승 버스까지 인원과 여행지에 맞춰 준비해요. 출발 전에 차량을 점검하고, 길에서 생긴 문제도 그 자리에서 살펴요.', photo: tour('steppe-van', [640, 1280, 1920], '구름 아래 초원에 선 푸르공', '50% 100%') },
-        { name: '숙소', title: '직접 가 보고 골라요', text: '현지 팀이 게르 캠프를 찾아가 청결과 시설, 운영 상태를 확인해요. 해마다 답사 결과와 여행자의 의견을 반영해 다시 골라요.', photo: tour('ger-stairs', [640, 1200], '나무 계단이 놓인 게르 캠프') },
-        { name: '식사', title: '현지 맛집과 특식을 준비해요', text: '몽골 전통 요리 허르헉부터 삼겹살, 샤브샤브까지 여행 중에 맛볼 수 있어요. 식사 구성은 상품과 일정에 따라 달라요.', photo: tour('khorkhog', [640, 1000], '큰 그릇에 담긴 몽골 전통 요리 허르헉') },
+        { doubt: '말이 안 통할 것 같아요', name: '가이드', title: '처음부터 끝까지 한국어로 통해요', text: '전문 가이드 자격 교육을 마치고 3년 이상 일한 한국어 가이드가 함께해요.', photo: tour('yolyn-walk', [640, 1280, 1920], '욜링암 골짜기를 함께 걷는 여행자들') },
+        { doubt: '길이 험해서 고생할 것 같아요', name: '차량', title: '비포장길을 잘 아는 기사가 운전해요', text: '4인승부터 45인승 버스까지 인원과 여행지에 맞춰 준비해요. 출발 전에 차량을 점검하고, 길에서 생긴 문제도 그 자리에서 살펴요.', photo: tour('steppe-van', [640, 1280, 1920], '구름 아래 초원에 선 푸르공', '50% 100%') },
+        { doubt: '씻고 자는 게 불편할 것 같아요', name: '숙소', title: '초원에서도 따뜻한 물로 씻어요', text: '고급 게르에는 온수 샤워와 양변기가 방 안에 있고, 일반 게르 캠프는 공용 시설에서 온수 샤워를 해요. 현지 팀이 캠프를 직접 찾아가 청결과 시설을 확인하고 골라요.', photo: tour('ger-bathroom', [640, 1000], '욕실이 딸린 고급 게르 내부') },
+        { doubt: '음식이 입에 안 맞을 것 같아요', name: '식사', title: '익숙한 맛과 특식을 함께 준비해요', text: '삼겹살과 샤브샤브부터 몽골 전통 요리 허르헉까지 여행 중에 맛볼 수 있어요. 식사 구성은 상품과 일정에 따라 달라요.', photo: tour('khorkhog', [640, 1000], '큰 그릇에 담긴 몽골 전통 요리 허르헉') },
     ],
 };
 
@@ -75,11 +77,44 @@ export const EVENTS = {
     title: ['여행뿐만 아니라', '몽골 행사와 전시도 운영해요'],
     accent: '몽골 행사와 전시도 운영해요',
     text: '기획부터 행사장, 전시 부스, 통역, 현장 운영까지 몽골 현지에서 한 번에 맡아요. 정부 기관과 기업, 병원, 교회가 함께했어요.',
-    list: [
-        { title: '전시·박람회', text: '실내외 부스를 만들고 설치해요. 참가자 안내와 현장 관리까지 맡아요.', photo: { base: '/img/about/event-booth', widths: [480, 780], alt: '울란바타르 도심 광장에 설치한 전시 부스' } as AboutPhoto },
-        { title: '회의·콘퍼런스', text: '행사장을 빌리고 음향과 영상 장비, 좌석, 순차·동시통역을 준비해요.', photo: { base: '/img/about/event-hall', widths: [640, 1011], alt: '무대와 화면, 좌석을 준비한 콘퍼런스 행사장' } as AboutPhoto },
-        { title: '비즈니스 상담회', text: '상담 테이블과 현수막, 출력물을 갖추고 행사 내내 현장을 지켜요.', photo: { base: '/img/about/event-desk', widths: [640, 1280], alt: '상담 테이블과 홍보 배너를 차린 비즈니스 상담회장' } as AboutPhoto },
-    ],
     items: ['행사 기획', '부스 제작', '행사장 대여', '통역', '케이터링', '단체 차량'],
     partners: '함께한 기관과 기업',
 };
+
+/**
+ * 행사 연혁(2026-12-24 오너 요청: B2G 제안서의 행사 포트폴리오처럼). 달이 확인되지 않은 행사는 제안서와 같이 달을 적지 않는다.
+ * 사진 속 얼굴은 제안서에서 가린 그대로 쓴다 — 가리지 않은 사진으로 바꾸지 말 것.
+ */
+type HistoryItem = { month?: string; kind: string; title: string; place?: string; jobs?: string[]; photos: AboutPhoto[] };
+const shot = (name: string, alt: string, wide?: number): AboutPhoto => ({ base: `/img/about/log-${name}`, widths: wide ? [480, wide] : [480], alt });
+
+export const HISTORY: { year: string; list: HistoryItem[] }[] = [
+    {
+        year: '2024',
+        list: [
+            { month: '3월', kind: '콘퍼런스', title: '한-몽 드론 협력 콘퍼런스 · 드론로드쇼', place: '울란바타르', jobs: ['행사장 대관', '통역 섭외', '부스 장치'], photos: [shot('drone', '무대 조명과 화면이 켜진 드론 콘퍼런스 행사장')] },
+            { kind: '회의 지원', title: '몽골 정부부처 민관 협력회의 지원', photos: [shot('council', '몽골 정부부처 회의실에서 열린 협력회의')] },
+            { month: '8월', kind: '시연회', title: '안티드론 시스템 실장비 시연회 운영 지원', photos: [shot('demo', '초원에 천막을 치고 연 장비 시연회', 858)] },
+            { month: '8월', kind: '부스 전시', title: '울란바타르 코리아위크 부스 설치', place: '울란바타르 도심 광장 실외 부스', photos: [shot('booth', '울란바타르 도심 광장에 설치한 전시 부스', 878)] },
+        ],
+    },
+    {
+        year: '2025',
+        list: [
+            { kind: '선교 행사', title: '교회 몽골선교 투어 지원', photos: [shot('church', '강당에 모인 선교 투어 참가자들의 뒷모습')] },
+            {
+                month: '9월', kind: '행사 운영 용역', title: 'K-모빌리티 중소기업 해외 진출 행사', place: '울란바타르 · 한국교통안전공단(TS)',
+                jobs: ['행사장 대관', '통역 배치', '케이터링', '공항·이동 차량', '숙소·식당 예약', '기관 방문·시찰'],
+                photos: [shot('ts-desk', '상담 테이블과 홍보 배너를 차린 상담회장', 960), shot('ts-stage', '발표 화면을 보는 행사 참가자들', 960), shot('ts-buffet', '행사장에 차린 뷔페', 902)],
+            },
+            { month: '9월', kind: '의료 행사', title: '한국-몽골 국제협력 진료상담 행사 지원', photos: [shot('clinic', '진료상담 행사장의 상담 책상')] },
+        ],
+    },
+    {
+        year: '2026',
+        list: [
+            { month: '7월', kind: '선교 행사', title: '염창교회 선교투어', photos: [shot('yumchang', '회의실에 모여 일정을 나누는 참가자들', 902)] },
+            { month: '8월', kind: '현지 행사', title: 'MKVision팀 몽골 현지 행사 운영', photos: [shot('mkvision', '강당 바닥에 모여 앉은 행사 참가자들')] },
+        ],
+    },
+];
