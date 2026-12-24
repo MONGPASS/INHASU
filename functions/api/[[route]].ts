@@ -112,4 +112,6 @@ app.route('/admin/bookings', adminBookings);
 app.route('/admin/workspace', adminWorkspace);
 app.route('/admin/traffic', adminTraffic);
 
+// 첫 문서에 공개 자료를 담을 때(functions/lib/pageBoot.ts) 같은 응답을 서버 안에서 바로 만든다.
+export { app };
 export const onRequest = handle(app);

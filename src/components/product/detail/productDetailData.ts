@@ -516,7 +516,7 @@ function useTourCatalog() {
         queryKey: ['tourDetail', 'products'],
         staleTime: 1000 * 60 * 5,
         queryFn: async () => {
-            const raw = await api.products.list();
+            const raw = await api.products.tours();
             return (Array.isArray(raw) ? (raw as RawProduct[]) : []).map((p) => ({
                 booked: Number(p.bookingCount ?? p.booking_count ?? 0),
                 product: {

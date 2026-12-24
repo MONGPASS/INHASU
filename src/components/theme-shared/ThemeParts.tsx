@@ -19,12 +19,12 @@ import './ThemePage.css';
 const PhotoContext = createContext(photoSource(''));
 export const PhotoProvider = PhotoContext.Provider;
 
-export function Photo({ item, compact, sizes, eager }: { item: ThemePhoto; compact: boolean; sizes: string; eager?: boolean }) {
+export function Photo({ item, compact, sizes, eager, ahead }: { item: ThemePhoto; compact: boolean; sizes: string; eager?: boolean; ahead?: boolean }) {
     const source = useContext(PhotoContext);
     const widths = source.widths(item.photo);
     return (
         <img className="ph" src={source.url(item.photo, widths[Math.min(1, widths.length - 1)])} srcSet={widths.map((w) => `${source.url(item.photo, w)} ${w}w`).join(', ')} sizes={sizes}
-            alt={item.alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" draggable={false}
+            alt={item.alt} loading={eager || ahead ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : ahead ? 'low' : undefined} decoding="async" draggable={false}
             style={{ objectPosition: (compact && item.mpos) || item.pos || 'center' }} />
     );
 }
@@ -39,7 +39,7 @@ const Lines = ({ lines }: { lines: [string, string?] }) => <>{lines[0]}{lines[1]
 
 /** 첫 화면 사진 줄: 네 장이 돌아가고, 끝에 첫 장을 한 번 더 두어 이어 보이게 한다. */
 export function HeroStrip({ slides: photos, compact }: { slides: ThemePhoto[]; compact: boolean }) {
-    // 첫 사진이 뜬 뒤에 나머지 세 장을 받는다
+    // 첫 사진이 뜬 뒤에 나머지 세 장을 받는다. 밀려 들어올 때 빈 칸이 보이지 않게 화면 밖에 있을 때 미리 받는다(ahead).
     const [rest, setRest] = useState(false);
     useEffect(() => {
         const t = window.setTimeout(() => setRest(true), 1200);
@@ -48,7 +48,7 @@ export function HeroStrip({ slides: photos, compact }: { slides: ThemePhoto[]; c
     const slides = [...photos, { ...photos[0], alt: '' }];
     return (
         <div className="hero-strip">
-            {slides.map((s, i) => <div key={i}>{(i === 0 || rest) && <Photo item={s} compact={compact} sizes={compact ? '(max-width: 640px) 200vw, 100vw' : '100vw'} eager={i === 0} />}</div>)}
+            {slides.map((s, i) => <div key={i}>{(i === 0 || rest) && <Photo item={s} compact={compact} sizes={compact ? '(max-width: 640px) 200vw, 100vw' : '100vw'} eager={i === 0} ahead />}</div>)}
         </div>
     );
 }

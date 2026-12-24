@@ -135,7 +135,7 @@ export function useReviewTour(productId: string, productName: string) {
         queryKey: ['reviewTourProducts'],
         staleTime: 1000 * 60 * 10,
         queryFn: async () => {
-            const raw = await api.products.list();
+            const raw = await api.products.tours();
             const list = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
             return list
                 .filter((p) => !p.status || p.status === 'active')
