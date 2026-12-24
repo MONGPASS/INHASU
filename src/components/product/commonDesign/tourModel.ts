@@ -20,7 +20,7 @@ export interface HotelCard { label: string; title: string; text: [string, string
 export interface CommonTour {
     region: Region;
     winter: boolean;
-    cover: { eyebrow: string; lines: string[]; tag: string; sub: string; photo: string };
+    cover: { eyebrow: string; lines: string[]; tag: string; sub: string; photo: string; pos?: string };
     reasons: [Shot, Shot, Shot];
     worries: { shot: Shot; ask: string; answer: [string, string] }[];
     brand: { lines: [string, string]; shot: Shot };
@@ -370,7 +370,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     const nameLine = lines.join(' ');
     return {
         region, winter,
-        cover: { eyebrow: `MILKY WAY ${winter ? 'WINTER' : area.en} ADVENTURE`, lines, tag, sub: `몽골리아 은하수의 ${[duration, winter ? '겨울 여행' : area.trip].filter(Boolean).join(' ')}`, photo: cover },
+        cover: { eyebrow: `MILKY WAY ${winter ? 'WINTER' : area.en} ADVENTURE`, lines, tag, sub: `몽골리아 은하수의 ${[duration, winter ? '겨울 여행' : area.trip].filter(Boolean).join(' ')}`, photo: cover, pos: libraryPhoto(cover)?.pos },
         reasons,
         worries: [
             answers({ photo: 'airport-traveler', alt: '공항에서 여행 가방을 끄는 여행자', pos: '50% 62%¦62% 50%' }, '답장이 늦을까 걱정', ['상담부터 여행 당일까지', '직접 맡아요']),

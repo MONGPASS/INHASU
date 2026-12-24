@@ -4,6 +4,7 @@ import { groupItinerary } from '../components/product/detail/productDetailData';
 import { COMPARE_PHOTOS, GER_PHOTOS, NIGHT_PHOTOS, buildCommonTour } from '../components/product/commonDesign/tourModel';
 import type { TourProduct } from '../types/product';
 import { CommonIntro, CommonMoments, useCommonTour } from '../components/product/commonDesign/CommonDetail';
+import { LIBRARY } from '../components/product/commonDesign/photoLibrary';
 import { knownAs } from '../components/product/commonDesign/photoPicker';
 import type { ItineraryBlock } from '../components/product/designTemplates/itineraryDayModel';
 
@@ -31,6 +32,7 @@ export default function TmpAudit() {
                 ['식사', [t.meals.feature.shot.photo, ...t.meals.items.map(s => s.photo)]], ['코스바탕', [t.course.photo]], ['코스일차', t.course.days.map(s => s.photo)], ['여행지', t.places.tiles.map(s => s.photo)], ['마무리', [t.ending.shot.photo]], ['체험', t.experiences.items.map(s => s.photo)], ['특전', t.perks.map(s => s.photo)], ['순간', [...t.moments.left, ...t.moments.right].map(s => s.photo)], ['고정', [...COMPARE_PHOTOS, ...(t.night ? NIGHT_PHOTOS : [])]],
             ];
             const all = spot.flatMap(s => s[1]).map(v => knownAs(v)?.n ?? v);
+            if (location.search.includes('map')) { const code = (v: string) => { const i = LIBRARY.findIndex((x) => x.n === (knownAs(v)?.n ?? v)); return i < 0 ? 'u' + v.replace(/\D/g, '').slice(0, 13) : i; }; lines.push(`@${id.slice(5)} ` + spot.filter(([k]) => !['걱정', '숙소', '호텔', '식사', '특전', '고정'].includes(k)).map(([, v]) => v.map(code).join(' ')).join('/')); continue; }
             lines.push(`##${p.mainImages?.map((v: string) => knownAs(v)?.n ?? '-').join(' ')}## ${id} ${p.name} ${p.packageType} ${t.region}${t.winter ? ' winter' : ''} n=${all.length} DUP=${all.filter((v, i) => all.indexOf(v) !== i).join(',')}`, ...spot.map(([k, v]) => `${k}: ${v.join(', ')}`), `tiles ${t.places.tiles.map(x => `${x.name}=${x.photo}`).join(', ')}`, `days ${t.course.days.map((x) => `${x.name}=${x.photo}`).join(', ')}`);
         }
         setOut(lines);
