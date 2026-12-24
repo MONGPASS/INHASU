@@ -59,23 +59,6 @@ app.get('/', async (c) => {
         const published = adminView ? '' : " WHERE status = 'active'";
         // Home cards need no long itinerary/detail JSON; keep the initial response small.
         const summary = c.req.query('summary');
-        if (summary === 'staycheck') { // TEMP
-            const J = (v: any) => { try { const x = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(x) ? x : []; } catch { return []; } };
-            const rows = await db.prepare("SELECT * FROM products WHERE status IN ('active','soldout') ORDER BY sort_order").all();
-            const words = /[^"\\\n.]{0,28}(?:고급\s*게르|일반\s*게르|목조|로지|롯지|성급|코티지)[^"\\\n.]{0,28}/g;
-            return c.text((rows.results || []).map((p: any) => {
-                const out = [`## ${p.id} | ${p.name} | ${p.duration} | ${p.package_type} | ${p.status}`];
-                for (const b of J(p.itinerary_blocks)) {
-                    const x = b?.content || {};
-                    if (b?.type === 'dayInfo') out.push(`D ${x.dayLabel || x.day || ''} [${x.title}] 숙소=${x.accommodation} | ${x.accommodationType || ''}`);
-                    else if (b?.type === 'timeline') out[out.length - 1] += ` ; ${x.title}`;
-                }
-                const { itinerary_blocks, ...rest } = p;
-                const said = [...new Set(JSON.stringify(rest).match(words) || [])].filter((t: string) => !/퀄리티|실속요금/.test(t)).slice(0, 6);
-                const memo = [...new Set(J(itinerary_blocks).flatMap((b: any) => [b?.content?.description, b?.content?.accommodationDescription]).filter(Boolean).join('"').match(words) || [])].slice(0, 6);
-                return [...out, '문구: ' + said.join(' // '), '일정설명: ' + memo.join(' // ')].join('\n');
-            }).join('\n'));
-        }
         const short = summary === '1' || summary === 'tour';
         const fields = summary === '1' ? `${SUMMARY_COLUMNS}, ${STAY_COLUMNS}`
             : summary === 'tour' ? `${SUMMARY_COLUMNS}, ${STAY_COLUMNS}, description, booking_count, ${MAP_STOPS} AS map_stops`
