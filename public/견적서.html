@@ -281,7 +281,7 @@ const pgQuote = `
     return `
     <div style="margin-top:14px;">
       <div>
-        <div class="bal-grid-label">${CORP ? "" : "🏕 "}풀패키지 (4성급호텔+고급게르) · 인원별 잔금</div>
+        <div class="bal-grid-label">${CORP ? "" : "🏕 "}풀패키지 (울란바타르 4성급호텔+고급게르) · 인원별 잔금</div>
         ${grid("full")}
       </div>
       <div style="margin-top:10px;">
@@ -472,7 +472,7 @@ const pgLodge = `
     <div style="font-size:11.5px; color:#33434F; line-height:1.75;">
       <div>🏠 게르는 3인~4인실 기준으로 배정되나, 캠프장별 수용 시설에 따라 객실 인원 구성이 조금씩 달라질 수 있습니다.</div>
       <div>💵 실속형: 실속 있는 여정을 위해 [호텔 3성급 + 일반 게르]를 이용합니다.</div>
-      <div>💴 풀패키지: 보다 편안한 여정을 위해 [호텔 4성급 + 고급/일반 게르 혼합]으로 진행됩니다.</div>
+      <div>💴 풀패키지: 보다 편안한 여정을 위해 [울란바타르 호텔 4성급 + 고급/일반 게르 혼합]으로 진행됩니다.</div>
       <div style="color:#8A9895;">* 풀패키지를 선택하시더라도, 인프라가 제한적인 일부 지역의 캠프장 사정에 따라 고급 게르 대신 일반 게르로 대체 운영될 수 있는 점 양해 부탁드립니다.</div>
     </div>
   </div>
@@ -766,7 +766,7 @@ const pgBreakdown = (() => {
     const cell = v => v ? won(v) : "-";
     return `${head(nextNo(), `1인당 비용 <span style="color:#8A9895; font-size:12px; font-weight:600;">(${esc(ppPax)}인 기준)</span>`)}
   <div style="${T} grid-template-columns:1.3fr 1fr 1fr;">
-    ${th("구분", "left")}${th("실속형 <span style=\"font-weight:500;\">(3성급 호텔 + 일반 게르)</span>")}${th("풀패키지 <span style=\"font-weight:500;\">(4성급 호텔 + 고급 게르)</span>")}
+    ${th("구분", "left")}${th("실속형 <span style=\"font-weight:500;\">(3성급 호텔 + 일반 게르)</span>")}${th("풀패키지 <span style=\"font-weight:500;\">(울란바타르 4성급 호텔 + 고급 게르)</span>")}
     ${tl("1인당 비용")}${td(cell(eco))}${td(cell(full))}
     <div style="background:#F1FCF8; color:#0A1F2E; font-weight:800; padding:8px 12px;">총액 <span style="color:#8A9895; font-weight:500;">(${esc(ppPax)}인)</span></div>${totalCell(cell(eco * ppPax))}${totalCell(cell(full * ppPax))}
   </div>
@@ -775,7 +775,7 @@ const pgBreakdown = (() => {
   const moneyPart = () => `
   ${head(nextNo(), "견적 금액 세부내역")}
   <div style="${T} grid-template-columns:1.3fr 1fr 1fr;">
-    ${th("구분", "left")}${th("실속형 <span style=\"font-weight:500;\">(3성급 호텔 + 일반 게르)</span>")}${th("풀패키지 <span style=\"font-weight:500;\">(4성급 호텔 + 고급 게르)</span>")}
+    ${th("구분", "left")}${th("실속형 <span style=\"font-weight:500;\">(3성급 호텔 + 일반 게르)</span>")}${th("풀패키지 <span style=\"font-weight:500;\">(울란바타르 4성급 호텔 + 고급 게르)</span>")}
     ${money.map(([k, a, b]) => tl(k) + td(a) + td(b)).join("")}
     <div style="background:#F1FCF8; color:#0A1F2E; font-weight:800; padding:8px 12px;">총 견적액</div>${totalCell(won((dep + per.eco) * pax))}${totalCell(won((dep + per.full) * pax))}
   </div>
