@@ -12,4 +12,6 @@ export type AdminTrafficData =
         channels: { name: AdminTrafficChannel; sessions: number; leads: number }[];
         /** 전날 비교: 하루가 끝난 어제와 그제. 고른 기간과 관계없이 같다(오늘은 아직 덜 모여 늘 줄어 보이므로 쓰지 않는다). */
         daily?: { visitors: [number, number]; channels: Partial<Record<AdminTrafficChannel, [number, number]>> };
+        /** 고른 기간의 시간대별 방문(한국시간 0–23시). 읽지 못하면 없다. */
+        hours?: number[];
     };

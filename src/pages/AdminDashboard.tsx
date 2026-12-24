@@ -111,7 +111,7 @@ function bookingLook(b: AdminWorkBooking): { icon: React.ReactNode; tone: string
 }
 
 /** Shared workspace data is presented as received; server counts are never recalculated here. */
-const NO_TRAFFIC: AdminTraffic = { load: { status: 'loading' }, retry: () => {}, period: '30d', setPeriod: () => {} };
+const NO_TRAFFIC: AdminTraffic = { load: { status: 'loading' }, retry: () => {}, period: '7d', setPeriod: () => {} };
 const NO_PERFORMANCE: AdminPerformance = { data: null, loading: true, error: '', refresh: async () => {}, setData: () => {} };
 export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO_TRAFFIC, performance = NO_PERFORMANCE }: DashboardState & { traffic?: AdminTraffic; performance?: AdminPerformance }) {
     const availability = dashboardAvailability(data);

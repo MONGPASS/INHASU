@@ -19,11 +19,11 @@ export const trafficPeriodLabel = (period: AdminTrafficPeriod) => TRAFFIC_PERIOD
 
 export interface AdminTraffic { load: AdminTrafficLoad; retry: () => void; period: AdminTrafficPeriod; setPeriod: (period: AdminTrafficPeriod) => void }
 /**
- * GA4 aggregates from /api/admin/traffic for the chosen period (처음은 최근 30일). The dashboard reads it once and
+ * GA4 aggregates from /api/admin/traffic for the chosen period (처음은 최근 7일). The dashboard reads it once and
  * shares it between the 문의 전환율 card and the 유입 경로 card. A missing setup or failed read is reported as such, never as zero.
  */
 export function useAdminTraffic(): AdminTraffic {
-    const [period, choose] = useState<AdminTrafficPeriod>('30d');
+    const [period, choose] = useState<AdminTrafficPeriod>('7d');
     const [load, setLoad] = useState<AdminTrafficLoad>({ status: 'loading' });
     const [attempt, setAttempt] = useState(0);
     const retry = useCallback(() => { setLoad({ status: 'loading' }); setAttempt(n => n + 1); }, []);
@@ -53,6 +53,27 @@ const tone = (index: number) => TONES[index] || styles.toneRest;
 function DayChange({ days: [now, before], unit }: { days: [number, number]; unit: string }) {
     const diff = now - before;
     return <span className={diff > 0 ? styles.up : diff < 0 ? styles.fall : styles.same}>{diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : ''}{numbers.format(Math.abs(diff))}{unit}</span>;
+}
+
+/** 시간대별 방문(한국시간). 가장 많은 시간만 진하게 하고 나머지는 옅은 한 색으로 둔다. */
+function HourChart({ hours }: { hours: number[] }) {
+    const max = Math.max(...hours);
+    const peaks = hours.flatMap((value, hour) => value === max ? [hour] : []);
+    const peakText = max ? `${peaks.slice(0, 3).map(hour => `${hour}시`).join('·')}${peaks.length > 3 ? ' 등' : ''}` : '';
+    return <div className={styles.hours}>
+        <div className={styles.hoursHead}><h3>유입 시간대</h3><span>{max ? <>가장 많은 시간 <b>{peakText}</b> · {numbers.format(max)}회</> : '방문 없음'}</span></div>
+        <svg className={styles.bars} viewBox="0 0 240 100" preserveAspectRatio="none" role="img" aria-label={`시간대별 방문. ${hours.map((value, hour) => `${hour}시 ${value}회`).join(', ')}`}>
+            {hours.map((value, hour) => {
+                const height = max ? value / max * 100 : 0;
+                return <g key={hour} className={max && value === max ? styles.barPeak : styles.bar}>
+                    <title>{`${hour}시 – ${hour + 1}시 · ${numbers.format(value)}회`}</title>
+                    <rect className={styles.barHit} x={hour * 10} y={0} width={10} height={100} />
+                    <rect x={hour * 10 + 1} y={100 - height} width={8} height={height} />
+                </g>;
+            })}
+        </svg>
+        <div className={styles.hourAxis} aria-hidden="true">{[0, 6, 12, 18].map(hour => <span key={hour}>{hour}시</span>)}</div>
+    </div>;
 }
 
 /** 유입 경로 카드(디자인 시안 A): 고른 기간의 방문자 · 채널 비중 막대 · 상위 채널 4개. 기간은 오른쪽 위 고르기 메뉴. */
@@ -119,6 +140,7 @@ export function TrafficSources({ load, retry, period, setPeriod }: AdminTraffic)
                         <DayChange days={data.daily.channels[row.name] ?? [0, 0]} unit="" /></span>}
                 </li>)}
             </ul>
+            {data.hours && !!rows.length && <HourChart hours={data.hours} />}
             {!rows.length && <p className={styles.state}>{trafficPeriodLabel(period)}에 수집된 방문이 없습니다.</p>}
         </>}
     </section>;

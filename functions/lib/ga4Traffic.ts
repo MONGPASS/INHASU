@@ -45,14 +45,30 @@ export function trafficReportRequest(period: AdminTrafficPeriod) {
     ] };
 }
 
+/** 시간대별 방문. 일괄 조회는 보고서 5개가 한도라 따로 부른다. */
+export const trafficHourRequest = (period: AdminTrafficPeriod) =>
+    ({ dateRanges: [DATE_RANGES[period][0]], dimensions: [{ name: 'hour' }], metrics: [{ name: 'sessions' }], limit: 24 });
+
 interface GaRow { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] }
-interface GaReport { rows?: GaRow[]; dimensionHeaders?: { name?: string }[] }
+interface GaReport { rows?: GaRow[]; dimensionHeaders?: { name?: string }[]; metadata?: { timeZone?: string } }
 const int = (value: string | undefined) => { const n = Number(value); return Number.isFinite(n) ? Math.round(n) : 0; };
 /** With two date ranges GA appends a `dateRange` dimension whose value is "date_range_0" / "date_range_1". */
 const rangeIndex = (report: GaReport, row: GaRow) => {
     const at = (report.dimensionHeaders || []).findIndex(header => header.name === 'dateRange');
     return at < 0 ? 0 : row.dimensionValues?.[at]?.value === 'date_range_1' ? 1 : 0;
 };
+
+/** GA의 시각은 속성 시간대 기준이라 한국시간으로 옮긴다. */
+export function buildTrafficHours(report: GaReport, now: number): number[] {
+    const hourIn = (timeZone: string) => Number(new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now));
+    const shift = hourIn('Asia/Seoul') - hourIn(report.metadata?.timeZone || 'Asia/Seoul');
+    const hours = Array.from({ length: 24 }, () => 0);
+    for (const row of report.rows || []) {
+        const hour = Number(row.dimensionValues?.[0]?.value);
+        if (Number.isInteger(hour) && hour >= 0 && hour < 24) hours[(hour + shift + 24) % 24] += int(row.metricValues?.[0]?.value);
+    }
+    return hours;
+}
 
 export function buildTrafficData(period: AdminTrafficPeriod, reports: GaReport[], generatedAt: string): AdminTrafficData {
     const [totals, sessions, leads, dayTotals, daySessions] = reports;
@@ -145,15 +161,19 @@ export async function readTraffic(env: TrafficEnv, period: AdminTrafficPeriod, f
     const property = (env.GA4_PROPERTY_ID || '').trim(), account = parseServiceAccount(env.GA4_SERVICE_ACCOUNT_JSON);
     if (!/^\d+$/.test(property) || !account) return { configured: false, period };
     const token = await accessToken(account, fetcher, now);
-    const res = await fetcher(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:batchRunReports`, {
-        method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(trafficReportRequest(period)),
+    const call = (method: string, body: unknown) => fetcher(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:${method}`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
+    // 시간대 조회만 실패하면 나머지는 그대로 보여 준다.
+    const [res, hours] = await Promise.all([
+        call('batchRunReports', trafficReportRequest(period)),
+        call('runReport', trafficHourRequest(period)).then(async r => r.ok ? buildTrafficHours(await r.json() as GaReport, now) : undefined).catch(() => undefined),
+    ]);
     const data = await res.json().catch(() => null) as { reports?: GaReport[] } | null;
     if (res.status === 403) throw new TrafficError('서비스 계정에 GA4 속성 읽기 권한이 없습니다. GA4 속성 액세스 관리에서 뷰어로 추가해 주세요.', 502);
     if (res.status === 429) throw new TrafficError('GA4 조회 한도를 넘었습니다. 잠시 후 다시 시도해 주세요.', 503);
     if (!res.ok || !Array.isArray(data?.reports)) throw new TrafficError('GA4 통계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', 502);
-    return buildTrafficData(period, data.reports, new Date(now).toISOString());
+    return { ...buildTrafficData(period, data.reports, new Date(now).toISOString()), ...(hours && { hours }) };
 }
 
 /** Test hook: forget the isolate-level token. */
