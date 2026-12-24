@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useWishlist } from '../../hooks/useWishlist';
 import { MW, isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { TourTypeBadge } from './TourTypeBadge';
+import { TourInfoLines } from './TourInfoLines';
 import { FavButton } from '../home-desktop/TourTabsSection.desktop';
 import { discountPct, type HomeProduct, type ReviewStat } from '../home-desktop/homeDesktopData';
 import { durationLabel } from '../tours-mobile/tourListFilters';
@@ -36,6 +37,7 @@ export function TourCardDesktop({ p, stat }: Props) {
             </div>
             <span style={{ fontSize: 12, color: MW.mute, marginTop: 4 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' | ')}</span>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 400, lineHeight: 1.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</h3>
+            <TourInfoLines p={p} />
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                 {off > 0 && <span style={{ fontSize: 15, fontWeight: 700, color: MW.red }}>{off}%OFF</span>}
                 <span style={{ fontSize: 20, fontWeight: 700 }}>

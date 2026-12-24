@@ -5,9 +5,10 @@ import { MPhoto } from '../mobile/mobileUi';
 import { SD, SIcon } from '../site-seed/seed';
 import { Line, RegionCircle, Steps, TermsBox, WhyTabs } from './QuoteIntroDesktop';
 import { HERO_PHOTOS, INTRO_EXCLUDED, INTRO_ICONS, INTRO_INCLUDED, INTRO_PHOTOS, INTRO_REGIONS, WHY_TABS, pickedNames, quoteFormLink } from './quoteIntroContent';
+import { QuoteStatusSection } from './QuoteStatusSection';
 
 /**
- * 휴대폰 맞춤 견적 소개(디자인 ‘맞춤 견적 소개 — 모바일’, 2026-11-30): ‘← 맞춤 견적 ✕’ 줄 → 소개 사진 4장 → 가고 싶은 곳(4칸)
+ * 휴대폰 맞춤 견적 소개(디자인 ‘맞춤 견적 소개 — 모바일’, 2026-11-30): ‘← 맞춤 견적 ✕’ 줄 → 소개 사진 4장 → 가고 싶은 곳(4칸) → 견적 진행 현황
  * → 단독투어가 특별한 이유(탭 · 옆으로 넘기는 카드) → 특징 3개 → 아래 붙는 ‘무료 견적 받기’(고른 지역 한 줄).
  */
 export function QuoteIntroMobile() {
@@ -74,6 +75,8 @@ export function QuoteIntroMobile() {
                     </div>
                     <p style={{ margin: '18px 0 0', fontSize: 13, color: SD.gray500 }}>여러 지역을 한 일정에 담을 수 있어요</p>
                 </section>
+
+                <QuoteStatusSection compact />
 
                 <section aria-labelledby="qim-why" style={{ padding: '36px 0', background: SD.gray50, textAlign: 'center' }}>
                     <h2 id="qim-why" style={{ margin: '0 16px 18px', fontSize: 21, lineHeight: 1.45, fontWeight: 700, color: SD.gray900 }}>몽골리아 은하수 여행사의<br />단독투어가 특별한 이유</h2>

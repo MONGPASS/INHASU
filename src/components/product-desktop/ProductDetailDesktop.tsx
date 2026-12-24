@@ -13,6 +13,7 @@ import {
 } from '../product/detail/productDetailData';
 import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { durationLabel } from '../tours-mobile/tourListFilters';
+import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import { BookingCardDesktop } from './BookingCardDesktop';
 import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, GalleryStrip, IncludedFolds, RelatedRow, SectionTitle } from '../product/detail/TourDetailSections';
 import { NoticeSection, ReviewSection, TourPriceTable } from '../product/detail/TourDetailBlocks';
@@ -51,8 +52,7 @@ export function ProductDetailDesktop({ product, reviews, onBook, onShare, previe
     const [shared, setShared] = useState<ShareResult>(null);
     const asideRef = useRef<HTMLElement>(null);
     const title = cleanTitle(product.name) || product.name;
-    const typeLabel = product.packageType === 'full' ? '풀패키지' : product.packageType === 'value' ? '실속형' : '';
-    const chips = [typeLabel, product.category, durationLabel(product.duration)].filter(Boolean);
+    const chips = [product.category, durationLabel(product.duration)].filter(Boolean);
 
     // 다른 투어 상세에서 넘어와도 맨 위에서 시작한다.
     useEffect(() => {
@@ -103,8 +103,9 @@ export function ProductDetailDesktop({ product, reviews, onBook, onShare, previe
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 }}>
                     <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        {chips.length > 0 && (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {(product.packageType || chips.length > 0) && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                                <TourTypeBadge type={product.packageType} inline />
                                 {chips.map((c) => (
                                     <span key={c} style={{ height: 26, padding: '0 10px', display: 'inline-flex', alignItems: 'center', borderRadius: 6, background: SD.gray100, color: SD.gray700, fontSize: 13, fontWeight: 700 }}>{c}</span>
                                 ))}
