@@ -14,11 +14,11 @@ test('홉스굴 소개 페이지의 투어는 등록된 상품 값으로 만든�
     const stops = '칭기스칸공항|칭기스칸공항\n테를지 국립공원|테를지 국립공원\n에르데넷|에르데넷\n홉스굴 호수|홉스굴 호수|/a.jpg|50,100\n에르데넷|\n칭기스칸 국제공항|';
     assert.equal(routeLabel(stops), '테를지 - 에르데넷 - 홉스굴 - 에르데넷');
     assert.equal(routeLabel('어기 호수|\n무릉|\n홉스골 호수|'), '어기 호수 - 무릉 - 홉스골');
-    const raw = { id: 'a', name: '훕스골 호수앤 테를지 투어', category: '홉스굴', price: 1390000, packageType: 'full', stayLine: '4성급 호텔 · 고급/일반 게르', duration: '6박 7일', mainImages: [], tags: [],
+    const raw = { id: 'a', name: '훕스골 호수앤 테를지 투어', category: '홉스굴', price: 1390000, packageType: 'full', stayLine: '4성급 호텔 · 고급게르 + 일반게르', duration: '6박 7일', mainImages: [], tags: [],
         detailBlocks: [{ type: 'image', content: '/x.webp' }, { type: 'design', content: { templateId: 'horse-trek', values: { map_stops: stops } } }] };
     const tour = toThemeTour(raw);
     assert.equal(tour.route, '테를지 - 에르데넷 - 홉스굴 - 에르데넷');
-    assert.equal(tour.stay, '4성급 호텔 · 고급/일반 게르');
+    assert.equal(tour.stay, '4성급 호텔 · 고급게르 + 일반게르');
     assert.equal(tour.price, 1390000);
     assert.equal(toThemeTour({ ...raw, stayLine: undefined }).stay, '', '일정에서 숙소를 알 수 없으면 줄을 뺀다');
     const winter = toThemeTour({ ...raw, name: '은하수 겨울왕국 투어(2027년 2월 21일출발)', detailBlocks: null });
