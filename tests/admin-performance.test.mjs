@@ -71,6 +71,9 @@ test('상담은 고객마다 한 번, 투어확정은 예약금이 확인된 예
     f.request('공유', '2026-12-10T01:00:00Z', { source: 'course-share' });
     f.request('견적요청TEST', '2026-12-11T01:00:00Z', { phone: '010-1111-2222', ...paid(99999) });
     f.request('시험 전화', '2026-12-11T01:00:00Z', { phone: '01011112222', ...paid(99999) }); // 시험 견적과 같은 연락처
+    // 관리자가 대신 접수했거나 링크를 열어 관리자 계정에 연결된 실제 고객도 센다
+    f.raw.exec("CREATE TABLE IF NOT EXISTS customer_resource_links (source TEXT, resource_id TEXT, user_id TEXT, created_at TEXT)");
+    f.raw.prepare("INSERT INTO customer_resource_links (source,resource_id,user_id,created_at) SELECT 'request', id, 'admin', '' FROM requests WHERE name IN ('가나','사아')").run();
     const data = await readAdminPerformance(f.DB, now);
     const y = year(data, 2027);
     assert.equal(data.currentYear, 2027);
