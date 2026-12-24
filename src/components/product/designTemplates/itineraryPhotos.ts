@@ -16,6 +16,8 @@ interface Shot {
     cap?: string[];
     /** 그날 일정에 이 말이 있을 때만. 이 사진을 쓰면 같은 말이 든 항목의 저장된 사진은 쓰지 않는다 */
     needs?: RegExp;
+    /** 일정 어디든 이 말이 있으면 쓰지 않는다 — 같은 사진이 그 이름으로 나온다 */
+    unless?: RegExp;
     /** 상품 소개(commonDesign)에서 쓰는 같은 사진의 이름 */
     same?: string;
 }
@@ -136,10 +138,10 @@ const PLACES: Record<string, PlaceShots> = {
     TERELJ: {
         top: [
             { n: 'terelj-ger-horses', pos: '50% 70%', same: 'central/terelj-grazing' }, { n: 'terelj-turtle-camp', pos: '50% 45%', same: 'ger-turtle-rock' }, { n: 'terelj-flock', pos: '50% 70%', same: 'central/flock-river' },
-            { n: 'terelj-rocks', pos: '50% 60%' }, { n: 'terelj-steppe', same: 'central/terelj-horses' }, { n: 'terelj-sheep', pos: '50% 65%' },
+            { n: 'terelj-rocks', pos: '50% 60%', unless: /열트/ }, { n: 'terelj-steppe', pos: '50% 80%', same: 'central/terelj-horses' }, { n: 'terelj-sheep', pos: '50% 65%' },
         ],
-        main: [{ n: 'terelj-turtle', same: 'terelj-turtle', needs: TURTLE, title: '테를지의 명물, 거북바위', text: '오랜 세월 풍화로 만들어진 거대한 ‘거북바위’는\n공원을 지키는 수호신으로 전해지는 명소예요.' }, { n: 'terelj-steppe', same: 'central/terelj-horses', ...TERELJ_PARK }, { n: 'terelj-rocks', pos: '50% 60%', ...TERELJ_PARK }],
-        cards: [{ n: 'terelj-rocks', pos: '50% 60%', cap: ['기암괴석 바위산'] }, { n: 'terelj-steppe', cap: ['테를지 대초원'], same: 'central/terelj-horses' }, { n: 'terelj-sheep', pos: '50% 65%', cap: ['노을 지는 초원과 양 떼'] }],
+        main: [{ n: 'terelj-turtle', same: 'terelj-turtle', needs: TURTLE, title: '테를지의 명물, 거북바위', text: '오랜 세월 풍화로 만들어진 거대한 ‘거북바위’는\n공원을 지키는 수호신으로 전해지는 명소예요.' }, { n: 'terelj-steppe', pos: '50% 80%', same: 'central/terelj-horses', ...TERELJ_PARK }, { n: 'terelj-rocks', pos: '50% 60%', unless: /열트/, ...TERELJ_PARK }],
+        cards: [{ n: 'terelj-rocks', pos: '50% 60%', unless: /열트/, cap: ['기암괴석 바위산'] }, { n: 'terelj-steppe', pos: '50% 80%', cap: ['테를지 대초원'], same: 'central/terelj-horses' }, { n: 'terelj-sheep', pos: '50% 65%', cap: ['노을 지는 초원과 양 떼'] }],
     },
     ULAANBAATAR: {
         covers: /시내/,
@@ -213,7 +215,8 @@ const MAX_CARDS = 7;
  */
 export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = new Set(), spots: RepresentativeSpotSnapshot[] = []): DayPhotos[] {
     const used = new Set<string>();
-    const free = (shot: Shot, titles: string) => !used.has(shot.n) && !(shot.same && shown.has(shot.same)) && (!shot.needs || shot.needs.test(titles));
+    const every = views.flatMap(view => view.lines.map(line => line.text)).join(' / ');
+    const free = (shot: Shot, titles: string) => !used.has(shot.n) && !(shot.same && shown.has(shot.same)) && (!shot.needs || shot.needs.test(titles)) && !shot.unless?.test(every);
     const take = <T extends Shot>(shot: T): T => { used.add(shot.n); return shot; };
     const freeSaved = (src?: string): src is string => !!src && !used.has(src) && !shown.has(src);
     const takeSaved = (src: string) => { used.add(src); return src; };

@@ -22,7 +22,7 @@ export default function PhotoReview() {
             o.querySelectorAll('h3').forEach(h => {
                 let box: Element = h;
                 while (box.parentElement && box.parentElement.querySelectorAll('h3').length === 1) box = box.parentElement;
-                out.push({ n: o.getAttribute('data-n') ?? '', d: h.textContent ?? '', pics: [...box.querySelectorAll('img')].map(i => ({ s: (i.getAttribute('srcset') ?? i.src).split(' ')[0], c: (i.closest('button,.dit-photo')?.textContent ?? '').slice(0, 24), big: (i.closest('.dit-photo') as HTMLElement | null)?.offsetWidth === o.clientWidth })) });
+                out.push({ n: o.getAttribute('data-n') ?? '', d: h.textContent ?? '', pics: [...box.querySelectorAll('img')].map(i => ({ s: (i.getAttribute('srcset') ?? i.src).split(' ')[0], c: (i.closest('button,.dit-photo')?.textContent ?? '').slice(0, 24) + (i.src.includes('_v1_') ? ' ' + i.src : ''), big: (i.closest('.dit-photo') as HTMLElement | null)?.offsetWidth === o.clientWidth })) });
             });
             return out;
         })), 1500);
