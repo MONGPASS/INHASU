@@ -22,6 +22,7 @@ const NAV_ITEMS: { id: string; label: string; path: string; match: (p: string) =
     // 여행 가이드는 세부 메뉴 세 칸(guideTabs.ts)을 펼친다 — 예전 ‘은하수 가이드’는 그 셋째 칸이 됐다
     { id: 'magazine', label: '여행 가이드', path: '/travel-guide', match: (p) => isGuidePath(p) },
     { id: 'quote', label: '맞춤 견적', path: '/custom-estimate/intro', match: (p) => p.startsWith('/custom-estimate') || p.startsWith('/estimate') },
+    { id: 'company', label: '여행사 소개', path: '/about', match: (p) => p === '/about' },
 ];
 /** 오른쪽 보조 메뉴(아이콘 + 글자). */
 const SUB_NAV_ITEMS: { id: string; label: string; path: string; icon: string; match: (p: string) => boolean }[] = [
@@ -253,7 +254,7 @@ export function DesktopHeader() {
                 ...GUIDE_TABS.map((t) => ({ label: t.label, onClick: () => go(t.path) })),
                 { label: '여행 후기', onClick: () => go('/reviews') },
                 { label: '동행 찾기', onClick: () => go('/travel-mates') },
-                { label: '회사 소개', onClick: () => go('/about') },
+                { label: '여행사 소개', onClick: () => go('/about') },
             ],
         },
         {
@@ -446,7 +447,7 @@ export function DesktopHeader() {
             {/* 메뉴 줄: 스크롤해도 위에 붙는다 */}
             <header ref={headerRef} style={{ position: 'sticky', top: 0, zIndex: 50, background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(8px)', borderBottom: `1px solid ${SD.gray200}` }}>
                 <div style={{ ...SD_CONTAINER, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0 32px', minHeight: 56 }}>
-                    <nav aria-label="주 메뉴" style={{ display: 'flex', alignItems: 'center', gap: '0 clamp(14px,2.2vw,32px)', minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
+                    <nav aria-label="주 메뉴" style={{ display: 'flex', alignItems: 'center', gap: '0 clamp(14px,calc(14px + (100vw - 1024px) * 0.08),28px)', minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
                         <button type="button" onClick={() => { setThemeMenu(null); setMenuOpen((v) => !v); }} aria-expanded={menuOpen}
                             style={{ display: 'inline-flex', alignItems: 'center', gap: 10, height: 56, padding: 0, border: 'none', background: 'transparent', color: SD.mint700, fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0, whiteSpace: 'nowrap' }}>
                             <SIcon name="menu" size={24} stroke={2} />전체 메뉴
@@ -492,7 +493,7 @@ export function DesktopHeader() {
                     <nav aria-label="보조 메뉴" style={{ display: 'flex', alignItems: 'center', gap: '0 28px', flexShrink: 0 }}>
                         {SUB_NAV_ITEMS.map((it) => (
                             <a key={it.id} href={it.path} onClick={(e) => { e.preventDefault(); navigate(it.path); }} aria-current={it.match(location.pathname) ? 'page' : undefined} className="home-gnb" style={{ ...gnbLink, gap: 6 }}>
-                                <span style={{ display: 'flex', color: SD.mint700 }}><SIcon name={it.icon} size={20} stroke={1.7} /></span>
+                                <span className="home-gnb-icon" style={{ display: 'flex', color: SD.mint700 }}><SIcon name={it.icon} size={20} stroke={1.7} /></span>
                                 {it.label}
                                 {it.id === 'promo' && <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 9999, background: SD.mint500 }} />}
                             </a>
