@@ -11,7 +11,7 @@ export function CoverSection({ k, cover }: { k: Kit; cover: CommonTour['cover'] 
     const size = `${Math.min(104, Math.floor(760 / longest))}px¦${Math.min(55, Math.floor(386 / longest))}px`;
     return (
     <section style={s('position:relative; height:1260px¦690px; overflow:hidden; background:#00243A')}>
-        <Pic className="kb" n={cover.photo} alt="" style={s('position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 50%')} />
+        <Pic h="1180¦640" className="kb" n={cover.photo} alt="" style={s('position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 50%')} />
         <div style={s('position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,26,42,.8) 0%,rgba(0,26,42,.68) 20%,rgba(0,26,42,.62) 34%,rgba(0,26,42,.34) 52%,rgba(0,26,42,.03) 66%,rgba(0,20,32,.1) 78%,rgba(0,20,32,.5) 100%)')} />
         <div data-mo="rise" style={s('position:absolute; left:0; right:0; top:100px¦56px; text-align:center; color:#fff')}>
             <div style={s('font-family:Montserrat,Pretendard,sans-serif; font-size:23px¦13px; font-style:italic; font-weight:800; letter-spacing:.06em; color:#91FEE0')}>{cover.eyebrow}</div>
@@ -60,7 +60,7 @@ export function ReasonSection({ k, reasons, worries, stayWord }: { k: Kit; reaso
                 </p>
             </div>
             <div style={s('margin-top:8px¦4px; -webkit-mask-image:linear-gradient(transparent,#000 34%); mask-image:linear-gradient(transparent,#000 34%)')}>
-                <Pic n={reasons[0].photo} alt={reasons[0].alt} style={s(`display:block; width:100%; height:330px¦176px; object-fit:cover; object-position:${reasons[0].pos ?? '50% 50%'}`)} />
+                <Pic w="430¦386" n={reasons[0].photo} alt={reasons[0].alt} style={s(`display:block; width:100%; height:330px¦176px; object-fit:cover; object-position:${reasons[0].pos ?? '50% 50%'}`)} />
             </div>
         </div>
         <div data-mo="rise" style={s('position:relative; margin-top:28px¦16px; border-radius:22px¦16px; overflow:hidden; background:#fff; box-shadow:0 6px 26px rgba(17,19,21,.08)¦0 3px 16px rgba(17,19,21,.08)')}>
@@ -78,7 +78,7 @@ export function ReasonSection({ k, reasons, worries, stayWord }: { k: Kit; reaso
                 </p>
             </div>
             <div style={s('margin-top:8px¦4px; -webkit-mask-image:linear-gradient(transparent,#000 34%); mask-image:linear-gradient(transparent,#000 34%)')}>
-                <Pic n={reasons[1].photo} alt={reasons[1].alt} style={s(`display:block; width:100%; height:330px¦176px; object-fit:cover; object-position:${reasons[1].pos ?? '50% 50%'}`)} />
+                <Pic w="430¦386" n={reasons[1].photo} alt={reasons[1].alt} style={s(`display:block; width:100%; height:330px¦176px; object-fit:cover; object-position:${reasons[1].pos ?? '50% 50%'}`)} />
             </div>
         </div>
         <div data-mo="rise" style={s('position:relative; margin-top:28px¦16px; border-radius:22px¦16px; overflow:hidden; background:#fff; box-shadow:0 6px 26px rgba(17,19,21,.08)¦0 3px 16px rgba(17,19,21,.08)')}>
@@ -95,14 +95,14 @@ export function ReasonSection({ k, reasons, worries, stayWord }: { k: Kit; reaso
                 </p>
             </div>
             <div style={s('margin-top:8px¦4px; -webkit-mask-image:linear-gradient(transparent,#000 34%); mask-image:linear-gradient(transparent,#000 34%)')}>
-                <Pic n={reasons[2].photo} alt={reasons[2].alt} style={s(`display:block; width:100%; height:330px¦176px; object-fit:cover; object-position:${reasons[2].pos ?? '50% 50%'}`)} />
+                <Pic w="430¦386" n={reasons[2].photo} alt={reasons[2].alt} style={s(`display:block; width:100%; height:330px¦176px; object-fit:cover; object-position:${reasons[2].pos ?? '50% 50%'}`)} />
             </div>
         </div>
         <div style={s('margin-top:28px¦16px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr))¦minmax(0,1fr); gap:18px¦11px')}>
             {worries.map((w, i) => (
                 <div key={i} data-mo="rise" data-d={!m && i % 2 ? 140 : 0} style={s('position:relative; height:399px¦118px; border-radius:22px¦16px; overflow:hidden; background:#fff; box-shadow:0 6px 22px rgba(17,19,21,.08)¦0 3px 14px rgba(17,19,21,.08)')}>
                     <div style={s('position:absolute; left:0¦∅; right:0; bottom:0; height:232px¦∅; -webkit-mask-image:linear-gradient(transparent,#000 36%)¦linear-gradient(90deg,transparent,#000 46%); mask-image:linear-gradient(transparent,#000 36%)¦linear-gradient(90deg,transparent,#000 46%); top:∅¦0; width:∅¦190px')}>
-                        <Pic n={w.shot.photo} alt={w.shot.alt} style={s(`display:block; width:100%; height:100%; object-fit:cover; object-position:${w.shot.pos ?? '50% 50%'}`)} />
+                        <Pic w="371¦190" h="232¦118" n={w.shot.photo} alt={w.shot.alt} style={s(`display:block; width:100%; height:100%; object-fit:cover; object-position:${w.shot.pos ?? '50% 50%'}`)} />
                     </div>
                     <svg width={m ? '50' : '92'} height={m ? '50' : '92'} viewBox="0 0 100 100" style={s('position:absolute; right:0; top:0; z-index:2')}>
                         <path d="M0 0H100V100Z" fill="#111315" />

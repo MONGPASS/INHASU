@@ -27,7 +27,7 @@ export function NightSection({ k }: { k: Kit }) {
     return (
     <section style={s('background:#02100E')}>
         <div style={s('position:relative; height:760px¦440px; overflow:hidden')}>
-            <Pic className="kb" n="milkyway-gers" alt="은하수 아래 나란히 선 게르" style={s('position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:44% 60%; filter:brightness(1.2)')} />
+            <Pic h="900¦480" className="kb" n="milkyway-gers" alt="은하수 아래 나란히 선 게르" style={s('position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:44% 60%; filter:brightness(1.2)')} />
             <div style={s('position:absolute; inset:0; background:radial-gradient(ellipse 60% 34% at 50% 44%,rgba(2,16,14,.5),rgba(2,16,14,0)),linear-gradient(rgba(2,16,14,0) 70%,rgba(2,16,14,.5))')} />
             {[
                 ['-10%', '2%', '1s'],
@@ -52,10 +52,10 @@ export function NightSection({ k }: { k: Kit }) {
         </div>
         <div style={s('display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px¦4px; padding-top:6px¦4px')}>
             {[
-                ['milkyway-dune', '모래언덕 위로 뜬 은하수', '50% 50%'],
+                ['milkyway-camp', '은하수 아래 나란한 게르 캠프', '50% 60%'],
                 ['milkyway-traveler', '게르 앞에서 은하수를 바라보는 여행자', '70% 60%'],
             ].map((v, i) => (
-                <Pic key={i} n={v[0]} alt={v[1]} style={s(`display:block; width:100%; height:330px¦170px; object-fit:cover; object-position:${v[2]}`)} />
+                <Pic w="428¦213" key={i} n={v[0]} alt={v[1]} style={s(`display:block; width:100%; height:330px¦170px; object-fit:cover; object-position:${v[2]}`)} />
             ))}
         </div>
     </section>
@@ -85,7 +85,7 @@ export function PlaceSection({ k, places }: { k: Kit; places: CommonTour['places
             <div key={r} style={s(row.length > 1 ? 'display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px¦10px; margin-top:16px¦10px' : 'margin-top:16px¦10px')}>
                 {row.map((tile, i) => (
                     <div key={tile.name} data-mo="rise" data-d={i * 150} style={s('position:relative; overflow:hidden')}>
-                        <Pic className={row.length > 1 ? undefined : 'kb'} n={tile.photo} alt={tile.name} style={s(`display:block; width:100%; height:${row.length > 1 ? '340px¦196px' : '420px¦220px'}; object-fit:cover; object-position:${tile.pos}`)} />
+                        <Pic w={row.length > 1 ? '372¦190' : undefined} className={row.length > 1 ? undefined : 'kb'} n={tile.photo} alt={tile.name} style={s(`display:block; width:100%; height:${row.length > 1 ? '340px¦196px' : '420px¦220px'}; object-fit:cover; object-position:${tile.pos}`)} />
                         <div style={s('position:absolute; left:0; right:0; bottom:0; padding:80px 24px 22px¦48px 13px 12px; background:linear-gradient(rgba(12,14,16,0),rgba(12,14,16,.78)); color:#fff')}>
                             <div style={s('font-size:28px¦17px; font-weight:700; letter-spacing:-0.03em')}>{tile.name}</div>
                             {tile.line && <div style={s('margin-top:5px¦2px; font-size:19px¦12.5px; line-height:1.5; letter-spacing:-0.03em')}>{tile.line}</div>}
@@ -145,7 +145,7 @@ export function ExperienceSection({ k, experiences }: { k: Kit; experiences: Com
                     <div key={set} aria-hidden={set > 0 || undefined} style={s('display:flex; flex:0 0 auto')}>
                         {experiences.items.map((item) => (
                             <div key={item.title} style={s('position:relative; flex:0 0 300px¦0 0 186px; height:380px¦236px; margin-right:16px¦10px; overflow:hidden')}>
-                                <Pic n={item.photo} alt={set ? '' : item.title} style={s('display:block; width:100%; height:380px¦236px; object-fit:cover; object-position:50% 55%')} />
+                                <Pic w="380¦236" n={item.photo} alt={set ? '' : item.title} style={s('display:block; width:100%; height:380px¦236px; object-fit:cover; object-position:50% 55%')} />
                                 <div style={s('position:absolute; left:0; right:0; bottom:0; padding:70px 20px 20px¦44px 13px 13px; background:linear-gradient(rgba(12,14,16,0),rgba(12,14,16,.78)); color:#fff')}>
                                     <div style={s('font-size:27px¦17px; font-weight:700; letter-spacing:-0.03em')}>{item.title}</div>
                                     <div style={s('margin-top:3px; font-size:19px¦12.5px; letter-spacing:-0.03em')}>{item.line}</div>
@@ -231,7 +231,7 @@ export function PerkSection({ k, perks, count }: { k: Kit; perks: CommonTour['pe
             {perks.map((perk, i) => (
                 <div key={perk.name} data-mo="pop" data-d={(i % 3) * 140} style={s('background:#fff; flex:∅¦0 0 250px; scroll-snap-align:∅¦start')}>
                     <div>
-                        <Pic n={perk.photo} alt={perk.name} style={s('display:block; width:100%; height:200px¦190px; object-fit:cover; object-position:50% 50%')} />
+                        <Pic w="260¦190" n={perk.photo} alt={perk.name} style={s('display:block; width:100%; height:200px¦190px; object-fit:cover; object-position:50% 50%')} />
                     </div>
                     <div style={s('padding:22px 10px 26px¦16px 10px 19px; text-align:center')}>
                         <div style={s('font-size:23px¦18px; font-weight:700; letter-spacing:-0.035em; color:#111315')}>{perk.name}</div>
@@ -257,7 +257,7 @@ export function MomentSection({ k, moments }: { k: Kit; moments: { left: Shot[];
             <div style={s('display:flex; flex-direction:column; gap:16px¦8px')}>
                 {moments.left.slice(0, 2).map((shot, i) => (
                     <div key={shot.photo} data-mo="rise" data-d="0" style={s(`height:${LEFT[i]}; border-radius:16px¦11px; overflow:hidden; background:#EFFEF9`)}>
-                        <Pic n={shot.photo} alt={shot.alt} style={s(`display:block; width:100%; height:${LEFT[i]}; object-fit:cover; object-position:${shot.pos ?? '50% 50%'}`)} />
+                        <Pic w="390¦196" n={shot.photo} alt={shot.alt} style={s(`display:block; width:100%; height:${LEFT[i]}; object-fit:cover; object-position:${shot.pos ?? '50% 50%'}`)} />
                     </div>
                 ))}
                 <div data-mo="rise" style={s('padding:36px 4px 30px¦18px 2px 15px; text-align:left; font-size:38px¦19px; line-height:1.28; font-weight:900; letter-spacing:-0.045em; color:#14A58C')}>
@@ -265,7 +265,7 @@ export function MomentSection({ k, moments }: { k: Kit; moments: { left: Shot[];
                 </div>
                 {moments.left.slice(2).map((shot, i) => (
                     <div key={shot.photo} data-mo="rise" data-d="0" style={s(`height:${LEFT_END[i]}; border-radius:16px¦11px; overflow:hidden; background:#EFFEF9`)}>
-                        <Pic n={shot.photo} alt={shot.alt} style={s(`display:block; width:100%; height:${LEFT_END[i]}; object-fit:cover; object-position:${shot.pos ?? '50% 50%'}`)} />
+                        <Pic w="390¦196" n={shot.photo} alt={shot.alt} style={s(`display:block; width:100%; height:${LEFT_END[i]}; object-fit:cover; object-position:${shot.pos ?? '50% 50%'}`)} />
                     </div>
                 ))}
             </div>
@@ -275,7 +275,7 @@ export function MomentSection({ k, moments }: { k: Kit; moments: { left: Shot[];
                 </div>
                 {moments.right.map((shot, i) => (
                     <div key={shot.photo} data-mo="rise" data-d="120" style={s(`height:${RIGHT[i]}; border-radius:16px¦11px; overflow:hidden; background:#EFFEF9`)}>
-                        <Pic n={shot.photo} alt={shot.alt} style={s(`display:block; width:100%; height:${RIGHT[i]}; object-fit:cover; object-position:${shot.pos ?? '50% 50%'}`)} />
+                        <Pic w="390¦196" n={shot.photo} alt={shot.alt} style={s(`display:block; width:100%; height:${RIGHT[i]}; object-fit:cover; object-position:${shot.pos ?? '50% 50%'}`)} />
                     </div>
                 ))}
             </div>
