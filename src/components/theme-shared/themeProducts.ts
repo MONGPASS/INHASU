@@ -1,4 +1,5 @@
 import type { HomeProduct } from '../home-desktop/homeDesktopData';
+import { splitDeparture } from '../../utils/tourName';
 import { toTourProduct, type RawProduct } from '../category/categoryContent';
 
 /**
@@ -41,17 +42,14 @@ export function routeLabel(stops: string): string {
         .join(' - ');
 }
 
-const DEPARTURE = /\s*[(（]\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s*출발\s*[)）]\s*/;
-
 export function toThemeTour(raw: RawThemeProduct): ThemeTour {
     const tour = toTourProduct(raw);
-    const day = tour.name.match(DEPARTURE);
+    const { name, departure } = splitDeparture(tour.name);
     return {
         ...tour,
-        shortName: day ? tour.name.replace(DEPARTURE, ' ').trim() : tour.name,
+        shortName: name,
         route: routeLabel(raw.mapStops ?? mapStops(raw.detailBlocks)),
-        stay: day ? `${day[1]}년 ${Number(day[2])}월 ${Number(day[3])}일 출발`
-            : tour.stayLine ?? '',
+        stay: departure || (tour.stayLine ?? ''),
     };
 }
 

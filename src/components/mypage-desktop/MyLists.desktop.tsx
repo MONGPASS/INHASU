@@ -8,6 +8,7 @@ import { cleanTitle, isUsableImage, won } from '../desktop-primitives/mwTokens';
 import type { HomeProduct } from '../home-desktop/homeDesktopData';
 import { SD, SIcon } from '../site-seed/seed';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
+import { cardName } from '../../utils/tourName';
 import { TourInfoLines } from '../tours-desktop/TourInfoLines';
 import { durationLabel } from '../tours-mobile/tourListFilters';
 import { TripThumb } from './MyPageHome.desktop';
@@ -130,7 +131,7 @@ export function WishlistPanel({ items, onRemove, go, compact = false }: { items:
                                     </button>
                                 </div>
                                 <span style={{ marginTop: compact ? 2 : 4, fontSize: compact ? 11 : 12, color: SD.gray600 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' · ')}</span>
-                                <a {...linkTo(go, to)} style={{ fontSize: compact ? 14 : 15, fontWeight: 400, lineHeight: 1.4, color: SD.gray900, textDecoration: 'none', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: compact ? 39 : 42 }}>{cleanTitle(p.name)}</a>
+                                <a {...linkTo(go, to)} style={{ fontSize: compact ? 14 : 15, fontWeight: 400, lineHeight: 1.4, color: SD.gray900, textDecoration: 'none', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{cardName(cleanTitle(p.name))}</a>
                                 <TourInfoLines p={p} compact={compact} />
                                 {p.price > 0 && <span style={{ fontSize: compact ? 15 : 17, fontWeight: 700 }}>{won(p.price)}<span style={{ fontSize: compact ? 12 : 13, fontWeight: 400, color: SD.gray600 }}> ~</span></span>}
                             </div>

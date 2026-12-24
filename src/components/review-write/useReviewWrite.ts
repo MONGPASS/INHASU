@@ -1,3 +1,4 @@
+import { optionName } from '../../utils/tourName';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -56,6 +57,8 @@ export interface BookingOption {
 export interface TourOption {
     id: string;
     name: string;
+    /** 고르는 목록에 보이는 이름 — 같은 이름을 구분하는 기간·상품 구분까지 */
+    label: string;
     image: string;
 }
 
@@ -129,6 +132,7 @@ export function useReviewWrite() {
                     .map((p) => ({
                         id: String(p.id),
                         name: String(p.name || '').trim(),
+                        label: optionName({ name: String(p.name || '').trim(), duration: String(p.duration || ''), packageType: String(p.packageType ?? p.package_type ?? '') }),
                         image: String(p.thumbnail || '') || parseJsonArray<string>(p.mainImages ?? p.main_images).filter(isUsableImage)[0] || '',
                     }))
                     .filter((p) => p.name);

@@ -5,6 +5,7 @@ import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import type { Category } from '../../types/category';
 import { HOME_IMG, PICK_TABS } from '../home/homeContent';
 import { pickFallback, pickTabImage, slotProducts, type HomeSettings } from '../home/homeSettings';
+import { splitDeparture } from '../../utils/tourName';
 import { MPhoto } from '../mobile/mobileUi';
 import { SD } from '../site-seed/seed';
 import { linkTo, useGo } from './homeMobileData';
@@ -15,7 +16,8 @@ function PickCard({ p }: { p: HomeProduct }) {
     const go = useGo();
     const images = p.mainImages.filter(isUsableImage);
     const [a, b = a, c = b] = images;
-    const tags = [p.duration, ...p.tags.slice(0, 1)].filter(Boolean).map((t) => `#${t}`).join(' ');
+    const { name, departure } = splitDeparture(p.name);
+    const tags = [p.duration, departure, ...p.tags.slice(0, 1)].filter(Boolean).map((t) => `#${t}`).join(' ');
     const cell = { position: 'relative', borderRadius: 8, overflow: 'hidden', background: SD.gray200 } as const;
     return (
         <a {...linkTo(go, `/products/${p.id}`)} style={{ flex: '0 0 280px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, color: SD.gray900, textDecoration: 'none' }}>
@@ -24,7 +26,7 @@ function PickCard({ p }: { p: HomeProduct }) {
                 <span style={cell}><MPhoto src={b} sizes="140px" /></span>
                 <span style={cell}><MPhoto src={c} sizes="140px" /></span>
             </span>
-            <span style={{ fontSize: 16, fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+            <span style={{ fontSize: 16, fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
             <span style={{ fontSize: 12, color: SD.gray700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tags}</span>
             <span style={{ alignSelf: 'flex-end', fontSize: 18, fontWeight: 700 }}>
                 {won(p.price)}<span style={{ fontSize: 13, fontWeight: 400, color: SD.gray700 }}> ~</span>

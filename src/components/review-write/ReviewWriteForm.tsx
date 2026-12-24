@@ -83,7 +83,7 @@ export function ReviewWriteForm({ w, compact }: { w: ReviewWriteState; compact?:
                         <span style={{ fontSize: 13, color: SD.gray600 }}>다녀온 투어를 골라 주세요</span>
                         <select value={w.productId} onChange={(e) => w.setProductId(e.target.value)} style={{ height: 48, padding: '0 12px', borderRadius: 12, border: `1px solid ${SD.gray300}`, background: SD.white, fontFamily: 'inherit', fontSize: 15, color: SD.gray900 }}>
                             <option value="">투어를 골라 주세요</option>
-                            {w.tours.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                            {w.tours.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
                         </select>
                     </label>
                 )}
