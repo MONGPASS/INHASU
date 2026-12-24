@@ -40,7 +40,8 @@ export function TourTypeBadge({ type, size = 'md', corner = 'top', inline = fals
     return (
         <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxSizing: 'border-box', whiteSpace: 'nowrap', background: look.background, color: look.color, ...SIZES[size], ...place }}>
             {size === 'md' && look.icon}
-            {look.label}
+            {/* Pretendard 글자는 줄 가운데보다 조금 위에 앉아, 디자인처럼 눈으로 본 가운데로 내린다 */}
+            <span style={{ transform: `translateY(${size === 'md' ? 0.62 : 1}px)` }}>{look.label}</span>
         </span>
     );
 }
