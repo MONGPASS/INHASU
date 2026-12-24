@@ -277,8 +277,10 @@ function staySection(days, product, own) {
     }
     if (otherNights.length) {
         const name = others[0];
+        // 호텔에 묵는 날의 체크인 사진이 섞이지 않게 그 숙소에 묵는 날의 사진만
+        const stayPhotos = [...new Set(otherNights.flatMap(n => n.d.items).filter(t => /캠[핑프]|숙소|체크인/.test(t.title)).flatMap(t => (t.images ?? []).filter(Boolean)))];
         const people = otherNights[0].d.info.accommodation?.match(/(\d)\s*인\s*(\d)\s*실/);
-        return { kind: 'other', title: ['직접 고른', `${name}에서 쉬어요`], text: ['걷고 난 하루의 끝,', '초원 속 숙소에서 편하게 주무세요.'], note: '', other: { name: people ? `${name} · ${people[1]}인 ${people[2]}실` : name, photos: own(/캠[핑프]|숙소|체크인/).slice(0, 4) }, hotel };
+        return { kind: 'other', title: ['직접 고른', `${name}에서 쉬어요`], text: ['걷고 난 하루의 끝,', '초원 속 숙소에서 편하게 주무세요.'], note: '', other: { name: people ? `${name} · ${people[1]}인 ${people[2]}실` : name, photos: stayPhotos.slice(0, 4) }, hotel };
     }
     return { kind: 'none', title: ['직접 고른', '숙소에서 쉬어요'], text: ['하루의 끝에는 편안한 숙소에서', '푹 쉬어요.'], note: '', other: null, hotel };
 }
@@ -311,7 +313,9 @@ export function buildCommonTour(product, groups) {
     const own = (test) => [...new Set(allItems.filter(t => test.test(t.title)).flatMap(t => (t.images ?? []).filter(Boolean)))];
     const spotPhotos = (test) => spots.filter(s => test.test(s.name ?? '')).flatMap(s => [s.img, ...(s.subImgs ?? [])]).filter((v) => !!v);
     const fits = (p) => !p.needs || goes.has(p.needs);
-    const dayPhotos = days.flatMap(d => [d.info.heroImage, ...(d.info.galleryImages ?? [])]).filter((v) => !!v);
+    // 공항 대합실·주차장 사진은 여행 장면으로 쓰지 않는다
+    const airportPhotos = new Set(own(/공항|미팅|픽업|샌딩|출국|귀국/));
+    const dayPhotos = days.filter(d => !d.airport).flatMap(d => [d.info.heroImage, ...(d.info.galleryImages ?? [])]).filter((v) => !!v && !airportPhotos.has(v));
     // 표지
     const coverPool = ownFirst || region === 'golf' ? mains.map(photo => ({ photo })) : COVERS[region].filter(fits);
     const sharp = coverPool.filter(p => !(Number(p.photo.match(/_v1_(\d+)x\d+_/)?.[1]) < 800));
