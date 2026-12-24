@@ -74,6 +74,10 @@ export function SlideGroup({ slide, productName, compact, bleed = false }: { sli
     );
 }
 
+/** 겨울왕국 상품에 그림으로 올려 둔 예전 비교표. 공통 디자인의 비교표(CommonCompare)와 같은 내용이라 상세에서는 한 번만 보여 준다. */
+const OLD_COMPARISON_IMAGE = 'af62ce0a-0db6-';
+const isOldComparison = (b: DetailContentBlock) => b.type === 'image' && JSON.stringify(b.content ?? '').includes(OLD_COMPARISON_IMAGE);
+
 /**
  * 상세 정보: the admin-authored detail content (long images, slides, dividers, design templates).
  * A design template draws the day-by-day itinerary inside itself; that slot is the 일정 tab target.
@@ -83,7 +87,7 @@ export function SlideGroup({ slide, productName, compact, bleed = false }: { sli
  * part: 상품 상세의 칸별로 나눠 그릴 때. 'intro' = 사진·슬라이드 + 틀의 소개 섹션, 그 밖 = 틀의 그 칸 섹션만. 없으면 전부(관리자 미리보기).
  */
 export function DetailBlocks({ product, compact = false, withItinerary = true, part }: { product: TourProduct; compact?: boolean; withItinerary?: boolean; part?: DesignPart }) {
-    const blocks: DetailContentBlock[] = (product.detailBlocks ?? []).filter((b) => !part || part === 'intro' || b.type === 'design');
+    const blocks: DetailContentBlock[] = (product.detailBlocks ?? []).filter((b) => !part || (part === 'intro' ? !isOldComparison(b) : b.type === 'design'));
     const hasItinerary = withItinerary && detailFlags(product).hasItinerary;
     const variant = compact ? 'mobile' : 'desktop';
     const imageStyle: CSSProperties = { width: '100%', height: 'auto', display: 'block', borderRadius: compact ? 0 : 16 };

@@ -2,5 +2,5 @@
 // ?id=&w=1440&x=184&cw=700&z=.4&c=5&y=0
 const q=new URLSearchParams(location.search),n=(k,d)=>+(q.get(k)??d),w=n('w',1440),x=n('x',184),cw=n('cw',700),z=n('z',.4),c=n('c',5),y=n('y',0),H=Math.floor(innerHeight/z);
 setTimeout(()=>{let done=0;for(let i=0;i<c;i++){const d=document.createElement('div');d.setAttribute('aria-hidden','true');d.style.width=cw*z+'px';const f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.width=w;f.height=900;f.style.transform=`scale(${z}) translate(${-x}px,${-(y+i*H)}px)`;f.src='/products/prod-'+q.get('id');d.append(f);document.body.append(d);
-let k=0;const t=setInterval(()=>{const D=f.contentDocument;if(!D)return;const b=[...D.querySelectorAll('button')].find(b=>/상품 소개 더보기/.test(b.textContent));if(b)b.click();if(D.querySelector('.ctd')){const h=D.documentElement.scrollHeight;if(+f.height<h)f.height=h;k++;if(k===8){clearInterval(t);document.title='shot '+h+(++done===c?' ready':'')}}},500)}},4000)
+let k=0;const t=setInterval(()=>{const D=f.contentDocument;if(!D)return;const b=[...D.querySelectorAll('button')].find(b=>/상품 소개 더보기/.test(b.textContent));if(b)b.click();if(D.querySelector('.ctd')){const h=D.documentElement.scrollHeight;if(+f.height<h)f.height=h;k++;if(k===8){clearInterval(t);document.title='shot '+h+(++done===c?' ready':'')}}},500)}},11000)
 </script>
