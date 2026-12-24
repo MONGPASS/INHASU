@@ -235,7 +235,8 @@ export function arrangeDayPhotos(views: DayView[], shown: ReadonlySet<string> = 
         const cover = (shot: Shot) => { if (shot.needs) covered.push(shot.needs); };
         // 돌아가는 날에 쓸 한 장은 남긴다
         const keepOne = !leaving[i] && leaving.some((v, j) => v && same(i)(views[j]));
-        const left = (list: Shot[] = []) => { const rest = list.filter(shot => free(shot, text)); return keepOne && rest.length > 1 ? rest.slice(0, -1) : rest; };
+        const kept = keepOne ? [...(lib?.top ?? []), ...(lib?.cards ?? [])].filter(shot => !shot.needs && free(shot, text)).pop()?.n : undefined;
+        const left = (list: Shot[] = []) => list.filter(shot => free(shot, text) && shot.n !== kept);
         const scenery = () => left(lib?.cards.filter(shot => !shot.needs));
         const addTop = (shot: Shot) => { take(shot); cover(shot); out.top.push({ image: pathOf(shot.n), pos: shot.pos }); };
 
