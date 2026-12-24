@@ -1820,7 +1820,8 @@ const ReservationDetailModal = ({ reservation, onClose, onUpdate, onRefresh, upd
                         onSendAll={sendReadyDocumentsToCustomer} onGuidePdf={printGuideSheet} disabled={workspace.cancelled || isEditing}
                         hasUnsavedChanges={inlineDirty || docDraftPending} compact={fullPage}
                         inlineEditor={inlineEditorOpen ? <ReservationInlineEditor key={`${user?.id || 'unverified'}:${reservation.id}`} adminUserId={userLoading ? null : user?.id || null} reservationId={reservation.id} initialContent={inlineSeed}
-                            previewContext={{ customerName: reservation.customerName, reservationNumber, travelers: reservation.totalPeople, totalAmount: reservation.totalAmount, depositAmount: reservation.deposit, balanceAmount: reservation.balance }}
+                            previewContext={{ customerName: reservation.customerName, reservationNumber, travelers: reservation.totalPeople, totalAmount: reservation.totalAmount, depositAmount: reservation.deposit, balanceAmount: reservation.balance,
+                                packageType: reservation.adminOperations?.contractPackageType || reservationProduct?.packageType, itineraryBlocks: reservationProduct?.itineraryBlocks }}
                             mode={activeDocument} onModeChange={setActiveDocument} startDate={reservation.startDate || ''} endDate={reservation.endDate || ''}
                             dailyAccommodations={reservation.dailyAccommodations} onSave={saveDocContent} onDirtyChange={setInlineDirty}
                             onBusyChange={setInlineBusy} onDraftStatusChange={setDocDraftPending} externalBusy={publishing || applyingTemplate || sendingItinerary || sendingContract || sendingAllDocs || updating}

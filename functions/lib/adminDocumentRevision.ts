@@ -22,7 +22,7 @@ export async function productDocumentRevisions(db: any, row: any) {
     const trip = { name: custom.name || row.product_name, customer: row.customer_name || parseDocumentJson(row.customer_info, {})?.name, start: toTourDateKey(row.start_date), end: toTourDateKey(row.end_date), people: row.travelers };
     // Staff document changes matter; internal memos, checklist state and customer signatures do not.
     const assignment = row.are_assignments_visible_to_user ? visibleAssignment({ guide: parseDocumentJson(row.assigned_guide, {}), vehicle: contract.vehicle }) : {};
-    const quote = buildProductQuote({ reservation: row, ...loaded, assignmentsVisible: !!row.are_assignments_visible_to_user });
+    const quote = buildProductQuote({ reservation: row, ...loaded, assignmentsVisible: !!row.are_assignments_visible_to_user, savedStay: true });
     // Fingerprint the same projection used by the customer renderer. Its issue date and
     // payment acknowledgements change independently of a revised document.
     const { issueDate: _issueDate, detailDays, price, ...visibleQuote } = quote;

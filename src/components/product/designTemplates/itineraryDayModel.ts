@@ -1,5 +1,5 @@
 import type { DayInfoContent, DetailSlide, PackageType, RepresentativeSpotSnapshot, TimelineContent } from '../../../types/product';
-import { nightStay } from '../../../utils/tourStay';
+import { nightStay, stayItem, stayText } from '../../../utils/tourStay';
 import { MAP_DESTINATIONS } from './mapDestinations';
 
 /**
@@ -156,23 +156,13 @@ export function stayView(d: DayInfoContent, packageType?: PackageType | null) {
     return { label: kind, tags: [...roomTags, ...rest], images, subtitle: '', description: says(description) ? '' : stayText(description, kind), address: '' };
 }
 
-/** 글에 적힌 호텔 등급을 그 밤의 등급으로 맞춘다 — 「호텔 체크인(3성급, 2인1실)」. 등급 없는 「호텔」이면 등급만 뺀다 */
-function stayText(text: string, kind: string): string {
-    if (!kind.endsWith('호텔') || !/성급/.test(text)) return text;
-    const star = kind.match(/^\d성급/)?.[0] ?? '';
-    const next = text.replace(/\d(?:[.~-]\d)*\s*성급/g, star);
-    return star ? next : next.replace(/\(\s*,\s*/g, '(').replace(/\s*,\s*\)/g, ')').replace(/\s*\(\s*\)/g, '').replace(/ {2,}/g, ' ').trim();
-}
-
 /** 체크인처럼 숙소를 적은 일정 항목의 호텔 등급도 숙소 줄과 같게 */
 function withStayText(group: DayGroup, packageType?: PackageType | null): DayGroup {
     const kind = stayOf(group.dayInfo, packageType);
     if (!kind) return group;
-    const fix = (text?: string) => (text && /호텔|숙소|체크\s*인/.test(text) ? stayText(text, kind) : text);
     return { ...group, events: group.events.map(b => {
         if (b.type !== 'timeline' || !b.content) return b;
-        const t = b.content as TimelineContent;
-        return { ...b, content: { ...t, title: fix(t.title), description: fix(t.description) } };
+        return { ...b, content: stayItem(b.content as TimelineContent, kind, group.dayInfo.title) };
     }) };
 }
 
