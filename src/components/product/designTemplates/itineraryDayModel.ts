@@ -1,4 +1,5 @@
-import type { DayInfoContent, DetailSlide, RepresentativeSpotSnapshot, TimelineContent } from '../../../types/product';
+import type { DayInfoContent, DetailSlide, PackageType, RepresentativeSpotSnapshot, TimelineContent } from '../../../types/product';
+import { nightStay } from '../../../utils/tourStay';
 import { MAP_DESTINATIONS } from './mapDestinations';
 
 /**
@@ -102,8 +103,8 @@ export function findSpot(name: string, spots: RepresentativeSpotSnapshot[]): Rep
         .sort((a, b) => a.name.length - b.name.length)[0] ?? null;
 }
 
-/** 「조식x」「숙소X」처럼 없다고 적은 값 */
-export const isNone = (value?: string) => /^(?:조식|중식|석식|숙소|숙박)?\s*[xX×✕]$/.test((value ?? '').trim());
+/** 「조식x」「호텔x」「숙박 없음」처럼 없다고 적은 값 */
+export const isNone = (value?: string) => /^(?:조식|중식|석식|숙소|숙박|호텔|게르)?\s*(?:[xX×✕]|없음)$/.test((value ?? '').trim());
 
 export interface StayTag { label: string; on: boolean }
 /** 「전기O」「샤워X」처럼 저장된 시설을 「전기 가능」「샤워 없음」으로, 나머지는 그대로 */
@@ -124,6 +125,55 @@ export function stayTags(d: DayInfoContent): StayTag[] {
         tags.push({ label, on });
     }
     return tags;
+}
+
+const GRADED = /성급|게르|호텔/;
+/** 그 밤의 숙소 종류 — 상품 카드의 숙소 줄과 같은 규칙(utils/tourStay의 nightStay) 하나로 정한다 */
+const stayOf = (d: DayInfoContent, packageType?: PackageType | null) => nightStay({ name: d.accommodation, type: d.accommodationType, title: d.title }, packageType);
+
+/**
+ * 일정표의 숙소 줄과 숙소 창에 쓸 값: 숙소 이름 대신 종류만 보여 준다(2026-12-23 오너 요청).
+ * 등급은 묵는 지역 기준이다(2026-12-24 오너 확정) — 4성급은 풀패키지의 울란바타르 호텔뿐.
+ * 종류를 알 수 없는 숙소는 저장된 이름을 그대로 둔다.
+ */
+export function stayView(d: DayInfoContent, packageType?: PackageType | null) {
+    const name = (d.accommodation ?? '').trim();
+    const type = (d.accommodationType ?? '').trim();
+    const kind = stayOf(d, packageType);
+    const tags = stayTags(d);
+    const images = (d.accommodationImages ?? []).filter(Boolean);
+    if (!kind) return { label: name, tags, images, subtitle: d.accommodationSubtitle ?? '', description: d.accommodationDescription ?? '', address: d.accommodationAddress ?? '' };
+    const room = name.match(/\d+\s*인\s*\d+\s*실/)?.[0];
+    const roomTags = room ? [{ label: room, on: true }] : [];
+    // 저장된 숙소와 실제 숙소의 종류가 다르면(일반게르 캠프 ↔ 고급게르) 저장된 사진·시설은 다른 숙소의 것이라 보여 주지 않는다
+    const saved = nightStay({ name, type }, packageType);
+    if (saved !== kind && !(saved.endsWith('호텔') && kind.endsWith('호텔'))) return { label: kind, tags: roomTags, images: [], subtitle: '', description: '', address: '' };
+    // 종류만 보여 주므로 숙소를 알 수 있는 이름·현지 이름·주소, 이름이 들어간 소개는 뺀다
+    const names = [name, ...name.split(/[()（）]/), d.accommodationSubtitle ?? ''].map(v => squash(v).toLowerCase()).filter(v => v.length > 2 && !GRADED.test(v));
+    const says = (text: string) => names.some(v => squash(text).toLowerCase().includes(v));
+    const rest = tags.filter(tag => tag.label !== type && !/\d\s*성급/.test(tag.label) && !says(tag.label) && !(room && squash(tag.label) === squash(room)));
+    const description = d.accommodationDescription ?? '';
+    return { label: kind, tags: [...roomTags, ...rest], images, subtitle: '', description: says(description) ? '' : stayText(description, kind), address: '' };
+}
+
+/** 글에 적힌 호텔 등급을 그 밤의 등급으로 맞춘다 — 「호텔 체크인(3성급, 2인1실)」. 등급 없는 「호텔」이면 등급만 뺀다 */
+function stayText(text: string, kind: string): string {
+    if (!kind.endsWith('호텔') || !/성급/.test(text)) return text;
+    const star = kind.match(/^\d성급/)?.[0] ?? '';
+    const next = text.replace(/\d(?:[.~-]\d)*\s*성급/g, star);
+    return star ? next : next.replace(/\(\s*,\s*/g, '(').replace(/\s*,\s*\)/g, ')').replace(/\s*\(\s*\)/g, '').replace(/ {2,}/g, ' ').trim();
+}
+
+/** 체크인처럼 숙소를 적은 일정 항목의 호텔 등급도 숙소 줄과 같게 */
+function withStayText(group: DayGroup, packageType?: PackageType | null): DayGroup {
+    const kind = stayOf(group.dayInfo, packageType);
+    if (!kind) return group;
+    const fix = (text?: string) => (text && /호텔|숙소|체크\s*인/.test(text) ? stayText(text, kind) : text);
+    return { ...group, events: group.events.map(b => {
+        if (b.type !== 'timeline' || !b.content) return b;
+        const t = b.content as TimelineContent;
+        return { ...b, content: { ...t, title: fix(t.title), description: fix(t.description) } };
+    }) };
 }
 
 /** image / slide 블록의 사진 */
@@ -163,7 +213,8 @@ const ACTIVITY_SPOTS = [/은하수/, /승마/, /낙타/, /샌드보드|모래썰
 const CARD_NOTE = 40;
 
 /** 모든 일차를 함께 계산한다 — 같은 명소 소개·보충 사진이 여러 날에 되풀이되지 않게 */
-export function buildDayViews(groups: DayGroup[], options: { spots?: RepresentativeSpotSnapshot[]; winter?: boolean } = {}): DayView[] {
+export function buildDayViews(source: DayGroup[], options: { spots?: RepresentativeSpotSnapshot[]; winter?: boolean; packageType?: PackageType | null } = {}): DayView[] {
+    const groups = source.map(group => withStayText(group, options.packageType));
     const spots = options.spots ?? [];
     const introduced = new Set<string>();
     // 상품 전체에서 이미 쓰는 사진 — 빈 장면을 대표 명소 사진으로 채울 때 같은 사진이 되풀이되지 않게

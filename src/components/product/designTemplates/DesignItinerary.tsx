@@ -5,7 +5,8 @@ import { ImageLightbox } from '../../common/ImageLightbox';
 import { ResponsiveProductImage } from '../../common/ResponsiveProductImage';
 import { ScaledDesign } from './DesignBlockView';
 import { activityIcons } from './itineraryIcons';
-import { buildDayViews, isNone, isWinterTour, stayTags, type DayGroup, type DayView, type ItineraryBlock, type Scene } from './itineraryDayModel';
+import { buildDayViews, isNone, isWinterTour, stayView, type DayGroup, type DayView, type ItineraryBlock, type Scene } from './itineraryDayModel';
+import { StayPopup } from './StayPopup';
 import './DesignItinerary.css';
 
 /**
@@ -36,8 +37,6 @@ const SIZES = {
         photosTop: 48, heroH: 360, smallH: 300, photoGap: 6,
         infoPad: '60px 50px 64px', cols: '0.8fr 1.2fr', colGap: 40, en: 30, enPad: 20, date: 16,
         mealPad: 18, mealGap: 22, meal: 21, mealLine: 1.85, stayPad: 20, stayGap: 10, stayIcon: 24, stayLabel: 16, stay: 21, chev: 18,
-        popLeft: -74, popW: 340, popH: 170, popPad: '18px 20px 20px', popTitle: 19, popBody: 16,
-        tagTop: 14, tagGap: 8, tagPad: '8px 14px', tag: 16, tagIcon: 16,
         planPad: 40, spineLeft: 9, spineTop: 26, dotTop: 14, dot: 20, dotBorder: 5, place: 40, move: 19, moveTop: 6, linesTop: 18, line: 21, lineH: 1.8, note: 17,
         iconsTop: 48, iconsGap: '22px 18px', iconW: 92, iconBox: 72, iconRadius: 22, iconBorder: 3, icon: 34, iconLabel: 16, iconGap: 10,
         boxTop: 30, boxPad: '30px 36px', boxRadius: 20, box: 19,
@@ -50,8 +49,6 @@ const SIZES = {
         photosTop: 24, heroH: 180, smallH: 150, photoGap: 3,
         infoPad: '24px 14px 26px', cols: '0.85fr 1.15fr', colGap: 14, en: 17, enPad: 12, date: 12,
         mealPad: 10, mealGap: 10, meal: 13, mealLine: 1.9, stayPad: 10, stayGap: 6, stayIcon: 17, stayLabel: 12, stay: 15, chev: 14,
-        popLeft: -4, popW: 260, popH: 130, popPad: '14px 16px 16px', popTitle: 15, popBody: 13,
-        tagTop: 6, tagGap: 5, tagPad: '5px 9px', tag: 12, tagIcon: 12,
         planPad: 22, spineLeft: 5, spineTop: 16, dotTop: 8, dot: 12, dotBorder: 3, place: 20, move: 12, moveTop: 2, linesTop: 10, line: 13, lineH: 1.85, note: 12,
         iconsTop: 22, iconsGap: '10px 6px', iconW: 60, iconBox: 42, iconRadius: 14, iconBorder: 2, icon: 20, iconLabel: 12, iconGap: 6,
         boxTop: 16, boxPad: '16px 18px', boxRadius: 12, box: 13,
@@ -122,10 +119,10 @@ export function DesignItinerary({ product, variant = 'desktop', collapsible = fa
         const all: DayGroup[] = days.length > 0 ? days : pre.length > 0 ? [{ dayInfo: { id: 'all', dayLabel: '', title: product.name }, events: pre }] : [];
         return {
             groups: all,
-            views: buildDayViews(all, { spots: product.representativeSpots, winter: isWinterTour(product.name) }),
+            views: buildDayViews(all, { spots: product.representativeSpots, winter: isWinterTour(product.name), packageType: product.packageType }),
             legacy: blocks.length === 0 ? (product.itineraryImages ?? []) : [],
         };
-    }, [product.itineraryBlocks, product.itineraryImages, product.representativeSpots, product.name]);
+    }, [product.itineraryBlocks, product.itineraryImages, product.representativeSpots, product.name, product.packageType]);
 
     if (groups.length === 0 && legacy.length === 0) return null;
 
@@ -158,7 +155,7 @@ export function DesignItinerary({ product, variant = 'desktop', collapsible = fa
                                     <Chevron size={S.rowIcon} color={MUTED} open={isOpen} />
                                 </button>
                             )}
-                            {isOpen && <DaySection d={day.dayInfo} view={views[i]} label={label} showLabel={!collapsible} S={S} onOpen={open} />}
+                            {isOpen && <DaySection d={day.dayInfo} packageType={product.packageType} view={views[i]} label={label} showLabel={!collapsible} S={S} onOpen={open} />}
                         </div>
                     );
                 })}
@@ -168,8 +165,8 @@ export function DesignItinerary({ product, variant = 'desktop', collapsible = fa
     );
 }
 
-function Chevron({ size, color, open }: { size: number; color: string; open?: boolean }) {
-    return <svg className="dit-chev" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }}><path d="M6 9l6 6 6-6" /></svg>;
+function Chevron({ size, color, open, side }: { size: number; color: string; open?: boolean; side?: boolean }) {
+    return <svg className="dit-chev" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none', transform: side ? 'rotate(-90deg)' : open ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }}><path d="M6 9l6 6 6-6" /></svg>;
 }
 
 /** 누르면 크게 보는 사진 */
@@ -204,11 +201,11 @@ function NoteBox({ label, text, S }: { label: string; text: string; S: Sizes }) 
     );
 }
 
-function Stay({ d, S, onOpen }: { d: DayInfoContent; S: Sizes; onOpen: OpenPhotos }) {
-    const photos = (d.accommodationImages ?? []).filter(Boolean);
-    const tags = stayTags(d);
-    const extra = [d.accommodationSubtitle, d.accommodationAddress].filter(Boolean) as string[];
-    const hasMore = photos.length > 0 || !!d.accommodationDescription || extra.length > 0;
+/** 일정에는 숙소 종류만(고급게르·4성급 호텔 …, stayView) — 사진·소개·시설은 누르면 뜨는 창(StayPopup)에 있다 */
+function Stay({ d, packageType, S }: { d: DayInfoContent; packageType: TourProduct['packageType']; S: Sizes }) {
+    const [open, setOpen] = useState(false);
+    const stay = stayView(d, packageType);
+    const hasMore = stay.images.length > 0 || !!stay.description || !!stay.subtitle || !!stay.address || stay.tags.length > 0;
     const name: React.CSSProperties = { fontSize: S.stay, fontWeight: 800, color: HEAD, lineHeight: 1.35 };
     return (
         <div style={{ padding: `${S.stayPad}px 0`, borderBottom: `1px solid ${RULE}` }}>
@@ -216,34 +213,18 @@ function Stay({ d, S, onOpen }: { d: DayInfoContent; S: Sizes; onOpen: OpenPhoto
                 <svg width={S.stayIcon} height={S.stayIcon} viewBox="0 0 24 24" fill="none" stroke={MINT} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6" /></svg>
                 <span style={{ fontSize: S.stayLabel, fontWeight: 700, color: MUTED }}>숙소</span>
                 {hasMore ? (
-                    <details className="dit-stay" style={{ position: 'relative' }}>
-                        <summary aria-label={`${d.accommodation} 숙소 정보 보기`} style={{ ...name, listStyle: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44 }}>{d.accommodation}<Chevron size={S.chev} color={TEAL} /></summary>
-                        <div style={{ position: 'absolute', zIndex: 5, left: S.popLeft, top: 'calc(100% + 8px)', width: S.popW, boxSizing: 'border-box', borderRadius: 18, overflow: 'hidden', background: '#fff', boxShadow: '0 12px 36px rgba(0,51,46,0.18)' }}>
-                            {photos.length > 0 && <Photo src={photos[0]} alt={d.accommodation ?? '숙소'} group={photos} onOpen={onOpen} style={{ height: S.popH }} />}
-                            <div style={{ padding: S.popPad }}>
-                                <div style={{ fontSize: S.popTitle, fontWeight: 800, color: HEAD }}>{d.accommodation}</div>
-                                {extra.map(text => <div key={text} style={{ marginTop: 4, fontSize: S.popBody, lineHeight: 1.5, color: MUTED }}>{text}</div>)}
-                                {d.accommodationDescription && <div style={{ marginTop: 8, fontSize: S.popBody, lineHeight: 1.65, color: SUB, whiteSpace: 'pre-line' }}>{d.accommodationDescription}</div>}
-                            </div>
-                        </div>
-                    </details>
-                ) : <span style={{ ...name, minWidth: 0 }}>{d.accommodation}</span>}
+                    <button type="button" aria-haspopup="dialog" aria-label={`${stay.label} 숙소 정보 보기`} onClick={() => setOpen(true)}
+                        style={{ ...name, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, minWidth: 0, padding: 0, border: 0, background: 'transparent', textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer' }}>
+                        {stay.label}<Chevron size={S.chev} color={TEAL} side />
+                    </button>
+                ) : <span style={{ ...name, minWidth: 0 }}>{stay.label}</span>}
             </div>
-            {tags.length > 0 && (
-                <div style={{ marginTop: S.tagTop, display: 'flex', flexWrap: 'wrap', gap: S.tagGap }}>
-                    {tags.map(tag => (
-                        <span key={tag.label} style={{ display: 'inline-flex', alignItems: 'center', gap: S.tagGap - 2, padding: S.tagPad, borderRadius: 999, background: tag.on ? '#EFFEF9' : '#F7F7F5', fontSize: S.tag, fontWeight: 700, color: tag.on ? TEAL : SUB }}>
-                            {tag.on && <svg width={S.tagIcon} height={S.tagIcon} viewBox="0 0 24 24" fill="none" stroke={TEAL} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}><path d="M5 12l5 5 9-10" /></svg>}
-                            {tag.label}
-                        </span>
-                    ))}
-                </div>
-            )}
+            {open && <StayPopup stay={stay} images={stay.images} onClose={() => setOpen(false)} />}
         </div>
     );
 }
 
-function DaySection({ d, view, label, showLabel, S, onOpen }: { d: DayInfoContent; view: DayView; label: string; showLabel: boolean; S: Sizes; onOpen: OpenPhotos }) {
+function DaySection({ d, packageType, view, label, showLabel, S, onOpen }: { d: DayInfoContent; packageType: TourProduct['packageType']; view: DayView; label: string; showLabel: boolean; S: Sizes; onOpen: OpenPhotos }) {
     const title = d.title || label;
     const place = view.place || title;
     const meals = [['조식', d.meals?.breakfast], ['중식', d.meals?.lunch], ['석식', d.meals?.dinner]].filter(([, value]) => value?.trim()) as [string, string][];
@@ -295,7 +276,7 @@ function DaySection({ d, view, label, showLabel, S, onOpen }: { d: DayInfoConten
                                         ))}
                                     </div>
                                 )}
-                                {hasStay && <Stay d={d} S={S} onOpen={onOpen} />}
+                                {hasStay && <Stay d={d} packageType={packageType} S={S} />}
                             </div>
                         )}
                         {hasPlan && (

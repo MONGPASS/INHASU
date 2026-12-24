@@ -3,6 +3,29 @@
 .dit-design{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",-apple-system,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word;line-break:strict}
 .dit-design *{text-wrap:pretty}
 .dit-design h3{text-wrap:balance}
-.dit-design summary::-webkit-details-marker{display:none}
-.dit-design .dit-stay[open] .dit-chev{transform:rotate(180deg)}
 .dit-design .dit-photo:focus-visible{outline:3px solid #06C4A0;outline-offset:-3px}
+
+/* 숙소 창 — 일정표의 숙소 이름을 누르면 화면 가운데에 뜬다(StayPopup.tsx, body에 그린다) */
+.dit-pop{position:fixed;inset:0;margin:auto;padding:0;border:0;width:min(480px,calc(100vw - 40px));height:fit-content;max-height:min(720px,calc(100dvh - 80px));border-radius:20px;overflow:hidden;background:#fff;color:#2b2b2b;box-shadow:0 12px 36px rgba(0,51,46,.18);font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",-apple-system,sans-serif;word-break:keep-all;overflow-wrap:break-word;letter-spacing:-.01em}
+.dit-pop::backdrop{background:rgba(0,0,0,.5)}
+.dit-pop-body{max-height:min(720px,calc(100dvh - 80px));overflow-y:auto;overscroll-behavior:contain}
+.dit-pop-photo{position:relative;aspect-ratio:3/2;background:#EEF0EF}
+.dit-pop-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dit-pop button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#1f1f1f;cursor:pointer}
+.dit-pop button:focus-visible{outline:3px solid #06C4A0;outline-offset:-3px}
+.dit-pop .dit-pop-close{position:absolute;top:10px;right:10px}
+.dit-pop .dit-pop-nav{position:absolute;top:50%;margin-top:-22px}
+.dit-pop .dit-pop-nav.is-prev{left:10px}
+.dit-pop .dit-pop-nav.is-next{right:10px}
+.dit-pop-count{position:absolute;right:12px;bottom:12px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:1.4}
+.dit-pop-text{padding:20px 20px 24px}
+.dit-pop-text.is-plain h3{padding-right:44px}
+.dit-pop h3{margin:0;font-size:20px;font-weight:800;line-height:1.35;color:#1f1f1f}
+.dit-pop p{margin:0}
+.dit-pop .dit-pop-sub{margin-top:4px;font-size:13px;line-height:1.5;color:#6a6f6d}
+.dit-pop .dit-pop-desc{margin-top:10px;font-size:14px;line-height:1.65;color:#3a3a3a;white-space:pre-line}
+.dit-pop-tags{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0;padding:0;list-style:none}
+.dit-pop-tags li{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;background:#F7F7F5;font-size:13px;font-weight:700;color:#6a6f6d}
+.dit-pop-tags li.is-on{background:#EFFEF9;color:#029F85}
+.dit-pop-tags svg{flex:none}
+.dit-pop-tags + .dit-pop-sub{margin-top:16px}
