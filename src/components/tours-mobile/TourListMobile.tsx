@@ -13,8 +13,9 @@ import { useMobileShell } from '../mobile/mobileShellContext';
 import { MLoading, MPhoto } from '../mobile/mobileUi';
 import { SD, SIcon } from '../site-seed/seed';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
+import { TourInfoLines } from '../tours-desktop/TourInfoLines';
 import { SortText } from '../tours-desktop/SortText';
-import { TOUR_STAY, regionTypeGroups, tourQuotePath } from '../tours-desktop/tourTypes';
+import { regionTypeGroups, tourQuotePath } from '../tours-desktop/tourTypes';
 import { SORT_OPTIONS, durationLabel, matchQuery, sortTours, type Sort } from './tourListFilters';
 
 type TripKey = '' | 'value' | 'full';
@@ -243,11 +244,7 @@ function BestRow({ p, rankNo }: { p: HomeProduct; rankNo: number }) {
             <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span style={{ fontSize: 12, color: SD.gray600 }}>{[kind, days].filter(Boolean).join(' · ')}</span>
                 <span style={{ ...CLAMP2, fontSize: 15, fontWeight: 400, lineHeight: 1.4 }}>{p.name}</span>
-                {p.packageType && (
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: SD.gray700 }}>
-                        <SIcon name="homeRoof" size={14} stroke={1.6} />{TOUR_STAY[p.packageType]}
-                    </span>
-                )}
+                <TourInfoLines p={p} compact />
                 <span style={{ marginTop: 2 }}><Price p={p} size={17} /></span>
             </span>
         </a>
@@ -262,11 +259,12 @@ function GridCard({ p }: { p: HomeProduct }) {
         <a {...linkTo(go, `/products/${p.id}`)} style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, color: SD.gray900, textDecoration: 'none' }}>
             <div style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 10, overflow: 'hidden', background: SD.gray100 }}>
                 <MPhoto src={isUsableImage(img) ? img : undefined} alt={`${p.name} | ${p.category}`} sizes="50vw" />
-                <TourTypeBadge type={p.packageType} size="md" />
+                <TourTypeBadge type={p.packageType} size="sm" />
                 <HeartButton product={p} inset={8} small />
             </div>
             <p style={{ margin: '2px 0 0', fontSize: 12, color: SD.gray600 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' · ')}</p>
             <h3 style={{ ...CLAMP2, margin: 0, minHeight: 39, fontSize: 14, fontWeight: 400, lineHeight: 1.4, wordBreak: 'keep-all' }}>{p.name}</h3>
+            <TourInfoLines p={p} compact />
             <p style={{ margin: 0 }}><Price p={p} size={16} /></p>
         </a>
     );

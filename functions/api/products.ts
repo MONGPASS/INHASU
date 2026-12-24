@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { hasAdminSession, requireAdmin } from '../lib/adminAuth';
 import { normalizeRepresentativeSpots } from '../lib/productItinerary';
+import { STAY_COLUMNS, productStay } from '../lib/productStay';
 import { quoteIncludedLabels, quoteExclusions } from '../../public/quote-inclusions.js';
 
 type Env = {
@@ -58,8 +59,9 @@ app.get('/', async (c) => {
         const published = adminView ? '' : " WHERE status = 'active'";
         // Home cards need no long itinerary/detail JSON; keep the initial response small.
         const summary = c.req.query('summary');
-        const fields = summary === '1' ? SUMMARY_COLUMNS
-            : summary === 'tour' ? `${SUMMARY_COLUMNS}, description, booking_count, ${MAP_STOPS} AS map_stops`
+        const short = summary === '1' || summary === 'tour';
+        const fields = summary === '1' ? `${SUMMARY_COLUMNS}, ${STAY_COLUMNS}`
+            : summary === 'tour' ? `${SUMMARY_COLUMNS}, ${STAY_COLUMNS}, description, booking_count, ${MAP_STOPS} AS map_stops`
             : '*';
         let result;
         try {
@@ -68,7 +70,8 @@ app.get('/', async (c) => {
             // Fallback if sort_order column doesn't exist
             result = await db.prepare(`SELECT ${fields} FROM products${published} ORDER BY created_at DESC`).all();
         }
-        const parsed = (result.results || []).map((p: any) => ({
+        // 카드용 목록은 숙소 줄만 계산해 보내고, 계산에 쓴 칸은 내려 주지 않는다
+        const parsed = (result.results || []).map(({ stay_nights, meeting_titles, ...p }: any) => ({
             ...p,
             mainImages: safeParse(p.main_images),
             galleryImages: safeParse(p.gallery_images),
@@ -93,6 +96,7 @@ app.get('/', async (c) => {
             sortOrder: p.sort_order || 0,
             packageType: toPackageType(p.package_type),
             ...(summary === 'tour' ? { mapStops: p.map_stops || '' } : {}),
+            ...(short ? { ...productStay({ ...p, stay_nights, meeting_titles }), included: [] } : {}),
         }));
         return c.json(parsed);
     } catch (e: any) {

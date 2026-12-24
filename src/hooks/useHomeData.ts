@@ -44,6 +44,10 @@ interface Product {
     mainImages: string[];
     duration: string;
     tags: string[];
+    /** 일정에서 읽은 숙소 줄(「4성급 호텔 · 고급 게르」, utils/tourStay.ts). 일정이 없으면 빈칸 */
+    stayLine?: string;
+    /** 공항 픽업·샌딩이 포함된 투어 */
+    airportRide?: boolean;
 }
 
 interface Magazine {
@@ -94,7 +98,9 @@ export const homeDataQuery = queryOptions({
             packageType: p.packageType === 'full' || p.packageType === 'value' ? p.packageType : null,
             mainImages: ensureStringArray(p.mainImages || p.main_images),
             duration: p.duration,
-            tags: p.tags || []
+            tags: p.tags || [],
+            stayLine: p.stayLine || '',
+            airportRide: !!p.airportRide
         }));
 
         const tabsArray = Array.isArray(bannersData?.categoryTabs) ? bannersData.categoryTabs : [];

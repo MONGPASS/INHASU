@@ -11,8 +11,9 @@ import { categoryCircleImage, discountPct, inCategory, isPublished, useHomeRevie
 import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
 import { durationLabel } from '../tours-mobile/tourListFilters';
 import { TourTypeBadge } from './TourTypeBadge';
+import { TourInfoLines } from './TourInfoLines';
 import { SortText } from './SortText';
-import { TOUR_STAY, regionTypeGroups, tourQuotePath } from './tourTypes';
+import { regionTypeGroups, tourQuotePath } from './tourTypes';
 
 type Sort = 'rec' | 'low' | 'high' | 'rating' | 'reviews';
 type TripKey = '' | 'value' | 'full';
@@ -499,7 +500,6 @@ function BestCard({ p, rankNo }: { p: HomeProduct; rankNo: number }) {
 function TourGridCard({ p }: { p: HomeProduct }) {
     const open = useOpen(p);
     const img = p.mainImages[0];
-    const stay = p.packageType ? `${TOUR_STAY[p.packageType]} 숙박` : '';
     return (
         <a {...open} style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, color: SD.gray900, textDecoration: 'none' }}>
             <div style={{ position: 'relative', aspectRatio: '4 / 3', borderRadius: 12, overflow: 'hidden', background: SD.gray100 }}>
@@ -512,7 +512,7 @@ function TourGridCard({ p }: { p: HomeProduct }) {
             </div>
             <p style={{ margin: '4px 0 0', fontSize: 13, color: SD.gray600 }}>{[p.category, durationLabel(p.duration)].filter(Boolean).join(' · ')}</p>
             <h3 style={{ ...CLAMP2, margin: 0, minHeight: 48, fontSize: 17, fontWeight: 400, lineHeight: 1.4 }}>{p.name}</h3>
-            {stay && <p style={{ margin: 0, fontSize: 13, color: SD.gray700 }}>{stay}</p>}
+            <TourInfoLines p={p} />
             <p style={{ margin: '6px 0 0' }}><Price p={p} size={20} /></p>
         </a>
     );
