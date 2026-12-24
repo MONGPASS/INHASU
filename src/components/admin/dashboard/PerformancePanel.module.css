@@ -13,6 +13,9 @@
 .group td { padding-top: var(--adm-space-4); }
 .groupName { position: sticky; left: var(--adm-space-2); font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
 .table .current td { background: var(--adm-accent-soft); color: var(--adm-ink); font-weight: var(--adm-fw-bold); }
+/* 이번 달: 세로 한 줄은 옅은 민트, 머리글과 고른 해의 칸만 진한 민트 */
+.table td.now { background: var(--adm-accent-soft); color: var(--adm-ink); }
+.table th.now, .table .current td.now { background: var(--adm-accent); color: var(--adm-on-primary); font-weight: var(--adm-fw-bold); }
 .table td.total { font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
 .up { color: var(--adm-accent-strong); font-weight: var(--adm-fw-bold); }
 .down { color: var(--adm-text-2); }

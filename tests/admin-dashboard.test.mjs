@@ -239,6 +239,7 @@ test('비교표는 11월부터 10월까지 세 해를 보여 주고 자료 없�
     const html = render({ data: fixture(), performance: performance() });
     const monthly = html.slice(html.indexOf('월별 실적 비교</h2>'), html.indexOf('연도별 매출 비교</h2>'));
     assert.deepEqual([...monthly.matchAll(/<th[^>]*>(\d+)월<\/th>/g)].map(m => Number(m[1])), [11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.deepEqual([...monthly.matchAll(/<th[^>]*aria-current="date"[^>]*>(\d+)월/g)].map(m => m[1]), ['12'], '이번 달만 강조한다');
     const rows = [...monthly.matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].map(m => [...m[1].matchAll(/<td[^>]*>(.*?)<\/td>/gs)].map(c => c[1].replace(/<[^>]+>/g, '')));
     const sales = rows.slice(rows.findIndex(r => r[0]?.startsWith('달성액')) + 1);
     assert.deepEqual(sales.map(r => r[0]), ['2027년', '2026년', '2025년']);

@@ -41,20 +41,26 @@ const Change = ({ value }: { value: number | null }) =>
 function MonthlyTable({ data, year }: { data: AdminPerformanceData; year: number }) {
     const shown = [year, year - 1, year - 2];
     const find = (y: number) => data.years.find(item => item.year === y);
+    // 이번 달 칸은 어느 해를 보든 머리글부터 맨 아래까지 한 줄로 강조한다.
+    const thisMonth = performanceSlot(data.today)?.month ?? 0;
+    const now = (i: number) => i === thisMonth ? styles.now : undefined;
     return <AdminTable label={`${year}년 월별 실적 비교`} cardOff className={styles.table}>
         <AdminThead><AdminTr>
             <AdminTh className={styles.stick}>구분</AdminTh>
-            {PERFORMANCE_MONTHS.map(month => <AdminTh key={month} align="right">{month}월</AdminTh>)}
+            {PERFORMANCE_MONTHS.map((month, i) => <AdminTh key={month} align="right" className={now(i)} aria-current={i === thisMonth ? 'date' : undefined}>{month}월</AdminTh>)}
             <AdminTh align="right">합계</AdminTh><AdminTh align="right">전년 대비</AdminTh>
         </AdminTr></AdminThead>
         <AdminTbody>
             {METRICS.map(metric => <React.Fragment key={metric.key}>
-                <AdminTr className={styles.group}><AdminTd colSpan={15}><span className={styles.groupName}>{metric.label}{metric.key === 'sales' && ' (원)'}</span></AdminTd></AdminTr>
+                <AdminTr className={styles.group}>
+                    <AdminTd colSpan={thisMonth + 1} nowrap><span className={styles.groupName}>{metric.label}{metric.key === 'sales' && ' (원)'}</span></AdminTd>
+                    <AdminTd className={styles.now} /><AdminTd colSpan={13 - thisMonth} />
+                </AdminTr>
                 {shown.map(y => {
                     const item = find(y), until = performanceUntil(data, y);
                     return <AdminTr key={y} className={y === year ? styles.current : undefined}>
                         <AdminTd nowrap className={styles.stick}>{y}년</AdminTd>
-                        {PERFORMANCE_MONTHS.map((month, i) => <AdminTd key={month} align="right" nowrap>{dashboardNumber(item?.months[i][metric.key])}</AdminTd>)}
+                        {PERFORMANCE_MONTHS.map((month, i) => <AdminTd key={month} align="right" nowrap className={now(i)}>{dashboardNumber(item?.months[i][metric.key])}</AdminTd>)}
                         <AdminTd align="right" nowrap className={styles.total}>{dashboardNumber(performanceSum(item, metric.key))}</AdminTd>
                         <AdminTd align="right" nowrap><Change value={performanceChange(performanceSum(item, metric.key), performanceSum(find(y - 1), metric.key, until))} /></AdminTd>
                     </AdminTr>;

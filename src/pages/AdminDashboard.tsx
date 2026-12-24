@@ -93,7 +93,7 @@ function performanceCards({ data, loading }: AdminPerformance, year: number): Kp
         { label: '상담건수', value: count(inquiries), aria: metricLabel('상담건수', inquiries, '건'), icon: <IconChat />, to: '/admin/quote-desk/inbox', sub: before('inquiries', '건') },
         { label: '투어확정건수', value: count(bookings), aria: metricLabel('투어확정건수', bookings, '건'), icon: <IconCheck />, to: '/admin/reservations',
             pill: inquiries && bookings !== null ? `상담 대비 ${Math.round(bookings / inquiries * 100)}%` : undefined, sub: before('bookings', '건') },
-        { label: '확정대기', value: count(data?.pending), aria: metricLabel('확정대기', data?.pending, '건'), icon: <IconClock />, to: '/admin/quote-desk/inbox', sub: '오늘 기준 · 견적 발송 후 예약금 확인 전' },
+        { label: '확정대기', value: count(data?.pending), aria: metricLabel('확정대기', data?.pending, '건'), icon: <IconClock />, to: '/admin/quote-desk/inbox', sub: '오늘 기준 · 예약금 확인 전' },
         { label: '확정매출', value: dashboardWon(sales), aria: metricLabel('확정매출', sales, '원'), icon: <IconCoupon />, main: true, to: '/admin/reservations', sub: before('sales', '원') },
     ];
 }

@@ -119,8 +119,15 @@
 @media (max-width: 760px) {
   .card { padding: var(--adm-space-4); }
   .pair { grid-template-columns: minmax(0, 1fr); }
-  .kpis { gap: var(--adm-space-3); }
-  .kpi { padding: var(--adm-space-4); }
+  /* 휴대폰 지표는 이름 · 숫자 · 비교 글자만 촘촘하게(그림·화살표는 뺀다) */
+  .kpis { gap: var(--adm-space-2); }
+  .kpi { gap: var(--adm-space-1); padding: var(--adm-space-3); }
+  .kpiTop { display: none; }
+  .kpiText { gap: 0; }
+  .kpiLabel { font-size: var(--adm-fs-small); }
+  .kpiValue { font-size: var(--adm-fs-lead); }
+  .kpiFoot { gap: 0 var(--adm-space-2); }
+  .kpi .pill { padding: 0; background: none; }
   /* 조회 시각 · 새로고침 한 줄, 견적서 작성은 아래 꽉 찬 버튼 */
   .headTools { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; }
   .clock { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
