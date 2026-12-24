@@ -22,5 +22,6 @@ export default function TmpAudit() {
         }
         setOut(lines);
     })(); }, []);
+    if (location.search.includes('g=')) return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 4 }}>{new URLSearchParams(location.search).get('g')!.split(',').map(v => <div key={v} style={{ position: 'relative', height: 230 }}><img src={`/api/img/${v}_spot.webp`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onLoad={e => { const t = e.currentTarget; (t.nextSibling as HTMLElement).textContent = `${v} ${t.naturalWidth}x${t.naturalHeight}`; }} /><b style={{ position: 'absolute', left: 0, top: 0, background: '#fff', color: 'red' }}>{v}</b></div>)}</div>;
     return <div style={{ background: '#fff' }}>{out.map((v, i) => <p key={i} style={{ fontSize: 10, margin: 0 }}>{v}</p>)}</div>;
 }

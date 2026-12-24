@@ -7,6 +7,8 @@ import { libraryPhoto } from './photos';
  * 상품 위쪽 사진 줄에 이미 있는 사진과 거의 같은 장면(like)도 다시 쓰지 않고, 남은 사진이 없으면 겹쳐 쓰는 대신 비운다.
  */
 const CITY = ['ULAANBAATAR', 'ERDENET'];
+/** 여행지 안의 볼거리 — 그 볼거리가 일정에 적힌 상품에만 쓴다(tourModel.ts) */
+const SIGHT = ['ARIYABAL', 'STATUE', 'ZAISAN'];
 const LETTER: Record<string, string> = { gobi: 'g', central: 'c', khuvsgul: 'k', trekking: 't', golf: 'o' };
 
 /** 같은 지역 상품끼리 사진 순서를 어긋나게 하는 번호. 여기 없는 새 상품은 상품 번호로 정한다. */
@@ -28,7 +30,7 @@ export const COVERS: Record<string, string[]> = {
     '1795610635326': ['khongor-van', 'khongor-wide'], '1795610605255': ['bayanzag'], '1795610580064': ['khongor-horses'], '1795610560011': ['suvarga-valley'],
     '1795610439967': ['orkhon-falls'], '1795592831977': ['orkhon-dusk'], '1795592689328': ['tsenkher'], '1797428019614': ['dunes-sky'],
     '1796987217772': ['khuvsgul-overlook'], '1796987175835': ['khuvsgul-hill'], '1796984967877': ['khuvsgul-ridge'], '1795610682181': ['khuvsgul-sky'],
-    '1797260587579': ['terelj-peak', 'yeltiin-rocks'], '1797260316881': ['ridge-view'], '1797260074342': ['rock-range', 'terelj-wide'], '1797259371284': ['pine-gravel'],
+    '1797260587579': ['terelj-horses', 'terelj-wide'], '1797260316881': ['ridge-view'], '1797260074342': ['rock-range', 'terelj-wide'], '1797259371284': ['pine-gravel'],
     '1797582657354': ['golf-ball'], '1797582646538': ['golf-cart'],
     '1795590612710': ['snow-hotspring', 'snow-tub'], '1795590088179': ['snow-chairs', 'snow-line'], '1795511258568': ['snow-lake'], '1795507788962': ['snow-tree'], '1795419019385': ['snow-turtle'], '1794910559687': ['snow-hikers'],
 };
@@ -50,7 +52,7 @@ export interface PhotoPicker {
 
 const fileOf = (url: string) => url.replace(/^.*\//, '');
 /** 관리자에 올린 사진이 목록의 사진과 같은 것이면 그 이름 */
-function knownAs(url: string): LibraryPhoto | undefined {
+export function knownAs(url: string): LibraryPhoto | undefined {
     const file = fileOf(url);
     return LIBRARY.find((p) => (p.url && fileOf(p.url) === file) || p.same?.split(' ').some((part) => file.startsWith(part)));
 }
@@ -76,7 +78,7 @@ export function makePicker(product: Pick<TourProduct, 'id' | 'mainImages'>, regi
     const list = [...rotate(snow, 3), ...rotate(sent, 3), ...rotate(rest, 11)];
     // 그 상품만의 여행지를 자주, 여행지를 적지 않은 풍경은 가끔, 도시는 드물게 — 사진이 많은 여행지일수록 더 나온다
     const share = new Map<string, number>();
-    const weight = (at: string) => !at ? 0.4 : at === 'TERELJ' ? (region === 'trekking' || region === 'golf' ? 1.2 : 0.5) : 1.5;
+    const weight = (at: string) => !at ? 0.4 : at === 'TERELJ' ? (region === 'trekking' || region === 'golf' ? 1.2 : 0.5) : SIGHT.includes(at) ? 0.3 : 1.5;
     for (const p of own) { const at = placeOf(p); share.set(at, CITY.includes(at) ? 1.2 : (share.get(at) ?? 0) + weight(at)); }
     const first = (pool: LibraryPhoto[], big: boolean) => pool.find((p) => free(p.n) && (!big || p.big)) ?? (big ? pool.find((p) => free(p.n)) : undefined);
 

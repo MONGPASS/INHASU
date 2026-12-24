@@ -1,7 +1,7 @@
 import type { DayInfoContent, RepresentativeSpotSnapshot, TimelineContent, TourProduct } from '../../../types/product';
 import { hasAirportRide, nightStay } from '../../../utils/tourStay';
 import { buildDayViews, findPlace, findSpot, isNone, isWinterTour, titlePlaces, type DayGroup } from '../designTemplates/itineraryDayModel';
-import { makePicker } from './photoPicker';
+import { knownAs, makePicker } from './photoPicker';
 import { libraryPhoto } from './photos';
 import { EXPERIENCES, NOUN_ORDER, PLACES, SIGHTS } from './places';
 
@@ -219,7 +219,7 @@ function staySection(days: Day[], product: TourProduct, own: (test: RegExp) => s
         // 호텔에 묵는 날의 체크인 사진이 섞이지 않게 그 숙소에 묵는 날의 사진만
         const stayPhotos = [...new Set(otherNights.flatMap(n => n.d.items).filter(t => /캠[핑프]|숙소|체크인/.test(t.title)).flatMap(t => (t.images ?? []).filter(Boolean)))];
         const people = otherNights[0].d.info.accommodation?.match(/(\d)\s*인\s*(\d)\s*실/);
-        return { kind: 'other', title: ['직접 고른', `${name}에서 쉬어요`], text: ['걷고 난 하루의 끝,', '초원 속 숙소에서 편하게 주무세요.'], note: '', other: { name: people ? `${name} · ${people[1]}인 ${people[2]}실` : name, photos: stayPhotos.slice(0, 4) }, hotel };
+        return { kind: 'other', title: ['직접 고른', `${name}에서 쉬어요`], text: ['걷고 난 하루의 끝,', '초원 속 숙소에서 편하게 주무세요.'], note: '', other: { name: people ? `${name} · ${people[1]}인 ${people[2]}실` : name, photos: stayPhotos.filter(v => !knownAs(v)).slice(0, 4) }, hotel };
     }
     return { kind: 'none', title: ['직접 고른', '숙소에서 쉬어요'], text: ['하루의 끝에는 편안한 숙소에서', '푹 쉬어요.'], note: '', other: null, hotel };
 }
@@ -242,7 +242,9 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     const duration = durationText(product, days);
     const mains = (product.mainImages ?? []).filter(Boolean);
     // 사진은 한 화면에서 두 번 쓰지 않는다(photoPicker.ts). 구역이 정해 놓고 쓰는 사진은 먼저 빼 둔다.
-    const photos = makePicker(product, region, goes, winter);
+    const seesSight = (test: RegExp) => allItems.some(t => test.test(t.title));
+    const sights = [seesSight(/아리[야아]?발/) && 'ARIYABAL', seesSight(/기마\s*동[상산]|기마상/) && 'STATUE', seesSight(/자이[승슨]/) && 'ZAISAN'].filter((v): v is string => !!v);
+    const photos = makePicker(product, region, new Set([...goes, ...sights]), winter);
     const shotOf = (photo: string, fallback = `${product.name} 여행 사진`): Shot => { const p = libraryPhoto(photo); return { photo, alt: p?.alt ?? fallback, pos: p?.pos }; };
     /** 제목이 맞는 일정 항목에 붙인 사진 */
     const own = (test: RegExp) => [...new Set(allItems.filter(t => test.test(t.title)).flatMap(t => (t.images ?? []).filter(Boolean)))];
@@ -331,11 +333,12 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     const named = (names: string[]) => { const photo = photos.named(names); return photo ? shotOf(photo) : null; };
     const rides = goes.has('KHONGORYN ELS') || goes.has('ELSEN TASARKHAI');
     const riding = allItems.some(t => /승마/.test(t.title));
-    const lodge = (stay.other?.photos ?? []).length > 2 ? stay.other!.photos.splice(0, 2) : [];
+    const lodge = (stay.other?.photos.length ?? 0) > 1 ? stay.other!.photos.splice(1, 1)[0] : '';
     const fixedShot = (photo: string, alt: string, pos?: string): Shot => ({ photo, alt, pos });
+    const road: Shot = (winter ? named(['snow-trail', 'snow-line', 'snow-hikers']) : named(['steppe-road', 'steppe-track'])) ?? big();
     const reasons: [Shot, Shot, Shot] = [
         (winter ? named(['snow-rider']) : rides ? named(['camel-group', 'mini-gobi', 'camel-ride']) : riding ? named(['horse-group', 'riders-line', 'steppe-riders']) : null) ?? big(),
-        luxury ? fixedShot('ger-stairs', '계단이 있는 고급 게르', '60% 60%') : stay.kind === 'standard' && !winter ? named(['gers-valley', 'rock-ger', 'dune-camp', 'dune-camel-rest', 'green-steppe']) ?? big() : lodge[0] ? fixedShot(lodge[0], '초원의 숙소') : big(),
+        luxury ? fixedShot('ger-stairs', '계단이 있는 고급 게르', '60% 60%') : stay.kind === 'standard' && !winter ? named(['gers-valley', 'rock-ger', 'dune-camp', 'dune-camel-rest', 'green-steppe']) ?? big() : lodge ? fixedShot(lodge, '초원의 숙소') : big(),
         (goes.has('YOLYN AM') ? named(['yolyn-walk', 'green-valley-walk']) : null) ?? big(),
     ];
     const brandShot = big();
@@ -353,7 +356,6 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
         listed(/은하수/) && { photo: 'perk-milkyway', name: '새벽 은하수 헌팅', text: '6명 이하 그룹' },
     ].filter((v): v is { photo: string; name: string; text: string } => !!v);
 
-    const road: Shot = (winter ? named(['snow-trail', 'snow-line']) : named(['steppe-road', 'steppe-track'])) ?? big();
     // 코스의 하루하루: 그날 마지막에 들르는 곳 → 다른 풍경 → 그날 일정에 붙인 사진
     const thumbs = days.map((d, i) => {
         const names = d.places.length;
@@ -374,7 +376,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
             answers({ photo: 'nomad-family', alt: '유목민 게르를 방문한 모습', pos: '50% 62%¦82% 50%' }, '말이 안 통할 걱정', ['한국어 가이드가 처음부터', '끝까지 함께해요']),
             luxury ? answers({ photo: 'ger-bathroom', alt: '욕실이 딸린 고급 게르 내부', pos: '80% 62%¦88% 50%' }, '찬물 샤워 걱정', ['고급 게르 안에 온수 샤워와', '양변기가 있어요'])
                 : stay.kind === 'standard' ? answers({ photo: 'ger-washbasin', alt: '캠프의 공용 세면장', pos: '60% 50%' }, '찬물 샤워 걱정', ['캠프 공용 시설에서', '온수 샤워를 할 수 있어요'])
-                    : answers(lodge[1] ? { photo: lodge[1], alt: '초원의 숙소' } : { photo: 'ger-beds', alt: '햇살이 드는 숙소' }, '숙소가 불편할까 걱정', ['직접 확인한 숙소만', '골라서 묵어요']),
+                    : answers({ photo: 'ger-beds', alt: '햇살이 드는 숙소' }, '숙소가 불편할까 걱정', ['직접 확인한 숙소만', '골라서 묵어요']),
         ],
         brand: { lines: winter ? ['겨울 몽골을 가장', '편안하게 가는 법'] : area.brand, shot: brandShot },
         stay,
