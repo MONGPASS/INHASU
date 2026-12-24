@@ -256,6 +256,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     const stay = staySection(days, product, own);
     const luxury = stay.kind === 'luxury';
     photos.reserve([...COMPARE_PHOTOS, ...NIGHT_PHOTOS, ...(luxury || stay.kind === 'standard' ? GER_PHOTOS : []), ...(stay.other?.photos ?? []), ...(stay.hotel?.photos ?? [])]);
+    for (const d of days) for (const x of experiencesOf(d)) if (x.word !== '은하수 헌팅') photos.hold(winter ? x.winter ?? [] : x.photos ?? []);
     const cover = photos.cover() || photos.stored(mains) || 'steppe-road';
 
     // 제목 낱말: 일정에 있는 여행지의 모습에서

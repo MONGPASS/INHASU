@@ -48,6 +48,8 @@ export interface PhotoPicker {
     stored: (urls: (string | undefined)[]) => string;
     /** 다른 구역이 정해 놓고 쓰는 사진을 미리 뺀다 */
     reserve: (names: string[]) => void;
+    /** 그 체험에 쓸 수 있는 사진이 하나뿐이면 다른 칸이 먼저 가져가지 않게 맡아 둔다 */
+    hold: (names: string[]) => void;
     cover: () => string;
     isFree: (name: string) => boolean;
 }
@@ -67,6 +69,7 @@ export function makePicker(product: Pick<TourProduct, 'id' | 'mainImages'>, regi
     const placeOf = (p?: LibraryPhoto) => p?.at?.find((en) => goes.has(en)) ?? p?.at?.[0] ?? '';
     const keyOf = (name: string) => { const p = libraryPhoto(name) ?? knownAs(name); return p?.like ?? p?.n ?? fileOf(name); };
     const free = (name: string) => !used.has(keyOf(name));
+    const held = new Set<string>();
     const use = (name: string) => {
         used.add(keyOf(name));
         const place = placeOf(libraryPhoto(name));
@@ -88,7 +91,7 @@ export function makePicker(product: Pick<TourProduct, 'id' | 'mainImages'>, regi
     for (const url of product.mainImages ?? []) if (url) { used.add(keyOf(url)); gallery.add(keyOf(url)); }
     const scene = (big = false, city = true) => {
         // 도시 사진은 울란바토르가 어울리는 자리에만(city) 쓴다
-        const left = list.filter((p) => free(p.n)), away = left.filter((p) => ![...CITY, 'ZAISAN'].includes(placeOf(p)));
+        const left = list.filter((p) => free(p.n) && !held.has(p.n)), away = left.filter((p) => ![...CITY, 'ZAISAN'].includes(placeOf(p)));
         const open = city || !away.length ? left : away;
         const pool = big && open.some((p) => p.big) ? open.filter((p) => p.big) : open;
         const count = (p: LibraryPhoto) => { const at = placeOf(p); return ((seen.get(at) ?? 0) + (CITY.includes(at) ? 1 : 0)) / (share.get(at) ?? 1); };
@@ -104,7 +107,7 @@ export function makePicker(product: Pick<TourProduct, 'id' | 'mainImages'>, regi
             return name ? use(name) : '';
         },
         place: (en, big = false) => {
-            const pool = list.filter((p) => p.at?.includes(en));
+            const pool = list.filter((p) => p.at?.includes(en) && !held.has(p.n));
             // 같은 지역 상품끼리 같은 여행지 칸에 같은 사진이 나오지 않게 여행지 안에서도 돌린다
             const pick = first(rotate(pool, 1), big);
             return pick ? use(pick.n) : '';
@@ -119,6 +122,10 @@ export function makePicker(product: Pick<TourProduct, 'id' | 'mainImages'>, regi
             return url ? use(url) : '';
         },
         reserve: (names) => names.forEach((n) => used.add(keyOf(n))),
+        hold: (names) => {
+            const left = names.filter((n) => { const p = libraryPhoto(n); return !!p && free(n) && fits(p); });
+            if (left.length === 1) held.add(left[0]);
+        },
         cover: () => {
             const chosen = (COVERS[(product.id ?? '').replace(/\D/g, '')] ?? []).find((n) => free(n) && fits(libraryPhoto(n)!));
             return chosen ? use(chosen) : scene(true);

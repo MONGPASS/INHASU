@@ -98,8 +98,11 @@ test('판매 중인 상품의 표지는 모두 다르고 크게 써도 되는 �
 test('한 상품 화면에 같은 사진이 두 번 나오지 않고, 상품끼리도 고른 사진이 다르다', () => {
     const likeOf = (name) => LIBRARY.find(p => p.n === name)?.like ?? name;
     const winterDays = [day('쳉헤르', '일반게르', [item('온천욕')]), day('미니사막', '고급게르', [item('낙타 체험')]), day('테를지', '고급게르', [item('거북바위'), item('승마')]), day('공항', '', [item('공항 이동')])];
+    // 실제 남고비 상품처럼 여행지가 다섯 곳인 일정으로 두 상품을 견준다
+    const longDays = [day('차강소브라가', '고급게르'), ...gobiDays.slice(0, 2), day('바양작', '고급게르'), ...gobiDays.slice(2)];
+    const pair = ['1795610635326', '1795610605255'].map(id => model.buildCommonTour({ ...gobi, id: `prod-${id}` }, longDays));
     const sets = [
-        ...['1795610635326', '1795610605255'].map(id => photosOf(model.buildCommonTour({ ...gobi, id: `prod-${id}` }, gobiDays))),
+        ...pair.map(photosOf),
         photosOf(model.buildCommonTour(product({ id: 'prod-1795590612710', name: '겨울 온천', category: '중앙몽골' }), winterDays)),
         photosOf(model.buildCommonTour(product({ id: 'prod-9', name: '테를지 올레 트레킹', category: '트레킹' }), [day('테를지', '현대식게르', [item('올레 1코스')]), day('울란바토르', '호텔'), day('공항', '', [item('공항 이동')])])),
         photosOf(model.buildCommonTour(product({ id: 'prod-10', name: '훕스골 호수', category: '홉스굴' }), [day('에르덴트', '호텔'), day('훕스골', '고급게르', [item('모터보트'), item('승마')]), day('훕스골', '고급게르', [item('순록')]), day('공항', '', [item('공항 이동')])])),
@@ -110,7 +113,11 @@ test('한 상품 화면에 같은 사진이 두 번 나오지 않고, 상품끼�
         assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
     }
     const [a, b] = sets.map(all => all.filter(n => !LIBRARY.find(p => p.n === n)?.fixed));
-    assert.ok(a.filter(n => b.includes(n)).length < a.length * 0.7);
+    // 같은 여행지를 가는 상품은 쓸 사진이 정해져 있어 일부는 겹친다
+    assert.ok(a.filter(n => b.includes(n)).length < a.length * 0.8);
+    // 고객이 견주어 보는 표지·여행지 칸에는 서로 다른 사진이 놓인다
+    assert.notEqual(pair[0].cover.photo, pair[1].cover.photo);
+    pair[0].places.tiles.forEach((tile, i) => assert.notEqual(tile.photo, pair[1].places.tiles[i].photo, tile.name));
     // 겨울 상품에는 눈 사진과 계절이 드러나지 않는 사진만 고른다
     for (const name of sets[2]) { const p = LIBRARY.find(v => v.n === name); if (p && !p.fixed) assert.ok(p.snow || p.season, name); }
 });
