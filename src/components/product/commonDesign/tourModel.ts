@@ -367,7 +367,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     const dayPhotos = days.filter((d, i) => !d.airport && !(i === 0 && d.items.some(t => /공항|미팅/.test(t.title)))).flatMap(d => [d.info.heroImage, ...(d.info.galleryImages ?? [])]).filter((v): v is string => !!v && !airportPhotos.has(v));
 
     // 표지
-    const coverPool: PoolPhoto[] = ownFirst || region === 'golf' ? mains.map(photo => ({ photo })) : COVERS[region].filter(fits);
+    const coverPool: PoolPhoto[] = ownFirst ? mains.map(photo => ({ photo })) : COVERS[region].filter(fits);
     const sharp = coverPool.filter(p => !(Number(p.photo.match(/_v1_(\d+)x\d+_/)?.[1]) < 800));
     const covers = sharp.length ? sharp : coverPool.length ? coverPool : mains.map(photo => ({ photo }));
     const cover = covers.length ? covers[coverIndex(product.id, covers.length)].photo : 'steppe-road';
