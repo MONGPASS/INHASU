@@ -129,26 +129,50 @@ test('일정에는 숙소 종류만 두고 사진·시설은 창에서만 보여
 
 test('숙소 줄은 이름 대신 종류를 보여 준다', () => {
     const label = (accommodation, packageType, more = {}) => model.stayView({ accommodation, ...more }, packageType).label;
-    assert.equal(label('테를지 롯지 (Terelj Lodge)', 'full', { accommodationType: '고급게르' }), '고급 게르');
-    assert.equal(label('Bayankhad Star Lodge(일반게르)', 'full', { accommodationType: '일반게르' }), '일반 게르');
+    assert.equal(label('테를지 롯지 (Terelj Lodge)', 'full', { accommodationType: '고급게르' }), '고급게르');
+    assert.equal(label('Bayankhad Star Lodge(일반게르)', 'full', { accommodationType: '일반게르' }), '일반게르');
     assert.equal(label('Grand Hill Mongolia', 'full', { accommodationType: '호텔' }), '4성급 호텔');
     for (const name of ['4성급', '3성급 호텔', '3성급/4성급 호텔', '4성급 호텔 2인1실']) {
         assert.equal(label(name, 'full'), '4성급 호텔');
         assert.equal(label(name, 'value'), '3성급 호텔');
     }
-    assert.equal(label('일반/고급게르', 'full'), '고급 게르');
-    assert.equal(label('일반/고급게르', 'value'), '일반 게르');
+    assert.equal(label('일반/고급게르', 'full'), '고급게르');
+    assert.equal(label('일반/고급게르', 'value'), '일반게르');
     // 저장된 게르 등급은 상품 구분으로 바꾸지 않는다
-    assert.equal(label('일반 게르', 'full'), '일반 게르');
+    assert.equal(label('일반 게르', 'full'), '일반게르');
     // 종류를 알 수 없으면 저장된 이름 그대로
-    for (const name of ['현대식게르 4인1실', '므릉 여행자 숙소', '고급 캠프', '테를지 게르']) assert.equal(label(name, 'full'), name);
+    assert.equal(label('현대식게르 4인1실', 'full'), '현대식게르');
+    assert.equal(label('고급 캠프', 'full'), '고급 캠프');
     assert.equal(label('3성급 호텔', null), '3성급 호텔');
     for (const name of ['숙소x', '호텔x', '게르x', '숙박 없음', '숙소 없음']) assert.ok(model.isNone(name), name);
 });
 
 test('숙소 창에는 숙소를 알 수 있는 이름·주소를 넣지 않는다', () => {
     const stay = model.stayView({ accommodation: '테를지 롯지 (Terelj Lodge)', accommodationType: '고급게르', accommodationSubtitle: 'Тэрэлж', accommodationAddress: '테를지', accommodationDescription: 'Terelj Lodge는 조용합니다', accommodationAmenities: ['샤워'] }, 'full');
-    assert.deepEqual(stay, { label: '고급 게르', tags: [{ label: '샤워', on: true }], subtitle: '', description: '', address: '' });
+    assert.deepEqual(stay, { label: '고급게르', tags: [{ label: '샤워', on: true }], images: [], subtitle: '', description: '', address: '' });
     assert.deepEqual(model.stayView({ accommodation: '4성급 호텔 2인1실' }, 'full').tags, [{ label: '2인1실', on: true }]);
     assert.equal(model.stayView({ accommodation: '고급 게르', accommodationDescription: '샤워실이 있는 고급 게르' }, 'full').description, '샤워실이 있는 고급 게르');
+});
+
+test('숙소 등급은 묵는 지역 기준이고, 체크인 문구도 숙소 줄과 같다', () => {
+    const label = (title, accommodation, packageType = 'full') => model.stayView({ title, accommodation }, packageType).label;
+    assert.equal(label('열트산 → 울란바타르', '3성급 호텔 2인1실'), '4성급 호텔');
+    assert.equal(label('공항 · 에르덴트', '4성급'), '3성급 호텔');
+    assert.equal(label('므릉', '므릉 여행자 숙소 (겨울 운영 확인)'), '3성급 호텔');
+    assert.equal(label('홉스굴', '고급 캠프 (겨울 운영 확인)'), '고급게르');
+    assert.equal(label('욜린암', '일반 게르'), '고급게르');
+    assert.equal(label('욜린암', '일반 게르', 'value'), '일반게르');
+    assert.equal(label('바그가즈린촐로', '고급 게르'), '일반게르');
+    const line = (title, accommodation, text, packageType = 'full') => model.buildDayViews([{ dayInfo: { id: 'd', title, accommodation }, events: [{ type: 'timeline', content: { title: text } }] }], { packageType })[0].lines[0].text;
+    assert.equal(line('울란바타르', '3성급 호텔 2인1실', '호텔 체크인(2인 1실, 3성급)'), '호텔 체크인(2인 1실, 4성급)');
+    assert.equal(line('에르덴트', '4성급 호텔', '4성급 호텔 체크인'), '3성급 호텔 체크인');
+    assert.equal(line('볼간', '3성급 호텔', '호텔 체크인(3성급, 2인1실)'), '호텔 체크인(2인1실)');
+    assert.equal(line('볼간', '3성급 호텔', '호텔 체크인(3성급)'), '호텔 체크인');
+    assert.equal(line('울란바타르', '3성급', '호텔 체크인(3성급)', 'value'), '호텔 체크인(3성급)');
+});
+
+test('저장된 숙소와 실제 숙소의 종류가 다르면 그 숙소의 사진·시설은 창에 넣지 않는다', () => {
+    const camp = { accommodation: 'Bayankhad Star Lodge(일반게르)', accommodationType: '일반게르', accommodationImages: ['/camp.webp'], accommodationAmenities: ['샤워 X'], accommodationDescription: '공용 샤워' };
+    assert.deepEqual(model.stayView({ ...camp, title: '홉스골 호수' }, 'full'), { label: '고급게르', tags: [], images: [], subtitle: '', description: '', address: '' });
+    assert.deepEqual(model.stayView({ ...camp, title: '홉스골 호수' }, 'value').images, ['/camp.webp']);
 });

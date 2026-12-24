@@ -119,10 +119,10 @@ export function DesignItinerary({ product, variant = 'desktop', collapsible = fa
         const all: DayGroup[] = days.length > 0 ? days : pre.length > 0 ? [{ dayInfo: { id: 'all', dayLabel: '', title: product.name }, events: pre }] : [];
         return {
             groups: all,
-            views: buildDayViews(all, { spots: product.representativeSpots, winter: isWinterTour(product.name) }),
+            views: buildDayViews(all, { spots: product.representativeSpots, winter: isWinterTour(product.name), packageType: product.packageType }),
             legacy: blocks.length === 0 ? (product.itineraryImages ?? []) : [],
         };
-    }, [product.itineraryBlocks, product.itineraryImages, product.representativeSpots, product.name]);
+    }, [product.itineraryBlocks, product.itineraryImages, product.representativeSpots, product.name, product.packageType]);
 
     if (groups.length === 0 && legacy.length === 0) return null;
 
@@ -201,11 +201,11 @@ function NoteBox({ label, text, S }: { label: string; text: string; S: Sizes }) 
     );
 }
 
-/** 일정에는 숙소 종류만(고급 게르·4성급 호텔 …, stayView) — 사진·소개·시설은 누르면 뜨는 창(StayPopup)에 있다 */
+/** 일정에는 숙소 종류만(고급게르·4성급 호텔 …, stayView) — 사진·소개·시설은 누르면 뜨는 창(StayPopup)에 있다 */
 function Stay({ d, packageType, S }: { d: DayInfoContent; packageType: TourProduct['packageType']; S: Sizes }) {
     const [open, setOpen] = useState(false);
     const stay = stayView(d, packageType);
-    const hasMore = (d.accommodationImages ?? []).some(Boolean) || !!stay.description || !!stay.subtitle || !!stay.address || stay.tags.length > 0;
+    const hasMore = stay.images.length > 0 || !!stay.description || !!stay.subtitle || !!stay.address || stay.tags.length > 0;
     const name: React.CSSProperties = { fontSize: S.stay, fontWeight: 800, color: HEAD, lineHeight: 1.35 };
     return (
         <div style={{ padding: `${S.stayPad}px 0`, borderBottom: `1px solid ${RULE}` }}>
@@ -219,7 +219,7 @@ function Stay({ d, packageType, S }: { d: DayInfoContent; packageType: TourProdu
                     </button>
                 ) : <span style={{ ...name, minWidth: 0 }}>{stay.label}</span>}
             </div>
-            {open && <StayPopup stay={stay} images={d.accommodationImages} onClose={() => setOpen(false)} />}
+            {open && <StayPopup stay={stay} images={stay.images} onClose={() => setOpen(false)} />}
         </div>
     );
 }
