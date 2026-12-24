@@ -3,7 +3,6 @@ import { useEffect, Suspense, lazy } from 'react'
 import { Layout } from './components/layout/Layout'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
-const PhotoReview = lazy(() => import('./pages/PhotoReview'))
 const DocumentItinerary = lazy(() => import('./pages/DocumentItinerary').then(module => ({ default: module.DocumentItinerary })))
 const DocumentContract = lazy(() => import('./pages/DocumentContract').then(module => ({ default: module.DocumentContract })))
 import { AdminGuard } from './components/auth/AdminGuard'
@@ -168,8 +167,7 @@ function App() {
             <Route path="/travel-mates/write" element={<TravelMateWrite />} />
             <Route path="/chats" element={<ChatList />} />
             <Route path="/chats/:id" element={<ChatRoom />} />
-            <Route path="/photo-review" element={<PhotoReview />} />
-<Route path="/calendar-2027" element={<Calendar2027 />} />
+            <Route path="/calendar-2027" element={<Calendar2027 />} />
             <Route path="/travel-guide" element={<TravelGuide />} />
             <Route path="/travel-guide/all" element={<GuideAllPage />} />
             <Route path="/travel-guide/blog" element={<GuideBlogPage />} />

@@ -91,7 +91,7 @@ const PLACES: Record<string, PlaceShots> = {
         main: [{ n: 'elsen-view', title: '초원 위의 작은 고비, 엘승타사르하이', text: '초원과 사막이 함께 있는 모래언덕 지대예요.\n남쪽 고비까지 가지 않아도 사막을 만날 수 있어\n‘미니 고비’라고도 불려요.' }],
         cards: [
             { n: 'elsen-ride', cap: ['낙타 타기 체험', '초원과 사막을 천천히'], needs: CAMEL, same: 'camel-ride' }, { n: 'elsen-sled', pos: '65% 50%', cap: ['모래썰매 (샌드보드)'], needs: /썰매|샌드보드/, same: 'sledding-child' },
-            { n: 'elsen-group', pos: '50% 88%', cap: ['다 함께 인생샷'], needs: CAMEL },
+            { n: 'elsen-group', pos: '92% 50%', cap: ['다 함께 인생샷'], needs: CAMEL },
         ],
     },
     'KHONGORYN ELS': {
