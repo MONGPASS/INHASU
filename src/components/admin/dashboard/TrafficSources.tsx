@@ -55,24 +55,22 @@ function DayChange({ days: [now, before], unit }: { days: [number, number]; unit
     return <span className={diff > 0 ? styles.up : diff < 0 ? styles.fall : styles.same}>{diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : ''}{numbers.format(Math.abs(diff))}{unit}</span>;
 }
 
-/** 시간대별 방문(한국시간). 가장 많은 시간만 진하게 하고 나머지는 옅은 한 색으로 둔다. */
-function HourChart({ hours }: { hours: number[] }) {
-    const max = Math.max(...hours);
-    const peaks = hours.flatMap((value, hour) => value === max ? [hour] : []);
-    const peakText = max ? `${peaks.slice(0, 3).map(hour => `${hour}시`).join('·')}${peaks.length > 3 ? ' 등' : ''}` : '';
-    return <div className={styles.hours}>
-        <div className={styles.hoursHead}><h3>유입 시간대</h3><span>{max ? <>가장 많은 시간 <b>{peakText}</b> · {numbers.format(max)}회</> : '방문 없음'}</span></div>
-        <svg className={styles.bars} viewBox="0 0 240 100" preserveAspectRatio="none" role="img" aria-label={`시간대별 방문. ${hours.map((value, hour) => `${hour}시 ${value}회`).join(', ')}`}>
-            {hours.map((value, hour) => {
-                const height = max ? value / max * 100 : 0;
-                return <g key={hour} className={max && value === max ? styles.barPeak : styles.bar}>
-                    <title>{`${hour}시 – ${hour + 1}시 · ${numbers.format(value)}회`}</title>
-                    <rect className={styles.barHit} x={hour * 10} y={0} width={10} height={100} />
-                    <rect x={hour * 10 + 1} y={100 - height} width={8} height={height} />
-                </g>;
-            })}
-        </svg>
-        <div className={styles.hourAxis} aria-hidden="true">{[0, 6, 12, 18].map(hour => <span key={hour}>{hour}시</span>)}</div>
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+/** 오늘까지 7일의 요일별 방문. 가장 많은 요일만 색을 넣고 나머지는 옅은 한 색으로 둔다. */
+function WeekChart({ week }: { week: { date: string; sessions: number }[] }) {
+    const max = Math.max(...week.map(day => day.sessions));
+    const days = week.map((day, index) => ({ ...day, name: WEEKDAYS[new Date(`${day.date}T00:00:00Z`).getUTCDay()], peak: max > 0 && day.sessions === max, today: index === week.length - 1 }));
+    return <div className={styles.week}>
+        <div className={styles.weekHead}><h3>요일별 유입</h3><span>{max ? <>최근 7일 중 <b>{days.filter(day => day.peak).map(day => `${day.name}요일`).join('·')}</b>이 가장 많아요</> : '최근 7일 방문 없음'}</span></div>
+        <ul className={styles.days}>
+            {days.map(day => <li key={day.date} className={day.peak ? styles.peak : undefined} title={`${day.date.slice(5).replace('-', '.')} · ${numbers.format(day.sessions)}회`}>
+                <span className={styles.dayValue}>{numbers.format(day.sessions)}<span className={styles.srOnly}>회</span></span>
+                <svg className={styles.bar} viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true">
+                    <rect x={0} y={max ? 100 - day.sessions / max * 100 : 100} width={10} height={max ? day.sessions / max * 100 : 0} />
+                </svg>
+                <span className={styles.dayName}>{day.today ? `${day.name}(오늘)` : day.name}</span>
+            </li>)}
+        </ul>
     </div>;
 }
 
@@ -140,7 +138,7 @@ export function TrafficSources({ load, retry, period, setPeriod }: AdminTraffic)
                         <DayChange days={data.daily.channels[row.name] ?? [0, 0]} unit="" /></span>}
                 </li>)}
             </ul>
-            {data.hours && !!rows.length && <HourChart hours={data.hours} />}
+            {data.week && <WeekChart week={data.week} />}
             {!rows.length && <p className={styles.state}>{trafficPeriodLabel(period)}에 수집된 방문이 없습니다.</p>}
         </>}
     </section>;

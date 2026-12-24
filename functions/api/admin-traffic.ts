@@ -11,7 +11,7 @@ app.get('/', requireAdmin, async c => {
     const period = c.req.query('period') || '7d';
     if (!isTrafficPeriod(period)) return c.json({ error: '조회 기간이 올바르지 않습니다.' }, 400);
     const cache = typeof caches !== 'undefined' ? (caches as unknown as { default?: Cache }).default : undefined;
-    const key = new Request(`https://admin-traffic.cache/${encodeURIComponent(c.env.GA4_PROPERTY_ID || '')}/v3/${period}`);
+    const key = new Request(`https://admin-traffic.cache/${encodeURIComponent(c.env.GA4_PROPERTY_ID || '')}/v4/${period}`);
     const hit = await cache?.match(key);
     if (hit) return c.json(await hit.json());
     try {

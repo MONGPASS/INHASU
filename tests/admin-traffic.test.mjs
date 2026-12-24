@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TrafficError, buildTrafficData, buildTrafficHours, classifyTrafficSource, isTrafficPeriod, readTraffic, resetTrafficTokenCache, signServiceAccountJwt, trafficReportRequest } from '../functions/lib/ga4Traffic.ts';
+import { TrafficError, buildTrafficData, buildTrafficWeek, classifyTrafficSource, isTrafficPeriod, readTraffic, resetTrafficTokenCache, signServiceAccountJwt, trafficReportRequest } from '../functions/lib/ga4Traffic.ts';
 import { trafficKpis, trafficRows } from '../src/utils/adminTraffic.ts';
 import { analyticsPageLocation, isTrackedPath } from '../src/utils/analytics.ts';
 
@@ -77,13 +77,13 @@ test('서비스 계정 JWT는 RS256으로 서명되고 GA 읽기 전용 범위�
     assert.ok(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', keys.publicKey, Buffer.from(signature, 'base64url'), new TextEncoder().encode(`${header}.${claims}`)));
 });
 
-function fakeGoogle({ reportStatus = 200, hoursOk = true } = {}) {
+function fakeGoogle({ reportStatus = 200, weekOk = true } = {}) {
     const calls = [];
     const fetcher = async (url, init) => {
         calls.push({ url, body: init.body });
         if (String(url).includes('oauth2')) return Response.json({ access_token: 'token-1', expires_in: 3600 });
         if (reportStatus !== 200) return Response.json({ error: { status: 'PERMISSION_DENIED' } }, { status: reportStatus });
-        if (String(url).endsWith(':runReport')) return hoursOk ? Response.json({ rows: [row(['21'], [7])], metadata: { timeZone: 'Asia/Seoul' } }) : Response.json({}, { status: 500 });
+        if (String(url).endsWith(':runReport')) return weekOk ? Response.json({ rows: [row(['20261020'], [7])], metadata: { timeZone: 'Asia/Seoul' } }) : Response.json({}, { status: 500 });
         return Response.json({ reports: gaReports() });
     };
     return { calls, fetcher };
@@ -103,7 +103,7 @@ test('GA4를 읽고 토큰을 재사용하며 권한 오류는 원인을 알려 
     const data = await readTraffic(env, '30d', google.fetcher, now);
     assert.equal(data.configured, true);
     assert.equal(data.current.leads, 12);
-    assert.equal(data.hours[21], 7);
+    assert.deepEqual(data.week.at(-2), { date: '2026-10-20', sessions: 7 });
     const report = google.calls.find(call => call.url.includes('batchRunReports'));
     assert.equal(report.url, 'https://analyticsdata.googleapis.com/v1beta/properties/519854094:batchRunReports');
     assert.deepEqual(JSON.parse(report.body), trafficReportRequest('30d'));
@@ -151,12 +151,14 @@ test('전날 비교는 고른 기간과 관계없이 하루가 끝난 어제와 
     assert.equal(buildTrafficData('30d', gaReports(), '').daily, undefined, '비교 자료가 없으면 0으로 꾸미지 않는다');
 });
 
-test('시간대별 방문은 한국시간으로 옮기고, 그 조회만 실패하면 나머지는 그대로 보여 준다', async () => {
+test('요일별 유입은 오늘까지 7일을 빠짐없이 채우고, 그 조회만 실패하면 나머지는 그대로 보여 준다', async () => {
     const now = Date.parse('2026-12-24T01:00:00Z');
-    const report = timeZone => ({ rows: [row(['20'], [5]), row(['03'], [2]), row(['(other)'], [9])], metadata: { timeZone } });
-    assert.deepEqual([20, 3].map(h => buildTrafficHours(report('Asia/Seoul'), now)[h]), [5, 2]);
-    assert.deepEqual([5, 12].map(h => buildTrafficHours(report('Etc/UTC'), now)[h]), [5, 2]);
-    const data = await readTraffic(env, '7d', fakeGoogle({ hoursOk: false }).fetcher, now);
+    const report = timeZone => ({ rows: [row(['20261223'], [36]), row(['20261220'], [5])], metadata: { timeZone } });
+    const week = buildTrafficWeek(report('Asia/Seoul'), now);
+    assert.deepEqual(week.map(day => day.date.slice(8)), ['18', '19', '20', '21', '22', '23', '24']);
+    assert.deepEqual(week.map(day => day.sessions), [0, 0, 5, 0, 0, 36, 0]);
+    assert.equal(buildTrafficWeek(report('America/Los_Angeles'), now).at(-1).date, '2026-12-23', 'GA 속성의 오늘로 끝난다');
+    const data = await readTraffic(env, '30d', fakeGoogle({ weekOk: false }).fetcher, now);
     assert.equal(data.current.visitors, 900);
-    assert.equal(data.hours, undefined);
+    assert.equal(data.week, undefined);
 });
