@@ -2,6 +2,7 @@ import type { Promotion } from '../components/promotions/promotionTypes';
 import { changedContentResource, notifyContentSaved } from './publicContent';
 import type { QuoteBookingSummary } from '../../functions/lib/quoteBookings';
 import type { AdminWorkspaceData } from '../types/adminWorkspace';
+import type { AdminPerformanceData, PerformanceRecord } from '../types/adminPerformance';
 import { INQUIRY_REQUEST_FAILED, type InquiryInput, type InquiryRecord, type InquiryStatus } from '../types/inquiry';
 import { customerLoginPath, customerLinkPath, type CustomerSource } from '../../public/customer-access.js';
 import { clearPrepared, takePrepared } from './preparedData';
@@ -80,6 +81,12 @@ export const api = {
         history: async (): Promise<{ ok: boolean; items: Array<{ id: string; source: 'request' | 'quote'; status: string; destination: string; period: string; headcount: string | number; createdAt: string; href: string; booking?: CustomerQuoteBooking }> }> => request(`${API_BASE}/customer-access/history`, { cache: 'no-store' }),
     },
     adminWorkspace: { get: async (): Promise<AdminWorkspaceData> => request(`${API_BASE}/admin/workspace`, { cache: 'no-store' }) },
+    adminPerformance: {
+        get: async (): Promise<AdminPerformanceData> => request(`${API_BASE}/admin/performance`, { cache: 'no-store' }),
+        save: async (year: number, record: PerformanceRecord, version: string): Promise<AdminPerformanceData> => request(`${API_BASE}/admin/performance/${year}`, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ record, version }),
+        }),
+    },
     adminBookings: {
         quote: async (): Promise<{ items: QuoteBookingSummary[]; skipped: number }> =>
             request(`${API_BASE}/admin/bookings/quote`, { cache: 'no-store' }),

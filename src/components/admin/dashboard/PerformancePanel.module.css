@@ -1,0 +1,24 @@
+/* 대시보드 실적 비교표. 값은 --adm-* 토큰만 쓴다. 열이 많아 휴대폰에서도 표 그대로 두고 옆으로 넘긴다(첫 칸 고정). */
+.card { display: flex; flex-direction: column; gap: var(--adm-space-4); min-width: 0; padding: var(--adm-space-5) var(--adm-space-4);
+  border: var(--adm-border-width) solid var(--adm-line-subtle); border-radius: var(--adm-radius-lg); background: var(--adm-surface); }
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--adm-space-3); padding: 0 var(--adm-space-2); }
+.head h2 { margin: 0; font-size: var(--adm-fs-lead); font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
+.head p { word-break: keep-all; margin: var(--adm-space-0-5) 0 0; font-size: var(--adm-fs-small); color: var(--adm-text-3); }
+.state { margin: 0; padding: var(--adm-space-8) var(--adm-space-3); text-align: center; font-size: var(--adm-fs-body); color: var(--adm-text-2); }
+
+.table th { padding: var(--adm-space-2) var(--adm-space-1-5); font-size: var(--adm-fs-caption); }
+.table td { padding: var(--adm-space-2) var(--adm-space-1-5); font-size: var(--adm-fs-caption); color: var(--adm-text-2); }
+.table .stick { position: sticky; left: 0; z-index: 1; padding-left: var(--adm-space-2); background: var(--adm-surface); }
+.table th.stick { background: var(--adm-sunken); }
+.group td { padding-top: var(--adm-space-4); }
+.groupName { position: sticky; left: var(--adm-space-2); font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
+.table .current td { background: var(--adm-accent-soft); color: var(--adm-ink); font-weight: var(--adm-fw-bold); }
+.table td.total { font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
+.up { color: var(--adm-accent-strong); font-weight: var(--adm-fw-bold); }
+.down { color: var(--adm-text-2); }
+.note { color: var(--adm-text-3); }
+
+@media (max-width: 760px) {
+  .card { padding: var(--adm-space-4) var(--adm-space-2); }
+  .head { flex-direction: column; }
+}

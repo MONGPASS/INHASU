@@ -350,6 +350,24 @@
   "hex": 0,
   "nativeDialog": 0
  },
+ "src/components/admin/dashboard/PerformanceDialog.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/dashboard/PerformancePanel.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
  "src/components/admin/dashboard/TrafficSources.tsx": {
   "rawButton": 0,
   "rawField": 0,
@@ -450,6 +468,15 @@
   "nativeDialog": 0
  },
  "src/components/admin/home/HomeVideosEditor.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/home/SlotProductPicker.tsx": {
   "rawButton": 0,
   "rawField": 0,
   "rawTable": 0,
@@ -978,6 +1005,11 @@
   "rawPx": 0
  },
  "src/components/admin/category/CategoryQuickPanel.css": {
+  "hex": 0,
+  "important": 0,
+  "rawPx": 0
+ },
+ "src/components/admin/dashboard/PerformancePanel.module.css": {
   "hex": 0,
   "important": 0,
   "rawPx": 0
