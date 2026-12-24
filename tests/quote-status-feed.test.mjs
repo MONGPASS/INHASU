@@ -65,9 +65,25 @@ test('목록에서 빼는 요청', async () => {
     assert.equal(await only({}, { at: '2026-12-08T00:00:00Z' }), null, '보내지 않은 채 14일이 지남');
     assert.equal(await only(sent, { at: '2025-12-31T15:00:00Z' }), 'quoted', '한국 시간 2026년 1월 1일');
     assert.equal(await only(sent, { at: '2025-12-31T14:59:00Z' }), null, '지난해 요청');
-    assert.equal(await only({ source: 'walkin' }), null);
     assert.equal(await only({ source: 'course-share' }), null);
     for (const name of ['견적요청TEST', '테스트', 'Maidar Gantu']) assert.equal(await only({}, { name }), null, name);
+});
+
+test('관리자가 직접 등록한 견적도 같은 규칙으로 보여 준다', async () => {
+    const walkin = { source: 'walkin' };
+    assert.equal(await only({ ...sent, ...walkin }, { status: '진행중' }), 'consulting');
+    assert.equal(await only({ ...quote, ...walkin }, { status: '진행중' }), 'received', '저장하기만 한 견적');
+    assert.equal(await only({ ...quote, ...walkin }, { status: '진행중', at: '2026-12-08T00:00:00Z' }), null, '보내지 않은 채 14일이 지남');
+    assert.equal(await only({ ...sent, ...walkin }, { name: '견적요청TEST' }), null);
+});
+
+test('같은 고객의 같은 출발일은 한 줄, 가장 나아간 단계로', async () => {
+    const { db, add } = makeDb(), depart = '2027-05-01';
+    add({ ...sent, depart }, { name: '김민수', status: '진행중' });
+    add({ ...quote, depart, source: 'walkin' }, { name: '김민수 님', status: '진행중' });
+    add({ ...sent, depart: '2027-06-01' }, { name: '김민수' });
+    add({ ...sent, depart }, { name: '김민정' });
+    assert.deepEqual((await readQuoteFeed(db, NOW)).items.map(i => i.stage), ['quoted', 'quoted', 'consulting']);
 });
 
 test('관리자 계정으로 넣은 요청은 빼고, 계정 연결 표가 없는 DB에서도 읽는다', async () => {
@@ -83,8 +99,8 @@ test('관리자 계정으로 넣은 요청은 빼고, 계정 연결 표가 없�
 
 test('공개 응답에는 다섯 칸만 있고 고객 정보·번호·정확한 날짜와 인원이 없다', async () => {
     const { db, add } = makeDb();
-    add({}); add(sent); add({ ...sent, decision: { status: 'accepted', by: '비밀이름' } });
-    add({ destination: '비밀교회 선교 여행', adult: 23, child: 0 });
+    add({}); add({ ...sent, depart: '2027-07-14' }); add({ ...sent, depart: '2027-07-15', decision: { status: 'accepted', by: '비밀이름' } });
+    add({ destination: '비밀교회 선교 여행', depart: '2027-07-16', adult: 23, child: 0 });
     const response = await onRequestGet({ request: new Request('https://mongolia-milkyway.com/api/quote-status'), env: { DB: db } });
     const text = await response.text(), body = JSON.parse(text);
     assert.equal(response.status, 200);
@@ -112,7 +128,7 @@ test('뭉뚱그리기: 지역·인원·출발 시기', () => {
 
 test('줄은 정해진 수까지 최신순', async () => {
     const { db, add } = makeDb();
-    for (let i = 0; i < QUOTE_FEED_LIMIT + 4; i++) add({});
+    for (let i = 0; i < QUOTE_FEED_LIMIT + 4; i++) add({ depart: '' });
     add(sent);
     const feed = await readQuoteFeed(db, NOW);
     assert.equal(feed.items.length, QUOTE_FEED_LIMIT);

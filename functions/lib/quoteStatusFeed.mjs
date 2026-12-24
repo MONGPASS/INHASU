@@ -95,18 +95,31 @@ export function publicQuoteRow(row, stage) {
   };
 }
 
+const STAGE_RANK = ['received', 'quoted', 'consulting', 'closed', 'booked', 'completed'];
+
 export function buildQuoteFeed(rows, now = new Date()) {
   const items = [];
+  // 같은 고객의 같은 출발일 견적(사이트 요청 + 직접 등록, 견적 다시 만들기)은 한 줄로, 가장 많이 나아간 단계로 보여 준다.
+  const seen = new Map();
   for (const row of rows) {
-    if (items.length >= QUOTE_FEED_LIMIT) break;
     if (isTestName(row.name) || koreaDate(row.received_at) < FEED_SINCE) continue;
     const stage = quoteStage(row, now);
-    if (stage) items.push(publicQuoteRow(row, stage));
+    if (!stage) continue;
+    const name = String(row.name || '').normalize('NFC').replace(/\s+|님$/g, '');
+    const key = name && row.depart ? `${name}|${row.depart}` : null;
+    const at = key ? seen.get(key) : undefined;
+    if (at !== undefined) {
+      if (STAGE_RANK.indexOf(stage) > STAGE_RANK.indexOf(items[at].stage)) items[at] = publicQuoteRow(row, stage);
+      continue;
+    }
+    if (items.length >= QUOTE_FEED_LIMIT) continue;
+    if (key) seen.set(key, items.length);
+    items.push(publicQuoteRow(row, stage));
   }
   return { items };
 }
 
-// 사이트 견적 요청서로 들어온 것만(관리자가 직접 만든 견적·공유 견적 제외), 최신순.
+// 사이트 견적 요청서로 들어온 것과 관리자가 직접 등록한 견적(walkin, 2026-12-24 오너 요청), 최신순. 고객이 정해지지 않은 공유 견적은 뺀다.
 // 이름은 시험 요청을 빼는 데 쓰고, 응답에는 publicName으로 가린 값만 넣는다.
 const FEED_SQL = `SELECT r.name, r.received_at, r.status,
   json_extract(r.data,'$.destination') AS destination,
@@ -125,7 +138,7 @@ const FEED_SQL = `SELECT r.name, r.received_at, r.status,
   json_extract(r.data,'$.booking.contractInfo.depositStatus') AS deposit_status
 FROM requests r
 WHERE json_valid(r.data)
-  AND COALESCE(json_extract(r.data,'$.source'),'') NOT IN ('walkin','course-share')`;
+  AND COALESCE(json_extract(r.data,'$.source'),'')<>'course-share'`;
 // 관리자 계정으로 넣은 요청도 시험으로 본다.
 const NOT_STAFF = ` AND NOT EXISTS(SELECT 1 FROM customer_resource_links l JOIN users u ON u.id=l.user_id
   WHERE l.source='request' AND l.resource_id=r.id AND u.role='admin')`;
