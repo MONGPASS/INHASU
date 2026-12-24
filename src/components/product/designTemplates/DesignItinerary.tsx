@@ -44,7 +44,7 @@ const SIZES = {
         iconsTop: 48, iconsGap: '22px 18px', iconW: 92, iconBox: 72, iconRadius: 22, iconBorder: 3, icon: 34, iconLabel: 16, iconGap: 10,
         boxTop: 30, boxPad: '30px 36px', boxRadius: 20, box: 19,
         sceneTop: 50, sceneH: 560, nightH: 500, sceneBottom: 44, sceneTitle: 34, sceneTextTop: 12, sceneText: 20,
-        cardsPad: '36px 50px 0', cardsGap: 14, cardH: 380, cardSmallH: 270, cardLastH: 240, cardWideH: 420, cardRadius: 18, card: 22, cardNote: 17, cardBottom: 22, caution: 15, cautionTop: 16, nightGap: 36, end: 90,
+        cardsPad: '36px 50px 0', cardsGap: 14, cardH: 380, cardSmallH: 270, cardLastH: 240, cardWideH: 420, cardRadius: 18, card: 22, cardNote: 17, noteRow: 2, cardBottom: 22, caution: 15, cautionTop: 16, nightGap: 36, end: 90,
         rowPad: '26px 30px', rowGap: 22, rowLabel: 22, rowTitle: 24, rowIcon: 26, allPad: '0 30px 14px', allFont: 17,
     },
     mobile: {
@@ -56,7 +56,7 @@ const SIZES = {
         iconsTop: 22, iconsGap: '10px 6px', iconW: 60, iconBox: 42, iconRadius: 14, iconBorder: 2, icon: 20, iconLabel: 12, iconGap: 6,
         boxTop: 16, boxPad: '16px 18px', boxRadius: 12, box: 13,
         sceneTop: 24, sceneH: 308, nightH: 275, sceneBottom: 20, sceneTitle: 19, sceneTextTop: 6, sceneText: 13,
-        cardsPad: '16px 14px 0', cardsGap: 8, cardH: 190, cardSmallH: 140, cardLastH: 130, cardWideH: 210, cardRadius: 12, card: 13, cardNote: 12, cardBottom: 12, caution: 12, cautionTop: 8, nightGap: 16, end: 44,
+        cardsPad: '16px 14px 0', cardsGap: 8, cardH: 190, cardSmallH: 140, cardLastH: 130, cardWideH: 210, cardRadius: 12, card: 13, cardNote: 12, noteRow: 1, cardBottom: 12, caution: 12, cautionTop: 8, nightGap: 16, end: 44,
         rowPad: '18px 16px', rowGap: 12, rowLabel: 15, rowTitle: 16, rowIcon: 20, allPad: '0 16px 10px', allFont: 13,
     },
 } as const;
@@ -241,13 +241,15 @@ function DaySection({ d, packageType, view, photos, label, showLabel, S, onOpen 
     const hasStay = !!d.accommodation?.trim() && !isNone(d.accommodation);
     const hasLeft = !!(view.placeEn || d.dayDate || meals.length > 0 || hasStay);
     const hasPlan = view.lines.length > 0 || !!view.move;
-    const lines = joinShortLines(view.lines);
     const [hero, ...small] = photos.top;
     const topImages = photos.top.map(photo => photo.image);
     const { main, cards, night } = photos;
     // 사진 카드는 디자인처럼 2장 · 3장 · 2장 줄로 놓고, 한 장이 남으면 넓게 (빈칸을 두지 않는다)
     let at = 0;
     const rows = cardRows(cards.length).map(size => cards.slice(at, at += size));
+    // 좁은 사진에는 설명을 얹지 않고 일정 목록의 그 항목 아래에 둔다
+    const under = new Map(rows.filter(row => row.length > S.noteRow).flat().filter(card => card.note).map(card => [card.caption[0], card.note as string]));
+    const lines = joinShortLines(view.lines.map(line => under.has(line.text) ? { ...line, note: under.get(line.text) as string } : line));
 
     return (
         <section data-itinerary-place={view.placeEn || undefined} style={{ background: '#fff' }}>
@@ -339,7 +341,7 @@ function DaySection({ d, packageType, view, photos, label, showLabel, S, onOpen 
                                         {second && <span style={{ ...line, top: S.cardBottom }}>{first}</span>}
                                         <span style={{ ...line, bottom: S.cardBottom }}>
                                             {second ?? first}
-                                            {card.note && row.length < 3 && <span style={{ display: 'block', marginTop: S.moveTop, fontSize: S.cardNote, lineHeight: 1.45, fontWeight: 500 }}>{card.note}</span>}
+                                            {card.note && row.length <= S.noteRow && <span style={{ display: 'block', marginTop: S.moveTop, fontSize: S.cardNote, lineHeight: 1.45, fontWeight: 500 }}>{card.note}</span>}
                                         </span>
                                     </Photo>
                                 );

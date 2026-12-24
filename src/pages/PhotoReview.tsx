@@ -35,7 +35,7 @@ export default function PhotoReview() {
                             const lines = new Set([...r.getClientRects()].map(c => Math.round(c.top))).size;
                             if (lines >= 3 && pr.width < scale * .7) res.push(`  [문구 ${lines}줄] ${t} / ${e.textContent}`);
                             if (b.right > pr.right + 1 || b.left < pr.left - 1 || b.top < pr.top - 1) res.push(`  [넘침] ${t} / ${e.textContent}`);
-                            if (texts.some(x => x.bottom > b.top + 1 && x.top < b.bottom - 1)) res.push(`  [겹침] ${t} / ${p.textContent}`);
+                            if (!texts.some(x => x.width >= b.width && x.bottom >= b.bottom - 1 && x.top <= b.top + 1) && texts.some(x => x.bottom > b.top + 1 && x.top < b.bottom - 1)) res.push(`  [겹침] ${t} / ${p.textContent}`);
                             texts.push(b);
                         });
                     });
