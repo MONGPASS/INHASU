@@ -196,7 +196,7 @@ export interface DayView {
 const NIGHT = /은하수\s*(?:헌[팅텡]|감상|관측|관찰|보기|촬영|체험|사진)|^은하수$|별\s*(?:보기|감상|관측|구경)|별밤|별빛/;
 /** 여행지 장면이 아닌 진행 항목 — 큰 장면으로는 고르지 않는다 */
 const ROUTINE = /픽업|샌딩|체크\s*인|체크\s*아웃|장보기|환전|유심|식사|조식|중식|석식|공항|휴식|투어 종료|미팅|(?:이동|출발)$/;
-const isRoutine = (title: string) => ROUTINE.test(title.replace(/\([^)]*\)/g, '').trim());
+export const isRoutine = (title: string) => ROUTINE.test(title.replace(/\([^)]*\)/g, '').trim());
 /** 사진을 붙이지 않은 활동 ↔ 그 활동의 대표 명소 */
 const ACTIVITY_SPOTS = [/은하수/, /승마/, /낙타/, /샌드보드|모래썰매/, /거북바위/, /기마/, /아리[야아]?발/, /온천/, /에르덴조/, /자이[승슨]/, /유목민/, /광장/];
 /** 사진 카드에 얹을 수 있는 설명 길이. 더 길면 일정 목록의 그 항목 아래에 둔다 */
@@ -281,6 +281,34 @@ export function buildDayViews(source: DayGroup[], options: { spots?: Representat
             tip: options.winter ? '' : known?.tip ?? '',
         };
     });
+}
+
+/** 유심·환전·장보기처럼 준비하는 일 */
+const ERRAND = /^(?:유심|환전|장보기)(?:\s*[/·,]\s*(?:유심|환전|장보기))*$/;
+/** 따로 볼거리가 없는 짧은 진행 항목 — 평범한 식사·픽업·이동·체크인·자유 시간·출발 (허르헉·샤브샤브 같은 특식은 아니다) */
+const SHORT = [
+    /^(?:(?:이동|캠프|호텔|숙소)\s*중?\s*)?(?:조식|중식|석식|(?:아침|점심|저녁)\s*식사)(?:\([가-힣]+식\))?$/, /^(?:점심|저녁)\s*(?:현지식|한식|도시락)$/,
+    /^(?:공항(?:\s*또는\s*호텔)?|호텔)\s*(?:픽업|샌딩)$/, /^가이드\s*미팅$/, /^(?:호텔|캠핑장|캠프장|캠프|숙소)\s*체크\s*(?:인|아웃)$/,
+    /이동(?:\s*\([^)]*\))?$/, /^(?:오전\s*|저녁\s*식사\s*후\s*)?자유\s*시간$/, /^(?:조식\s*후\s*)?국제공항\s*출발(?:\s*\([^)]*\))?$/, /^투어\s*종료$/,
+];
+const lineKind = (line: PlanLine) => line.note ? '' : ERRAND.test(line.text) ? 'errand' : SHORT.some(test => test.test(line.text)) ? 'short' : '';
+/** 글자 폭(한글 1). 휴대폰 일정 칸에서도 한 줄에 들어가는 길이까지만 모은다 */
+const textWidth = (text: string) => [...text].reduce((sum, ch) => sum + (/[가-힣]/.test(ch) ? 1 : /[\s·()]/.test(ch) ? 0.3 : 0.6), 0);
+const LINE_WIDTH = 14.5;
+
+/** 이어지는 짧은 항목을 순서 그대로 「유심 · 환전 · 장보기」처럼 한 줄에 모은다(2026-12-24 오너 요청). 볼거리와 활동은 한 줄씩 남긴다 */
+export function joinShortLines(lines: PlanLine[]): PlanLine[] {
+    const rows: { line: PlanLine; kind: string }[] = [];
+    for (const line of lines) {
+        const kind = lineKind(line);
+        const last = rows[rows.length - 1];
+        // 「시내투어 · 유심」 다음의 환전·장보기도 그 줄에 잇는다
+        const joins = !!kind && !!last && !last.line.note && (last.kind === kind || (kind === 'errand' && /·\s*(?:유심|환전|장보기)$/.test(last.line.text)));
+        const text = joins ? `${last.line.text} · ${line.text}` : '';
+        if (text && textWidth(text) <= LINE_WIDTH) last.line = { text, note: '' };
+        else rows.push({ line, kind });
+    }
+    return rows.map(row => row.line);
 }
 
 /** 겨울 상품인지 — 디자인의 여름 TIP을 붙이지 않으려고 본다 */

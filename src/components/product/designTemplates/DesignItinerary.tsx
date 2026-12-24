@@ -5,7 +5,9 @@ import { ImageLightbox } from '../../common/ImageLightbox';
 import { ResponsiveProductImage } from '../../common/ResponsiveProductImage';
 import { ScaledDesign } from './DesignBlockView';
 import { activityIcons } from './itineraryIcons';
-import { buildDayViews, isNone, isWinterTour, stayView, type DayGroup, type DayView, type ItineraryBlock, type Scene } from './itineraryDayModel';
+import { buildDayViews, isNone, isWinterTour, joinShortLines, stayView, type DayGroup, type DayView, type ItineraryBlock } from './itineraryDayModel';
+import { arrangeDayPhotos, cardRows, itineraryPhotoSet, type DayPhotos, type PhotoScene } from './itineraryPhotos';
+import { shownInCommonDesign } from '../commonDesign/shownPhotos';
 import { StayPopup } from './StayPopup';
 import './DesignItinerary.css';
 
@@ -14,6 +16,7 @@ import './DesignItinerary.css';
  * 상품 「일정」 탭의 블록(dayInfo / timeline / image / slide)을 그대로 읽어 일차마다
  * [제목·한 줄 소개·소개 글] → [큰 사진 1 + 작은 사진 2] → [영문 지명·식사·숙소 | 그날 일정] → [활동 아이콘]
  * → [안내] → [큰 장면 → 사진 카드 → 밤하늘 장면] → [TIP] 순으로 그린다. 자료가 없는 구역은 빠진다.
+ * 사진은 itineraryPhotos.ts가 여행지·활동에 맞는 고해상도 사진으로 고르고, 짧은 항목은 한 줄에 모은다(2026-12-24 오너 요청).
  * 새로 만들거나 불러온 일정도 같은 블록이라 손댈 것 없이 이 디자인으로 나온다. 값 계산은 itineraryDayModel.ts.
  * 색은 오너 디자인 값 그대로 쓴다(사이트 토큰으로 바꾸지 말 것).
  */
@@ -41,7 +44,7 @@ const SIZES = {
         iconsTop: 48, iconsGap: '22px 18px', iconW: 92, iconBox: 72, iconRadius: 22, iconBorder: 3, icon: 34, iconLabel: 16, iconGap: 10,
         boxTop: 30, boxPad: '30px 36px', boxRadius: 20, box: 19,
         sceneTop: 50, sceneH: 560, nightH: 500, sceneBottom: 44, sceneTitle: 34, sceneTextTop: 12, sceneText: 20,
-        cardsPad: '36px 50px 0', cardsGap: 14, cardH: 380, cardWideH: 420, cardRadius: 18, card: 22, cardNote: 17, cardBottom: 22, nightGap: 36, end: 90,
+        cardsPad: '36px 50px 0', cardsGap: 14, cardH: 380, cardSmallH: 270, cardLastH: 240, cardWideH: 420, cardRadius: 18, card: 22, cardNote: 17, cardBottom: 22, caution: 15, cautionTop: 16, nightGap: 36, end: 90,
         rowPad: '26px 30px', rowGap: 22, rowLabel: 22, rowTitle: 24, rowIcon: 26, allPad: '0 30px 14px', allFont: 17,
     },
     mobile: {
@@ -53,7 +56,7 @@ const SIZES = {
         iconsTop: 22, iconsGap: '10px 6px', iconW: 60, iconBox: 42, iconRadius: 14, iconBorder: 2, icon: 20, iconLabel: 12, iconGap: 6,
         boxTop: 16, boxPad: '16px 18px', boxRadius: 12, box: 13,
         sceneTop: 24, sceneH: 308, nightH: 275, sceneBottom: 20, sceneTitle: 19, sceneTextTop: 6, sceneText: 13,
-        cardsPad: '16px 14px 0', cardsGap: 8, cardH: 190, cardWideH: 210, cardRadius: 12, card: 13, cardNote: 12, cardBottom: 12, nightGap: 16, end: 44,
+        cardsPad: '16px 14px 0', cardsGap: 8, cardH: 190, cardSmallH: 140, cardLastH: 130, cardWideH: 210, cardRadius: 12, card: 13, cardNote: 12, cardBottom: 12, caution: 12, cautionTop: 8, nightGap: 16, end: 44,
         rowPad: '18px 16px', rowGap: 12, rowLabel: 15, rowTitle: 16, rowIcon: 20, allPad: '0 16px 10px', allFont: 13,
     },
 } as const;
@@ -112,17 +115,19 @@ export function DesignItinerary({ product, variant = 'desktop', collapsible = fa
     const [lightbox, setLightbox] = useState<{ images: string[]; startIndex: number } | null>(null);
     const open: OpenPhotos = (images, startIndex) => setLightbox({ images, startIndex });
 
-    const { groups, views, legacy } = useMemo(() => {
+    const { groups, views, photos, legacy } = useMemo(() => {
         const blocks = ((product.itineraryBlocks ?? []) as ItineraryBlock[]).filter(isMeaningful);
         const { days, pre } = groupByDay(blocks);
         // dayInfo 없이 사진/일정만 있는 상품 → 하나의 일정으로 묶어서 같은 디자인으로
         const all: DayGroup[] = days.length > 0 ? days : pre.length > 0 ? [{ dayInfo: { id: 'all', dayLabel: '', title: product.name }, events: pre }] : [];
+        const dayViews = buildDayViews(all, { spots: product.representativeSpots, winter: isWinterTour(product.name), packageType: product.packageType });
         return {
             groups: all,
-            views: buildDayViews(all, { spots: product.representativeSpots, winter: isWinterTour(product.name), packageType: product.packageType }),
+            views: dayViews,
+            photos: arrangeDayPhotos(dayViews, shownInCommonDesign(product, all)),
             legacy: blocks.length === 0 ? (product.itineraryImages ?? []) : [],
         };
-    }, [product.itineraryBlocks, product.itineraryImages, product.representativeSpots, product.name, product.packageType]);
+    }, [product]);
 
     if (groups.length === 0 && legacy.length === 0) return null;
 
@@ -155,7 +160,7 @@ export function DesignItinerary({ product, variant = 'desktop', collapsible = fa
                                     <Chevron size={S.rowIcon} color={MUTED} open={isOpen} />
                                 </button>
                             )}
-                            {isOpen && <DaySection d={day.dayInfo} packageType={product.packageType} view={views[i]} label={label} showLabel={!collapsible} S={S} onOpen={open} />}
+                            {isOpen && <DaySection d={day.dayInfo} packageType={product.packageType} view={views[i]} photos={photos[i]} label={label} showLabel={!collapsible} S={S} onOpen={open} />}
                         </div>
                     );
                 })}
@@ -170,20 +175,24 @@ function Chevron({ size, color, open, side }: { size: number; color: string; ope
 }
 
 /** 누르면 크게 보는 사진 */
-function Photo({ src, alt, group, onOpen, style, children }: { src: string; alt: string; group: string[]; onOpen: OpenPhotos; style: React.CSSProperties; children?: React.ReactNode }) {
+function Photo({ src, alt, group, onOpen, style, pos, share = 1, children }: { src: string; alt: string; group: string[]; onOpen: OpenPhotos; style: React.CSSProperties; pos?: string; share?: number; children?: React.ReactNode }) {
+    const srcSet = itineraryPhotoSet(src);
+    const fill: React.CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos };
     return (
         <button type="button" className="dit-photo" aria-label={`${alt} 사진 크게 보기`} onClick={() => onOpen(group, Math.max(0, group.indexOf(src)))}
             style={{ position: 'relative', display: 'block', width: '100%', padding: 0, border: 0, overflow: 'hidden', background: PHOTO_BG, textAlign: 'left', fontFamily: 'inherit', cursor: 'zoom-in', ...style }}>
-            <ResponsiveProductImage src={src} alt={alt} loading="lazy" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+            {srcSet
+                ? <img src={src} srcSet={srcSet} sizes={`(max-width: 1023px) ${Math.round(100 * share)}vw, ${Math.round(660 * share)}px`} alt={alt} loading="lazy" decoding="async" style={fill} />
+                : <ResponsiveProductImage src={src} alt={alt} loading="lazy" decoding="async" style={fill} />}
             {children}
         </button>
     );
 }
 
 /** 화면 폭을 채우는 어두운 장면 사진 — 아래쪽에 제목과 설명 */
-function SceneBand({ scene, height, S, onOpen }: { scene: Scene; height: number; S: Sizes; onOpen: OpenPhotos }) {
+function SceneBand({ scene, height, S, onOpen }: { scene: PhotoScene; height: number; S: Sizes; onOpen: OpenPhotos }) {
     return (
-        <Photo src={scene.image} alt={scene.title} group={scene.images} onOpen={onOpen} style={{ height, background: DARK_BG }}>
+        <Photo src={scene.image} alt={scene.title} group={scene.images} pos={scene.pos} onOpen={onOpen} style={{ height, background: DARK_BG }}>
             <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.45) 62%, rgba(0,0,0,0.85) 100%)' }} />
             <span style={{ position: 'absolute', left: S.side, right: S.side, bottom: S.sceneBottom, color: '#fff' }}>
                 <span style={{ display: 'block', fontSize: S.sceneTitle, lineHeight: 1.35, fontWeight: 900, letterSpacing: '-0.03em', textShadow: '0 2px 14px rgba(0,0,0,0.4)' }}>{scene.title}</span>
@@ -224,7 +233,7 @@ function Stay({ d, packageType, S }: { d: DayInfoContent; packageType: TourProdu
     );
 }
 
-function DaySection({ d, packageType, view, label, showLabel, S, onOpen }: { d: DayInfoContent; packageType: TourProduct['packageType']; view: DayView; label: string; showLabel: boolean; S: Sizes; onOpen: OpenPhotos }) {
+function DaySection({ d, packageType, view, photos, label, showLabel, S, onOpen }: { d: DayInfoContent; packageType: TourProduct['packageType']; view: DayView; photos: DayPhotos; label: string; showLabel: boolean; S: Sizes; onOpen: OpenPhotos }) {
     const title = d.title || label;
     const place = view.place || title;
     const meals = [['조식', d.meals?.breakfast], ['중식', d.meals?.lunch], ['석식', d.meals?.dinner]].filter(([, value]) => value?.trim()) as [string, string][];
@@ -232,9 +241,13 @@ function DaySection({ d, packageType, view, label, showLabel, S, onOpen }: { d: 
     const hasStay = !!d.accommodation?.trim() && !isNone(d.accommodation);
     const hasLeft = !!(view.placeEn || d.dayDate || meals.length > 0 || hasStay);
     const hasPlan = view.lines.length > 0 || !!view.move;
-    const [hero, ...small] = view.photos;
-    // 사진 카드는 두 칸씩, 홀수면 첫 장을 넓게
-    const wideFirst = view.cards.length % 2 === 1;
+    const lines = joinShortLines(view.lines);
+    const [hero, ...small] = photos.top;
+    const topImages = photos.top.map(photo => photo.image);
+    const { main, cards, night } = photos;
+    // 사진 카드는 디자인처럼 2장 · 3장 · 2장 줄로 놓고, 한 장이 남으면 넓게 (빈칸을 두지 않는다)
+    let at = 0;
+    const rows = cardRows(cards.length).map(size => cards.slice(at, at += size));
 
     return (
         <section data-itinerary-place={view.placeEn || undefined} style={{ background: '#fff' }}>
@@ -247,10 +260,10 @@ function DaySection({ d, packageType, view, label, showLabel, S, onOpen }: { d: 
 
             {hero && (
                 <div style={{ marginTop: S.photosTop }}>
-                    <Photo src={hero} alt={place} group={view.photos} onOpen={onOpen} style={{ height: S.heroH }} />
+                    <Photo src={hero.image} alt={place} group={topImages} pos={hero.pos} onOpen={onOpen} style={{ height: S.heroH }} />
                     {small.length > 0 && (
-                        <div style={{ marginTop: S.photoGap, display: 'grid', gridTemplateColumns: `repeat(${small.length}, 1fr)`, gap: S.photoGap }}>
-                            {small.map(src => <Photo key={src} src={src} alt={place} group={view.photos} onOpen={onOpen} style={{ height: S.smallH }} />)}
+                        <div style={{ marginTop: S.photoGap, display: 'grid', gridTemplateColumns: `repeat(${small.length}, minmax(0, 1fr))`, gap: S.photoGap }}>
+                            {small.map(photo => <Photo key={photo.image} src={photo.image} alt={place} group={topImages} pos={photo.pos} share={1 / small.length} onOpen={onOpen} style={{ height: S.smallH }} />)}
                         </div>
                     )}
                 </div>
@@ -286,7 +299,7 @@ function DaySection({ d, packageType, view, label, showLabel, S, onOpen }: { d: 
                                 <div style={{ fontSize: S.place, lineHeight: 1.25, fontWeight: 900, letterSpacing: '-0.04em', color: HEAD }}>{place}</div>
                                 {view.move && <div style={{ marginTop: S.moveTop, fontSize: S.move, fontWeight: 700, color: SUB }}>{view.move}</div>}
                                 <div style={{ marginTop: S.linesTop, fontSize: S.line, lineHeight: S.lineH, color: INK }}>
-                                    {view.lines.map((line, i) => (
+                                    {lines.map((line, i) => (
                                         <div key={i}>{line.text}{line.note && <div style={{ marginBottom: S.moveTop, fontSize: S.note, lineHeight: 1.6, color: SUB, whiteSpace: 'pre-line' }}>{line.note}</div>}</div>
                                     ))}
                                 </div>
@@ -310,28 +323,35 @@ function DaySection({ d, packageType, view, label, showLabel, S, onOpen }: { d: 
 
             {view.notices.map((notice, i) => <NoteBox key={i} label={notice.label} text={notice.text} S={S} />)}
 
-            {view.main && <div style={{ paddingTop: view.notices.length > 0 ? S.sceneTop : 0 }}><SceneBand scene={view.main} height={S.sceneH} S={S} onOpen={onOpen} /></div>}
+            {main && <div style={{ paddingTop: view.notices.length > 0 ? S.sceneTop : 0 }}><SceneBand scene={main} height={S.sceneH} S={S} onOpen={onOpen} /></div>}
 
-            {view.cards.length > 0 && (
-                <div style={{ padding: S.cardsPad, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: S.cardsGap }}>
-                    {view.cards.map((card, i) => {
-                        const wide = wideFirst && i === 0;
-                        return (
-                            <Photo key={`${card.image}-${i}`} src={card.image} alt={card.title || place} group={card.images} onOpen={onOpen} style={{ height: wide ? S.cardWideH : S.cardH, borderRadius: S.cardRadius, gridColumn: wide ? '1 / -1' : undefined }}>
-                                {card.title && <>
-                                    <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,0.6) 100%)' }} />
-                                    <span style={{ position: 'absolute', left: 0, right: 0, bottom: S.cardBottom, padding: `0 ${S.cardBottom}px`, textAlign: 'center', color: '#fff', textShadow: '0 2px 8px rgba(0,0,0,0.6)' }}>
-                                        <span style={{ display: 'block', fontSize: S.card, lineHeight: 1.3, fontWeight: 800 }}>{card.title}</span>
-                                        {card.description && <span style={{ display: 'block', marginTop: S.moveTop, fontSize: S.cardNote, lineHeight: 1.45, fontWeight: 500 }}>{card.description}</span>}
-                                    </span>
-                                </>}
-                            </Photo>
-                        );
-                    })}
+            {rows.length > 0 && (
+                <div data-itinerary-cards={cards.length} style={{ padding: S.cardsPad, display: 'grid', gap: S.cardsGap }}>
+                    {rows.map((row, r) => (
+                        <div key={r} style={{ display: 'grid', gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))`, gap: S.cardsGap }}>
+                            {row.map(card => {
+                                const height = row.length === 1 ? S.cardWideH : row.length === 3 ? S.cardSmallH : r > 1 ? S.cardLastH : S.cardH;
+                                const [first, second] = card.caption;
+                                const line: React.CSSProperties = { position: 'absolute', left: 0, right: 0, padding: `0 ${S.cardBottom / 2}px`, textAlign: 'center', color: '#fff', fontSize: S.card, lineHeight: 1.3, fontWeight: 800, letterSpacing: '-0.02em', textShadow: '0 2px 8px rgba(0,0,0,0.6)' };
+                                return (
+                                    <Photo key={card.image} src={card.image} alt={card.caption.join(' ')} group={card.images} pos={card.pos} share={1 / row.length} onOpen={onOpen} style={{ height, borderRadius: S.cardRadius }}>
+                                        <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 65%, rgba(0,0,0,0.35) 100%)' }} />
+                                        {second && <span style={{ ...line, top: S.cardBottom }}>{first}</span>}
+                                        <span style={{ ...line, bottom: S.cardBottom }}>
+                                            {second ?? first}
+                                            {card.note && row.length < 3 && <span style={{ display: 'block', marginTop: S.moveTop, fontSize: S.cardNote, lineHeight: 1.45, fontWeight: 500 }}>{card.note}</span>}
+                                        </span>
+                                    </Photo>
+                                );
+                            })}
+                        </div>
+                    ))}
                 </div>
             )}
 
-            {view.night && <div style={{ paddingTop: view.cards.length > 0 ? S.nightGap : view.main ? S.photoGap : 0 }}><SceneBand scene={view.night} height={S.nightH} S={S} onOpen={onOpen} /></div>}
+            {(main || rows.length > 0) && <div style={{ margin: `${S.cautionTop}px ${S.side}px 0`, fontSize: S.caution, lineHeight: 1.6, color: '#8A8F8D' }}>※ 사진은 이해를 돕기 위한 이미지예요.</div>}
+
+            {night && <div style={{ paddingTop: S.nightGap }}><SceneBand scene={night} height={S.nightH} S={S} onOpen={onOpen} /></div>}
 
             {view.tip && <NoteBox label="TIP" text={view.tip} S={S} />}
             <div style={{ height: S.end }} />
