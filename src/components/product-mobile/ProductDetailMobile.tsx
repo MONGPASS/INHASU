@@ -7,8 +7,9 @@ import { cleanTitle, won } from '../desktop-primitives/mwTokens';
 import { ConnectSection } from '../home/ConnectSection';
 import { MobileShell } from '../mobile/MobileShell';
 import { useMobileShell } from '../mobile/mobileShellContext';
-import { DetailBlocks, OverviewBody, PhotoOverlay } from '../product/detail/DetailParts';
+import { DetailBlocks, OverviewBody, PhotoOverlay, ProductComparisonBanner } from '../product/detail/DetailParts';
 import { CommonCompare, CommonIntro, CommonMoments, useCommonTour } from '../product/commonDesign/CommonDetail';
+import { usesCommonDesign } from '../product/commonDesign/usesCommonDesign';
 import { DesignItinerary } from '../product/designTemplates/DesignItinerary';
 import {
     detailFlags, detailTabs, summariseReviews, tourFacts, tourGallery, tourImageAlt, usePopularTours, useRelatedTours, useSectionTabs, useTourFaqItems, useTourPricing, useTourReviews,
@@ -72,6 +73,7 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
     const summary = useMemo(() => summariseReviews(reviews), [reviews]);
     const shownReviews = useTourReviews(product, summary.list);
     const tour = useCommonTour(product);
+    const common = usesCommonDesign(product);
     const gallery = useMemo(() => tourGallery(product), [product]);
     const faq = useTourFaqItems(product);
     const flags = detailFlags(product);
@@ -131,21 +133,21 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
                     <OverviewBody product={product} compact />
                 </div>
                 {/* 모든 상품 공통 디자인(commonDesign): 비교표 → 접히는 상품 소개. 관리자가 올린 상세 사진이 있으면 그 앞에 */}
-                <div style={{ marginTop: 20 }}><CommonCompare compact /></div>
-                <div style={{ marginTop: 20 }}>
+                {common ? <div style={{ marginTop: 20 }}><CommonCompare compact /></div> : <ProductComparisonBanner compact />}
+                {(common || flags.hasDetail) && <div style={{ marginTop: 20 }}>
                     <CollapsibleDetail compact open={detailOpen} onToggle={() => setDetailOpen(!detailOpen)}>
                         {/* 상세 그림은 화면 끝까지(DetailBlocks compact가 좌우 -16px로 넓히므로 그만큼 되돌린다) */}
                         {flags.hasDetail && <div style={{ padding: '0 16px' }}><DetailBlocks product={product} compact withItinerary={false} part="intro" /></div>}
-                        <CommonIntro product={product} tour={tour} reviews={shownReviews} compact />
+                        {common && <CommonIntro product={product} tour={tour} reviews={shownReviews} compact />}
                     </CollapsibleDetail>
-                </div>
+                </div>}
             </section>
 
             {flags.hasItinerary && (
                 <section style={{ padding: '36px 20px 0' }}>
                     <SectionTitle id="td-plan" compact marginBottom={14}>일정</SectionTitle>
                     <div data-itinerary-design style={{ margin: '0 -20px' }}><DesignItinerary product={product} variant="mobile" collapsible /></div>
-                    <div style={{ margin: '20px -20px 0' }}><CommonMoments tour={tour} compact /></div>
+                    {common && <div style={{ margin: '20px -20px 0' }}><CommonMoments tour={tour} compact /></div>}
                 </section>
             )}
 

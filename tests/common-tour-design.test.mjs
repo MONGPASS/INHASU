@@ -119,3 +119,10 @@ test('후기는 실제 글에서만 고르고 이름을 가린다', () => {
     assert.equal(wall.source, '홈페이지에 남겨 주신 고비사막 투어 고객 후기예요.');
     assert.equal(pickReviews([], reviews.slice(0, 2), '트레킹'), null);
 });
+
+test('겨울왕국만 예전 상세로 두고 새 상품은 공통 디자인을 쓴다', async () => {
+    const { usesCommonDesign } = await load(`${base}/usesCommonDesign.ts`);
+    assert.equal(usesCommonDesign({ id: 'prod-1796136431492' }), false);
+    assert.equal(usesCommonDesign({ id: 'prod-1795610605255' }), true);
+    assert.equal(usesCommonDesign({ id: 'prod-new' }), true);
+});
