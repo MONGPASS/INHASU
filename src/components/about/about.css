@@ -12,6 +12,8 @@
 .mwab button{appearance:none;margin:0;padding:0;border:0;background:transparent;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
 .mwab :is(a,button):focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 .mwab .ln{display:block}
+.mwab p{text-wrap:pretty}
+.mwab .head p{text-wrap:balance}
 .mwab .en,.mwab .num{font-family:var(--num);letter-spacing:0}
 .mwab .col{width:100%;max-width:1120px;margin:0 auto;padding:0 20px}
 .mwab h2{font-size:30px;line-height:1.3;font-weight:800;letter-spacing:-0.04em}
@@ -121,6 +123,7 @@
   .mwab .film{margin:64px 0 0}
   .mwab .frame{border-radius:20px}
   .mwab .go{right:32px;bottom:32px;width:80px;height:80px}
+  .mwab .go svg{width:34px;height:34px}
   .mwab figcaption{padding:10px 0 0;font-size:16px}
   .mwab .board{margin-top:72px}
   .mwab .board>div{grid-template-columns:160px 200px 1fr auto;align-items:center;gap:24px;min-height:88px;padding:0}
