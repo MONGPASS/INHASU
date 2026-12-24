@@ -3,6 +3,7 @@ import { MW, isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { discountPct, type HomeProduct, type ReviewStat } from '../home-desktop/homeDesktopData';
 import { HeartButton, MPhoto } from '../mobile/mobileUi';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
+import { TourInfoLines } from '../tours-desktop/TourInfoLines';
 import { durationLabel } from './tourListFilters';
 
 interface Props {
@@ -39,6 +40,7 @@ export function TourCardMobile({ p, eager = false, fav, onFav, stat }: Props) {
                 {duration}
             </span>
             <span style={{ fontSize: 14, fontWeight: 400, lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.name}</span>
+            <TourInfoLines p={p} compact />
             <span style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
                 {off > 0 && <span style={{ fontSize: 13, fontWeight: 700, color: MW.red }}>{off}%OFF</span>}
                 <span style={{ fontSize: 15, fontWeight: 700 }}>{won(p.price)}~</span>

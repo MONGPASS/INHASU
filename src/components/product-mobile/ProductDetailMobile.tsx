@@ -17,6 +17,7 @@ import {
 import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, IncludedFolds, RelatedRow, SectionTitle } from '../product/detail/TourDetailSections';
 import { NoticeSection, ReviewSection, TourPriceTable } from '../product/detail/TourDetailBlocks';
 import { SD, SIcon } from '../site-seed/seed';
+import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import { durationLabel } from '../tours-mobile/tourListFilters';
 
 const TAB_ROW_H = 46;
@@ -78,7 +79,6 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
     const [photosOpen, setPhotosOpen] = useState(false);
     const [detailOpen, setDetailOpen] = useState(false);
     const title = cleanTitle(product.name) || product.name;
-    const typeLabel = product.packageType === 'full' ? '풀패키지' : product.packageType === 'value' ? '실속형' : '';
     const chips = [product.category, durationLabel(product.duration)].filter(Boolean);
 
 
@@ -87,9 +87,9 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
             <PhotoCarousel images={gallery} name={product.name} onOpen={() => setPhotosOpen(true)} />
 
             <div style={{ padding: '20px 20px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {(typeLabel || chips.length > 0) && (
+                {(product.packageType || chips.length > 0) && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                        {typeLabel && <span style={{ ...CHIP, background: SD.white, border: `1px solid ${SD.gray200}`, color: SD.gray900, fontWeight: 700 }}>{typeLabel}</span>}
+                        <TourTypeBadge type={product.packageType} inline />
                         {chips.map((c) => <span key={c} style={{ ...CHIP, background: SD.gray100, color: SD.gray700 }}>{c}</span>)}
                     </div>
                 )}
