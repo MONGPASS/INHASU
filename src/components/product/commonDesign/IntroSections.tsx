@@ -365,7 +365,7 @@ export function PillarSection({ k, stayWord, road }: { k: Kit; stayWord: string;
             ))}
         </div>
         <div style={s('margin-top:80px¦44px')}>
-            <Pic n={road.photo} alt={road.alt} style={s('display:block; width:100%; height:620px¦320px; object-fit:cover; object-position:50% 70%')} />
+            <Pic n={road.photo} alt={road.alt} style={{ ...s('display:block; width:100%; height:620px¦320px; object-fit:cover'), objectPosition: road.pos ?? '50% 70%' }} />
         </div>
     </section>
     );

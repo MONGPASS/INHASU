@@ -335,7 +335,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     const riding = allItems.some(t => /승마/.test(t.title));
     const lodge = (stay.other?.photos.length ?? 0) > 1 ? stay.other!.photos.splice(1, 1)[0] : '';
     const fixedShot = (photo: string, alt: string, pos?: string): Shot => ({ photo, alt, pos });
-    const road: Shot = (winter ? named(['snow-trail', 'snow-line', 'snow-hikers']) : named(['steppe-road', 'steppe-track'])) ?? big();
+    const road: Shot = (winter ? named(['snow-trail', 'snow-line', 'snow-hikers']) : named(region === 'gobi' ? ['steppe-road', 'big-sky-van', 'steppe-track'] : ['steppe-road', 'steppe-track'])) ?? big();
     // 숙소 이야기에는 게르가 나온 사진을 쓴다(다른 자리가 먼저 가져가지 않게 앞에서 고른다)
     const snowGer = winter && stay.kind === 'standard' ? named(['snow-galaxy', 'snow-gers', 'star-trails']) : null;
     const reasons: [Shot, Shot, Shot] = [
