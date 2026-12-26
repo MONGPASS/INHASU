@@ -30,8 +30,8 @@ export const HORSE_TOURS: Record<string, string> = {
 export const horseTours = <T extends { id?: unknown }>(products: T[]): T[] =>
     Object.keys(HORSE_TOURS).flatMap((id) => products.filter((p) => p.id === id));
 
-/** 테마 소개 페이지로 가는 링크 6개 — 상단 ‘여행지별상품’·휴대폰 전체 메뉴·바닥 ‘여행 상품’이 함께 쓴다(견적 고객 페이지는 public/site-chrome.js). */
-export const THEME_MENU_LABEL = '여행지별상품';
+/** 테마 소개 페이지로 가는 링크 6개 — 상단 ‘지역별 투어’·휴대폰 전체 메뉴·바닥 ‘여행 상품’이 함께 쓴다(견적 고객 페이지는 public/site-chrome.js). */
+export const THEME_MENU_LABEL = '지역별 투어';
 export const THEME_LINKS: { label: string; path: string }[] = [
     { label: '홉스골 투어', path: '/category/khuvsgul' },
     { label: '고비사막 투어', path: '/category/gobi' },

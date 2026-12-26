@@ -12,7 +12,7 @@ import { PC_KIT, PHONE_KIT } from './kit';
 import { useReveal } from './motion';
 import { pickReviews } from './reviewPicks';
 import { CarSection, MealSection, StaySection } from './StaySections';
-import { buildCommonTour, type CommonTour } from './tourModel';
+import { buildCommonTour, hasSeparateDriver, type CommonTour } from './tourModel';
 import './commonDesign.css';
 
 /**
@@ -55,7 +55,7 @@ export function CommonIntro({ product, tour, reviews, compact = false }: { produ
             <WorrySection k={k} />
             <PillarSection k={k} stayWord={stayWord} road={tour.road} />
             <StaySection k={k} stay={tour.stay} />
-            <CarSection k={k} />
+            <CarSection k={k} separateDriver={hasSeparateDriver(tour.region)} />
             <MealSection k={k} meals={tour.meals} />
             {tour.course.days.length > 0 && <CourseSection k={k} course={tour.course} />}
             <AndSection k={k} />

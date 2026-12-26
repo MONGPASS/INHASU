@@ -182,7 +182,7 @@ export function AboutPage({ compact }: { compact: boolean }) {
                                         <li key={item.title} data-mo="">
                                             <span className="month">{item.month}</span>
                                             <div className={item.photos.length > 1 ? 'shots many' : 'shots'}>
-                                                {item.photos.map((photo) => <div key={photo.base} className="pic"><Photo photo={photo} sizes="(min-width: 1024px) 400px, 90vw" /></div>)}
+                                                {item.photos.map((photo) => <div key={photo.base} className="pic"><Photo photo={photo} sizes="(min-width: 1024px) 240px, 140px" /></div>)}
                                             </div>
                                             <div className="about">
                                                 <span className="kind">{item.kind}</span>

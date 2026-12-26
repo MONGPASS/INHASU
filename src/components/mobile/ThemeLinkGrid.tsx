@@ -1,7 +1,7 @@
 import { THEME_LINKS } from '../../constants/themePages';
 import { SD } from '../site-seed/seed';
 
-/** 휴대폰 ‘여행지별상품’ 칸 — 메뉴 줄 아래 펼침과 전체 메뉴가 함께 쓴다(테마 소개 페이지 6개, 3열). */
+/** 휴대폰 ‘지역별 투어’ 칸 — 메뉴 줄 아래 펼침과 전체 메뉴가 함께 쓴다(테마 소개 페이지 6개, 3열). */
 export function ThemeLinkGrid({ go, current }: { go: (path: string) => void; current?: string }) {
     return (
         <div style={{ margin: '0 20px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1, background: SD.gray200, border: `1px solid ${SD.gray200}`, borderRadius: 14, overflow: 'hidden' }}>
