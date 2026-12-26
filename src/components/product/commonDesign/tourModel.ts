@@ -102,6 +102,9 @@ export function regionOf(product: Pick<TourProduct, 'name' | 'category'>, visite
     return 'central';
 }
 
+/** 2~4명이면 가이드가 운전도 함께 하지만, 고비·홉스골은 늘 기사가 따로 간다(2026-12-26 오너 확인). 견적서·확정일정표와 같은 내용이다 */
+export const hasSeparateDriver = (region: Region) => region === 'gobi' || region === 'khuvsgul';
+
 // ───────────────────────── 일차 ─────────────────────────
 
 interface Day {
