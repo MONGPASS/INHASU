@@ -108,23 +108,24 @@
 .mwab .log{margin-top:36px}
 .mwab .log ol{position:relative;padding-left:26px}
 .mwab .log ol::before{content:"";position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--line)}
-.mwab .year{position:relative;padding:0 0 20px 26px;font-family:var(--num);font-size:28px;font-weight:800;line-height:1}
-.mwab .year::before{content:"";position:absolute;left:0;top:6px;width:16px;height:16px;border-radius:50%;background:var(--mint-text)}
-.mwab .year::after{content:"";position:absolute;left:7px;top:22px;bottom:0;width:2px;background:var(--line)}
-.mwab .log ol>li{position:relative;display:grid;grid-template-columns:120px minmax(0,1fr);gap:0 16px;align-items:center;padding-bottom:32px}
+.mwab .year{position:relative;padding:0 0 16px 26px;font-family:var(--num);font-size:22px;font-weight:800;line-height:1}
+.mwab .year::before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;background:var(--mint-text)}
+.mwab .year::after{content:"";position:absolute;left:7px;top:19px;bottom:0;width:2px;background:var(--line)}
+.mwab .log ol>li{position:relative;display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;padding-bottom:22px}
 .mwab .log ol>li::before{content:"";position:absolute;left:-24px;top:4px;width:12px;height:12px;border-radius:50%;border:3px solid var(--mint);background:#fff}
-.mwab .month{grid-column:1/-1;display:block;min-height:20px;margin-bottom:10px;font-size:15px;font-weight:700;line-height:20px;color:var(--mint-text)}
-.mwab .month:empty{min-height:0;margin:0}
-.mwab .shots{display:grid;gap:8px}
-/* 사진이 여러 장인 행사는 작은 사진을 한 줄로 놓고 글을 그 아래에 둔다. */
-.mwab .shots.many{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
-.mwab .shots.many+.about{grid-column:1/-1;margin-top:14px}
-.mwab .log .pic{border-radius:12px}
-.mwab .kind{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:700;color:var(--ink2)}
-.mwab .log h4{margin-top:8px;font-size:17px;font-weight:700;line-height:1.45}
-.mwab .log .about p{margin-top:4px;font-size:14px;color:var(--ink2)}
-.mwab .did{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.mwab .did li{padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--ink2)}
+.mwab .month{flex:0 0 100%;min-height:20px;margin-bottom:6px;font-size:14px;font-weight:700;line-height:20px;color:var(--mint-text)}
+.mwab .month:empty{display:none}
+.mwab .shots{flex:none;display:grid;gap:8px;width:96px}
+/* 사진이 여러 장인 행사는 같은 크기로 한 줄에 놓고, 휴대폰에서는 글을 그 아래에 둔다. */
+.mwab .shots.many{width:304px;max-width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+.mwab .log .about{flex:1 1 0;min-width:0}
+.mwab .shots.many+.about{flex-basis:100%;margin-top:10px}
+.mwab .log .pic{border-radius:8px}
+.mwab .kind{display:block;font-size:12px;font-weight:700;color:var(--ink3)}
+.mwab .log h4{margin-top:2px;font-size:15px;font-weight:700;line-height:1.45}
+.mwab .log .about p{margin-top:2px;font-size:13px;color:var(--ink2)}
+.mwab .did{display:flex;flex-wrap:wrap;margin-top:2px;font-size:13px;line-height:1.55;color:var(--ink3)}
+.mwab .did li+li::before{content:"·";margin:0 5px}
 .mwab .jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:8px;padding:22px 20px;border-radius:12px;background:var(--soft)}
 .mwab .jobs li{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
 .mwab .jobs svg{color:var(--mint-text)}
@@ -188,23 +189,22 @@
   .mwab .arrow{right:40px;bottom:44px;width:52px;height:52px}
   .mwab .events{padding:136px 0}
   .mwab .frame .hear{right:24px;bottom:24px;min-height:48px;padding:0 20px;font-size:16px}
-  .mwab .log{margin-top:72px}
-  .mwab .year{padding:0 0 32px 160px;font-size:40px}
-  .mwab .year::before{left:112px;top:12px}
-  .mwab .year::after{left:119px;top:28px}
+  .mwab .log{margin-top:56px}
+  .mwab .year{padding:0 0 24px 160px;font-size:28px}
+  .mwab .year::before{left:112px;top:6px}
+  .mwab .year::after{left:119px;top:22px}
   .mwab .year{display:block;text-indent:-160px}
   .mwab .log ol{padding-left:160px}
   .mwab .log ol::before{left:119px}
-  .mwab .log ol>li{display:grid;grid-template-columns:240px minmax(0,1fr);gap:0 32px;padding-bottom:36px}
+  .mwab .log ol>li{gap:0 24px;padding-bottom:24px}
   .mwab .log ol>li::before{left:-46px;top:6px}
-  .mwab .month,.mwab .month:empty{position:absolute;left:-160px;top:0;margin:0;font-size:18px;line-height:24px}
-  .mwab .shots.many{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .mwab .shots.many .pic:first-child{grid-column:1/-1}
-  .mwab .shots.many+.about{grid-column:auto;margin-top:0}
-  .mwab .log h4{margin-top:12px;font-size:22px}
-  .mwab .log .about p{margin-top:6px;font-size:16px}
-  .mwab .kind,.mwab .did li{font-size:14px}
-  .mwab .did{gap:8px;margin-top:16px}
+  .mwab .month{position:absolute;left:-160px;top:0;margin:0;font-size:16px;line-height:24px}
+  .mwab .shots{width:150px}
+  .mwab .shots.many{width:466px}
+  .mwab .shots.many+.about{flex-basis:0;margin-top:0}
+  .mwab .log h4{font-size:18px}
+  .mwab .kind{font-size:13px}
+  .mwab .log .about p,.mwab .did{font-size:14px}
   .mwab .jobs{grid-template-columns:repeat(6,auto);justify-content:space-between;margin-top:16px;padding:26px 32px}
   .mwab .jobs li{font-size:16px}
   .mwab .with{margin-top:88px;font-size:22px}
