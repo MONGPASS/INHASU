@@ -1,0 +1,20 @@
+/* 홈페이지별 방문(새·구). 값은 --adm-* 토큰만 쓴다. 휴대폰에서는 표를 옆으로 넘기고 날짜 칸을 고정한다. */
+.card { display: flex; flex-direction: column; gap: var(--adm-space-4); min-width: 0; padding: var(--adm-space-5) var(--adm-space-4);
+  border: var(--adm-border-width) solid var(--adm-line-subtle); border-radius: var(--adm-radius-lg); background: var(--adm-surface); }
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--adm-space-3); padding: 0 var(--adm-space-2); }
+.head h2 { margin: 0; font-size: var(--adm-fs-lead); font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
+.head p { word-break: keep-all; margin: var(--adm-space-0-5) 0 0; font-size: var(--adm-fs-small); color: var(--adm-text-3); }
+.table th, .table td { padding: var(--adm-space-2) var(--adm-space-3); font-size: var(--adm-fs-caption); }
+.table td { color: var(--adm-text-2); }
+.table .stick { position: sticky; left: 0; z-index: 1; background: var(--adm-surface); }
+.table th.stick { background: var(--adm-sunken); }
+.table .first { border-left: var(--adm-border-width) solid var(--adm-line-subtle); }
+.table td.value { font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
+.sources { display: flex; flex-wrap: wrap; gap: var(--adm-space-1) var(--adm-space-3); }
+.sources > span { white-space: nowrap; }
+.sources b { color: var(--adm-ink); }
+
+@media (max-width: 760px) {
+  .card { padding: var(--adm-space-4) var(--adm-space-2); }
+  .sources { flex-wrap: nowrap; }
+}
