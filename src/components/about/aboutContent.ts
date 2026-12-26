@@ -47,9 +47,10 @@ export const BOARD: { label: string; place: string; text: string; link?: { label
     { label: '여행지', place: '몽골 전 지역', text: '고비사막 · 홉스골 · 중앙몽골 · 테를지', link: { label: '투어 보기', to: '/products' } },
 ];
 
+/** 제목과 소개글은 2026-12-26 오너가 보낸 문구 그대로다(설립 연도만 2017년으로 바로잡음). */
 export const PEOPLE = {
-    title: ['2017년, 두 사람의 마음이', '길이 되었어요'],
-    text: `한국에서 관광을 배운 빌궁과 한국어를 배운 강톨가. 초원에 낸 첫 길에 2022년 한국의 벌러르가 함께했고, ${new Date().getFullYear() - 2016}년째인 지금도 누군가의 첫 은하수를 준비해요.`,
+    title: ['2017년부터 지금까지', '몽골여행과 몽골행사만을', '전문으로 하였습니다'],
+    text: '한국에서 호텔관광학을 졸업한 대표님과 한국어학과를 졸업한 부대표님이 2017년에 함께 설립한 현지 여행사이며, 2022년부터 한국에서 대리점을 열어 몽골 전문 여행사를 더욱 확장해 갔습니다.',
     list: [
         { name: '빌궁', en: 'D. Bilguun', role: '대표', lines: ['경희대학교 호텔관광학과 졸업'], photo: '/img/about/bilguun-field', widths: [360, 611], height: 764 },
         { name: '강톨가', en: 'M. Gantulga', role: '부대표', lines: ['울란바타르대학교 한국어학과 졸업'], photo: '/img/about/gantulga-city', widths: [360, 552], height: 690 },
