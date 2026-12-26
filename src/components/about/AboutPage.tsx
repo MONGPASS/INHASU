@@ -123,7 +123,13 @@ export function AboutPage({ compact }: { compact: boolean }) {
 
             <section className="dark">
                 <div className="col">
-                    <Head title={STORY.title} text={STORY.text} accent={STORY.accent} />
+                    <div className="head story">
+                        <h2 data-mo="">{lines(STORY.title, STORY.accent)}</h2>
+                        <div data-mo="" data-d="100">
+                            <strong className="years"><b className="num">{STORY.years}</b>{STORY.yearsText}</strong>
+                            <p>{STORY.text}</p>
+                        </div>
+                    </div>
                     <Film />
                     <dl className="board">
                         {BOARD.map((row, i) => (
