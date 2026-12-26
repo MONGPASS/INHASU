@@ -9,7 +9,7 @@ import './about.css';
 
 /**
  * 여행사 소개(/about, 2026-12-24 오너 요청). 머리·바닥은 Layout이 그리고 여기는 본문만 그린다.
- * 순서: 첫 화면(사진 3장) → 어떤 여행사인지·영상 → 행사·전시 연혁과 협업한 업체 → 만든 사람 → 선입견을 깨는 준비 → 여행지 → 문의·SNS(홈과 같은 부품).
+ * 순서: 첫 화면(사진 3장) → 어떤 여행사인지·영상 → 만든 사람(2026-12-26 오너 요청으로 영상 바로 아래) → 본사·대리점·여행지 → 행사·전시 연혁과 협업한 업체 → 선입견을 깨는 준비 → 여행지 → 문의·SNS(홈과 같은 부품).
  */
 function Photo({ photo, sizes, eager = false }: { photo: AboutPhoto; sizes: string; eager?: boolean }) {
     const file = (w: number) => `${photo.base}-${w}.webp`;
@@ -89,7 +89,7 @@ function Film() {
         <figure className="film" data-mo="">
             <div className="frame" ref={frame}>
                 {mode === 'photo' ? (
-                    <button type="button" className="still" onClick={() => setMode('loud')} aria-label={`${FILM.title} 영상 재생`}>
+                    <button type="button" className="still" onClick={() => setMode('loud')} aria-label="여행사 소개 영상 재생">
                         <Photo photo={FILM.photo} sizes="(min-width: 1120px) 1056px, 100vw" />
                         <span className="go">
                             <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.8v14.4L19.4 12z" /></svg>
@@ -126,11 +126,34 @@ export function AboutPage({ compact }: { compact: boolean }) {
                     <div className="head story">
                         <h2 data-mo="">{lines(STORY.title, STORY.accent)}</h2>
                         <div data-mo="" data-d="100">
-                            <strong className="years"><b className="num">{STORY.years}</b>{STORY.yearsText}</strong>
+                            <strong className="years"><b className="num">{STORY.years}</b><b>{STORY.yearsUnit}</b>{STORY.yearsText}</strong>
                             <p>{STORY.text}</p>
                         </div>
                     </div>
                     <Film />
+                </div>
+            </section>
+
+            <section className="people">
+                <div className="col">
+                    <Head title={PEOPLE.title} text={PEOPLE.text} />
+                    <ul>
+                        {PEOPLE.list.map((p, i) => (
+                            <li key={p.en} data-mo="" data-d={i * 90}>
+                                <img src={`${p.photo}-${p.widths[1]}.webp`} srcSet={p.widths.map((w) => `${p.photo}-${w}.webp ${w}w`).join(', ')} sizes="(min-width: 1024px) 336px, 112px" width={p.widths[1]} height={p.height} alt={`${p.role} ${p.name}`} loading="lazy" decoding="async" />
+                                <div>
+                                    <span className="role">{p.role}</span>
+                                    <h3>{p.name}<span className="en">{p.en}</span></h3>
+                                    {p.lines.map((line) => <p key={line}>{line}</p>)}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </section>
+
+            <section className="dark facts" aria-label="본사와 한국 대리점, 여행지">
+                <div className="col">
                     <dl className="board">
                         {BOARD.map((row, i) => (
                             <div key={row.label} data-mo="" data-d={i * 90}>
@@ -177,24 +200,6 @@ export function AboutPage({ compact }: { compact: boolean }) {
                     <h3 className="with" data-mo="">{EVENTS.partners}</h3>
                     <ul className="logos" data-mo="">
                         {PARTNERS.map((partner) => <li key={partner.name}><img src={partner.image} alt={partner.name} loading="lazy" decoding="async" /></li>)}
-                    </ul>
-                </div>
-            </section>
-
-            <section className="people">
-                <div className="col">
-                    <Head title={PEOPLE.title} text={PEOPLE.text} />
-                    <ul>
-                        {PEOPLE.list.map((p, i) => (
-                            <li key={p.en} data-mo="" data-d={i * 90}>
-                                <img src={`${p.photo}-${p.widths[1]}.webp`} srcSet={p.widths.map((w) => `${p.photo}-${w}.webp ${w}w`).join(', ')} sizes="(min-width: 1024px) 336px, 112px" width={p.widths[1]} height={p.height} alt={`${p.role} ${p.name}`} loading="lazy" decoding="async" />
-                                <div>
-                                    <span className="role">{p.role}</span>
-                                    <h3>{p.name}<span className="en">{p.en}</span></h3>
-                                    {p.lines.map((line) => <p key={line}>{line}</p>)}
-                                </div>
-                            </li>
-                        ))}
                     </ul>
                 </div>
             </section>

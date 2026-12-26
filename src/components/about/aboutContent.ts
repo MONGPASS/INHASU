@@ -24,18 +24,19 @@ export const HERO = {
 
 /** 양국 등록·10년 노하우 강조는 2026-12-24 오너가 정한 문구다(‘유일한’은 증명할 자료가 없어 뺐다). accent 줄만 민트로 칠한다. */
 export const STORY = {
-    title: ['한국과 몽골에', '모두 등록된 몽골 여행사'],
-    accent: '모두 등록된 몽골 여행사',
+    title: ['한국과 몽골에 모두', '등록된 몽골 전문 여행사'],
+    accent: '등록된 몽골 전문 여행사',
     /** 크게 보여 주는 숫자(2026-12-26 오너 요청). */
     years: '10',
-    yearsText: '년의 노하우',
+    yearsUnit: '년',
+    yearsText: '의 노하우',
     text: '2017년부터 쌓아 온 경험으로 여행은 물론 행사와 전시까지 운영해요. 상담부터 견적서와 일정표까지 모두 한국어로 도와드려요.',
 };
 
 export const FILM = {
     id: 'fUOV91BPbQU',
     photo: { base: '/img/about/film', widths: [720, 1280], alt: '해 질 녘 호수 위로 보이는 몽골리아 은하수 여행 로고' } as AboutPhoto,
-    title: '드론으로 담은 몽골 여행',
+    title: '2026년 은하수 투어의 생생한 현장을 담은 영상입니다',
     length: '2:15',
     url: 'https://www.youtube.com/watch?v=fUOV91BPbQU',
 };
