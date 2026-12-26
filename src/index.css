@@ -280,6 +280,8 @@ body:has([data-mw-actionbar]) .floating-line-btn {
 /* 상단 추천 검색어: 한 줄씩 위로 넘어간다 */
 @keyframes home-kw-roll { 0%, 14% { transform: translateY(0); } 17%, 31% { transform: translateY(-24px); } 34%, 48% { transform: translateY(-48px); } 51%, 65% { transform: translateY(-72px); } 68%, 82% { transform: translateY(-96px); } 85%, 100% { transform: translateY(-120px); } }
 .home-kw-track { animation: home-kw-roll 15s ease-in-out infinite; }
+/* 좁은 PC 창에서는 메뉴 글자가 잘리지 않게 보조 메뉴의 아이콘을 뺀다 */
+@media (max-width: 1199px) { .home-gnb-icon { display: none !important; } }
 .home-gnb { border-bottom: 3px solid transparent; }
 .home-gnb:hover, .home-gnb[aria-current="page"] { border-bottom-color: #12B28C; }
 .home-gnb-sub:hover, .home-gnb-sub:focus-visible { background: #F7F8FA; }

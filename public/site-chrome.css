@@ -30,7 +30,7 @@ html.sc-on .mw-header a, .sc-nav a, .sc-tabbar a, .sc-drawer a, html.sc-on .mw-f
 .sc-icons a:hover { color: var(--sc-mint-deep); }
 .sc-nav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,0.97); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--sc-200); font-family: var(--mw-font); color: var(--sc-900); }
 .sc-nav-in { max-width: 1120px; margin: 0 auto; padding: 0 32px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 32px; min-height: 56px; }
-.sc-nav nav { display: flex; align-items: center; gap: clamp(14px,2.2vw,32px); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.sc-nav nav { display: flex; align-items: center; gap: clamp(14px,calc(14px + (100vw - 1024px) * 0.08),28px); min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .sc-nav nav::-webkit-scrollbar { display: none; }
 .sc-nav nav.sc-sub { gap: 28px; flex-shrink: 0; }
 .sc-all { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0; border: 0; background: transparent; cursor: pointer; font-family: inherit; font-size: 16px; font-weight: 700; color: var(--sc-mint-deep); flex-shrink: 0; white-space: nowrap; }
@@ -42,6 +42,7 @@ html.sc-on .mw-header a, .sc-nav a, .sc-tabbar a, .sc-drawer a, html.sc-on .mw-f
 .sc-theme-menu a { position: relative; display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 8px; font-size: 15px; color: var(--sc-900); white-space: nowrap; }
 .sc-theme-menu a:hover, .sc-theme-menu a:focus-visible { background: var(--sc-100); }
 .sc-nav nav.sc-sub a svg { color: var(--sc-mint-deep); }
+@media (max-width: 1199px) { .sc-nav nav.sc-sub a svg { display: none; } }
 .sc-nav nav a.sc-promo::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--sc-mint); }
 .sc-mega { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border-bottom: 1px solid var(--sc-200); box-shadow: 0 20px 40px rgba(0,0,0,0.10); }
 .sc-mega[hidden], .sc-theme-menu[hidden], .sc-drawer[hidden], .sc-mo-search[hidden] { display: none !important; }

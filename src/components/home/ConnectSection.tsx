@@ -52,16 +52,17 @@ export function ContactCards({ compact = false, onNavigate }: { compact?: boolea
 
 /**
  * 협력 업체 로고 · 문의 카드 2장 · 몽골리아 은하수의 SNS 순서(디자인 ‘소셜·문의·협력 업체’ 2차에서 업체와 SNS 자리를 맞바꿈, 2026-11-25). PC·휴대폰 홈이 함께 쓴다.
+ * partners={false}: 로고 띠를 뺀다(여행사 소개는 로고를 본문에 따로 보여 준다).
  * compact(휴대폰): SNS 아이콘을 한 줄에, 문의 카드 두 장을 나란히 작게.
  * 주소가 없는 소셜 채널은 ‘준비 중’으로 보이고 눌리지 않는다(homeContent.ts의 SOCIAL_CHANNELS).
  */
-export function ConnectSection({ compact = false }: { compact?: boolean }) {
+export function ConnectSection({ compact = false, partners = true }: { compact?: boolean; partners?: boolean }) {
     const icon = compact ? 40 : 48;
 
     return (
-        <section aria-label="협력 업체 · 문의 · 소셜 채널" style={{ width: '100%', boxSizing: 'border-box', background: SD.white, color: SD.gray900, padding: compact ? '36px 0 40px' : '64px 0 72px' }}>
+        <section aria-label={partners ? '협력 업체 · 문의 · 소셜 채널' : '문의 · 소셜 채널'} style={{ width: '100%', boxSizing: 'border-box', background: SD.white, color: SD.gray900, padding: compact ? '36px 0 40px' : '64px 0 72px' }}>
             <div style={{ maxWidth: 1120, margin: '0 auto', padding: '0 20px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: compact ? 28 : 40 }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+                {partners && <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
                     <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, paddingBottom: compact ? 10 : 14, borderBottom: `1px solid ${SD.gray200}`, fontSize: compact ? 17 : 22, fontWeight: 700, color: SD.gray900 }}>
                         <img src={HOME_IMG.partnersIcon} alt="" width={compact ? 28 : 34} height={compact ? 30 : 36} style={{ width: compact ? 28 : 34, height: compact ? 30 : 36, objectFit: 'contain', flex: 'none' }} />은하수와 함께한 업체
                     </h2>
@@ -81,7 +82,7 @@ export function ConnectSection({ compact = false }: { compact?: boolean }) {
                             ))}
                         </div>
                     </div>
-                </div>
+                </div>}
 
                 <ContactCards compact={compact} />
 

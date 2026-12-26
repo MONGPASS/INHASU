@@ -1,0 +1,190 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ConnectSection } from '../home/ConnectSection';
+import { PARTNERS } from '../home/homeContent';
+import { useReveal } from '../product/commonDesign/motion';
+import { SIcon } from '../site-seed/seed';
+import { BOARD, CARE, EVENTS, FILM, HERO, PEOPLE, PLACES, STORY, type AboutPhoto } from './aboutContent';
+import './about.css';
+
+/**
+ * 여행사 소개(/about, 2026-12-24 오너 요청). 머리·바닥은 Layout이 그리고 여기는 본문만 그린다.
+ * 순서: 첫 화면(사진 3장) → 어떤 여행사인지·영상 → 행사·전시와 협업한 업체 → 만든 사람 → 직접 하는 준비 → 여행지 → 문의·SNS(홈과 같은 부품).
+ */
+function Photo({ photo, sizes, eager = false }: { photo: AboutPhoto; sizes: string; eager?: boolean }) {
+    const file = (w: number) => `${photo.base}-${w}.webp`;
+    return (
+        <img src={file(photo.widths[photo.widths.length - 1])} srcSet={photo.widths.map((w) => `${file(w)} ${w}w`).join(', ')} sizes={sizes} alt={photo.alt}
+            loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" style={photo.at ? { objectPosition: photo.at } : undefined} />
+    );
+}
+
+const lines = (list: string[], accent?: string) => list.map((line) => <span key={line} className={line === accent ? 'ln point' : 'ln'}>{line}</span>);
+
+function Head({ title, text, accent }: { title: string[]; text: ReactNode; accent?: string }) {
+    return (
+        <div className="head">
+            <h2 data-mo="">{lines(title, accent)}</h2>
+            <p data-mo="" data-d="100">{text}</p>
+        </div>
+    );
+}
+
+/** 첫 화면: 사진 3장이 6초마다 바뀐다. 아래 단추로 고르고, 단추에 손을 대고 있는 동안은 멈춘다. 둘째·셋째 사진은 2.5초 뒤에 받는다. */
+function Hero() {
+    const [at, setAt] = useState(0);
+    const [rest, setRest] = useState(false);
+    useEffect(() => {
+        const timer = window.setTimeout(() => setRest(true), 2500);
+        return () => window.clearTimeout(timer);
+    }, []);
+    return (
+        <section className="hero" aria-label="몽골리아 은하수">
+            {HERO.slides.map((slide, i) => (i === 0 || rest) && (
+                <div key={slide.en} className="slide" data-on={i === at || undefined} aria-hidden={i !== at}>
+                    <Photo photo={slide.photo} sizes="(max-aspect-ratio: 3/2) 150svh, 100vw" eager={i === 0} />
+                </div>
+            ))}
+            <div className="shade" />
+            <div className="col">
+                <h1>{lines(HERO.title)}</h1>
+                <p>{lines(HERO.text)}</p>
+                <div className="picks">
+                    {HERO.slides.map((slide, i) => (
+                        <button key={slide.en} type="button" aria-pressed={i === at} onClick={() => { setRest(true); setAt(i); }}>
+                            <span className="bar">{i === at && <i onAnimationEnd={() => setAt((at + 1) % HERO.slides.length)} />}</span>
+                            <b>{slide.label}</b>
+                            <span className="en">{slide.en}</span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/** 영상: 누르기 전에는 사진만 보이고, 누르면 그때 유튜브 재생기를 불러온다(첫 화면 속도). 사이트 전체의 no-referrer를 이 재생기에만 푼다(유튜브가 요구). */
+function Film() {
+    const [on, setOn] = useState(false);
+    return (
+        <figure className="film" data-mo="">
+            <div className="frame">
+                {on ? (
+                    <iframe src={`https://www.youtube-nocookie.com/embed/${FILM.id}?autoplay=1&rel=0&playsinline=1`} title={FILM.title} referrerPolicy="strict-origin-when-cross-origin"
+                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+                ) : (
+                    <button type="button" onClick={() => setOn(true)} aria-label={`${FILM.title} 영상 재생`}>
+                        <Photo photo={FILM.photo} sizes="(min-width: 1120px) 1056px, 100vw" />
+                        <span className="go">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.8v14.4L19.4 12z" /></svg>
+                        </span>
+                    </button>
+                )}
+            </div>
+            <figcaption>
+                <span>{FILM.title}<span className="num">{FILM.length}</span></span>
+                <a href={FILM.url} target="_blank" rel="noopener noreferrer">유튜브에서 보기<SIcon name="chevronRight" size={16} stroke={2} /></a>
+            </figcaption>
+        </figure>
+    );
+}
+
+export function AboutPage({ compact }: { compact: boolean }) {
+    const root = useRef<HTMLDivElement>(null);
+    useReveal(root);
+    return (
+        <div ref={root} className="mwab">
+            <Hero />
+
+            <section className="dark">
+                <div className="col">
+                    <Head title={STORY.title} text={STORY.text} accent={STORY.accent} />
+                    <Film />
+                    <dl className="board">
+                        {BOARD.map((row, i) => (
+                            <div key={row.label} data-mo="" data-d={i * 90}>
+                                <dt>{row.label}</dt>
+                                <dd className="place">{row.place}</dd>
+                                <dd className="what">{row.text}</dd>
+                                <dd className="act">
+                                    {row.link?.to && <Link to={row.link.to}>{row.link.label}<SIcon name="chevronRight" size={16} stroke={2} /></Link>}
+                                    {row.link?.href && <a href={row.link.href} target="_blank" rel="noopener noreferrer">{row.link.label}<SIcon name="chevronRight" size={16} stroke={2} /></a>}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
+            </section>
+
+            <section className="events">
+                <div className="col">
+                    <Head title={EVENTS.title} text={EVENTS.text} accent={EVENTS.accent} />
+                    <ul className="kinds">
+                        {EVENTS.list.map((item, i) => (
+                            <li key={item.title} data-mo="" data-d={i * 90}>
+                                <div className="pic"><Photo photo={item.photo} sizes="(min-width: 1024px) 350px, 100vw" /></div>
+                                <h3>{item.title}</h3>
+                                <p>{item.text}</p>
+                            </li>
+                        ))}
+                    </ul>
+                    <ul className="jobs" data-mo="">{EVENTS.items.map((item) => <li key={item}><SIcon name="checkMark" size={18} stroke={2} />{item}</li>)}</ul>
+                    <h3 className="with" data-mo="">{EVENTS.partners}</h3>
+                    <ul className="logos" data-mo="">
+                        {PARTNERS.map((partner) => <li key={partner.name}><img src={partner.image} alt={partner.name} loading="lazy" decoding="async" /></li>)}
+                    </ul>
+                </div>
+            </section>
+
+            <section className="people">
+                <div className="col">
+                    <Head title={PEOPLE.title} text={PEOPLE.text} />
+                    <ul>
+                        {PEOPLE.list.map((p, i) => (
+                            <li key={p.en} data-mo="" data-d={i * 90}>
+                                <img src={`${p.photo}-${p.widths[1]}.webp`} srcSet={p.widths.map((w) => `${p.photo}-${w}.webp ${w}w`).join(', ')} sizes="(min-width: 1024px) 336px, 112px" width={p.widths[1]} height={p.height} alt={`${p.role} ${p.name}`} loading="lazy" decoding="async" />
+                                <div>
+                                    <span className="role">{p.role}</span>
+                                    <h3>{p.name}<span className="en">{p.en}</span></h3>
+                                    {p.lines.map((line) => <p key={line}>{line}</p>)}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </section>
+
+            <section className="care">
+                <div className="col">
+                    <div className="side"><Head title={CARE.title} text={CARE.text} /></div>
+                    <ol>
+                        {CARE.list.map((item) => (
+                            <li key={item.name} data-mo="">
+                                <div className="pic"><Photo photo={item.photo} sizes="(min-width: 1024px) 600px, 100vw" /></div>
+                                <span className="role">{item.name}</span>
+                                <h3>{item.title}</h3>
+                                <p>{item.text}</p>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            </section>
+
+            <section className="places" aria-label="여행지">
+                {PLACES.map((place) => (
+                    <Link key={place.en} to={place.to}>
+                        <Photo photo={place.photo} sizes="(min-width: 1024px) 50vw, 100vw" />
+                        <span className="txt">
+                            <span className="en">{place.en}</span>
+                            <b>{place.name}</b>
+                            <span className="sub">{place.text}</span>
+                        </span>
+                        <span className="arrow"><SIcon name="arrowRight" size={20} stroke={2} /></span>
+                    </Link>
+                ))}
+            </section>
+
+            <ConnectSection compact={compact} partners={false} />
+        </div>
+    );
+}

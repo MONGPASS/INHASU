@@ -34,6 +34,7 @@ const SUPPORT: { label: string; path: string; icon: string; count?: boolean }[] 
     { label: '알림', path: '/mypage/notifications', icon: 'bell', count: true },
     { label: '자주 묻는 질문', path: '/faq', icon: 'questionCircle' },
     { label: '문의', path: '/contact', icon: 'mailBox' },
+    { label: '여행사 소개', path: '/about', icon: 'info' },
 ];
 
 const HIDDEN: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 };

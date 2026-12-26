@@ -1,0 +1,174 @@
+/* 여행사 소개(/about). 모든 규칙을 .mwab 아래에 둬 다른 화면에 번지지 않게 한다. 기본이 휴대폰, 1024px부터 PC(useIsDesktop과 같은 폭).
+   색은 사이트 Seed 은하수 판(site-seed/seed.tsx의 SD) 값만 쓴다. 숫자·영문은 Montserrat, 나머지는 Pretendard. */
+@font-face{font-family:"About Montserrat";src:url("/fonts/Montserrat-latin.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0020-007E}
+.mwab{
+  --ink:#212124; --ink2:#4d5159; --ink3:#868b94; --line:#eaebee; --soft:#f7f8fa; --mint:#36D1A7; --mint-text:#067661;
+  --num:"About Montserrat","Pretendard",sans-serif;
+  color:var(--ink);background:#fff;word-break:keep-all;letter-spacing:-0.02em}
+.mwab *{box-sizing:border-box}
+.mwab :is(h1,h2,h3,p,ul,ol,dl,dd,figure){margin:0;padding:0}
+.mwab :is(ul,ol){list-style:none}
+.mwab a{color:inherit;text-decoration:none}
+.mwab button{appearance:none;margin:0;padding:0;border:0;background:transparent;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
+.mwab :is(a,button):focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.mwab .ln{display:block}
+.mwab p{text-wrap:pretty}
+.mwab .head p{text-wrap:balance}
+.mwab .en,.mwab .num{font-family:var(--num);letter-spacing:0}
+.mwab .col{width:100%;max-width:1120px;margin:0 auto;padding:0 20px}
+.mwab h2{font-size:30px;line-height:1.3;font-weight:800;letter-spacing:-0.04em}
+.mwab h3{font-size:20px;line-height:1.4;font-weight:700;letter-spacing:-0.03em}
+.mwab .head{display:flex;flex-direction:column;gap:16px}
+.mwab .head p{font-size:16px;line-height:1.7;color:var(--ink2)}
+.mwab .role{display:block;font-size:14px;font-weight:700;color:var(--mint-text)}
+
+/* 1 첫 화면 */
+.mwab .hero{position:relative;height:min(calc(100svh - 170px),680px);min-height:520px;overflow:hidden;background:var(--ink);color:#fff;display:flex;align-items:flex-end}
+.mwab .slide{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease}
+.mwab .slide[data-on]{opacity:1}
+.mwab .slide img,.mwab .pic img,.mwab .places img,.mwab .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.mwab .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,23,26,.1) 0%,rgba(23,23,26,.28) 45%,rgba(23,23,26,.78) 100%)}
+.mwab .hero .col{position:relative;padding-bottom:28px}
+.mwab h1{font-size:42px;line-height:1.24;font-weight:800;letter-spacing:-0.045em}
+.mwab .hero p{margin-top:16px;font-size:16px;line-height:1.65;color:rgba(255,255,255,.88)}
+.mwab .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:36px}
+.mwab .picks button{display:flex;flex-direction:column;align-items:flex-start;min-height:64px;text-align:left;color:rgba(255,255,255,.72);transition:color .2s}
+.mwab .picks button[aria-pressed="true"],.mwab .picks button:hover{color:#fff}
+.mwab .bar{position:relative;display:block;width:100%;height:2px;margin-bottom:12px;background:rgba(255,255,255,.35);overflow:hidden}
+.mwab .bar i{position:absolute;inset:0;background:#fff;transform-origin:0 50%;animation:mwabFill 6s linear forwards}
+.mwab .picks:hover .bar i,.mwab .picks:focus-within .bar i{animation-play-state:paused}
+.mwab .picks b{font-size:13px;line-height:1.4;font-weight:700}
+.mwab .picks .en{font-size:12px;font-weight:500}
+@keyframes mwabFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* 2 어떤 여행사인지 · 영상 · 하는 일 */
+.mwab .dark{padding:72px 0;background:var(--ink);color:#fff}
+.mwab .dark .point{color:var(--mint)}
+.mwab .dark .head p{color:rgba(255,255,255,.76)}
+.mwab .film{margin:36px -20px 0}
+.mwab .frame{position:relative;aspect-ratio:16/9;overflow:hidden;background:#17171a}
+.mwab .frame iframe,.mwab .frame button{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.mwab .frame button img{transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.mwab .frame button:hover img{transform:scale(1.03)}
+.mwab .go{position:absolute;right:16px;bottom:16px;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--mint);color:#032B25}
+.mwab figcaption{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 20px 0;font-size:14px;color:rgba(255,255,255,.76)}
+.mwab figcaption .num{margin-left:10px}
+.mwab figcaption a,.mwab .board a{display:inline-flex;align-items:center;gap:2px;min-height:44px;font-weight:700;color:#fff;white-space:nowrap}
+.mwab :is(figcaption,.board) a:hover{color:var(--mint)}
+.mwab .board{margin-top:44px;border-top:1px solid rgba(255,255,255,.2)}
+.mwab .board>div{display:grid;gap:4px;padding:20px 0;border-bottom:1px solid rgba(255,255,255,.2)}
+.mwab .board dt{font-size:14px;color:rgba(255,255,255,.7)}
+.mwab .board .place{font-size:20px;font-weight:700}
+.mwab .board .what{font-size:15px;line-height:1.6;color:rgba(255,255,255,.84)}
+.mwab .board .act:empty{display:none}
+.mwab .board a{font-size:15px}
+
+/* 3 만든 사람 */
+.mwab .people{padding:80px 0}
+.mwab .people ul{display:grid;gap:24px;margin-top:36px}
+.mwab .people li{display:flex;align-items:center;gap:20px}
+.mwab .people img{flex:none;width:112px;height:140px;object-fit:cover;object-position:50% 12%;border-radius:12px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);border:1px solid var(--line)}
+.mwab .people h3{margin-top:4px}
+.mwab .people h3 .en{display:block;font-size:13px;font-weight:500;color:var(--ink3)}
+.mwab .people li p{margin-top:6px;font-size:14px;line-height:1.55;color:var(--ink2)}
+
+/* 4 직접 하는 준비 */
+.mwab .care{padding:80px 0;background:var(--soft)}
+.mwab .care ol{display:grid;gap:48px;margin-top:36px}
+.mwab .pic{position:relative;aspect-ratio:3/2;border-radius:16px;overflow:hidden;background:var(--line)}
+.mwab .care .role{margin-top:20px}
+.mwab .care h3{margin-top:4px}
+.mwab .care li p{margin-top:8px;font-size:16px;line-height:1.7;color:var(--ink2)}
+
+/* 5 여행지 */
+.mwab .places{display:grid;gap:2px;background:#fff}
+.mwab .places a{position:relative;height:300px;overflow:hidden;color:#fff;background:var(--ink)}
+.mwab .places a:focus-visible{outline-offset:-3px}
+.mwab .places img{transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.mwab .places a:hover img{transform:scale(1.04)}
+.mwab .places a::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,23,26,0) 35%,rgba(23,23,26,.72) 100%)}
+.mwab .txt{position:absolute;z-index:1;left:20px;right:76px;bottom:22px;display:flex;flex-direction:column}
+.mwab .txt .en{font-size:14px;font-weight:600}
+.mwab .txt b{font-size:30px;line-height:1.3;font-weight:800;letter-spacing:-0.04em}
+.mwab .txt .sub{margin-top:4px;font-size:14px;color:rgba(255,255,255,.88)}
+.mwab .arrow{position:absolute;z-index:1;right:20px;bottom:24px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
+.mwab .places a:hover .arrow{background:#fff;color:var(--ink)}
+
+/* 행사·전시와 협업한 업체 */
+.mwab .events{padding:80px 0;background:#fff}
+.mwab .events .point{color:var(--mint-text)}
+.mwab .kinds{display:grid;gap:36px;margin-top:36px}
+.mwab .kinds h3{margin-top:18px}
+.mwab .kinds p{margin-top:6px;font-size:15px;line-height:1.65;color:var(--ink2)}
+.mwab .jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:40px;padding:22px 20px;border-radius:12px;background:var(--soft)}
+.mwab .jobs li{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.mwab .jobs svg{color:var(--mint-text)}
+.mwab .with{margin-top:56px;text-align:center}
+.mwab .logos{display:flex;flex-wrap:wrap;justify-content:center;gap:28px 0;margin-top:28px}
+.mwab .logos li{flex:0 0 33.333%;display:flex;align-items:center;justify-content:center;height:40px;padding:0 10px}
+.mwab .logos img{display:block;max-width:100%;max-height:36px;object-fit:contain}
+
+/* 떠오르기: motion.ts의 useReveal이 data-motion·data-in을 붙인다. 움직임을 끈 기기에서는 처음부터 다 보인다. */
+.mwab[data-motion] [data-mo]{opacity:0;transform:translateY(24px)}
+.mwab[data-motion] [data-mo][data-in]{opacity:1;transform:none;transition:opacity .7s ease var(--mo-delay,0ms),transform .8s cubic-bezier(.2,.7,.2,1) var(--mo-delay,0ms)}
+
+@media (min-width:1024px){
+  .mwab .col{padding:0 32px}
+  .mwab h2{font-size:48px;line-height:1.25}
+  .mwab h3{font-size:26px}
+  .mwab .head{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:48px}
+  .mwab .head p{max-width:420px;font-size:17px}
+  .mwab .hero{height:calc(100svh - 141px);min-height:600px;max-height:860px}
+  .mwab .hero .col{padding-bottom:40px}
+  .mwab h1{font-size:72px;line-height:1.18}
+  .mwab .hero p{margin-top:20px;font-size:18px}
+  .mwab .picks{gap:28px;margin-top:64px}
+  .mwab .picks b{font-size:16px}
+  .mwab .picks .en{font-size:14px}
+  .mwab .dark{padding:128px 0 120px}
+  .mwab .film{margin:64px 0 0}
+  .mwab .frame{border-radius:20px}
+  .mwab .go{right:32px;bottom:32px;width:80px;height:80px}
+  .mwab .go svg{width:34px;height:34px}
+  .mwab figcaption{padding:10px 0 0;font-size:16px}
+  .mwab .board{margin-top:72px}
+  .mwab .board>div{grid-template-columns:160px 200px 1fr auto;align-items:center;gap:24px;min-height:88px;padding:0}
+  .mwab .board dt,.mwab .board .what,.mwab .board a{font-size:16px}
+  .mwab .board .place{font-size:22px}
+  .mwab .people{padding:136px 0}
+  .mwab .people ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:64px}
+  .mwab .people li{display:block}
+  .mwab .people img{width:100%;height:auto;aspect-ratio:4/5;border-radius:16px;object-position:50% 0}
+  .mwab .people li>div{margin-top:20px}
+  .mwab .people h3 .en{display:inline;margin-left:8px;font-size:16px}
+  .mwab .people li p{font-size:16px}
+  .mwab .care{padding:136px 0}
+  .mwab .care .col{display:grid;grid-template-columns:380px minmax(0,600px);justify-content:space-between}
+  .mwab .care .side{position:sticky;top:120px;align-self:start}
+  .mwab .care .head{flex-direction:column;align-items:flex-start;gap:20px}
+  .mwab .care h2{font-size:42px}
+  .mwab .care ol{gap:88px;margin-top:0}
+  .mwab .care .role{margin-top:28px;font-size:16px}
+  .mwab .care li p{font-size:17px}
+  .mwab .places{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mwab .places a{height:min(46vw,720px)}
+  .mwab .txt{left:40px;bottom:40px;right:100px}
+  .mwab .txt .en{font-size:18px}
+  .mwab .txt b{font-size:44px}
+  .mwab .txt .sub{font-size:16px}
+  .mwab .arrow{right:40px;bottom:44px;width:52px;height:52px}
+  .mwab .events{padding:136px 0}
+  .mwab .kinds{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:64px}
+  .mwab .kinds h3{margin-top:22px;font-size:22px}
+  .mwab .kinds p{font-size:16px}
+  .mwab .jobs{grid-template-columns:repeat(6,auto);justify-content:space-between;margin-top:56px;padding:26px 32px}
+  .mwab .jobs li{font-size:16px}
+  .mwab .with{margin-top:88px;font-size:22px}
+  .mwab .logos{gap:44px 0;margin-top:40px}
+  .mwab .logos li{flex-basis:20%;height:52px;padding:0 20px}
+  .mwab .logos img{max-height:48px}
+}
+@media (prefers-reduced-motion:reduce){
+  .mwab .bar i{animation:none}
+  .mwab .slide,.mwab img{transition:none}
+}

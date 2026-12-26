@@ -65,6 +65,7 @@ const NAV_ROW: { label: string; path: string; match: (p: string) => boolean; dot
     { label: '여행 가이드', path: '/travel-guide', match: (p) => isGuidePath(p) },
     { label: '맞춤 견적', path: '/custom-estimate/intro', match: (p) => p.startsWith('/custom-estimate') },
     { label: '여행 기획전', path: '/promotions', match: (p) => p.startsWith('/promotions'), dot: true },
+    { label: '여행사 소개', path: '/about', match: (p) => p === '/about' },
 ];
 
 interface SearchProduct {
