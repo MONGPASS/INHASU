@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TrafficError, buildTrafficData, buildTrafficWeek, classifyTrafficSource, isTrafficPeriod, readTraffic, resetTrafficTokenCache, signServiceAccountJwt, trafficReportRequest } from '../functions/lib/ga4Traffic.ts';
+import { TrafficError, buildTrafficData, buildTrafficSites, isTrafficPeriod, readTraffic, resetTrafficTokenCache, signServiceAccountJwt, trafficReportRequest, trafficSitesRequest, trafficSourceName } from '../functions/lib/ga4Traffic.ts';
 import { trafficKpis, trafficRows } from '../src/utils/adminTraffic.ts';
 import { analyticsPageLocation, isTrackedPath } from '../src/utils/analytics.ts';
 
@@ -22,14 +22,15 @@ const gaReports = () => [
     ] },
 ];
 
-test('GA 유입 출처를 대시보드 9개 채널로 나누고 utm 출처도 인식한다', () => {
+test('GA 유입 출처를 실제 사이트·앱 이름으로 보여 주고 기타로 묶지 않는다', () => {
     const cases = [['m.search.naver.com', 'referral', '네이버 검색'], ['naver', 'organic', '네이버 검색'], ['blog.naver.com', 'referral', '네이버 블로그'],
-        ['naver_blog', 'social', '네이버 블로그'], ['l.instagram.com', 'referral', '인스타그램'], ['instagram', 'social', '인스타그램'],
-        ['google', 'organic', '구글 검색'], ['m.youtube.com', 'referral', '유튜브'], ['youtube', 'video', '유튜브'], ['kakao', 'social', '카카오톡 채널'],
-        ['pf.kakao.com', 'referral', '카카오톡 채널'], ['(direct)', '(none)', '직접 방문'], ['bing', 'organic', '기타·추천'], ['', '', '기타·추천'],
-        ['facebook', 'social', '페이스북'], ['m.facebook.com', 'referral', '페이스북'], ['l.facebook.com', 'referral', '페이스북'],
-        ['lm.facebook.com', 'referral', '페이스북'], ['fb', 'social', '페이스북']];
-    for (const [source, medium, channel] of cases) assert.equal(classifyTrafficSource(source, medium), channel, `${source}/${medium}`);
+        ['naver_blog', 'social', '네이버 블로그'], ['cafe.naver.com', 'referral', '네이버 카페'], ['l.instagram.com', 'referral', '인스타그램'], ['ig', 'social', '인스타그램'],
+        ['google', 'organic', '구글 검색'], ['google', 'cpc', '구글 광고'], ['gemini.google.com', 'referral', '제미나이'], ['m.youtube.com', 'referral', '유튜브'],
+        ['pf.kakao.com', 'referral', '카카오톡 채널'], ['(direct)', '(none)', '직접 방문'], ['bing', 'organic', '빙 검색'], ['', '', '출처 확인 안 됨'], ['(not set)', '(not set)', '출처 확인 안 됨'],
+        ['facebook', 'social', '페이스북'], ['lm.facebook.com', 'referral', '페이스북'], ['fb', 'paid', '페이스북 광고'],
+        ['mongoliasky.co.kr', 'referral', '구 홈페이지'], ['chatgpt.com', 'ai-assistant', '챗GPT'], ['creatorlink.net', 'referral', '크리에이터링크'],
+        ['www.example-travel.kr', 'referral', 'example-travel.kr']];
+    for (const [source, medium, name] of cases) assert.equal(trafficSourceName(source, medium), name, `${source}/${medium}`);
 });
 
 test('GA 일괄 보고서를 채널별 방문·문의와 이전 기간 합계로 정리한다', () => {
@@ -37,14 +38,13 @@ test('GA 일괄 보고서를 채널별 방문·문의와 이전 기간 합계로
     assert.deepEqual(data.current, { visitors: 900, sessions: 1000, pageViews: 3400, leads: 12 });
     assert.deepEqual(data.previous, { visitors: 800, sessions: 950, pageViews: 3000, leads: 9 });
     const byName = Object.fromEntries(data.channels.map(channel => [channel.name, channel]));
-    assert.equal(data.channels.length, 9);
     assert.deepEqual(byName['네이버 검색'], { name: '네이버 검색', sessions: 400, leads: 8 });
     assert.deepEqual(byName['카카오톡 채널'], { name: '카카오톡 채널', sessions: 50, leads: 4 });
-    assert.equal(byName['기타·추천'].sessions, 10);
+    assert.equal(byName['빙 검색'].sessions, 10);
     assert.equal(byName['유튜브'].leads, 0);
 
     const rows = trafficRows(data);
-    assert.deepEqual(rows.map(r => r.name), ['네이버 검색', '네이버 블로그', '인스타그램', '구글 검색', '카카오톡 채널', '직접 방문', '유튜브', '기타·추천']);
+    assert.deepEqual(rows.map(r => r.name), ['네이버 검색', '네이버 블로그', '인스타그램', '구글 검색', '카카오톡 채널', '직접 방문', '유튜브', '빙 검색']);
     assert.equal(rows[0].cvr, 2);
     assert.equal(rows.find(r => r.name === '유튜브').cvr, 0);
     const kpis = Object.fromEntries(trafficKpis(data).map(k => [k.label, k]));
@@ -59,12 +59,12 @@ test('GA 일괄 보고서를 채널별 방문·문의와 이전 기간 합계로
     assert.equal(trafficKpis(empty)[0].delta, '');
 });
 
-test('페이스북 유입과 문의는 기타·추천에 섞지 않고 별도 채널로 집계한다', () => {
+test('페이스북 유입과 문의는 한 이름으로 모아 집계한다', () => {
     const reports = [{}, { rows: [row(['l.facebook.com', 'referral'], [60]), row(['facebook', 'social'], [15]), row(['bing', 'organic'], [5])] },
         { dimensionHeaders: [{ name: 'sessionSource' }, { name: 'sessionMedium' }, { name: 'dateRange' }], rows: [row(['facebook', 'social', 'date_range_0'], [3])] }];
     const byName = Object.fromEntries(buildTrafficData('7d', reports, '2026-10-21T01:00:00.000Z').channels.map(channel => [channel.name, channel]));
     assert.deepEqual(byName['페이스북'], { name: '페이스북', sessions: 75, leads: 3 });
-    assert.deepEqual(byName['기타·추천'], { name: '기타·추천', sessions: 5, leads: 0 });
+    assert.deepEqual(byName['빙 검색'], { name: '빙 검색', sessions: 5, leads: 0 });
 });
 
 test('서비스 계정 JWT는 RS256으로 서명되고 GA 읽기 전용 범위만 요청한다', async () => {
@@ -77,13 +77,13 @@ test('서비스 계정 JWT는 RS256으로 서명되고 GA 읽기 전용 범위�
     assert.ok(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', keys.publicKey, Buffer.from(signature, 'base64url'), new TextEncoder().encode(`${header}.${claims}`)));
 });
 
-function fakeGoogle({ reportStatus = 200, weekOk = true } = {}) {
+function fakeGoogle({ reportStatus = 200, sitesOk = true } = {}) {
     const calls = [];
     const fetcher = async (url, init) => {
         calls.push({ url, body: init.body });
         if (String(url).includes('oauth2')) return Response.json({ access_token: 'token-1', expires_in: 3600 });
         if (reportStatus !== 200) return Response.json({ error: { status: 'PERMISSION_DENIED' } }, { status: reportStatus });
-        if (String(url).endsWith(':runReport')) return weekOk ? Response.json({ rows: [row(['20261020'], [7])], metadata: { timeZone: 'Asia/Seoul' } }) : Response.json({}, { status: 500 });
+        if (init.body.includes('"date"')) return sitesOk ? Response.json({ reports: [{ rows: [row(['20261020', 'mongolia-milkyway.com'], [7])] }, { rows: [] }] }) : Response.json({}, { status: 500 });
         return Response.json({ reports: gaReports() });
     };
     return { calls, fetcher };
@@ -103,11 +103,11 @@ test('GA4를 읽고 토큰을 재사용하며 권한 오류는 원인을 알려 
     const data = await readTraffic(env, '30d', google.fetcher, now);
     assert.equal(data.configured, true);
     assert.equal(data.current.leads, 12);
-    assert.deepEqual(data.week.at(-2), { date: '2026-10-20', sessions: 7 });
+    assert.deepEqual(data.sites.at(-2), { date: '2026-10-20', newSite: { visitors: 7, sessions: 0, sources: [] }, oldSite: null });
     const report = google.calls.find(call => call.url.includes('batchRunReports'));
     assert.equal(report.url, 'https://analyticsdata.googleapis.com/v1beta/properties/519854094:batchRunReports');
     assert.deepEqual(JSON.parse(report.body), trafficReportRequest('30d'));
-    assert.match(JSON.parse(report.body).requests[2].dimensionFilter.filter.stringFilter.value, /^generate_lead$/);
+    assert.match(JSON.parse(report.body).requests[2].dimensionFilter.andGroup.expressions[1].filter.stringFilter.value, /^generate_lead$/);
 
     await readTraffic(env, 'today', google.fetcher, now + 60_000);
     assert.equal(google.calls.filter(call => call.url.includes('oauth2')).length, 1, 'access token is reused until it nears expiry');
@@ -151,14 +151,30 @@ test('전날 비교는 고른 기간과 관계없이 하루가 끝난 어제와 
     assert.equal(buildTrafficData('30d', gaReports(), '').daily, undefined, '비교 자료가 없으면 0으로 꾸미지 않는다');
 });
 
-test('요일별 유입은 오늘까지 7일을 빠짐없이 채우고, 그 조회만 실패하면 나머지는 그대로 보여 준다', async () => {
+test('새·구 홈페이지를 날짜마다 나누고, 구 홈페이지는 재기 시작한 날부터만 숫자를 둔다', async () => {
     const now = Date.parse('2026-12-24T01:00:00Z');
-    const report = timeZone => ({ rows: [row(['20261223'], [36]), row(['20261220'], [5])], metadata: { timeZone } });
-    const week = buildTrafficWeek(report('Asia/Seoul'), now);
-    assert.deepEqual(week.map(day => day.date.slice(8)), ['18', '19', '20', '21', '22', '23', '24']);
-    assert.deepEqual(week.map(day => day.sessions), [0, 0, 5, 0, 0, 36, 0]);
-    assert.equal(buildTrafficWeek(report('America/Los_Angeles'), now).at(-1).date, '2026-12-23', 'GA 속성의 오늘로 끝난다');
-    const data = await readTraffic(env, '30d', fakeGoogle({ weekOk: false }).fetcher, now);
+    const reports = timeZone => [
+        { metadata: { timeZone }, rows: [row(['20261223', 'mongolia-milkyway.com'], [16]), row(['20261223', 'www.mongoliasky.co.kr'], [40]), row(['20261220', 'mongolia-milkyway.com'], [3])] },
+        { metadata: { timeZone }, rows: [
+            row(['20261223', 'mongolia-milkyway.com', 'mongoliasky.co.kr', 'referral'], [24]), row(['20261223', 'mongolia-milkyway.com', '(direct)', '(none)'], [12]),
+            row(['20261223', 'www.mongoliasky.co.kr', 'naver', 'organic'], [30]), row(['20261223', 'mongoliasky.co.kr', 'm.search.naver.com', 'referral'], [5]),
+            row(['20261220', 'mongolia-milkyway.com', 'google', 'organic'], [5]),
+        ] },
+    ];
+    const sites = buildTrafficSites(reports('Asia/Seoul'), now);
+    assert.equal(sites.length, 14);
+    assert.deepEqual([sites[0].date, sites.at(-1).date], ['2026-12-11', '2026-12-24']);
+    assert.deepEqual(sites.at(-2), { date: '2026-12-23',
+        newSite: { visitors: 16, sessions: 36, sources: [{ name: '구 홈페이지', sessions: 24 }, { name: '직접 방문', sessions: 12 }] },
+        oldSite: { visitors: 40, sessions: 35, sources: [{ name: '네이버 검색', sessions: 35 }] } });
+    assert.equal(sites.at(-3).oldSite, null, '재기 전 날은 0이 아니다');
+    assert.deepEqual(sites.at(-1).oldSite, { visitors: 0, sessions: 0, sources: [] });
+    assert.equal(sites.at(-5).newSite.sessions, 5);
+    assert.equal(buildTrafficSites(reports('America/Los_Angeles'), now).at(-1).date, '2026-12-23', 'GA 속성의 오늘로 끝난다');
+    assert.ok(trafficSitesRequest().requests.length <= 5);
+    for (const request of trafficReportRequest('7d').requests) assert.match(JSON.stringify(request.dimensionFilter), /"notExpression".*mongoliasky/, '유입 경로 합계에 구 홈페이지 방문을 섞지 않는다');
+
+    const data = await readTraffic(env, '30d', fakeGoogle({ sitesOk: false }).fetcher, now);
     assert.equal(data.current.visitors, 900);
-    assert.equal(data.week, undefined);
+    assert.equal(data.sites, undefined);
 });

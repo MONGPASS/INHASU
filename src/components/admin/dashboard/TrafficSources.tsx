@@ -74,7 +74,7 @@ function WeekChart({ week }: { week: { date: string; sessions: number }[] }) {
     </div>;
 }
 
-/** 유입 경로 카드(디자인 시안 A): 고른 기간의 방문자 · 채널 비중 막대 · 상위 채널 4개. 기간은 오른쪽 위 고르기 메뉴. */
+/** 유입 경로 카드(디자인 시안 A): 고른 기간의 방문자 · 채널 비중 막대 · 유입 경로 7개. 기간은 오른쪽 위 고르기 메뉴. */
 export function TrafficSources({ load, retry, period, setPeriod }: AdminTraffic) {
     const data = trafficReady(load);
     const rows = data ? trafficRows(data) : [];
@@ -85,8 +85,8 @@ export function TrafficSources({ load, retry, period, setPeriod }: AdminTraffic)
     return <section className={styles.card} id="dashboard-traffic" aria-labelledby="dashboard-traffic-title" aria-busy={load.status === 'loading'}>
         <div className={styles.head}>
             <h2 id="dashboard-traffic-title" className={styles.title}>유입 경로</h2>
-            <span className={styles.info} role="img" aria-label="GA4 기준. 방문은 세션 수, 문의는 접수가 확인된 견적 요청입니다. 오늘 자료는 GA 반영까지 몇 시간 걸릴 수 있습니다."
-                title="GA4 기준 · 방문은 세션 수 · 오늘 자료는 GA 반영까지 몇 시간 걸릴 수 있습니다"><IconInfo /></span>
+            <span className={styles.info} role="img" aria-label="새 홈페이지, GA4 기준. 방문은 세션 수, 직접 방문은 주소를 바로 열었거나 앱에서 눌러 출처가 남지 않은 방문, 문의는 접수가 확인된 견적 요청입니다. 오늘 자료는 GA 반영까지 몇 시간 걸릴 수 있습니다."
+                title="새 홈페이지 · GA4 기준 · 방문은 세션 수 · 직접 방문은 주소를 바로 열었거나 앱에서 눌러 출처가 남지 않은 방문 · 오늘 자료는 GA 반영까지 몇 시간 걸릴 수 있습니다"><IconInfo /></span>
             {/* 기간 고르기: 우리 고르기 메뉴(바깥 누르기·Esc로 닫힘). 고른 기간은 이름 앞 체크로 보인다 */}
             <div className={styles.period}>
                 <AdminMenu label="유입 경로 기간"
@@ -129,7 +129,7 @@ export function TrafficSources({ load, retry, period, setPeriod }: AdminTraffic)
             </div>}
             {!!rows.length && data.daily && <div className={styles.rowHead} aria-hidden="true"><span>{trafficPeriodLabel(period)} 방문</span><span title="어제 방문을 그제와 비교한 수">어제(전날 대비)</span></div>}
             <ul className={styles.list}>
-                {rows.slice(0, 4).map((row, index) => <li key={row.name} className={styles.row}>
+                {rows.slice(0, 7).map((row, index) => <li key={row.name} className={styles.row}>
                     <span className={`${styles.dot} ${tone(index)}`} aria-hidden="true" />
                     <span className={styles.name}>{row.name}</span>
                     <span className={styles.share}>{Math.round(row.share)}%</span>
@@ -138,7 +138,8 @@ export function TrafficSources({ load, retry, period, setPeriod }: AdminTraffic)
                         <DayChange days={data.daily.channels[row.name] ?? [0, 0]} unit="" /></span>}
                 </li>)}
             </ul>
-            {data.week && <WeekChart week={data.week} />}
+            {rows.length > 7 && <p className={styles.rest}>그 밖 {rows.length - 7}곳 {numbers.format(rows.slice(7).reduce((sum, row) => sum + row.sessions, 0))}회</p>}
+            {data.sites && <WeekChart week={data.sites.slice(-7).map(day => ({ date: day.date, sessions: day.newSite.sessions }))} />}
             {!rows.length && <p className={styles.state}>{trafficPeriodLabel(period)}에 수집된 방문이 없습니다.</p>}
         </>}
     </section>;

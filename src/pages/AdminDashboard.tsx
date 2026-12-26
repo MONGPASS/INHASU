@@ -6,6 +6,7 @@ import {
     IconDocumentText, IconFlight, IconHome, IconPencil, IconRefresh,
 } from '../components/admin/ui';
 import { useAdminWorkspace } from '../components/admin/AdminWorkspaceContext';
+import { SiteTraffic } from '../components/admin/dashboard/SiteTraffic';
 import { TrafficSources, useAdminTraffic, type AdminTraffic } from '../components/admin/dashboard/TrafficSources';
 import { PerformancePanel, performanceUntil, useAdminPerformance, type AdminPerformance } from '../components/admin/dashboard/PerformancePanel';
 import { performanceSum } from '../utils/adminPerformance';
@@ -193,6 +194,7 @@ export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO
             </section>
             <TrafficSources {...traffic} />
         </div>
+        <SiteTraffic load={traffic.load} />
 
         <div className={styles.pair}>
             <section className={styles.card} aria-labelledby="dashboard-recent-title">

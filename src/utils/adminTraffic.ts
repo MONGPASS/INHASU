@@ -1,4 +1,4 @@
-import type { AdminTrafficChannel, AdminTrafficData, AdminTrafficTotals } from '../types/adminTraffic';
+import type { AdminTrafficData, AdminTrafficTotals } from '../types/adminTraffic';
 
 const numbers = new Intl.NumberFormat('ko-KR');
 const rate = (totals: AdminTrafficTotals) => totals.sessions ? totals.leads / totals.sessions * 100 : null;
@@ -26,7 +26,7 @@ export function trafficKpis(data: Extract<AdminTrafficData, { configured: true }
     ];
 }
 
-export interface TrafficRow { name: AdminTrafficChannel; sessions: number; leads: number; share: number; cvr: number | null }
+export interface TrafficRow { name: string; sessions: number; leads: number; share: number; cvr: number | null }
 /** Channels with traffic, largest first; channels without a visit or lead are left out. */
 export function trafficRows(data: Extract<AdminTrafficData, { configured: true }>): TrafficRow[] {
     const total = data.channels.reduce((sum, channel) => sum + channel.sessions, 0);
