@@ -296,3 +296,40 @@ for (const [device, filename, spotsVariable] of [
         assert.ok(!render({ source: 'quote' })(day, 0).includes('10.21'), 'legacy quote renderer is unchanged');
     });
 }
+
+test('확정일정표의 숙소는 지역별 기준의 종류로 보이고 배정한 숙소 이름은 남는다', () => {
+    const day = (title, accommodation, accommodationType = '', items = []) => [
+        { type: 'dayInfo', content: { title, accommodation, accommodationType, accommodationImages: ['/img/stay.jpg'] } },
+        ...items.map(([t, description = '']) => ({ type: 'timeline', content: { title: t, description } }))];
+    const tour = { package_type: 'full', itinerary_blocks: JSON.stringify([
+        ...day('에르덴트', '4성급 호텔 2인1실', '', [['호텔 체크인(4성급, 2인1실)', '울란바타르 시내 호텔에서 여독을 푸는 시간']]),
+        ...day('에르덴트 · 홉스골', '일반게르 4인1실'),
+        ...day('울란바타르', '3성급 호텔', '', [['호텔체크인', '울란바타르 시내 호텔에서 여독을 푸는 시간']]),
+        ...day('어디인지 모르는 곳', '이름만 있는 숙소'),
+    ]) };
+    const build = (r = {}, extra = {}) => { const row = { ...reservation, ...r };
+        return buildProductQuote({ reservation: row, product: tour, days: mergeProductDays(row, null, tour), assignmentsVisible: false, ...extra }); };
+    const q = build();
+    assert.deepEqual(q.days.map(d => d.stay), [{ name: '3성급 호텔', tags: [] }, { name: '고급게르', tags: [] }, { name: '4성급 호텔', tags: [] }, { name: '이름만 있는 숙소', tags: [] }]);
+    assert.deepEqual(q.days[0].items, ['호텔 체크인(3성급, 2인1실)']);
+    assert.equal(q.detailDays[0].activities[0].description, '에르덴트 시내 호텔에서 여독을 푸는 시간');
+    assert.equal(q.detailDays[2].activities[0].description, '울란바타르 시내 호텔에서 여독을 푸는 시간');
+    assert.equal(q.detailDays[1].accommodation, null, '다른 등급의 숙소 사진은 보여 주지 않는다');
+    assert.deepEqual(q.detailDays[0].accommodation.images, ['/img/stay.jpg']);
+
+    // 실제 배정: 등급은 배정한 값 그대로, 이름은 종류 아래에
+    const daily_accommodations = JSON.stringify([{ day: 1, accommodation: { name: '셀렝게 호텔', type: '4성급호텔', address: '에르데네트 1길' } }, { day: 2, accommodation: { name: '하트갈 캠프', type: '일반 게르' } }]);
+    const shown = build({ daily_accommodations }, { assignmentsVisible: true });
+    assert.deepEqual(shown.days.slice(0, 2).map(d => d.stay), [{ name: '4성급 호텔', tags: ['셀렝게 호텔'] }, { name: '일반게르', tags: ['하트갈 캠프'] }]);
+    assert.equal(shown.booking.assign.lodges[0].name, '셀렝게 호텔');
+    assert.equal(shown.booking.assign.lodges[0].address, '에르데네트 1길');
+
+    // 고객 일정에 따로 적은 숙소 이름도 남기고, 저장 자료와 발송 이력 비교값은 그대로다
+    const document_content = JSON.stringify({ days: [{ day: 1, title: '울란바타르', accommodation: { name: '샹그릴라 호텔' }, items: ['호텔 체크인(3성급)'] }] });
+    const custom = build({ document_content });
+    assert.deepEqual(custom.days[0].stay, { name: '4성급 호텔', tags: ['샹그릴라 호텔'] });
+    assert.deepEqual(custom.days[0].items, ['호텔 체크인(4성급)']);
+    assert.equal(build({ document_content }, { savedStay: true }).days[0].stay.name, '샹그릴라 호텔');
+    // 계약 패키지가 상품 구분보다 먼저다
+    assert.equal(build({ admin_operations: '{"contractPackageType":"value"}' }).days[2].stay.name, '3성급 호텔');
+});

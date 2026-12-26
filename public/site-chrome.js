@@ -7,20 +7,20 @@
   "use strict";
   var KAKAO = "https://pf.kakao.com/_BSLaxl";
   var LOGO = "/img/brand/site-logo.webp";
-  var NAV = [["은하수 투어", "/products"], ["동행 찾기", "/travel-mates"], ["여행 후기", "/reviews"], ["여행 가이드", "/travel-guide"], ["맞춤 견적", "/custom-estimate/intro"]];
+  var NAV = [["은하수 투어", "/products"], ["동행 찾기", "/travel-mates"], ["여행 후기", "/reviews"], ["여행 가이드", "/travel-guide"], ["맞춤 견적", "/custom-estimate/intro"], ["여행사 소개", "/about"]];
   var SUB = [["여행 기획전", "/promotions"], ["고객센터", "/faq"]];
   // 테마 소개 페이지 6개(src/constants/themePages.ts의 THEME_LINKS) — 상단 ‘여행지별상품’·전체 메뉴·바닥이 함께 쓴다
   var THEME_LINKS = [["홉스골 투어", "/category/khuvsgul"], ["고비사막 투어", "/category/gobi"], ["중앙몽골 투어", "/category/central"], ["승마 여행", "/category/horse-riding-tour"], ["트레킹 여행", "/category/trekking"], ["기업·단체 여행", "/category/corporate"]];
   var MENU = [
     ["은하수 투어", [["전체 투어", "/products"], ["맞춤 견적", "/custom-estimate"]]],
     ["여행지별상품", THEME_LINKS],
-    ["여행 정보", [["여행 기획전", "/promotions"], ["여행 가이드", "/travel-guide"], ["여행 후기", "/reviews"], ["동행 찾기", "/travel-mates"], ["회사 소개", "/about"]]],
+    ["여행 정보", [["여행 기획전", "/promotions"], ["여행 가이드", "/travel-guide"], ["여행 후기", "/reviews"], ["동행 찾기", "/travel-mates"], ["여행사 소개", "/about"]]],
     ["고객 지원", [["맞춤 견적", "/custom-estimate"], ["예약 내역 확인", "/mypage/reservations"], ["자주 묻는 질문 (FAQ)", "/faq"], ["문의", KAKAO + "/chat"]]],
   ];
   var FOOT = [
     ["여행 상품", [["몽골 여행 가이드", "/travel-guide"], ["투어 상품 목록", "/products"]].concat(THEME_LINKS)],
     ["예약·이용", [["맞춤 견적 요청", "/custom-estimate"], ["동행 찾기", "/travel-mates"], ["예약 안내", "/booking-flow"], ["예약 내역 확인", "/mypage/reservations"]]],
-    ["회사", [["회사 소개", "/about"], ["여행 후기", "/reviews"], ["자주 묻는 질문", "/faq"], ["카카오톡 문의", KAKAO + "/chat"]]],
+    ["회사", [["여행사 소개", "/about"], ["여행 후기", "/reviews"], ["자주 묻는 질문", "/faq"], ["카카오톡 문의", KAKAO + "/chat"]]],
   ];
   var HEAD_OFFICE = [["상호", "몽골리아 은하수 (SUUN ZAM)"], ["대표", "Davaasuren Bilguun"], ["사업자등록번호", "9011640064"], ["관광사업등록번호", "6124313"], ["전화", "+976 9594 5838 · +976 8010 7766"], ["주소", "울란바토르 바양주르흐구 13동 DACO센터 3층 306호"]];
   var KOREA_AGENCY = [["상호", "헬로볼라"], ["대표", "Davaasuren Bolor"], ["사업자등록번호", "730-54-00614"], ["통신판매업신고", "제2022-서울중랑-1776호"], ["이메일", "bolor1@hanmail.net"]];
@@ -75,7 +75,7 @@
   };
   var pick = function (list, label) { var row = list.filter(function (r) { return r[0] === label; })[0]; return row ? row[1] : ""; };
   // 휴대폰 바닥(사이트 MobileShell의 짧은 바닥과 같은 모양): 링크 한 줄 + 접힌 사업자 정보(<details>, 스크립트 없이 열고 닫힌다)
-  var COMPACT_LINKS = [["회사 소개", "/about"], ["여행 후기", "/reviews"], ["자주 묻는 질문", "/faq"], ["카카오톡 문의", KAKAO + "/chat"], ["예약 내역 확인", "/mypage/reservations"]];
+  var COMPACT_LINKS = [["여행사 소개", "/about"], ["여행 후기", "/reviews"], ["자주 묻는 질문", "/faq"], ["카카오톡 문의", KAKAO + "/chat"], ["예약 내역 확인", "/mypage/reservations"]];
   var compactFooter = function () {
     var h = function (l) { return esc(pick(HEAD_OFFICE, l)); }, k = function (l) { return esc(pick(KOREA_AGENCY, l)); };
     return '<div class="sc-foot-m"><p class="sc-foot-m-name">몽골리아 은하수</p><p class="sc-foot-m-tag">한국어 가이드와 함께하는 몽골 여행 전문 여행사</p>' +

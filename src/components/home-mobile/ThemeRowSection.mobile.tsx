@@ -34,7 +34,7 @@ export function ThemeRowSectionMobile({ title, subtitle, products, image, imageA
                 </a>
             ) : (
                 <div data-noscroll="" style={{ ...HSCROLL, gap: 12 }}>
-                    {list.map((p) => <TourCardMobile key={p.id} p={p} width={140} />)}
+                    {list.map((p) => <TourCardMobile key={p.id} p={p} />)}
                 </div>
             )}
         </div>

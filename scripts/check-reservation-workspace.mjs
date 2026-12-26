@@ -17,6 +17,7 @@ import { onRequestGet as quoteGet, onRequestPatch as quotePatch, onRequestDelete
 import { onRequestGet as libraryGet, onRequestPut as libraryPut } from '../functions/api/data/[key].js';
 import { onRequestGet as quoteListGet, onRequestPost as quotePost } from '../functions/api/requests.js';
 import { onRequestGet as customerQuoteGet } from '../functions/api/my/[token].js';
+import { onRequestGet as quoteStatusGet } from '../functions/api/quote-status.js';
 import { onRequestGet as noticeGet, onRequestPost as noticePost } from '../functions/api/requests/[id]/itinerary-notice.js';
 import { adminProductDraftKey } from '../src/utils/adminProductDraft.ts';
 import { reservationDraftKey, reservationDraftFingerprint, readReservationDraft, writeReservationDraft } from '../src/utils/adminReservationDraft.ts';
@@ -58,6 +59,7 @@ import products from '../../functions/api/products';
 import quotes from '../../functions/api/quotes';
 import bookings from '../../functions/api/admin-bookings';
 import workspace from '../../functions/api/admin-workspace';
+import performance from '../../functions/api/admin-performance';
 import traffic from '../../functions/api/admin-traffic';
 import deliveries from '../../functions/api/admin-deliveries';
 import customerNotices from '../../functions/api/admin-customer-notices';
@@ -83,7 +85,7 @@ const app = new Hono().basePath('/api');
 app.route('/auth', auth); app.route('/reservations', reservations); app.route('/products', products);
 app.route('/customer-access', customerAccess);
 app.route('/quotes', quotes); app.route('/admin/bookings', bookings); app.route('/documents', documents);
-app.route('/admin/workspace', workspace); app.route('/admin/traffic', traffic); app.route('/admin/deliveries', deliveries); app.route('/categories', categories);
+app.route('/admin/workspace', workspace); app.route('/admin/performance', performance); app.route('/admin/traffic', traffic); app.route('/admin/deliveries', deliveries); app.route('/categories', categories);
 app.route('/admin/customer-notices', customerNotices);
 app.route('/admin/assignments', assignments); app.route('/magazines', magazines); app.route('/banners', banners);
 app.route('/site-upload', upload); app.route('/images', images);
@@ -240,6 +242,7 @@ const apiRequest = async (route, options = {}) => {
     const libraryMatch = url.pathname.match(/^\/api\/data\/([^/]+)$/);
     let handler;
     if (url.pathname === '/api/requests') handler = { GET: quoteListGet, POST: quotePost }[method];
+    else if (url.pathname === '/api/quote-status' && method === 'GET') handler = quoteStatusGet;
     else if (noticeMatch) { context.params = { id: decodeURIComponent(noticeMatch[1]) }; handler = { GET: noticeGet, POST: noticePost }[method]; }
     else if (quoteMatch) { context.params = { id: decodeURIComponent(quoteMatch[1]) }; handler = { GET: quoteGet, PATCH: quotePatch, DELETE: quoteDelete }[method]; }
     else if (customerMatch && method === 'GET') { context.params = { token: decodeURIComponent(customerMatch[1]) }; handler = customerQuoteGet; }

@@ -8,15 +8,18 @@ import { ConnectSection } from '../home/ConnectSection';
 import { MobileShell } from '../mobile/MobileShell';
 import { useMobileShell } from '../mobile/mobileShellContext';
 import { DetailBlocks, OverviewBody, PhotoOverlay, ProductComparisonBanner } from '../product/detail/DetailParts';
+import { CommonCompare, CommonIntro, CommonMoments, useCommonTour } from '../product/commonDesign/CommonDetail';
+import { usesCommonDesign } from '../product/commonDesign/usesCommonDesign';
 import { DesignItinerary } from '../product/designTemplates/DesignItinerary';
 import {
     detailFlags, detailTabs, summariseReviews, tourFacts, tourGallery, tourImageAlt, usePopularTours, useRelatedTours, useSectionTabs, useTourFaqItems, useTourPricing, useTourReviews,
     type ShareResult, type TourDetailViewProps, type TourPricing,
     hasIncludedLists,
 } from '../product/detail/productDetailData';
-import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, IncludedFolds, RelatedRow, SectionTitle } from '../product/detail/TourDetailSections';
+import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, IncludedFolds, RelatedRow, SectionTitle, photoShape } from '../product/detail/TourDetailSections';
 import { NoticeSection, ReviewSection, TourPriceTable } from '../product/detail/TourDetailBlocks';
 import { SD, SIcon } from '../site-seed/seed';
+import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import { durationLabel } from '../tours-mobile/tourListFilters';
 
 const TAB_ROW_H = 46;
@@ -69,6 +72,8 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
     const { active, pick } = useSectionTabs(tabs, stickyTop + TAB_ROW_H + 14);
     const summary = useMemo(() => summariseReviews(reviews), [reviews]);
     const shownReviews = useTourReviews(product, summary.list);
+    const tour = useCommonTour(product);
+    const common = usesCommonDesign(product);
     const gallery = useMemo(() => tourGallery(product), [product]);
     const faq = useTourFaqItems(product);
     const flags = detailFlags(product);
@@ -78,7 +83,6 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
     const [photosOpen, setPhotosOpen] = useState(false);
     const [detailOpen, setDetailOpen] = useState(false);
     const title = cleanTitle(product.name) || product.name;
-    const typeLabel = product.packageType === 'full' ? '풀패키지' : product.packageType === 'value' ? '실속형' : '';
     const chips = [product.category, durationLabel(product.duration)].filter(Boolean);
 
 
@@ -87,9 +91,9 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
             <PhotoCarousel images={gallery} name={product.name} onOpen={() => setPhotosOpen(true)} />
 
             <div style={{ padding: '20px 20px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {(typeLabel || chips.length > 0) && (
+                {(product.packageType || chips.length > 0) && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                        {typeLabel && <span style={{ ...CHIP, background: SD.white, border: `1px solid ${SD.gray200}`, color: SD.gray900, fontWeight: 700 }}>{typeLabel}</span>}
+                        <TourTypeBadge type={product.packageType} inline />
                         {chips.map((c) => <span key={c} style={{ ...CHIP, background: SD.gray100, color: SD.gray700 }}>{c}</span>)}
                     </div>
                 )}
@@ -128,21 +132,22 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
                     <SectionTitle id="td-about" compact marginBottom={14}>투어 소개</SectionTitle>
                     <OverviewBody product={product} compact />
                 </div>
-                <ProductComparisonBanner compact />
-                {flags.hasDetail && (
-                    <div style={{ marginTop: 20 }}>
-                        <CollapsibleDetail compact open={detailOpen} onToggle={() => setDetailOpen(!detailOpen)}>
-                            {/* 상세 그림은 화면 끝까지(DetailBlocks compact가 좌우 -16px로 넓히므로 그만큼 되돌린다) */}
-                            <div style={{ padding: '0 16px' }}><DetailBlocks product={product} compact withItinerary={false} part="intro" /></div>
-                        </CollapsibleDetail>
-                    </div>
-                )}
+                {/* 모든 상품 공통 디자인(commonDesign): 비교표 → 접히는 상품 소개. 관리자가 올린 상세 사진이 있으면 그 앞에 */}
+                {common ? <div style={{ marginTop: 20 }}><CommonCompare compact /></div> : <ProductComparisonBanner compact />}
+                {(common || flags.hasDetail) && <div style={{ marginTop: 20 }}>
+                    <CollapsibleDetail compact open={detailOpen} onToggle={() => setDetailOpen(!detailOpen)}>
+                        {/* 상세 그림은 화면 끝까지(DetailBlocks compact가 좌우 -16px로 넓히므로 그만큼 되돌린다) */}
+                        {flags.hasDetail && <div style={{ padding: '0 16px' }}><DetailBlocks product={product} compact withItinerary={false} part="intro" /></div>}
+                        {common && <CommonIntro product={product} tour={tour} reviews={shownReviews} compact />}
+                    </CollapsibleDetail>
+                </div>}
             </section>
 
             {flags.hasItinerary && (
                 <section style={{ padding: '36px 20px 0' }}>
                     <SectionTitle id="td-plan" compact marginBottom={14}>일정</SectionTitle>
                     <div data-itinerary-design style={{ margin: '0 -20px' }}><DesignItinerary product={product} variant="mobile" collapsible /></div>
+                    {common && <div style={{ margin: '20px -20px 0' }}><CommonMoments tour={tour} compact /></div>}
                 </section>
             )}
 
@@ -215,7 +220,7 @@ function PhotoCarousel({ images, name, onOpen }: { images: string[]; name: strin
                 {images.map((img, i) => (
                     <button key={i} type="button" onClick={onOpen} aria-label={`사진 ${i + 1} 크게 보기`}
                         style={{ position: 'relative', flex: '0 0 100%', aspectRatio: '4 / 3', padding: 0, border: 0, background: SD.gray100, scrollSnapAlign: 'start', cursor: 'pointer' }}>
-                        <ResponsiveProductImage src={img} alt={tourImageAlt(name, i)} sizes="100vw" loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding="async"
+                        <ResponsiveProductImage src={img} alt={tourImageAlt(name, i)} sizes={`${Math.ceil(Math.max(100, 75 * photoShape(img)))}vw`} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding="async"
                             onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
                             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     </button>

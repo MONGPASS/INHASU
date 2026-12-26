@@ -2,11 +2,13 @@ import { isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { discountPct, type HomeProduct } from '../home-desktop/homeDesktopData';
 import { HeartButton } from '../home-desktop/TourCard.desktop';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
+import { TourInfoLines } from '../tours-desktop/TourInfoLines';
+import { cardName } from '../../utils/tourName';
 import { MPhoto } from '../mobile/mobileUi';
 import { SD } from '../site-seed/seed';
 import { linkTo, useGo } from './homeMobileData';
 
-/** 휴대폰 홈의 상품 카드: 정사각 사진(꼬리표·찜) · 기간 · 이름 두 줄 · 가격. 옆으로 넘기는 줄에 놓는다. */
+/** 휴대폰 홈의 상품 카드: 정사각 사진(꼬리표·찜) · 기간 · 이름 · 가격. 옆으로 넘기는 줄에 놓는다. */
 export function TourCardMobile({ p, width = 160 }: { p: HomeProduct; width?: number }) {
     const go = useGo();
     const img = p.mainImages[0];
@@ -19,7 +21,8 @@ export function TourCardMobile({ p, width = 160 }: { p: HomeProduct; width?: num
                 <HeartButton product={p} inset={8} small />
             </div>
             {p.duration && <p style={{ margin: 0, fontSize: 12, color: SD.gray600 }}>{p.duration}</p>}
-            <h3 style={{ margin: 0, fontSize: 14, fontWeight: 400, lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'keep-all' }}>{p.name}</h3>
+            <h3 style={{ margin: 0, fontSize: 14, fontWeight: 400, lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'keep-all' }}>{cardName(p.name)}</h3>
+            <TourInfoLines p={p} compact />
             <p style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
                 {off > 0 && <span style={{ marginRight: 5, color: SD.red }}>{off}%</span>}
                 {won(p.price)}<span style={{ fontSize: 13, fontWeight: 400, color: SD.gray600 }}> ~</span>

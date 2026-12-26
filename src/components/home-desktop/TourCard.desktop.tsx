@@ -5,6 +5,8 @@ import { isUsableImage, won } from '../desktop-primitives/mwTokens';
 import { SD, SIcon } from '../site-seed/seed';
 import { discountPct, type HomeProduct } from './homeDesktopData';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
+import { cardName } from '../../utils/tourName';
+import { TourInfoLines } from '../tours-desktop/TourInfoLines';
 
 export const packageLabel = (type: HomeProduct['packageType']) => (type === 'full' ? '풀패키지' : type === 'value' ? '실속형' : '');
 
@@ -45,7 +47,8 @@ export function TourCardDesktop({ p, ratio = '4 / 3', sizes = '(max-width: 700px
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {p.duration && <p style={{ margin: 0, fontSize: 13, color: SD.gray600 }}>{p.duration}</p>}
-                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 400, lineHeight: 1.35, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</h3>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 400, lineHeight: 1.35, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{cardName(p.name)}</h3>
+                <TourInfoLines p={p} style={{ marginTop: 4 }} />
                 <p style={{ margin: '4px 0 0', fontSize: 18, fontWeight: 700 }}>
                     {off > 0 && <span style={{ marginRight: 6, color: SD.red }}>{off}%</span>}
                     {won(p.price)}<span style={{ fontSize: 14, fontWeight: 400, color: SD.gray600 }}> ~</span>

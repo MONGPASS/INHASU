@@ -170,56 +170,6 @@ export function dashboardMonthRange(start: string, end: string, today: string): 
     return `${short(start)} – ${end.slice(0, 4) === start.slice(0, 4) ? end.slice(5).replace('-', '.') : end.slice(2).replaceAll('-', '.')}`;
 }
 
-export type DashboardQueueKind = DashboardTaskKind | 'quote';
-export interface DashboardQueueRow {
-    key: string; kind: DashboardQueueKind; href: string;
-    /** 출발: D-day, "N일 지남", or the inquiry's reception date */
-    due: string; dueTone: 'danger' | 'accent' | 'neutral';
-    name: string; product: string; period: string; periodLabel: string; category: '상품' | '견적';
-    status: string; statusTone: 'danger' | 'info' | 'neutral'; action: string; overdue: boolean;
-}
-const QUEUE_ACTION: Record<DashboardTaskKind, string> = { assignment: '배정하기', deposit_report: '입금 확인', contract: '계약 확인' };
-
-/**
- * 오늘 처리할 일(업무함): the server's booking tasks and pending-inquiry tasks in one list, most urgent first —
- * upcoming departures nearest first, then departures already passed (oldest first), then inquiries by reception.
- * Text comes from the task and the booking or inquiry it points to; nothing is invented when either is missing.
- */
-export function dashboardWorkQueue(data: AdminWorkspaceData | null): DashboardQueueRow[] {
-    if (!data) return [];
-    const cards = dashboardTaskCards(data);
-    const bookingRows = (Object.keys(cards) as DashboardTaskKind[]).flatMap(kind => cards[kind].map((card): DashboardQueueRow & { order: number } => {
-        const bookingKey = card.task.key.slice(kind.length + 1);
-        const overdue = card.dday !== null && card.dday < 0;
-        return {
-            key: card.task.key, kind, href: card.task.href, overdue,
-            due: card.dday === null ? '미정' : card.dday === 0 ? 'D-DAY' : overdue ? `${-card.dday}일 지남` : `D-${card.dday}`,
-            dueTone: card.dday === null ? 'neutral' : overdue ? 'danger' : 'accent',
-            name: card.name, product: card.product, period: dashboardMonthRange(card.start, card.end, data.today),
-            periodLabel: dashboardPeriod(card.start, card.end), category: bookingKey.startsWith('quote_booking:') ? '견적' : '상품',
-            status: card.task.title, statusTone: overdue || card.task.priority === 'urgent' ? 'danger' : 'info',
-            action: overdue ? '상태 정리' : QUEUE_ACTION[kind],
-            order: card.dday === null ? 3e6 : overdue ? 1e6 + card.dday : card.dday,
-        };
-    }));
-    const inquiries = new Map(data.inquiries.map(inquiry => [inquiry.key, inquiry]));
-    const quoteRows = data.tasks.filter(task => task.kind === 'quote').map((task): DashboardQueueRow & { order: number } => {
-        const inquiry = inquiries.get(task.key.slice('quote:'.length));
-        const received = dashboardSeoulDate(inquiry?.createdAt || task.createdAt);
-        const status = inquiry?.statusLabel || inquiry?.status || '답변 대기';
-        return {
-            key: task.key, kind: 'quote', href: task.href, overdue: false,
-            due: received ? `접수 ${received.slice(5).replace('-', '.')}` : '접수일 미정', dueTone: 'neutral',
-            name: inquiry?.name || task.description.split(' · ')[0] || '이름 미정',
-            product: `${inquiry?.destination || '희망 여행 미정'} · ${inquiry?.type === 'legacy_quote' ? '기존 견적' : '맞춤 견적'}`,
-            period: '일정 미정', periodLabel: '일정 미정', category: '견적', status, statusTone: 'neutral',
-            action: status.includes('작성') ? '견적 작성' : '답변 작성',
-            order: 4e6 + (received ? keyTime(received) / dayMs : 1e5),
-        };
-    });
-    return [...bookingRows, ...quoteRows].sort((a, b) => a.order - b.order).map(({ order: _order, ...row }) => row);
-}
-
 export interface DashboardDeparture {
     key: string; href: string; name: string; date: string; step: string; percent: number; next: 'deposit' | 'contract' | 'confirm' | 'depart';
 }
