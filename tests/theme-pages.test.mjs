@@ -63,8 +63,8 @@ test('PC·휴대폰 하단 ‘여행 상품’에 테마 소개 페이지가 모
     assert.match(footer, /\.\.\.THEME_LINKS/, 'PC 바닥'); assert.match(footer, /THEME_LINKS\.map/, '휴대폰 바닥');
 });
 
-test('상단 ‘여행지별상품’은 PC·휴대폰·견적 고객 페이지가 같은 여섯 링크를 쓴다', () => {
-    assert.equal(THEME_MENU_LABEL, '여행지별상품');
+test('상단 ‘지역별 투어’은 PC·휴대폰·견적 고객 페이지가 같은 여섯 링크를 쓴다', () => {
+    assert.equal(THEME_MENU_LABEL, '지역별 투어');
     assert.ok(isThemePath('/category/gobi') && !isThemePath('/category/other') && !isThemePath('/products'));
     const read = (path) => readFileSync(path, 'utf8');
     assert.match(read('src/components/layout-desktop/DesktopHeader.tsx'), /\{THEME_MENU_LABEL\}[\s\S]*THEME_LINKS\.map/);
@@ -72,5 +72,5 @@ test('상단 ‘여행지별상품’은 PC·휴대폰·견적 고객 페이지�
     for (const file of ['MobileShell', 'MobileMenuSheet']) assert.match(read(`src/components/mobile/${file}.tsx`), /<ThemeLinkGrid /, file);
     const chrome = read('public/site-chrome.js');
     assert.ok(chrome.includes(`var THEME_LINKS = [${THEME_LINKS.map((t) => `["${t.label}", "${t.path}"]`).join(', ')}];`));
-    assert.match(chrome, /data-sc="themes"[^>]*>여행지별상품</);
+    assert.match(chrome, /data-sc="themes"[^>]*>지역별 투어</);
 });

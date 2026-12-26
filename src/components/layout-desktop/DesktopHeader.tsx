@@ -100,7 +100,7 @@ export function DesktopHeader() {
     };
     useEffect(() => () => window.clearTimeout(guideTimer.current), []);
 
-    // ‘여행지별상품’ 펼침(2026-12-22 오너 요청): 마우스를 올리거나, 누르거나, 키보드로 연다. center는 메뉴 글자의 가운데
+    // ‘지역별 투어’ 펼침(2026-12-22 오너 요청): 마우스를 올리거나, 누르거나, 키보드로 연다. center는 메뉴 글자의 가운데
     const themeButton = useRef<HTMLButtonElement>(null);
     const themePanel = useRef<HTMLDivElement>(null);
     const themeTimer = useRef<number | undefined>(undefined);

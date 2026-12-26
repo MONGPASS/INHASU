@@ -9,11 +9,11 @@
   var LOGO = "/img/brand/site-logo.webp";
   var NAV = [["은하수 투어", "/products"], ["동행 찾기", "/travel-mates"], ["여행 후기", "/reviews"], ["여행 가이드", "/travel-guide"], ["맞춤 견적", "/custom-estimate/intro"], ["여행사 소개", "/about"]];
   var SUB = [["여행 기획전", "/promotions"], ["고객센터", "/faq"]];
-  // 테마 소개 페이지 6개(src/constants/themePages.ts의 THEME_LINKS) — 상단 ‘여행지별상품’·전체 메뉴·바닥이 함께 쓴다
+  // 테마 소개 페이지 6개(src/constants/themePages.ts의 THEME_LINKS) — 상단 ‘지역별 투어’·전체 메뉴·바닥이 함께 쓴다
   var THEME_LINKS = [["홉스골 투어", "/category/khuvsgul"], ["고비사막 투어", "/category/gobi"], ["중앙몽골 투어", "/category/central"], ["승마 여행", "/category/horse-riding-tour"], ["트레킹 여행", "/category/trekking"], ["기업·단체 여행", "/category/corporate"]];
   var MENU = [
     ["은하수 투어", [["전체 투어", "/products"], ["맞춤 견적", "/custom-estimate"]]],
-    ["여행지별상품", THEME_LINKS],
+    ["지역별 투어", THEME_LINKS],
     ["여행 정보", [["여행 기획전", "/promotions"], ["여행 가이드", "/travel-guide"], ["여행 후기", "/reviews"], ["동행 찾기", "/travel-mates"], ["여행사 소개", "/about"]]],
     ["고객 지원", [["맞춤 견적", "/custom-estimate"], ["예약 내역 확인", "/mypage/reservations"], ["자주 묻는 질문 (FAQ)", "/faq"], ["문의", KAKAO + "/chat"]]],
   ];
@@ -108,7 +108,7 @@
     var nav = document.createElement("div");
     nav.className = "sc-nav" + (header.classList.contains("no-print") ? " no-print" : "");
     nav.innerHTML = '<div class="sc-nav-in"><nav aria-label="주 메뉴"><button type="button" class="sc-all" data-sc="mega" aria-expanded="false">' + svg(ICON.menu, 24, 2) + '전체 메뉴</button>' +
-      NAV.map(function (item, i) { return link(item) + (i === 0 ? '<button type="button" class="sc-theme" data-sc="themes" aria-expanded="false" aria-controls="sc-theme-menu">여행지별상품</button>' : ""); }).join("") + '</nav>' +
+      NAV.map(function (item, i) { return link(item) + (i === 0 ? '<button type="button" class="sc-theme" data-sc="themes" aria-expanded="false" aria-controls="sc-theme-menu">지역별 투어</button>' : ""); }).join("") + '</nav>' +
       '<nav class="sc-sub" aria-label="보조 메뉴">' + SUB.map(function (item, i) { return link(item, i === 0 ? "sc-promo" : "", svg(SUB_ICON[i], 20, 1.7)); }).join("") + '</nav></div>' +
       '<div class="sc-theme-menu" id="sc-theme-menu" hidden>' + THEME_LINKS.map(function (item) { return link(item); }).join("") + '</div>' +
       '<div class="sc-mega" hidden><div class="sc-mega-in">' + MENU.map(function (group) {
