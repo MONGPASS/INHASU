@@ -38,9 +38,9 @@ test('GA 일괄 보고서를 채널별 방문·문의와 이전 기간 합계로
     assert.deepEqual(data.current, { visitors: 900, sessions: 1000, pageViews: 3400, leads: 12 });
     assert.deepEqual(data.previous, { visitors: 800, sessions: 950, pageViews: 3000, leads: 9 });
     const byName = Object.fromEntries(data.channels.map(channel => [channel.name, channel]));
-    assert.deepEqual(byName['네이버 검색'], { name: '네이버 검색', sessions: 400, leads: 8 });
-    assert.deepEqual(byName['카카오톡 채널'], { name: '카카오톡 채널', sessions: 50, leads: 4 });
-    assert.equal(byName['빙 검색'].sessions, 10);
+    assert.deepEqual(byName['네이버 검색'], { name: '네이버 검색', visitors: 400, leads: 8 });
+    assert.deepEqual(byName['카카오톡 채널'], { name: '카카오톡 채널', visitors: 50, leads: 4 });
+    assert.equal(byName['빙 검색'].visitors, 10);
     assert.equal(byName['유튜브'].leads, 0);
 
     const rows = trafficRows(data);
@@ -63,8 +63,8 @@ test('페이스북 유입과 문의는 한 이름으로 모아 집계한다', ()
     const reports = [{}, { rows: [row(['l.facebook.com', 'referral'], [60]), row(['facebook', 'social'], [15]), row(['bing', 'organic'], [5])] },
         { dimensionHeaders: [{ name: 'sessionSource' }, { name: 'sessionMedium' }, { name: 'dateRange' }], rows: [row(['facebook', 'social', 'date_range_0'], [3])] }];
     const byName = Object.fromEntries(buildTrafficData('7d', reports, '2026-10-21T01:00:00.000Z').channels.map(channel => [channel.name, channel]));
-    assert.deepEqual(byName['페이스북'], { name: '페이스북', sessions: 75, leads: 3 });
-    assert.deepEqual(byName['빙 검색'], { name: '빙 검색', sessions: 5, leads: 0 });
+    assert.deepEqual(byName['페이스북'], { name: '페이스북', visitors: 75, leads: 3 });
+    assert.deepEqual(byName['빙 검색'], { name: '빙 검색', visitors: 5, leads: 0 });
 });
 
 test('서비스 계정 JWT는 RS256으로 서명되고 GA 읽기 전용 범위만 요청한다', async () => {
@@ -103,7 +103,7 @@ test('GA4를 읽고 토큰을 재사용하며 권한 오류는 원인을 알려 
     const data = await readTraffic(env, '30d', google.fetcher, now);
     assert.equal(data.configured, true);
     assert.equal(data.current.leads, 12);
-    assert.deepEqual(data.sites.at(-2), { date: '2026-10-20', newSite: { visitors: 7, sessions: 0, sources: [] }, oldSite: null });
+    assert.deepEqual(data.sites.at(-2), { date: '2026-10-20', newSite: { visitors: 7, sources: [] }, oldSite: null });
     const report = google.calls.find(call => call.url.includes('batchRunReports'));
     assert.equal(report.url, 'https://analyticsdata.googleapis.com/v1beta/properties/519854094:batchRunReports');
     assert.deepEqual(JSON.parse(report.body), trafficReportRequest('30d'));
@@ -165,12 +165,13 @@ test('새·구 홈페이지를 날짜마다 나누고, 구 홈페이지는 재�
     assert.equal(sites.length, 14);
     assert.deepEqual([sites[0].date, sites.at(-1).date], ['2026-12-11', '2026-12-24']);
     assert.deepEqual(sites.at(-2), { date: '2026-12-23',
-        newSite: { visitors: 16, sessions: 36, sources: [{ name: '구 홈페이지', sessions: 24 }, { name: '직접 방문', sessions: 12 }] },
-        oldSite: { visitors: 40, sessions: 35, sources: [{ name: '네이버 검색', sessions: 35 }] } });
+        newSite: { visitors: 16, sources: [{ name: '구 홈페이지', visitors: 24 }, { name: '직접 방문', visitors: 12 }] },
+        oldSite: { visitors: 40, sources: [{ name: '네이버 검색', visitors: 35 }] } });
     assert.equal(sites.at(-3).oldSite, null, '재기 전 날은 0이 아니다');
-    assert.deepEqual(sites.at(-1).oldSite, { visitors: 0, sessions: 0, sources: [] });
-    assert.equal(sites.at(-5).newSite.sessions, 5);
+    assert.deepEqual(sites.at(-1).oldSite, { visitors: 0, sources: [] });
+    assert.equal(sites.at(-5).newSite.visitors, 3);
     assert.equal(buildTrafficSites(reports('America/Los_Angeles'), now).at(-1).date, '2026-12-23', 'GA 속성의 오늘로 끝난다');
+    for (const request of [...trafficReportRequest('7d').requests.filter((_, i) => i === 1 || i === 4), trafficSitesRequest().requests[1]]) assert.deepEqual(request.metrics, [{ name: 'activeUsers' }], '경로는 사람 수로 센다');
     assert.ok(trafficSitesRequest().requests.length <= 5);
     for (const request of trafficReportRequest('7d').requests) assert.match(JSON.stringify(request.dimensionFilter), /"notExpression".*mongoliasky/, '유입 경로 합계에 구 홈페이지 방문을 섞지 않는다');
 

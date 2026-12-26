@@ -38,7 +38,7 @@ const DATE_RANGES: Record<AdminTrafficPeriod, [{ startDate: string; endDate: str
 // own key only: `in` would also accept prototype names such as "constructor"
 export const isTrafficPeriod = (value: string): value is AdminTrafficPeriod => Object.prototype.hasOwnProperty.call(DATE_RANGES, value);
 
-/** One batch, 새 홈페이지만: totals for both ranges, sessions by source, quote leads by source, then yesterday vs the day before (visitors, sessions by source). */
+/** One batch, 새 홈페이지만: totals for both ranges, visitors by source, quote leads by source, then yesterday vs the day before (visitors, visitors by source). 경로는 방문 횟수가 아니라 사람 수로 센다 — 켜 둔 화면 하나가 한 시간마다 새 방문으로 잡혀 경로 비중을 크게 바꾼 적이 있다(2026-12). */
 export function trafficReportRequest(period: AdminTrafficPeriod) {
     const [current, previous] = DATE_RANGES[period];
     const bySource = [{ name: 'sessionSource' }, { name: 'sessionMedium' }];
@@ -46,10 +46,10 @@ export function trafficReportRequest(period: AdminTrafficPeriod) {
     const dimensionFilter = newSiteOnly;
     return { requests: [
         { dateRanges: [current, previous], metrics: [{ name: 'activeUsers' }, { name: 'sessions' }, { name: 'screenPageViews' }], dimensionFilter },
-        { dateRanges: [current], dimensions: bySource, metrics: [{ name: 'sessions' }], dimensionFilter, limit: 1000 },
+        { dateRanges: [current], dimensions: bySource, metrics: [{ name: 'activeUsers' }], dimensionFilter, limit: 1000 },
         { dateRanges: [current, previous], dimensions: bySource, metrics: [{ name: 'eventCount' }], dimensionFilter: lead, limit: 1000 },
         { dateRanges: DATE_RANGES.yesterday, metrics: [{ name: 'activeUsers' }], dimensionFilter },
-        { dateRanges: DATE_RANGES.yesterday, dimensions: bySource, metrics: [{ name: 'sessions' }], dimensionFilter, limit: 1000 },
+        { dateRanges: DATE_RANGES.yesterday, dimensions: bySource, metrics: [{ name: 'activeUsers' }], dimensionFilter, limit: 1000 },
     ] };
 }
 
@@ -59,7 +59,7 @@ export function trafficSitesRequest() {
     const dateRanges = [{ startDate: `${SITE_DAYS - 1}daysAgo`, endDate: 'today' }], day = [{ name: 'date' }, { name: 'hostName' }];
     return { requests: [
         { dateRanges, dimensions: day, metrics: [{ name: 'activeUsers' }], limit: 1000 },
-        { dateRanges, dimensions: [...day, { name: 'sessionSource' }, { name: 'sessionMedium' }], metrics: [{ name: 'sessions' }], limit: 10000 },
+        { dateRanges, dimensions: [...day, { name: 'sessionSource' }, { name: 'sessionMedium' }], metrics: [{ name: 'activeUsers' }], limit: 10000 },
     ] };
 }
 
@@ -74,15 +74,15 @@ const rangeIndex = (report: GaReport, row: GaRow) => {
 
 /** GA는 방문이 없는 날을 빼고 주므로 날짜를 먼저 채운다(GA 속성 시간대 기준). 구 홈페이지는 측정이 시작된 날부터만 숫자가 있고 그 전은 null이다. */
 export function buildTrafficSites(reports: GaReport[], now: number): AdminTrafficSiteDay[] {
-    const [visitors, sessions] = reports;
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: sessions?.metadata?.timeZone || visitors?.metadata?.timeZone || 'Asia/Seoul' }).format(now);
+    const [visitors, bySource] = reports;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: bySource?.metadata?.timeZone || visitors?.metadata?.timeZone || 'Asia/Seoul' }).format(now);
     const days = new Map(Array.from({ length: SITE_DAYS }, (_, index) => {
         const date = new Date(Date.parse(`${today}T00:00:00Z`) + (index + 1 - SITE_DAYS) * 86_400_000).toISOString().slice(0, 10);
-        const site = () => ({ visitors: 0, sessions: 0, sources: new Map<string, number>() });
+        const site = () => ({ visitors: 0, sources: new Map<string, number>() });
         return [date.replaceAll('-', ''), { date, sites: [site(), site()] }] as const;
     }));
     let oldSince = '';
-    const read = (report: GaReport | undefined, add: (site: { visitors: number; sessions: number; sources: Map<string, number> }, count: number, dims: string[]) => void) =>
+    const read = (report: GaReport | undefined, add: (site: { visitors: number; sources: Map<string, number> }, count: number, dims: string[]) => void) =>
         (report?.rows || []).forEach(row => {
             const dims = (row.dimensionValues || []).map(item => item.value || ''), old = OLD_SITE.test(dims[1]?.toLowerCase() || '');
             if (old && (!oldSince || dims[0] < oldSince)) oldSince = dims[0];
@@ -90,30 +90,30 @@ export function buildTrafficSites(reports: GaReport[], now: number): AdminTraffi
             if (day) add(day.sites[old ? 1 : 0], int(row.metricValues?.[0]?.value), dims);
         });
     read(visitors, (site, count) => { site.visitors += count; });
-    read(sessions, (site, count, dims) => {
+    read(bySource, (site, count, dims) => {
         const name = trafficSourceName(dims[2], dims[3]);
-        site.sessions += count; site.sources.set(name, (site.sources.get(name) || 0) + count);
+        site.sources.set(name, (site.sources.get(name) || 0) + count);
     });
-    const done = (site: { visitors: number; sessions: number; sources: Map<string, number> }): AdminTrafficSite =>
-        ({ ...site, sources: [...site.sources].map(([name, count]) => ({ name, sessions: count })).sort((a, b) => b.sessions - a.sessions) });
+    const done = (site: { visitors: number; sources: Map<string, number> }): AdminTrafficSite =>
+        ({ ...site, sources: [...site.sources].map(([name, count]) => ({ name, visitors: count })).sort((a, b) => b.visitors - a.visitors) });
     return [...days].map(([key, { date, sites }]) => ({ date, newSite: done(sites[0]), oldSite: oldSince && key >= oldSince ? done(sites[1]) : null }));
 }
 
 export function buildTrafficData(period: AdminTrafficPeriod, reports: GaReport[], generatedAt: string): AdminTrafficData {
-    const [totals, sessions, leads, dayTotals, daySessions] = reports;
+    const [totals, sources, leads, dayTotals, daySources] = reports;
     const total = [{ visitors: 0, sessions: 0, pageViews: 0 }, { visitors: 0, sessions: 0, pageViews: 0 }];
     (totals?.rows || []).forEach(row => {
         const t = total[rangeIndex(totals, row)];
         t.visitors += int(row.metricValues?.[0]?.value); t.sessions += int(row.metricValues?.[1]?.value); t.pageViews += int(row.metricValues?.[2]?.value);
     });
-    const channels = new Map<string, { name: string; sessions: number; leads: number }>();
+    const channels = new Map<string, { name: string; visitors: number; leads: number }>();
     const channelOf = (row: GaRow) => {
         const name = trafficSourceName(row.dimensionValues?.[0]?.value || '', row.dimensionValues?.[1]?.value || '');
-        if (!channels.has(name)) channels.set(name, { name, sessions: 0, leads: 0 });
+        if (!channels.has(name)) channels.set(name, { name, visitors: 0, leads: 0 });
         return channels.get(name)!;
     };
-    (sessions?.rows || []).forEach(row => {
-        channelOf(row).sessions += int(row.metricValues?.[0]?.value);
+    (sources?.rows || []).forEach(row => {
+        channelOf(row).visitors += int(row.metricValues?.[0]?.value);
     });
     const leadTotals = [0, 0];
     (leads?.rows || []).forEach(row => {
@@ -122,12 +122,12 @@ export function buildTrafficData(period: AdminTrafficPeriod, reports: GaReport[]
         if (index === 0) channelOf(row).leads += count;
     });
     let daily: Extract<AdminTrafficData, { configured: true }>['daily'];
-    if (dayTotals && daySessions) {
+    if (dayTotals && daySources) {
         daily = { visitors: [0, 0], channels: {} };
         for (const row of dayTotals.rows || []) daily.visitors[rangeIndex(dayTotals, row)] += int(row.metricValues?.[0]?.value);
-        for (const row of daySessions.rows || []) {
+        for (const row of daySources.rows || []) {
             const channel = trafficSourceName(row.dimensionValues?.[0]?.value || '', row.dimensionValues?.[1]?.value || '');
-            (daily.channels[channel] ||= [0, 0])[rangeIndex(daySessions, row)] += int(row.metricValues?.[0]?.value);
+            (daily.channels[channel] ||= [0, 0])[rangeIndex(daySources, row)] += int(row.metricValues?.[0]?.value);
         }
     }
     return {

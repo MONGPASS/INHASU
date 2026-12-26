@@ -56,17 +56,17 @@ function DayChange({ days: [now, before], unit }: { days: [number, number]; unit
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-/** 오늘까지 7일의 요일별 방문. 가장 많은 요일만 색을 넣고 나머지는 옅은 한 색으로 둔다. */
-function WeekChart({ week }: { week: { date: string; sessions: number }[] }) {
-    const max = Math.max(...week.map(day => day.sessions));
-    const days = week.map((day, index) => ({ ...day, name: WEEKDAYS[new Date(`${day.date}T00:00:00Z`).getUTCDay()], peak: max > 0 && day.sessions === max, today: index === week.length - 1 }));
+/** 오늘까지 7일의 요일별 방문자. 가장 많은 요일만 색을 넣고 나머지는 옅은 한 색으로 둔다. */
+function WeekChart({ week }: { week: { date: string; visitors: number }[] }) {
+    const max = Math.max(...week.map(day => day.visitors));
+    const days = week.map((day, index) => ({ ...day, name: WEEKDAYS[new Date(`${day.date}T00:00:00Z`).getUTCDay()], peak: max > 0 && day.visitors === max, today: index === week.length - 1 }));
     return <div className={styles.week}>
-        <div className={styles.weekHead}><h3>요일별 유입</h3><span>{max ? <>최근 7일 중 <b>{days.filter(day => day.peak).map(day => `${day.name}요일`).join('·')}</b>이 가장 많아요</> : '최근 7일 방문 없음'}</span></div>
+        <div className={styles.weekHead}><h3>요일별 유입</h3><span>{max ? <>최근 7일 중 <b>{days.filter(day => day.peak).map(day => `${day.name}요일`).join('·')}</b>이 가장 많아요</> : '최근 7일 방문자 없음'}</span></div>
         <ul className={styles.days}>
-            {days.map(day => <li key={day.date} className={day.peak ? styles.peak : undefined} title={`${day.date.slice(5).replace('-', '.')} · ${numbers.format(day.sessions)}회`}>
-                <span className={styles.dayValue}>{numbers.format(day.sessions)}<span className={styles.srOnly}>회</span></span>
+            {days.map(day => <li key={day.date} className={day.peak ? styles.peak : undefined} title={`${day.date.slice(5).replace('-', '.')} · ${numbers.format(day.visitors)}명`}>
+                <span className={styles.dayValue}>{numbers.format(day.visitors)}<span className={styles.srOnly}>명</span></span>
                 <svg className={styles.bar} viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true">
-                    <rect x={0} y={max ? 100 - day.sessions / max * 100 : 100} width={10} height={max ? day.sessions / max * 100 : 0} />
+                    <rect x={0} y={max ? 100 - day.visitors / max * 100 : 100} width={10} height={max ? day.visitors / max * 100 : 0} />
                 </svg>
                 <span className={styles.dayName}>{day.today ? `${day.name}(오늘)` : day.name}</span>
             </li>)}
@@ -85,8 +85,8 @@ export function TrafficSources({ load, retry, period, setPeriod }: AdminTraffic)
     return <section className={styles.card} id="dashboard-traffic" aria-labelledby="dashboard-traffic-title" aria-busy={load.status === 'loading'}>
         <div className={styles.head}>
             <h2 id="dashboard-traffic-title" className={styles.title}>유입 경로</h2>
-            <span className={styles.info} role="img" aria-label="새 홈페이지, GA4 기준. 방문은 세션 수, 직접 방문은 주소를 바로 열었거나 앱에서 눌러 출처가 남지 않은 방문, 문의는 접수가 확인된 견적 요청입니다. 오늘 자료는 GA 반영까지 몇 시간 걸릴 수 있습니다."
-                title="새 홈페이지 · GA4 기준 · 방문은 세션 수 · 직접 방문은 주소를 바로 열었거나 앱에서 눌러 출처가 남지 않은 방문 · 오늘 자료는 GA 반영까지 몇 시간 걸릴 수 있습니다"><IconInfo /></span>
+            <span className={styles.info} role="img" aria-label="새 홈페이지, GA4 기준. 직접 방문은 주소를 바로 열었거나 앱에서 눌러 출처가 남지 않은 방문, 문의는 접수가 확인된 견적 요청입니다. 오늘 자료는 GA 반영까지 몇 시간 걸릴 수 있습니다."
+                title="새 홈페이지 · GA4 기준 · 직접 방문은 주소를 바로 열었거나 앱에서 눌러 출처가 남지 않은 방문 · 오늘 자료는 GA 반영까지 몇 시간 걸릴 수 있습니다"><IconInfo /></span>
             {/* 기간 고르기: 우리 고르기 메뉴(바깥 누르기·Esc로 닫힘). 고른 기간은 이름 앞 체크로 보인다 */}
             <div className={styles.period}>
                 <AdminMenu label="유입 경로 기간"
@@ -125,21 +125,21 @@ export function TrafficSources({ load, retry, period, setPeriod }: AdminTraffic)
             </p>}
             {/* 막대 길이만 실행 중 계산값이라 인라인 */}
             {!!rows.length && <div className={styles.stack} role="img" aria-label={rows.map(row => `${row.name} ${Math.round(row.share)}%`).join(', ')}>
-                {rows.map((row, index) => <span key={row.name} className={tone(index)} style={{ flexGrow: row.sessions }} />)}
+                {rows.map((row, index) => <span key={row.name} className={tone(index)} style={{ flexGrow: row.visitors }} />)}
             </div>}
-            {!!rows.length && data.daily && <div className={styles.rowHead} aria-hidden="true"><span>{trafficPeriodLabel(period)} 방문</span><span title="어제 방문을 그제와 비교한 수">어제(전날 대비)</span></div>}
+            {!!rows.length && data.daily && <div className={styles.rowHead} aria-hidden="true"><span>{trafficPeriodLabel(period)} 방문자</span><span title="어제 방문자를 그제와 비교한 수">어제(전날 대비)</span></div>}
             <ul className={styles.list}>
                 {rows.slice(0, 7).map((row, index) => <li key={row.name} className={styles.row}>
                     <span className={`${styles.dot} ${tone(index)}`} aria-hidden="true" />
                     <span className={styles.name}>{row.name}</span>
                     <span className={styles.share}>{Math.round(row.share)}%</span>
-                    <span className={styles.visits}>{numbers.format(row.sessions)}회</span>
-                    {data.daily && <span className={styles.day}><span className={styles.srOnly}>어제 방문 </span>{numbers.format(data.daily.channels[row.name]?.[0] ?? 0)}회{' '}
+                    <span className={styles.visits}>{numbers.format(row.visitors)}명</span>
+                    {data.daily && <span className={styles.day}><span className={styles.srOnly}>어제 방문자 </span>{numbers.format(data.daily.channels[row.name]?.[0] ?? 0)}명{' '}
                         <DayChange days={data.daily.channels[row.name] ?? [0, 0]} unit="" /></span>}
                 </li>)}
             </ul>
-            {rows.length > 7 && <p className={styles.rest}>그 밖 {rows.length - 7}곳 {numbers.format(rows.slice(7).reduce((sum, row) => sum + row.sessions, 0))}회</p>}
-            {data.sites && <WeekChart week={data.sites.slice(-7).map(day => ({ date: day.date, sessions: day.newSite.sessions }))} />}
+            {rows.length > 7 && <p className={styles.rest}>그 밖 {rows.length - 7}곳 {numbers.format(rows.slice(7).reduce((sum, row) => sum + row.visitors, 0))}명</p>}
+            {data.sites && <WeekChart week={data.sites.slice(-7).map(day => ({ date: day.date, visitors: day.newSite.visitors }))} />}
             {!rows.length && <p className={styles.state}>{trafficPeriodLabel(period)}에 수집된 방문이 없습니다.</p>}
         </>}
     </section>;

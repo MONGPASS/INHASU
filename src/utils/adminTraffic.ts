@@ -26,11 +26,11 @@ export function trafficKpis(data: Extract<AdminTrafficData, { configured: true }
     ];
 }
 
-export interface TrafficRow { name: string; sessions: number; leads: number; share: number; cvr: number | null }
-/** Channels with traffic, largest first; channels without a visit or lead are left out. */
+export interface TrafficRow { name: string; visitors: number; leads: number; share: number; cvr: number | null }
+/** Channels with traffic, largest first; channels without a visitor or lead are left out. */
 export function trafficRows(data: Extract<AdminTrafficData, { configured: true }>): TrafficRow[] {
-    const total = data.channels.reduce((sum, channel) => sum + channel.sessions, 0);
-    return data.channels.filter(channel => channel.sessions || channel.leads)
-        .map(channel => ({ ...channel, share: total ? channel.sessions / total * 100 : 0, cvr: channel.sessions ? channel.leads / channel.sessions * 100 : null }))
-        .sort((a, b) => b.sessions - a.sessions || b.leads - a.leads);
+    const total = data.channels.reduce((sum, channel) => sum + channel.visitors, 0);
+    return data.channels.filter(channel => channel.visitors || channel.leads)
+        .map(channel => ({ ...channel, share: total ? channel.visitors / total * 100 : 0, cvr: channel.visitors ? channel.leads / channel.visitors * 100 : null }))
+        .sort((a, b) => b.visitors - a.visitors || b.leads - a.leads);
 }
