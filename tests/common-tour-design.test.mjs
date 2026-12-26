@@ -181,3 +181,10 @@ test('되풀이 움직임은 모두 그 화면을 볼 때 시작하는 목록에
     for (const name of looping) assert.ok(listed.includes(name) && paused.some((item) => item.split(' ')[0] === name), name);
     assert.equal(paused.length, listed.length);
 });
+
+test('고비·홉스골은 2~4명이어도 가이드와 기사가 따로 간다', () => {
+    assert.deepEqual(['gobi', 'khuvsgul', 'central', 'trekking', 'golf'].map(model.hasSeparateDriver), [true, true, false, false, false]);
+    const cars = readFileSync(`${base}/StaySections.tsx`, 'utf8');
+    assert.match(cars, /\{!separateDriver && \([\s\S]*?한국어 가이드 겸 기사/);
+    assert.match(cars, /separateDriver \? '2~6명' : '5~6명'/);
+});

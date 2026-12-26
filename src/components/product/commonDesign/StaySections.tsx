@@ -236,7 +236,8 @@ function HotelPanel({ k, hotel }: { k: Kit; hotel: HotelCard }) {
     );
 }
 
-export function CarSection({ k }: { k: Kit }) {
+/** separateDriver: 2~4명이어도 기사가 따로 가는 상품(tourModel.ts의 hasSeparateDriver) */
+export function CarSection({ k, separateDriver }: { k: Kit; separateDriver: boolean }) {
     const { m, s, Pic } = k;
     const cars = useSlider(7, 3000);
     return (
@@ -319,23 +320,25 @@ export function CarSection({ k }: { k: Kit }) {
             </div>
             <p style={s('margin:0; padding:22px 24px 30px¦12px 14px 18px; text-align:center; font-size:19px¦12.5px; line-height:1.6; letter-spacing:-0.02em; color:#666C71')}>※ 차량은 인원과 일정에 맞춰 배정해요.</p>
         </div>
-        <div style={s('margin:64px 0 24px¦36px 0 14px; text-align:center; font-size:36px¦21px; line-height:1.4; font-weight:800; letter-spacing:-0.045em; color:#111315')}>인원에 맞춰 함께하는 사람</div>
-        <div style={s('display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px¦10px')}>
-            <div data-mo="rise" style={s('padding:34px 12px 34px¦20px 6px 20px; border-radius:24px¦16px; background:#fff; text-align:center; box-shadow:0 6px 22px rgba(17,19,21,.07)¦0 3px 14px rgba(17,19,21,.07)')}>
-                <div style={s('display:inline-block; padding:8px 24px¦5px 14px; border-radius:99px; background:#E1F6F0; font-family:Montserrat,Pretendard,sans-serif; font-size:27px¦16px; font-weight:800; letter-spacing:-0.03em; color:#02705E')}>2~4명</div>
-                <div style={s('display:flex; justify-content:center; align-items:flex-start; gap:20px¦9px; margin-top:26px¦16px; min-height:104px¦63px')}>
-                    <div>
-                        <svg width={m ? '38' : '62'} height={m ? '38' : '62'} viewBox="0 0 24 24" style={s('display:block; margin:0 auto')}>
-                            <circle cx="12" cy="7.2" r="4.2" fill="#06C4A0" />
-                            <path d="M3.5 22c0-5.6 3.6-8.6 8.5-8.600s8.5 3 8.5 8.600z" fill="#06C4A0" />
-                        </svg>
-                        <div style={s('margin-top:10px¦6px; font-size:22px¦13.5px; line-height:1.4; letter-spacing:-0.04em; font-weight:700; color:#111315; white-space:nowrap')}>한국어 가이드 겸 기사</div>
+        <div style={s('margin:64px 0 24px¦36px 0 14px; text-align:center; font-size:36px¦21px; line-height:1.4; font-weight:800; letter-spacing:-0.045em; color:#111315')}>{separateDriver ? '함께하는 사람' : '인원에 맞춰 함께하는 사람'}</div>
+        <div style={separateDriver ? s('width:62%¦72%; margin:0 auto') : s('display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px¦10px')}>
+            {!separateDriver && (
+                <div data-mo="rise" style={s('padding:34px 12px 34px¦20px 6px 20px; border-radius:24px¦16px; background:#fff; text-align:center; box-shadow:0 6px 22px rgba(17,19,21,.07)¦0 3px 14px rgba(17,19,21,.07)')}>
+                    <div style={s('display:inline-block; padding:8px 24px¦5px 14px; border-radius:99px; background:#E1F6F0; font-family:Montserrat,Pretendard,sans-serif; font-size:27px¦16px; font-weight:800; letter-spacing:-0.03em; color:#02705E')}>2~4명</div>
+                    <div style={s('display:flex; justify-content:center; align-items:flex-start; gap:20px¦9px; margin-top:26px¦16px; min-height:104px¦63px')}>
+                        <div>
+                            <svg width={m ? '38' : '62'} height={m ? '38' : '62'} viewBox="0 0 24 24" style={s('display:block; margin:0 auto')}>
+                                <circle cx="12" cy="7.2" r="4.2" fill="#06C4A0" />
+                                <path d="M3.5 22c0-5.6 3.6-8.6 8.5-8.600s8.5 3 8.5 8.600z" fill="#06C4A0" />
+                            </svg>
+                            <div style={s('margin-top:10px¦6px; font-size:22px¦13.5px; line-height:1.4; letter-spacing:-0.04em; font-weight:700; color:#111315; white-space:nowrap')}>한국어 가이드 겸 기사</div>
+                        </div>
                     </div>
+                    <div style={s('margin-top:16px¦10px; font-size:20px¦12.5px; line-height:1.5; letter-spacing:-0.03em; color:#50565B')}>한 명이 안내와 운전을 함께</div>
                 </div>
-                <div style={s('margin-top:16px¦10px; font-size:20px¦12.5px; line-height:1.5; letter-spacing:-0.03em; color:#50565B')}>한 명이 안내와 운전을 함께</div>
-            </div>
+            )}
             <div data-mo="rise" style={s('padding:34px 12px 34px¦20px 6px 20px; border-radius:24px¦16px; background:#fff; text-align:center; box-shadow:0 6px 22px rgba(17,19,21,.07)¦0 3px 14px rgba(17,19,21,.07)')}>
-                <div style={s('display:inline-block; padding:8px 24px¦5px 14px; border-radius:99px; background:#E1F6F0; font-family:Montserrat,Pretendard,sans-serif; font-size:27px¦16px; font-weight:800; letter-spacing:-0.03em; color:#02705E')}>5~6명</div>
+                <div style={s('display:inline-block; padding:8px 24px¦5px 14px; border-radius:99px; background:#E1F6F0; font-family:Montserrat,Pretendard,sans-serif; font-size:27px¦16px; font-weight:800; letter-spacing:-0.03em; color:#02705E')}>{separateDriver ? '2~6명' : '5~6명'}</div>
                 <div style={s('display:flex; justify-content:center; align-items:flex-start; gap:20px¦9px; margin-top:26px¦16px; min-height:104px¦63px')}>
                     <div>
                         <svg width={m ? '38' : '62'} height={m ? '38' : '62'} viewBox="0 0 24 24" style={s('display:block; margin:0 auto')}>
