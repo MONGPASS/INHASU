@@ -10,7 +10,7 @@ import { ThemeLinkGrid } from './ThemeLinkGrid';
 /**
  * 휴대폰 전체 메뉴(디자인 ‘전체 메뉴 — 모바일’과 ‘… (로그인 전)’, 2026-11-25). 머리의 ≡ 단추로 연다.
  * 위에서부터 내 계정(로그인 전: 안내 + 로그인 · 회원가입 단추) · 내 여행 3칸 · MENU(홈 바로가기와 같은 QUICK_MENU, 손그림 아이콘)
- * · 여행지별상품(테마 소개 6칸) · SUPPORT 목록 · 문의 카드 2장(홈과 같은 ContactCards) · 카카오톡 채널 줄.
+ * · 지역별 투어(테마 소개 6칸) · SUPPORT 목록 · 문의 카드 2장(홈과 같은 ContactCards) · 카카오톡 채널 줄.
  * 휴대폰에서는 화면 전체를 덮고, 480px보다 넓으면 가운데 480px만 덮고 양옆은 어둡게 둔다(눌러서 닫기). Esc로도 닫힌다.
  */
 interface MobileMenuSheetProps {

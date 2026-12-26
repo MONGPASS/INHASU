@@ -111,7 +111,7 @@ export function MobileShell({ children, home = false, navRow = home, title, onBa
     const searchRef = useRef<HTMLDivElement>(null);
     const [hdrH, setHdrH] = useState(64);
     const [menuOpen, setMenuOpen] = useState(false);
-    const [themeOpen, setThemeOpen] = useState(false); // 메뉴 줄의 ‘여행지별상품’ 펼침
+    const [themeOpen, setThemeOpen] = useState(false); // 메뉴 줄의 ‘지역별 투어’ 펼침
     const navRef = useRef<HTMLDivElement>(null);
     const [expanded, setExpanded] = useState(false);
     const [panelOpen, setPanelOpen] = useState(false);
@@ -143,7 +143,7 @@ export function MobileShell({ children, home = false, navRow = home, title, onBa
         return () => document.removeEventListener('pointerdown', onDown);
     }, [panelOpen]);
 
-    // ‘여행지별상품’ 펼침은 바깥을 누르거나 Esc를 누르면 닫힌다.
+    // ‘지역별 투어’ 펼침은 바깥을 누르거나 Esc를 누르면 닫힌다.
     useEffect(() => {
         if (!themeOpen) return;
         const onDown = (e: PointerEvent) => { if (!navRef.current?.contains(e.target as Node)) setThemeOpen(false); };
