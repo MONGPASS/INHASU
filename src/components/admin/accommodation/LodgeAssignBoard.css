@@ -76,7 +76,7 @@
 .la-empty { margin: 0; padding: calc(var(--adm-space-8) + var(--adm-space-4)) var(--adm-space-5); color: var(--adm-text-3); font-size: var(--adm-fs-body); text-align: center; }
 .la-empty.is-row { padding: var(--adm-space-4) var(--adm-space-5); }
 
-.la-tour { scroll-margin-top: calc(var(--adm-topbar-h) + var(--adm-space-4)); border-bottom: var(--adm-border-width) solid var(--adm-line); }
+.la-tour { scroll-margin-top: calc(var(--adm-topbar-h) + var(--adm-h-52) + var(--adm-space-4)); border-bottom: var(--adm-border-width) solid var(--adm-line); }
 .la-tour:last-child { border-bottom: 0; }
 .la-tour-head {
   display: grid; align-items: center; gap: var(--adm-space-4);
