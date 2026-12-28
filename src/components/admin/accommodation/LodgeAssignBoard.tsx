@@ -5,7 +5,7 @@ import { selectResourceLodge } from '../../../utils/accommodationResourceSelecti
 import { LODGE_BOOKING_STATUSES, LODGE_MAIL_STAGES, LODGE_RESERVATION_STATES, changeLodgeReservation, lodgeMailStatus, lodgeReservationStatus } from '../../../utils/lodgeBookingStatus';
 import { ASSIGN_TYPE_OPTIONS, LODGE_AREA_OPTIONS, LODGE_GRADE_OPTIONS, PACKAGE_LABELS } from '../../../utils/accommodationSheet';
 import { RoomCountInput } from './RoomCountInput';
-import { CLEAR_LODGE, buildLodgeModel, dateKeyOf as keyOf, dotted, sameText as same, tourNameOf as nameOf, withCurrent, type LodgeBoardTour, type LodgePatch as Patch, type NightState } from './lodgeBoardModel';
+import { CLEAR_LODGE, buildLodgeModel, dateKeyOf as keyOf, dotted, sameText as same, tourNameOf as nameOf, tourSearchNames, withCurrent, type LodgeBoardTour, type LodgePatch as Patch, type NightState } from './lodgeBoardModel';
 import { CATEGORY_OPTIONS } from '../../../utils/reservationWorkspace';
 import { productCustomerHref, quoteCustomerHref } from '../../../utils/customerWorkspaceRoutes';
 import { DashboardIcon } from '../dashboard/DashboardIcon';
@@ -99,7 +99,7 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
     const periodNights = model.filter(inPeriod).flatMap(m => m.nights.filter(n => allPeriod || n.date.slice(0, 7) === ym));
     const count = (k: NightState | '') => k ? periodNights.filter(n => n.state === k).length : periodNights.length;
     const needle = q.trim().toLowerCase();
-    const visible = model.filter(m => (!needle || `${m.tour.leadName || ''} ${m.tour.customerName || ''} ${m.tour.reservationNumber || ''} ${m.nights.map(n => n.acc.name || '').join(' ')}`.toLowerCase().includes(needle))
+    const visible = model.filter(m => (!needle || `${tourSearchNames(m.tour)} ${m.tour.reservationNumber || ''} ${m.nights.map(n => n.acc.name || '').join(' ')}`.toLowerCase().includes(needle))
         && inPeriod(m) && (!day || m.nights.some(n => inDay(n.date))) && (!kf || m.nights.some(n => n.state === kf)))
         .sort((a, b) => (a.start || '9').localeCompare(b.start || '9'));
     const allNights = model.flatMap(m => m.nights);

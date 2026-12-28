@@ -109,3 +109,10 @@ test('숙소 고르기 등급 묶음: 호텔·고급게르·일반게르·기타
     assert.equal(m.lodgeGradeGroupOf(''), '기타');
 });
 
+
+test('숙소 배정은 예약 이름을 보여 주고 계약 서명자·여행자 이름으로도 찾는다', () => {
+    const tour = { leadName: '새 이름(3인)', customerName: '새 이름(3인)', otherNames: ['서명자'] };
+    assert.equal(m.tourNameOf(tour), '새 이름(3인)');
+    for (const name of ['새 이름', '서명자']) assert.ok(m.tourSearchNames(tour).includes(name));
+    assert.equal(m.tourSearchNames({}), '');
+});

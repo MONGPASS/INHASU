@@ -147,6 +147,8 @@ function mount({ resources = async () => resourceFixture(), failPatch = false, i
         button(label) { const button = nodes(h.tree).find(node => isButton(node) && text(node).includes(label)); assert.ok(button, label); return button; },
         /** 페이지 새로고침: 화면 상태를 버리고 같은 서버·저장소로 다시 연다(머리의 새로고침 버튼은 운영 요청으로 뺐다). */
         async reload() { h.unmount(); for (const key of Object.keys(values)) delete values[key]; effects.clear(); h.render(); await h.settle(); },
+        /** 다른 창에 갔다가 돌아온다 */
+        async refocus() { for (const listener of documentListeners.get('visibilitychange') || []) listener(); await tick(); await h.settle(); },
         flushDraft() { for (const listener of windowListeners.get('pagehide') || []) listener(); },
         unmount() { for (const entry of effects.values()) entry.cleanup?.(); },
     };
@@ -263,6 +265,22 @@ test('시트 보기: 숙소지역은 계약 일정의 그날 지역을 불러오
     boardButton(h, '모두 저장').props.onClick(); await h.settle(); await h.settle();
     const saved = h.requests.filter(r => r.options.method === 'PATCH').at(-1).body.assignment.accommodations;
     assert.deepEqual(plain(saved.map(n => [n.day, n.accommodation.region || '', n.accommodation.type])), [[1, 'Terelj', '고급 게르'], [2, 'UB', '일반 게르']]);
+    h.unmount();
+});
+
+test('다른 창에서 고객 이름을 바꾸고 돌아오면 이름만 새로 보이고 편집 중인 배정과 버전은 그대로다', async () => {
+    const quote = { ...bookingFixture('quote_booking'), leadName: '바꾸기 전', otherNames: ['계약 서명자'] };
+    const h = mount({ view: 'sheet-view', items: [quote] });
+    await h.settle();
+    const shows = name => boardNodes(h).some(n => n.type === 'b' && text(n) === name);
+    assert.ok(shows('바꾸기 전'));
+    boardPick(h, '바꾸기 전 1박 등급', '고급 게르');
+    Object.assign(h.server[0], { leadName: '바꾼 이름(3인)', customerName: '바꾼 이름(3인)', version: 'c'.repeat(64) });
+    await h.refocus();
+    assert.ok(shows('바꾼 이름(3인)')); assert.ok(!shows('바꾸기 전'));
+    assert.equal(text(boardField(h, '바꾼 이름(3인) 1박 등급')), '고급 게르', '저장하지 않은 편집은 남는다');
+    boardButton(h, '모두 저장').props.onClick(); await h.settle();
+    assert.equal(h.requests.filter(r => r.options.method === 'PATCH').at(-1).body.expectedVersion, 'a'.repeat(64), '다른 곳의 변경을 덮어쓰지 않게 읽은 버전으로 저장한다');
     h.unmount();
 });
 
