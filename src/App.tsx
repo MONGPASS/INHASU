@@ -61,6 +61,7 @@ const Wishlist = lazy(() => import('./pages/Wishlist').then(module => ({ default
 
 // Admin Pages
 const AdminLogin = lazy(adminPageLoaders.login)
+const BookingSample = lazy(() => import("./sample/BookingSample"))
 const AdminDashboard = lazy(adminPageLoaders.dashboard)
 const AdminQuoteDesk = lazy(adminPageLoaders.quoteDesk)
 const AdminCourseManage = lazy(adminPageLoaders.courses)
@@ -188,6 +189,7 @@ function App() {
 
             {/* Admin Routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/admin/booking-sample" element={<BookingSample />} />
             <Route path="/admin" element={<AdminGuard><AdminDashboard /></AdminGuard>} />
             {/* 옛 맞춤견적 관리(이전 MILKYWAY 견적 목록)는 지웠다(2026-11-24, 운영 자료 0건). 옛 주소는 견적 문의로, ?open=<id>는 이전 견적 고객 화면으로 */}
             <Route path="/admin/quotes" element={<AdminGuard><LegacyQuotesRedirect /></AdminGuard>} />
