@@ -382,7 +382,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
             answers({ photo: 'sled-wave', alt: '모래썰매를 타며 손을 흔드는 여행자들', pos: '50% 56%¦50% 60%', fade: '22%' }, '말이 안 통할 걱정', ['한국어 가이드가 처음부터', '끝까지 함께해요']),
             luxury ? answers({ photo: 'ger-bathroom', alt: '욕실이 딸린 고급 게르 내부', pos: '80% 62%¦88% 50%' }, '찬물 샤워 걱정', ['고급 게르 안에 온수 샤워와', '양변기가 있어요'])
                 : stay.kind === 'standard' ? answers({ photo: 'ger-washbasin', alt: '캠프의 공용 세면장', pos: '60% 50%' }, '찬물 샤워 걱정', ['캠프 공용 시설에서', '온수 샤워를 할 수 있어요'])
-                    : answers({ photo: 'ger-beds', alt: '햇살이 드는 숙소' }, '숙소가 불편할까 걱정', ['직접 확인한 숙소만', '골라서 묵어요']),
+                    : answers({ photo: 'ger-beds', alt: '햇살이 드는 숙소' }, '숙소가 불편할까 걱정', ['최고의 숙소만', '엄선해서 제공해요']),
         ],
         brand: { lines: winter ? ['겨울 몽골을 가장', '편안하게 가는 법'] : area.brand, shot: brandShot },
         stay,

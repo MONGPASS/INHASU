@@ -197,6 +197,7 @@ test('비교표에는 홈페이지 후기 건수를 적지 않는다(2026-12-28 
 test('추가 요금 걱정의 답은 ‘모두 포함했습니다’다(2026-12-28 오너 요청)', () => {
     const model = readFileSync(new URL('../src/components/product/commonDesign/tourModel.ts', import.meta.url), 'utf8');
     assert.match(model, /'숙소, 식사, 공항 픽업을' : '숙소, 식사, 입장료를', '모두 포함했습니다'/);
+    assert.match(model, /'숙소가 불편할까 걱정', \['최고의 숙소만', '엄선해서 제공해요'\]/);
 });
 
 test('말이 안 통할 걱정 카드에는 오너가 보낸 모래썰매 사진을 쓴다(2026-12-28 오너 요청)', () => {
