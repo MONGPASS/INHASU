@@ -9,7 +9,7 @@ import './about.css';
 
 /**
  * 여행사 소개(/about, 2026-12-24 오너 요청). 머리·바닥은 Layout이 그리고 여기는 본문만 그린다.
- * 순서: 첫 화면(사진 3장) → 어떤 여행사인지·영상 → 만든 사람(2026-12-26 오너 요청으로 영상 바로 아래) → 본사·대리점·여행지 → 행사·전시 연혁과 협업한 업체 → 선입견을 깨는 준비 → 여행지 → 문의·SNS(홈과 같은 부품).
+ * 순서: 첫 화면(사진 3장) → 어떤 여행사인지·영상 → 만든 사람(2026-12-26 오너 요청으로 영상 바로 아래) → 본사·대리점·여행지 → 선입견을 깨는 준비(숙소 포함) → 여행지 → 행사·전시 연혁과 협업한 업체(2026-12-28 오너 요청으로 여행 내용 뒤) → 문의·SNS(홈과 같은 부품).
  */
 function Photo({ photo, sizes, eager = false }: { photo: AboutPhoto; sizes: string; eager?: boolean }) {
     const file = (w: number) => `${photo.base}-${w}.webp`;
@@ -170,6 +170,36 @@ export function AboutPage({ compact }: { compact: boolean }) {
                 </div>
             </section>
 
+            <section className="care">
+                <div className="col">
+                    <div className="side"><Head title={CARE.title} text={CARE.text} accent={CARE.accent} /></div>
+                    <ol>
+                        {CARE.list.map((item) => (
+                            <li key={item.name} data-mo="">
+                                <div className="pic"><Photo photo={item.photo} sizes="(min-width: 1024px) 600px, 100vw" /></div>
+                                <p className="doubt">“{item.doubt}”</p>
+                                <h3>{item.title}</h3>
+                                <p>{item.text}</p>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            </section>
+
+            <section className="places" aria-label="여행지">
+                {PLACES.map((place) => (
+                    <Link key={place.en} to={place.to}>
+                        <Photo photo={place.photo} sizes="(min-width: 1024px) 50vw, 100vw" />
+                        <span className="txt">
+                            <span className="en">{place.en}</span>
+                            <b>{place.name}</b>
+                            <span className="sub">{place.text}</span>
+                        </span>
+                        <span className="arrow"><SIcon name="arrowRight" size={20} stroke={2} /></span>
+                    </Link>
+                ))}
+            </section>
+
             <section className="events">
                 <div className="col">
                     <Head title={EVENTS.title} text={EVENTS.text} accent={EVENTS.accent} />
@@ -202,36 +232,6 @@ export function AboutPage({ compact }: { compact: boolean }) {
                         {PARTNERS.map((partner) => <li key={partner.name}><img src={partner.image} alt={partner.name} loading="lazy" decoding="async" /></li>)}
                     </ul>
                 </div>
-            </section>
-
-            <section className="care">
-                <div className="col">
-                    <div className="side"><Head title={CARE.title} text={CARE.text} accent={CARE.accent} /></div>
-                    <ol>
-                        {CARE.list.map((item) => (
-                            <li key={item.name} data-mo="">
-                                <div className="pic"><Photo photo={item.photo} sizes="(min-width: 1024px) 600px, 100vw" /></div>
-                                <p className="doubt">“{item.doubt}”</p>
-                                <h3>{item.title}</h3>
-                                <p>{item.text}</p>
-                            </li>
-                        ))}
-                    </ol>
-                </div>
-            </section>
-
-            <section className="places" aria-label="여행지">
-                {PLACES.map((place) => (
-                    <Link key={place.en} to={place.to}>
-                        <Photo photo={place.photo} sizes="(min-width: 1024px) 50vw, 100vw" />
-                        <span className="txt">
-                            <span className="en">{place.en}</span>
-                            <b>{place.name}</b>
-                            <span className="sub">{place.text}</span>
-                        </span>
-                        <span className="arrow"><SIcon name="arrowRight" size={20} stroke={2} /></span>
-                    </Link>
-                ))}
             </section>
 
             <ConnectSection compact={compact} partners={false} />
