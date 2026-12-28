@@ -46,8 +46,9 @@ interface Reservation {
     dailyAccommodations?: DailyAcc[];
     /** 숙소 배정 시트의 분류(G열). 서버가 보낸 값이 있을 때만 저장 요청에 포함한다. */
     assignmentCategory?: string;
-    /** 숙소 배정 시트 고객명 칸 — 대표 1인 이름과 고객이 고른 패키지 */
+    /** 숙소 배정 시트 고객명 칸 — 예약에 붙인 이름(다른 이름은 찾기용)과 고객이 고른 패키지 */
     leadName?: string;
+    otherNames?: string[];
     packagePlan?: 'full' | 'value' | 'mixed' | null;
     contractPackageType?: ContractPackageType;
     schedule?: AccommodationSchedule;
@@ -213,6 +214,27 @@ const AccommodationBoard: React.FC<{ userId: string }> = ({ userId }) => {
         }
     };
     useEffect(() => { load(); }, []);
+    // 다른 창에서 고객 이름을 바꾸고 돌아오면 이름만 새로 읽는다. 편집 중인 배정·초안과 버전은 건드리지 않는다.
+    useEffect(() => {
+        const refreshNames = async () => {
+            if (document.visibilityState === 'hidden' || !rowsRef.current.length || savingRef.current) return;
+            const requestGeneration = generation.current;
+            try {
+                const data = await assignmentRequest();
+                if (!mounted.current || requestGeneration !== generation.current) return;
+                const names = new Map<string, Reservation>((Array.isArray(data.items) ? data.items : []).map((item: Reservation & { key: string }) => [item.key, item]));
+                const renamed = (row: Reservation): Reservation => {
+                    const next = names.get(row.id);
+                    return next && (next.leadName !== row.leadName || next.customerName !== row.customerName)
+                        ? { ...row, leadName: next.leadName, customerName: next.customerName, otherNames: next.otherNames } : row;
+                };
+                savedRows.current = new Map([...savedRows.current].map(([id, row]) => [id, renamed(row)]));
+                if (rowsRef.current.some(row => renamed(row) !== row)) setReservations(prev => prev.map(renamed));
+            } catch { /* 이름을 못 읽으면 보이던 이름을 그대로 둔다. */ }
+        };
+        document.addEventListener('visibilitychange', refreshNames);
+        return () => document.removeEventListener('visibilitychange', refreshNames);
+    }, []);
     const lodgeRegions = useMemo(() => [...new Set(resources.lodges.map(lodge => (lodge.region || lodge.location).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko-KR')), [resources.lodges]);
 
     // 오늘 이후(오늘 포함) 진행되는 투어만 숙소 배정 대상으로 보여 준다. 복구할 초안이 있는 예약은 정리할 수 있게 남긴다.

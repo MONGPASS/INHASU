@@ -13,7 +13,7 @@ import {
     activeBooking, coversDay, dayDiff, guideRows, hasGuide, inMonth, laneBookings, matchesGuide, monthDays, monthWeeks,
     guideItineraryExtra, guideItineraryHref, shiftMonth, timelineWindow, vehicleClash, weekLanes, type TimelineRange,
 } from './guideScheduleModel';
-import { endOf, initial, md, nameOf, nights, norm, people, period, startOf, todayKey, type CarInfo, type GuideItem as Item, type GuideRow as Row } from './guideScheduleFormat';
+import { endOf, initial, md, nameOf, nights, norm, people, period, picketNameOf, startOf, todayKey, type CarInfo, type GuideItem as Item, type GuideRow as Row } from './guideScheduleFormat';
 import { GuideAssignList } from './GuideAssignList';
 import { GuideDrawer } from './GuideDrawer';
 import {
@@ -486,7 +486,7 @@ export function GuideSchedule({ accountId }: { accountId: string }) {
 
     // ── 가이드 피켓 ────────────────────────────────────
     const picketInput: GuidePicketInput | null = picketBooking ? {
-        customerName: nameOf(picketBooking), startDate: startOf(picketBooking), endDate: endOf(picketBooking),
+        customerName: picketNameOf(picketBooking), startDate: startOf(picketBooking), endDate: endOf(picketBooking),
         guideName: String(picketBooking.assignment?.guide?.name || ''), guidePhone: String(picketBooking.assignment?.guide?.phone || ''),
     } : null;
     const picketImage = useGuidePicketImage(picketInput);
