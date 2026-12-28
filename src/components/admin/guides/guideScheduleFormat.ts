@@ -18,6 +18,8 @@ export interface CarInfo { type: string; plate: string; driver: string; phone: s
 export const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const norm = (value?: string) => String(value || '').replace(/\s+/g, '').toLowerCase();
 export const nameOf = (b: GuideItem) => (b.leadName || b.customerName || '이름 없음').trim();
+/** 공항 피켓에 적는 이름: 예약 이름 끝의 ‘(3인)’ 같은 인원 표기는 뺀다 */
+export const picketNameOf = (b: GuideItem) => nameOf(b).replace(/\s*\(\s*\d+\s*인\s*\)$/, '') || nameOf(b);
 export const regionOf = (b: GuideItem) => (b.contractData?.region || '').trim();
 export const md = (key?: string) => (key || '').slice(5).replace('-', '.');
 export const startOf = (b: GuideItem) => (b.startDate || '').slice(0, 10);

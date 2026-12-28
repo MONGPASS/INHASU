@@ -500,7 +500,7 @@ test('배정 초안은 분류·배정 구분·예약메모를 함께 보관하�
     assert.equal(restored.category, '골프투어'); assert.equal(restored.accommodations[0].accommodation.adminMemo, '조식 포함');
 });
 
-test('숙소 배정 시트 고객명: 대표 1인 이름과 고객이 고른 패키지(풀패키지·실속·혼합)를 내려 준다', async t => {
+test('숙소 배정 시트 고객명: 예약에 붙인 이름과 고객이 고른 패키지(풀패키지·실속·혼합)를 내려 준다', async t => {
     const f = await fixture(t);
     let items = await f.list();
     assert.equal(items.find(i => i.key === 'product:same-id').leadName, '상품 고객');
@@ -515,18 +515,29 @@ test('숙소 배정 시트 고객명: 대표 1인 이름과 고객이 고른 패
     items = await f.list();
     assert.equal(items.find(i => i.key === 'product:same-id').packagePlan, 'value');
     const quote = items.find(i => i.key === 'quote_booking:same-id');
-    assert.equal(quote.leadName, '박유린', '접수 이름 끝의 인원 표기는 뺀다');
+    assert.equal(quote.leadName, '박유린(2인)', '통합 예약 목록과 같은 예약 이름 그대로');
+    assert.deepEqual(quote.otherNames, []);
     assert.equal(quote.packagePlan, 'mixed', '4성급 호텔 + 일반 게르는 혼합');
     rec.cityStay = '호텔(5성급)'; rec.gerStay = '고급 여행자 게르';
     rec.booking.travelers = [{ type: '아동', nameKo: '아동 여행자' }, { type: '성인', nameKo: '대표 성인', passportNo: 'PRIVATE-PASSPORT-2' }];
     f.raw.prepare('UPDATE requests SET data=? WHERE id=?').run(JSON.stringify(rec), 'same-id');
     let next = (await f.list()).find(i => i.key === 'quote_booking:same-id');
-    assert.equal(next.leadName, '대표 성인'); assert.equal(next.packagePlan, 'full');
+    assert.equal(next.leadName, '박유린(2인)', '여행자 이름보다 예약 이름이 먼저'); assert.deepEqual(next.otherNames, ['대표 성인']); assert.equal(next.packagePlan, 'full');
     assert.ok(!JSON.stringify(next).includes('PRIVATE-PASSPORT-2'), '여권 정보는 내려 주지 않는다');
     rec.booking.contract.signerName = '계약 서명자';
     f.raw.prepare('UPDATE requests SET data=? WHERE id=?').run(JSON.stringify(rec), 'same-id');
     next = (await f.list()).find(i => i.key === 'quote_booking:same-id');
-    assert.equal(next.leadName, '계약 서명자', '계약 서명자를 가장 먼저 쓴다');
+    assert.equal(next.leadName, '박유린(2인)', '서명자가 있어도 예약 이름이 먼저');
+    assert.deepEqual(next.otherNames, ['계약 서명자', '대표 성인'], '서명자·여행자 이름으로도 찾을 수 있다');
+    // 고객 화면에서 이름을 바꾸면 그대로 보이고, 계약 서명자·여행자 이름은 바뀌지 않는다.
+    rec.name = '박유린(3인)';
+    f.raw.prepare('UPDATE requests SET data=? WHERE id=?').run(JSON.stringify(rec), 'same-id');
+    next = (await f.list()).find(i => i.key === 'quote_booking:same-id');
+    assert.equal(next.leadName, '박유린(3인)'); assert.equal(next.leadName, next.customerName);
+    rec.name = '';
+    f.raw.prepare('UPDATE requests SET data=? WHERE id=?').run(JSON.stringify(rec), 'same-id');
+    next = (await f.list()).find(i => i.key === 'quote_booking:same-id');
+    assert.equal(next.leadName, '계약 서명자', '예약 이름이 비어 있을 때만 서명자 이름을 쓴다');
 });
 
 test('시트의 패키지 변경은 해당 예약의 계약 유형만 수정하고 오래된 버전은 거절한다', async t => {

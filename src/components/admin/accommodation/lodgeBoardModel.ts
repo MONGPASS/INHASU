@@ -17,8 +17,10 @@ export type NightState = 'none' | 'sel' | 'req' | 'ok';
 export interface LodgeBoardTour {
     id: string; bookingId: string; source: AssignmentSource; customerName?: string; startDate?: string; endDate?: string;
     travelers?: number; assignmentCategory?: string; reservationNumber?: string | null;
-    /** 대표 1인 이름(서버 계산). 없으면 예약 이름을 쓴다. */
+    /** 예약에 붙인 고객 이름(통합 예약 목록과 같다). 비어 있으면 서버가 계약 서명자·여행자 이름을 넣는다. */
     leadName?: string;
+    /** 예약 이름과 다른 계약 서명자·대표 여행자 이름 — 찾기에만 쓴다. */
+    otherNames?: string[];
     /** 고객이 고른 패키지(서버 계산). 숙박 등급을 고르면 그 등급으로 다시 판단한다. */
     packagePlan?: PackagePlan | null;
     contractPackageType?: ContractPackageType;
@@ -43,6 +45,8 @@ export const dateKeyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1
 export const dateOnly = (value?: string) => { const k = value ? toTourDateKey(value) : ''; return /^\d{4}-\d{2}-\d{2}$/.test(k) ? k : ''; };
 export const dotted = (k: string) => k ? `${k.slice(0, 4)}.${Number(k.slice(5, 7))}.${k.slice(8, 10)}` : '-';
 export const tourNameOf = (t: { leadName?: string; customerName?: string }) => t.leadName?.trim() || t.customerName || '-';
+/** 찾기에 쓰는 이름 전부(예약 이름 + 계약 서명자·대표 여행자) */
+export const tourSearchNames = (t: { leadName?: string; customerName?: string; otherNames?: string[] }) => [t.leadName, t.customerName, ...(t.otherNames || [])].filter(Boolean).join(' ');
 export const withCurrent = (options: readonly string[], current?: string) => current && !options.includes(current) ? [current, ...options] : [...options];
 export const sameText = (a?: string, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 

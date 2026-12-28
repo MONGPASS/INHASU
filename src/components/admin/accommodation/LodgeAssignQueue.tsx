@@ -11,7 +11,7 @@ import { LODGE_MAIL_STAGES, LODGE_RESERVATION_STATES, changeLodgeReservation, lo
 import { ASSIGN_TYPE_OPTIONS, LODGE_AREA_OPTIONS, LODGE_GRADE_OPTIONS, PACKAGE_LABELS } from '../../../utils/accommodationSheet';
 import { productCustomerHref, quoteCustomerHref } from '../../../utils/customerWorkspaceRoutes';
 import {
-    CLEAR_LODGE, LODGE_CONTACT_STEPS, buildLodgeModel, contactStepsDone, dateKeyOf, daysUntil, dotted, nextMailStage, tourNameOf, tourStateOf,
+    CLEAR_LODGE, LODGE_CONTACT_STEPS, buildLodgeModel, contactStepsDone, dateKeyOf, daysUntil, dotted, nextMailStage, tourNameOf, tourSearchNames, tourStateOf,
     withCurrent, type LodgeBoardTour, type LodgeModel, type LodgePatch, type NightState,
 } from './lodgeBoardModel';
 import { LodgePicker } from './LodgePicker';
@@ -110,7 +110,7 @@ export function LodgeAssignQueue(props: LodgeAssignQueueProps) {
     }, [model]);
     const needle = q.trim().toLowerCase();
     const list = model.filter(m => (filter === 'all' || m.state === filter)
-        && (!needle || `${m.tour.leadName || ''} ${m.tour.customerName || ''} ${m.tour.reservationNumber || ''} ${m.nights.map(n => n.acc.name || '').join(' ')}`.toLowerCase().includes(needle)));
+        && (!needle || `${tourSearchNames(m.tour)} ${m.tour.reservationNumber || ''} ${m.nights.map(n => n.acc.name || '').join(' ')}`.toLowerCase().includes(needle)));
     const shown = list.slice(0, limit);
     const selected = model.find(m => m.tour.id === selectedId) || shown[0] || null;
     useEffect(() => { setLimit(PAGE); }, [filter, needle]);
