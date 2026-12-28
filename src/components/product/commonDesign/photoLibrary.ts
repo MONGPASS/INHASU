@@ -262,6 +262,7 @@ export const LIBRARY: LibraryPhoto[] = [
     { n: 'meal-pork', fixed: true },
     { n: 'nomad-family', fixed: true },
     { n: 'sled-wave', fixed: true },
+    { n: 'ger-riverside', fixed: true, pos: '10% 50%' },
     { n: 'nomad-room', url: '/api/images/product-details/529ad90c-1b97-4e54-afaa-01454eacd7f7_v1_1720x1290_320-640-960-1280.webp', fixed: true, same: '1784359016883' },
     { n: 'campfire', fixed: true },
     { n: 'window-road', fixed: true },

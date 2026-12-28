@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Kit } from './kit';
 import { useFlowStyle, useSlider } from './motion';
+import { libraryPhoto } from './photos';
 import type { CommonTour, HotelCard } from './tourModel';
 
 // 오너 디자인을 옮긴 화면 — 색·치수·움직임은 디자인 값 그대로 쓴다. 상품마다 달라지는 값은 tourModel.ts가 만든다.
@@ -195,7 +196,7 @@ function OtherStay({ k, name, photos }: { k: Kit; name: string; photos: string[]
                 <div className="gt" ref={slider.ref} style={s('display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none')}>
                     {photos.map((photo) => (
                         <div key={photo} style={s('position:relative; flex:0 0 760px¦0 0 386px; width:760px¦386px; height:600px¦330px; overflow:hidden; scroll-snap-align:start; background:#E3E4E0')}>
-                            <Pic w="760¦386" n={photo} alt={name} style={s('display:block; width:100%; height:600px¦330px; object-fit:cover')} />
+                            <Pic w="760¦386" n={photo} alt={name} style={s(`display:block; width:100%; height:600px¦330px; object-fit:cover; object-position:${libraryPhoto(photo)?.pos ?? '50% 50%'}`)} />
                         </div>
                     ))}
                 </div>

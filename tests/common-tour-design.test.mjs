@@ -204,3 +204,11 @@ test('말이 안 통할 걱정 카드에는 오너가 보낸 모래썰매 사진
     const { shot } = model.buildCommonTour(gobi, gobiDays).worries[2];
     assert.equal(shot.photo, 'sled-wave');
 });
+
+test('1박 2일 테를지 게르 숙소에는 오너가 보낸 게르 캠프 사진을 쓴다(2026-12-28 오너 요청)', () => {
+    const days = [day('테를지', '테를지 게르', [item('캠핑장 체크인', ['/road.webp'])]), day('울란바토르 → 공항', '', [item('공항 이동')])];
+    const make = (duration) => model.buildCommonTour(product({ name: '테를지 투어', category: '트레킹/골프', duration }), days).stay;
+    assert.equal(make('1박 2일').title[1], '테를지 게르에서 쉬어요');
+    assert.deepEqual(make('1박 2일').other.photos, ['ger-riverside']);
+    assert.deepEqual(make('2박 3일').other.photos, ['/road.webp']);
+});

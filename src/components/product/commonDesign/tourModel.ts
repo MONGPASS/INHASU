@@ -189,7 +189,7 @@ function dayText(d: Day, first: boolean, last: boolean, pickup: boolean): string
 
 // ───────────────────────── 숙소 ─────────────────────────
 
-function staySection(days: Day[], product: TourProduct, own: (test: RegExp) => string[]): CommonTour['stay'] {
+function staySection(days: Day[], product: TourProduct, own: (test: RegExp) => string[], duration: string): CommonTour['stay'] {
     const nights = days.map((d, i) => ({ d, i, kind: d.kind })).filter(n => n.d.stay);
     const luxury = nights.filter(n => n.kind === '고급게르');
     const standard = nights.filter(n => n.kind === '일반게르');
@@ -221,8 +221,10 @@ function staySection(days: Day[], product: TourProduct, own: (test: RegExp) => s
         const name = others[0];
         // 호텔에 묵는 날의 체크인 사진이 섞이지 않게 그 숙소에 묵는 날의 사진만
         const stayPhotos = [...new Set(otherNights.flatMap(n => n.d.items).filter(t => /캠[핑프]|숙소|체크인/.test(t.title)).flatMap(t => (t.images ?? []).filter(Boolean)))];
+        // 1박 2일 테를지 상품은 오너가 보낸 게르 캠프 사진을 쓴다(2026-12-28 오너 요청)
+        const terelj = duration === '1박 2일' && /게르/.test(name) && otherNights[0].d.places.some(p => p.en === 'TERELJ');
         const people = otherNights[0].d.info.accommodation?.match(/(\d)\s*인\s*(\d)\s*실/);
-        return { kind: 'other', title: ['직접 고른', `${name}에서 쉬어요`], text: ['걷고 난 하루의 끝,', '초원 속 숙소에서 편하게 주무세요.'], note: '', other: { name: people ? `${name} · ${people[1]}인 ${people[2]}실` : name, photos: stayPhotos.filter(v => !knownAs(v)).slice(0, 4) }, hotel };
+        return { kind: 'other', title: ['직접 고른', `${name}에서 쉬어요`], text: ['걷고 난 하루의 끝,', '초원 속 숙소에서 편하게 주무세요.'], note: '', other: { name: people ? `${name} · ${people[1]}인 ${people[2]}실` : name, photos: terelj ? ['ger-riverside'] : stayPhotos.filter(v => !knownAs(v)).slice(0, 4) }, hotel };
     }
     return { kind: 'none', title: ['직접 고른', '숙소에서 쉬어요'], text: ['하루의 끝에는 편안한 숙소에서', '푹 쉬어요.'], note: '', other: null, hotel };
 }
@@ -256,7 +258,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     const airportPhotos = new Set(own(/공항|미팅|픽업|샌딩|출국|귀국/));
     const dayPhotos = days.filter((d, i) => !d.airport && !(i === 0 && d.items.some(t => /공항|미팅/.test(t.title)))).flatMap(d => [d.info.heroImage, ...(d.info.galleryImages ?? [])]).filter((v): v is string => !!v && !airportPhotos.has(v));
 
-    const stay = staySection(days, product, own);
+    const stay = staySection(days, product, own, duration);
     const luxury = stay.kind === 'luxury';
     photos.reserve([...COMPARE_PHOTOS, ...NIGHT_PHOTOS, ...(luxury || stay.kind === 'standard' ? GER_PHOTOS : []), ...(stay.other?.photos ?? []), ...(stay.hotel?.photos ?? [])]);
     for (const d of days) for (const x of experiencesOf(d)) if (x.word !== '은하수 헌팅') photos.hold(winter ? x.winter ?? [] : x.photos ?? []);
