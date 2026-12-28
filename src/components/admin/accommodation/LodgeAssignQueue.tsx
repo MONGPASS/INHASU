@@ -11,7 +11,7 @@ import { LODGE_MAIL_STAGES, LODGE_RESERVATION_STATES, changeLodgeReservation, lo
 import { ASSIGN_TYPE_OPTIONS, LODGE_AREA_OPTIONS, LODGE_GRADE_OPTIONS, PACKAGE_LABELS } from '../../../utils/accommodationSheet';
 import { productCustomerHref, quoteCustomerHref } from '../../../utils/customerWorkspaceRoutes';
 import {
-    CLEAR_LODGE, LODGE_CONTACT_STEPS, buildLodgeModel, contactStepsDone, dateKeyOf, daysUntil, dotted, nextMailStage, tourNameOf, tourStateOf,
+    LODGE_CONTACT_STEPS, buildLodgeModel, contactStepsDone, dateKeyOf, daysUntil, dotted, nextMailStage, releaseLodgePatch, tourNameOf, tourStateOf,
     withCurrent, type LodgeBoardTour, type LodgeModel, type LodgePatch, type NightState,
 } from './lodgeBoardModel';
 import { LodgePicker } from './LodgePicker';
@@ -242,7 +242,7 @@ function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, 
                     const acc = n.acc, hasLodge = !!acc.name?.trim(), isOpen = open.has(n.index), key = `${id}:${n.index}`;
                     const done = contactStepsDone(acc), next = nextMailStage(acc);
                     const mail = lodgeMailStatus(acc), status = lodgeReservationStatus(acc.bookingStatus);
-                    const summary = [n.area, acc.type, acc.assignType, acc.adminMemo?.trim() ? '메모 있음' : ''].filter(Boolean).join(' · ') || '지역·등급 미정';
+                    const summary = [n.area, n.grade, acc.assignType, acc.adminMemo?.trim() ? '메모 있음' : ''].filter(Boolean).join(' · ') || '지역·등급 미정';
                     const stage = done >= LODGE_CONTACT_STEPS.length ? '연락 완료' : `다음: ${LODGE_CONTACT_STEPS[done]}`;
                     const isManual = manual.has(n.index) || (hasLodge && !lodges.some(l => l.id === acc.id));
                     const added = n.index >= m.planned;
@@ -266,9 +266,9 @@ function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, 
                                             options={[{ value: '', label: '미정' }, ...withCurrent([...new Set([...AREA_OPTIONS, ...lodgeRegions])], n.area).map(v => ({ value: v, label: v }))]}
                                             onChange={v => { onAreaCleared(key, !v); patch(n.index, { location: v, region: v }); }} />
                                     </AdminField>
-                                    <AdminField id={`${key}-grade`} label="등급">
-                                        <AdminSelect id={`${key}-grade`} aria-label="등급" value={acc.type || ''} disabled={locked} placeholder="미정"
-                                            options={[{ value: '', label: '미정' }, ...withCurrent(LODGE_GRADE_OPTIONS, acc.type).map(v => ({ value: v, label: v }))]}
+                                    <AdminField id={`${key}-grade`} label="등급" hint={n.gradeFromPlan ? '풀패키지 기준으로 채운 등급' : undefined}>
+                                        <AdminSelect id={`${key}-grade`} aria-label="등급" value={n.grade} disabled={locked} placeholder="미정"
+                                            options={[...(n.gradeFromPlan ? [] : [{ value: '', label: hasLodge || !n.planGrade ? '미정' : `풀패키지 기준 (${n.planGrade})` }]), ...withCurrent(LODGE_GRADE_OPTIONS, n.grade).map(v => ({ value: v, label: v }))]}
                                             onChange={v => patch(n.index, { type: v || undefined })} />
                                     </AdminField>
                                     <AdminField id={`${key}-lodge`} label="숙소정보" className="lq-span-2" hint={resourcesLoading ? '등록 숙소를 불러오는 중…' : '눌러서 이름·지역·등급으로 찾아요'}>
@@ -280,10 +280,10 @@ function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, 
                                                 setManual(prev => { const next = new Set(prev); next.delete(n.index); return next; });
                                                 patch(n.index, { ...selectResourceLodge(n.night, lodge).accommodation, ...(n.area ? { location: n.area, region: n.area } : {}) });
                                             }}
-                                            onClear={() => { setManual(prev => { const next = new Set(prev); next.delete(n.index); return next; }); patch(n.index, CLEAR_LODGE); }}
+                                            onClear={() => { setManual(prev => { const next = new Set(prev); next.delete(n.index); return next; }); patch(n.index, releaseLodgePatch(n, lodges)); }}
                                             onManual={() => setManual(prev => new Set(prev).add(n.index))} />
                                         {isManual && <AdminTextInput large aria-label="숙소명 직접 입력" placeholder="숙소명 직접 입력" value={acc.name || ''} disabled={locked} className="lq-manual"
-                                            onChange={e => { if (e.target.value !== acc.name) patch(n.index, { ...CLEAR_LODGE, name: e.target.value }); }} />}
+                                            onChange={e => { if (e.target.value !== acc.name) patch(n.index, releaseLodgePatch(n, lodges, e.target.value)); }} />}
                                     </AdminField>
                                     <AdminField id={`${key}-rooms`} label="방수">
                                         <AdminTextInput large id={`${key}-rooms`} inputMode="numeric" placeholder={`1–${MAX_ROOMS_PER_NIGHT}`} value={acc.roomCount == null ? '' : String(acc.roomCount)} disabled={locked}

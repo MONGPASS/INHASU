@@ -152,6 +152,7 @@
 .la-hotel b { font-weight: var(--adm-fw-bold); }
 .adm-lab-btn.la-hotel.is-empty { background: var(--adm-danger-soft); color: var(--adm-danger); box-shadow: inset 0 0 0 var(--adm-border-width) var(--adm-danger); }
 .adm-lab-btn.la-dd { background: var(--adm-surface); box-shadow: inset 0 0 0 var(--adm-border-width) var(--adm-line); }
+.adm-lab-btn.la-dd.is-planned { box-shadow: inset 0 0 0 var(--adm-border-width) var(--adm-accent); }
 .adm-lab-btn.la-dd.is-empty { background: var(--adm-gray-50); box-shadow: none; color: var(--adm-text-3); }
 .adm-lab-btn.la-status { background: var(--adm-gray-100); color: var(--adm-text-3); font-weight: var(--adm-fw-bold); }
 .la-status i { flex: none; width: calc(var(--adm-space-1) * 1.75); height: calc(var(--adm-space-1) * 1.75); border-radius: var(--adm-radius-pill); background: var(--adm-text-3); }

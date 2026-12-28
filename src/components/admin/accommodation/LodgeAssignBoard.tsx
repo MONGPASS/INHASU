@@ -5,7 +5,7 @@ import { selectResourceLodge } from '../../../utils/accommodationResourceSelecti
 import { LODGE_BOOKING_STATUSES, LODGE_MAIL_STAGES, LODGE_RESERVATION_STATES, changeLodgeReservation, lodgeMailStatus, lodgeReservationStatus } from '../../../utils/lodgeBookingStatus';
 import { ASSIGN_TYPE_OPTIONS, LODGE_AREA_OPTIONS, LODGE_GRADE_OPTIONS, PACKAGE_LABELS } from '../../../utils/accommodationSheet';
 import { RoomCountInput } from './RoomCountInput';
-import { CLEAR_LODGE, buildLodgeModel, dateKeyOf as keyOf, dotted, sameText as same, tourNameOf as nameOf, withCurrent, type LodgeBoardTour, type LodgePatch as Patch, type NightState } from './lodgeBoardModel';
+import { buildLodgeModel, releaseLodgePatch, dateKeyOf as keyOf, dotted, sameText as same, tourNameOf as nameOf, withCurrent, type LodgeBoardTour, type LodgePatch as Patch, type NightState } from './lodgeBoardModel';
 import { CATEGORY_OPTIONS } from '../../../utils/reservationWorkspace';
 import { productCustomerHref, quoteCustomerHref } from '../../../utils/customerWorkspaceRoutes';
 import { DashboardIcon } from '../dashboard/DashboardIcon';
@@ -210,7 +210,7 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
             const commitManual = () => {
                 const name = (manualName || '').trim();
                 setPop(null); setManualName(null);
-                if (name && name !== acc.name) patchNight(m, idx, { ...CLEAR_LODGE, name });
+                if (name && name !== acc.name) patchNight(m, idx, releaseLodgePatch(n, lodges, name));
             };
             return <div className="la-pop la-hotel-pop" style={style}>
                 <div className="la-pop-head"><b>{label} 숙소정보</b><small>{manual ? '목록에 없는 숙소명을 입력해 주세요.' : resourcesLoading ? '숙소 불러오는 중…' : `등록 숙소 ${lodges.length}곳`}</small></div>
@@ -223,7 +223,7 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
                     <AdminButton size="sm" variant="weak" onClick={() => setManualName(null)}>취소</AdminButton>
                     <AdminButton size="sm" variant="primary" onClick={commitManual}>입력</AdminButton>
                 </div> : <div className="la-pop-list">
-                    {popItem('__none', 'la-pop-item', () => { patchNight(m, idx, CLEAR_LODGE); setPop(null); }, '미배정', '숙소 선택 해제', !acc.name?.trim())}
+                    {popItem('__none', 'la-pop-item', () => { patchNight(m, idx, releaseLodgePatch(n, lodges)); setPop(null); }, '미배정', '숙소 선택 해제', !acc.name?.trim())}
                     {list.map(l => popItem(l.id, 'la-pop-item', () => {
                         onPatch(m.tour.id, idx, { ...selectResourceLodge(n.night, l).accommodation, ...(n.area ? { location: n.area, region: n.area } : {}) }, m.fill);
                         setPop(null); flash(`${label} · ${l.name} 선택했어요`);
@@ -239,7 +239,7 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
         </div>;
         const none = { value: '', label: '미정' };
         if (pop.kind === 'area') return simple('숙소지역', [none, ...withCurrent(areaOptions, n.area).map(v => ({ value: v, label: v }))], n.area, v => { onAreaCleared(`${m.tour.id}:${idx}`, !v); patchNight(m, idx, { location: v, region: v }); });
-        if (pop.kind === 'grade') return simple('등급', [none, ...withCurrent(LODGE_GRADE_OPTIONS, acc.type).map(v => ({ value: v, label: v }))], acc.type || '', v => patchNight(m, idx, { type: v || undefined }));
+        if (pop.kind === 'grade') return simple('등급', [...(n.gradeFromPlan ? [] : [acc.name?.trim() || !n.planGrade ? none : { value: '', label: `풀패키지 기준 (${n.planGrade})` }]), ...withCurrent(LODGE_GRADE_OPTIONS, n.grade).map(v => ({ value: v, label: v }))], n.grade, v => patchNight(m, idx, { type: v || undefined }));
         if (pop.kind === 'assign') return simple('배정 구분', [none, ...withCurrent(ASSIGN_TYPE_OPTIONS, acc.assignType).map(v => ({ value: v, label: v }))], acc.assignType || '', v => patchNight(m, idx, { assignType: v }));
         const isMail = pop.kind === 'mail';
         return simple(isMail ? '메일발송' : '예약상태', (isMail ? LODGE_MAIL_STAGES : LODGE_RESERVATION_STATES).map(value => ({ value, label: value })),
@@ -343,7 +343,7 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
                                     {m.nights.map(n => {
                                         const acc = n.acc, hasLodge = !!acc.name?.trim(), status = lodgeReservationStatus(acc.bookingStatus), mail = lodgeMailStatus(acc), d = n.date ? new Date(`${n.date}T00:00:00`) : null;
                                         const added = n.index >= m.planned;
-                                        const dd = (kind: Pop['kind'], value: string, empty: boolean, title: string) => <button type="button" className={`adm-lab-btn la-dd${empty ? ' is-empty' : ''}`} data-la-pop disabled={locked} aria-label={`${nameOf(t)} ${n.index + 1}박 ${title}`} onClick={e => openPop(e, { kind, tourId: t.id, idx: n.index }, 220, 380)}><span>{value}</span><DashboardIcon name="lc-chevron-down" size={14} /></button>;
+                                        const dd = (kind: Pop['kind'], value: string, empty: boolean, title: string, planned?: string) => <button type="button" className={`adm-lab-btn la-dd${empty ? ' is-empty' : ''}${planned ? ' is-planned' : ''}`} title={planned} data-la-pop disabled={locked} aria-label={`${nameOf(t)} ${n.index + 1}박 ${title}`} onClick={e => openPop(e, { kind, tourId: t.id, idx: n.index }, 220, 380)}><span>{value}</span><DashboardIcon name="lc-chevron-down" size={14} /></button>;
                                         return <div key={n.index} className="la-grid la-night">
                                             {/* 추가한 숙박 지우기 — 테스트가 className="la-remove"로 세므로 클래스는 이것 하나 */}
                                             <span className="is-c">{added && <AdminIconButton label="숙박 삭제" title="추가한 숙박 삭제" size="sm" className="la-remove" disabled={locked} onClick={() => { onRemoveNight(t.id, n.index); flash(`${dotted(n.date)} 숙박을 삭제했어요`); }}><DashboardIcon name="lc-x" size={12} /></AdminIconButton>}</span>
@@ -354,7 +354,7 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
                                             <button type="button" className={`adm-lab-btn la-hotel${hasLodge ? '' : ' is-empty'}`} data-la-pop aria-label={`${nameOf(t)} ${n.index + 1}박 숙소정보`} disabled={locked || resourcesLoading} onClick={e => openPop(e, { kind: 'hotel', tourId: t.id, idx: n.index }, 340, 460)}>
                                                 <DashboardIcon name={hasLodge ? 'lc-bed-double' : 'lc-circle-plus'} size={16} /><b>{hasLodge ? acc.name : '미배정'}</b><DashboardIcon name="lc-chevron-down" size={14} />
                                             </button>
-                                            {dd('grade', acc.type || '미정', !acc.type, '등급')}
+                                            {dd('grade', n.grade || '미정', !n.grade, '등급', n.gradeFromPlan ? '풀패키지 기준으로 채운 등급입니다. 다른 등급을 고르면 그 등급으로 저장됩니다.' : undefined)}
                                             <RoomCountInput className="la-room-count" aria-label={`${nameOf(t)} ${n.index + 1}박 방수`} disabled={locked} trailing="개"
                                                 value={acc.roomCount} onChange={count => patchNight(m, n.index, { roomCount: count })} />
                                             {dd('assign', acc.assignType || '미정', !acc.assignType, '배정 구분')}

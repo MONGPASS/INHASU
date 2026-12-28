@@ -1,6 +1,7 @@
 import type { AssignmentAccommodation, AssignmentSource, ContractPackageType } from '../../../utils/reservationAssignment';
 import { NEW_LODGE_WORKFLOW, isLodgeBookingConfirmed, lodgeMailStatus, lodgeReservationStatus } from '../../../utils/lodgeBookingStatus';
 import { packagePlanFromGrades, sheetAreaFor, type PackagePlan } from '../../../utils/accommodationSheet';
+import { packageGrade } from '../../../utils/lodgeGrade';
 import { scheduleStayRegion, type AccommodationSchedule } from '../../../utils/accommodationSchedule';
 import { toTourDateKey } from '../../../utils/formatDate';
 import type { RegisteredLodge } from '../../../utils/registeredAssignmentResources';
@@ -46,7 +47,15 @@ export const tourNameOf = (t: { leadName?: string; customerName?: string }) => t
 export const withCurrent = (options: readonly string[], current?: string) => current && !options.includes(current) ? [current, ...options] : [...options];
 export const sameText = (a?: string, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
-export interface LodgeModelNight { night: AssignmentAccommodation; index: number; acc: LodgePatch; date: string; area: string; fromPlan: boolean; state: NightState }
+export interface LodgeModelNight {
+    night: AssignmentAccommodation; index: number; acc: LodgePatch; date: string; area: string; fromPlan: boolean; state: NightState;
+    /** 보여 줄 등급: 고른 등급 → (숙소를 정하기 전이면) 풀패키지 기준 등급 */
+    grade: string;
+    /** 풀패키지 예약에서 이 지역의 등급. 풀패키지가 아니거나 정할 수 없으면 빈칸 */
+    planGrade: string;
+    /** 지금 보이는 등급이 풀패키지 기준으로 저절로 들어온 값인지. 저장된 값이 아니라서 패키지·지역을 바꾸면 함께 바뀐다 */
+    gradeFromPlan: boolean;
+}
 export interface LodgeModel<T extends LodgeBoardTour = LodgeBoardTour> {
     tour: T;
     rows: AssignmentAccommodation[];
@@ -61,6 +70,30 @@ export interface LodgeModel<T extends LodgeBoardTour = LodgeBoardTour> {
     planned: number;
 }
 
+/**
+ * 예약의 패키지: 계약 패키지 → 배정한 숙박 등급 → 고객이 고른 패키지.
+ * 풀패키지도 에르데네트 3성급·신이데르 일반 게르처럼 정해진 등급이 있으므로, 그 등급에 묵는 밤은 혼합·실속으로 세지 않는다.
+ */
+function tourPlanOf(tour: LodgeBoardTour, grades: Array<string | undefined>, fullGrades: string[]): PackagePlan | null {
+    if (tour.contractPackageType) return tour.contractPackageType;
+    if (tour.packagePlan === 'full' && [null, 'full'].includes(packagePlanFromGrades(grades.filter((grade, index) => grade !== fullGrades[index])))) return 'full';
+    return packagePlanFromGrades(grades) || tour.packagePlan || null;
+}
+
+/**
+ * 숙소를 비우거나(name 없음) 직접 적을 때의 값. 등록 숙소를 골라 따라온 등급은 그 숙소와 함께 지우고, 관리자가 고른 등급은 둔다.
+ * 직접 적은 숙소에는 보이던 풀패키지 등급을 함께 저장한다(숙소를 정한 뒤에는 저절로 바뀌지 않게).
+ */
+export function releaseLodgePatch(n: Pick<LodgeModelNight, 'acc' | 'planGrade'>, lodges: Array<Pick<RegisteredLodge, 'id' | 'type'>>, name = ''): LodgePatch {
+    if (!n.planGrade) return { ...CLEAR_LODGE, name };
+    const fromLodge = !!n.acc.id && lodges.some(l => l.id === n.acc.id && l.type === n.acc.type);
+    const chosen = fromLodge ? undefined : n.acc.type;
+    if (!name.trim()) return { ...CLEAR_LODGE, name, type: chosen === n.planGrade ? undefined : chosen };
+    // 이미 직접 적은 숙소의 이름만 고칠 때는 등급을 건드리지 않는다.
+    const typing = !n.acc.id && !!n.acc.name?.trim();
+    return { ...CLEAR_LODGE, name, type: chosen || (typing ? undefined : n.planGrade) };
+}
+
 export function buildLodgeModel<T extends LodgeBoardTour>(tour: T, options: {
     rows: AssignmentAccommodation[]; planned: number; clearedAreas: Set<string>; lodgeRegions: string[];
 }): LodgeModel<T> {
@@ -72,13 +105,23 @@ export function buildLodgeModel<T extends LodgeBoardTour>(tour: T, options: {
         return !storedAreaOf(night.accommodation || {}) && !clearedAreas.has(`${tour.id}:${index}`) && d ? sheetAreaFor(scheduleStayRegion(d, lodgeRegions, tour.schedule?.source)) : '';
     });
     const fill = Object.fromEntries(planned.map((area, index) => [index, area]).filter(([, area]) => area)) as Record<number, string>;
+    const areas = rows.map((night, index) => storedAreaOf(night.accommodation || {}) || planned[index]);
+    const fullGrades = rows.map((night, index) => {
+        const d = tour.schedule?.days?.find(item => item.day === night.day);
+        // 지역을 일정과 다르게 바꾼 숙박일에는 일정의 숙소 글을 쓰지 않는다.
+        const sameArea = !!d && sheetAreaFor(scheduleStayRegion(d, lodgeRegions, tour.schedule?.source)) === sheetAreaFor(areas[index]);
+        return packageGrade(areas[index], sameArea ? d.stay : undefined, 'full');
+    });
+    const plan = tourPlanOf(tour, rows.map(n => n.accommodation?.type), fullGrades);
+    const isFull = plan === 'full' && (tour.contractPackageType || tour.packagePlan) === 'full';
     const nights = rows.map((night, index) => {
-        const acc = night.accommodation || {}, stored = storedAreaOf(acc);
-        return { night, index, acc, date: dateOnly(night.date), area: stored || planned[index], fromPlan: !stored && !!planned[index], state: nightStateOf(acc) };
+        const acc = night.accommodation || {}, stored = storedAreaOf(acc), planGrade = isFull ? fullGrades[index] : '';
+        const gradeFromPlan = !acc.type && !acc.name?.trim() && !!planGrade;
+        return { night, index, acc, date: dateOnly(night.date), area: areas[index], fromPlan: !stored && !!planned[index], state: nightStateOf(acc),
+            grade: acc.type || (gradeFromPlan ? planGrade : ''), planGrade, gradeFromPlan };
     });
     const states = nights.map(n => n.state);
     const bs: NightState = states.some(s => s === 'none') ? 'none' : states.some(s => s !== 'ok') ? 'req' : 'ok';
-    const plan = tour.contractPackageType || packagePlanFromGrades(rows.map(n => n.accommodation?.type)) || tour.packagePlan || null;
     return { tour, rows, nights, fill, bs, start: dateOnly(tour.startDate), end: dateOnly(tour.endDate), plan, planned: plannedCount };
 }
 

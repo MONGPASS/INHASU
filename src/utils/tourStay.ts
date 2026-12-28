@@ -11,7 +11,7 @@ export interface StayNight { name?: string | null; type?: string | null; title?:
 const LUXURY = /고급|디럭스|럭셔리|프리미엄|deluxe|luxury|premium/i;
 const STANDARD = /일반|스탠다드|스탠더드|standard/i;
 /** 「숙소x」「호텔x」「숙박 없음」처럼 묵지 않는 날 */
-const NONE = /^(?:숙소|숙박|호텔|게르)?\s*(?:[xX×✕]|없음)$/;
+export const NO_STAY = /^(?:숙소|숙박|호텔|게르)?\s*(?:[xX×✕]|없음)$/;
 
 /** 숙소 글에서 알 수 있는 종류 — 두 등급을 함께 적은 「일반/고급게르」는 상품 구분으로, 알 수 없으면 빈칸 */
 export function stayKind(text: string, packageType?: PackageType | null): string {
@@ -66,7 +66,7 @@ const lastPlace = (title?: string | null) => (placeNames(title).pop() ?? '').rep
 /** 하룻밤의 숙소 종류. 묵지 않는 날과 알 수 없는 숙소는 빈칸 — 일정표와 카드가 같은 값을 쓰게 여기서만 정한다 */
 export function nightStay({ name, type, title }: StayNight, packageType?: PackageType | null): string {
     const [n, t] = [(name ?? '').trim(), (type ?? '').trim()];
-    if (!n || NONE.test(n)) return '';
+    if (!n || NO_STAY.test(n)) return '';
     const saved = stayKind(t, packageType) || stayKind(n, packageType) || otherKind(n);
     const where = lastPlace(title);
     const place = STAY_PLACES.find(({ names }) => names.some(word => where.includes(word)));
