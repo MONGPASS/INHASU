@@ -101,7 +101,7 @@ export function ReasonSection({ k, reasons, worries, stayWord }: { k: Kit; reaso
         <div style={s('margin-top:28px¦16px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr))¦minmax(0,1fr); gap:18px¦11px')}>
             {worries.map((w, i) => (
                 <div key={i} data-mo="rise" data-d={!m && i % 2 ? 140 : 0} style={s('position:relative; height:399px¦118px; border-radius:22px¦16px; overflow:hidden; background:#fff; box-shadow:0 6px 22px rgba(17,19,21,.08)¦0 3px 14px rgba(17,19,21,.08)')}>
-                    <div style={s('position:absolute; left:0¦∅; right:0; bottom:0; height:232px¦∅; -webkit-mask-image:linear-gradient(transparent,#000 36%)¦linear-gradient(90deg,transparent,#000 46%); mask-image:linear-gradient(transparent,#000 36%)¦linear-gradient(90deg,transparent,#000 46%); top:∅¦0; width:∅¦190px')}>
+                    <div style={s(`position:absolute; left:0¦∅; right:0; bottom:0; height:232px¦∅; -webkit-mask-image:linear-gradient(transparent,#000 36%)¦linear-gradient(90deg,transparent,#000 ${w.shot.fade ?? '46%'}); mask-image:linear-gradient(transparent,#000 36%)¦linear-gradient(90deg,transparent,#000 ${w.shot.fade ?? '46%'}); top:∅¦0; width:∅¦190px`)}>
                         <Pic w="371¦190" h="232¦118" n={w.shot.photo} alt={w.shot.alt} style={s(`display:block; width:100%; height:100%; object-fit:cover; object-position:${w.shot.pos ?? '50% 50%'}`)} />
                     </div>
                     <svg width={m ? '50' : '92'} height={m ? '50' : '92'} viewBox="0 0 100 100" style={s('position:absolute; right:0; top:0; z-index:2')}>

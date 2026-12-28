@@ -198,3 +198,8 @@ test('추가 요금 걱정의 답은 ‘모두 포함했습니다’다(2026-12-
     const model = readFileSync(new URL('../src/components/product/commonDesign/tourModel.ts', import.meta.url), 'utf8');
     assert.match(model, /'숙소, 식사, 공항 픽업을' : '숙소, 식사, 입장료를', '모두 포함했습니다'/);
 });
+
+test('말이 안 통할 걱정 카드에는 오너가 보낸 모래썰매 사진을 쓴다(2026-12-28 오너 요청)', () => {
+    const { shot } = model.buildCommonTour(gobi, gobiDays).worries[2];
+    assert.equal(shot.photo, 'sled-wave');
+});
