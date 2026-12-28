@@ -6,12 +6,13 @@ import {
     IconDocumentText, IconFlight, IconHome, IconPencil, IconRefresh,
 } from '../components/admin/ui';
 import { useAdminWorkspace } from '../components/admin/AdminWorkspaceContext';
+import { SiteTraffic } from '../components/admin/dashboard/SiteTraffic';
 import { TrafficSources, useAdminTraffic, type AdminTraffic } from '../components/admin/dashboard/TrafficSources';
 import { PerformancePanel, performanceUntil, useAdminPerformance, type AdminPerformance } from '../components/admin/dashboard/PerformancePanel';
 import { performanceSum } from '../utils/adminPerformance';
 import type { AdminWorkBooking, AdminWorkspaceData } from '../types/adminWorkspace';
 import {
-    dashboardAvailability, dashboardBookingGroup, dashboardBookingSplit, dashboardDate, dashboardDepartures,
+    dashboardAvailability, dashboardBookingGroup, dashboardDate, dashboardDepartures,
     dashboardNumber, dashboardPeriod, dashboardSeoulDate, dashboardWon, type DashboardDeparture,
 } from '../utils/adminDashboard';
 import styles from './AdminDashboard.module.css';
@@ -111,7 +112,7 @@ function bookingLook(b: AdminWorkBooking): { icon: React.ReactNode; tone: string
 }
 
 /** Shared workspace data is presented as received; server counts are never recalculated here. */
-const NO_TRAFFIC: AdminTraffic = { load: { status: 'loading' }, retry: () => {}, period: '30d', setPeriod: () => {} };
+const NO_TRAFFIC: AdminTraffic = { load: { status: 'loading' }, retry: () => {}, period: '7d', setPeriod: () => {} };
 const NO_PERFORMANCE: AdminPerformance = { data: null, loading: true, error: '', refresh: async () => {}, setData: () => {} };
 export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO_TRAFFIC, performance = NO_PERFORMANCE }: DashboardState & { traffic?: AdminTraffic; performance?: AdminPerformance }) {
     const availability = dashboardAvailability(data);
@@ -121,10 +122,6 @@ export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO
     const currentYear = performance.data?.currentYear;
     const year = picked ?? currentYear ?? 0;
     const busy = loading || performance.loading;
-
-    const split = dashboardBookingSplit(data);
-    const pct = (n: number) => split.total ? n / split.total * 100 : 0;
-    const other = split.total - split.confirmed.count - split.waiting.count;
 
     const departures = dashboardDepartures(data);
     const recent = (data?.bookings || []).slice(0, 5);
@@ -171,9 +168,7 @@ export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO
             {kpis.map(card => <Kpi key={card.label} card={card} />)}
         </section>
 
-        <PerformancePanel performance={performance} year={year} />
-
-        <div className={styles.trio}>
+        <div className={styles.pair}>
             <section className={styles.card} aria-labelledby="dashboard-departures-title">
                 <CardHead id="dashboard-departures-title" title="출발 준비 현황" to="/admin/calendar" />
                 {!availability.bookings && data && <p className={styles.partialFlat}>불러온 예약만 표시합니다.</p>}
@@ -198,24 +193,8 @@ export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO
                 {!departures.length && <SectionState loading={initialLoading} complete={availability.bookings} error={error} empty="다가오는 출발이 없습니다." />}
             </section>
             <TrafficSources {...traffic} />
-            <section className={styles.card} aria-labelledby="dashboard-mix-title">
-                <CardHead id="dashboard-mix-title" title="예약 구성" />
-                {/* 도넛 비율만 실행 중 계산값이라 인라인(CSS 변수) */}
-                <div className={styles.donut} role="img"
-                    aria-label={`${availability.bookings ? '전체' : '불러온'} 예약 ${split.total}건 중 확정 ${split.confirmed.count}건, 확정 대기 ${split.waiting.count}건`}
-                    style={{ '--dash-confirmed': `${pct(split.confirmed.count)}%`, '--dash-waiting': `${pct(split.confirmed.count + split.waiting.count)}%` } as React.CSSProperties}>
-                    <span className={styles.donutHole}>
-                        <b>{data ? `${dashboardNumber(split.total)}건` : '—'}</b>
-                        <span>{availability.bookings || !data ? '전체 예약' : '불러온 예약'}</span>
-                    </span>
-                </div>
-                <ul className={styles.legend}>
-                    <li><span className={`${styles.legendDot} ${styles.fillAccent}`} aria-hidden="true" /><span>예약 확정</span><span className={styles.legendPct}>{Math.round(pct(split.confirmed.count))}%</span><b>{split.confirmed.count}건</b></li>
-                    <li><span className={`${styles.legendDot} ${styles.fillBlue}`} aria-hidden="true" /><span>확정 대기</span><span className={styles.legendPct}>{Math.round(pct(split.waiting.count))}%</span><b>{split.waiting.count}건</b></li>
-                    {other > 0 && <li><span className={`${styles.legendDot} ${styles.fillGray}`} aria-hidden="true" /><span>그 밖</span><span className={styles.legendPct}>{Math.round(pct(other))}%</span><b>{other}건</b></li>}
-                </ul>
-            </section>
         </div>
+        <SiteTraffic load={traffic.load} />
 
         <div className={styles.pair}>
             <section className={styles.card} aria-labelledby="dashboard-recent-title">
@@ -266,6 +245,8 @@ export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO
                 {!pendingInquiries.length && <SectionState loading={initialLoading} complete={availability.inquiries} error={error} empty="답변을 기다리는 문의가 없습니다." />}
             </section>
         </div>
+
+        <PerformancePanel performance={performance} year={year} />
     </div>;
 }
 
