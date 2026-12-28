@@ -155,7 +155,7 @@ export function WorrySection({ k }: { k: Kit }) {
     <section style={s('position:relative; overflow:hidden; background:linear-gradient(#DDF3ED,#F0FAF7 78%,#fff); padding:130px 50px 80px¦72px 22px 44px')}>
         <div data-mo="rise" style={s('text-align:center')}>
             <h2 style={s('margin:0; font-size:58px¦31px; line-height:1.36; letter-spacing:-0.035em; color:#111315; font-weight:800')}>
-                <span style={s('font-weight:400')}>몽골 여행, 이런 걱정</span>
+                <span style={s('font-weight:400')}>몽골 여행 걱정되시나요?</span>
                 <br />
                 은하수가 먼저 답할게요
             </h2>
