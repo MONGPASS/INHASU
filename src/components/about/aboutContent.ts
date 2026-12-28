@@ -88,7 +88,7 @@ export const EVENTS = {
 
 /**
  * 행사 연혁(2026-12-24 오너 요청: B2G 제안서의 행사 포트폴리오처럼). 달이 확인되지 않은 행사는 제안서와 같이 달을 적지 않는다.
- * 2026년 두 단체 이름은 ‘00교회’·‘00Vision’으로 적는다(2026-12-28 오너 요청) — 사진 파일 이름에도 단체 이름을 넣지 말 것.
+ * 연혁의 교회와 단체 이름은 ‘00교회’·‘00Vision’으로 적는다(2026-12-28 오너 요청) — 사진 파일 이름에도 단체 이름을 넣지 말 것.
  * 사진 속 얼굴은 제안서에서 가린 그대로 쓴다 — 가리지 않은 사진으로 바꾸지 말 것.
  */
 type HistoryItem = { month?: string; kind: string; title: string; place?: string; jobs?: string[]; photos: AboutPhoto[] };
@@ -107,7 +107,7 @@ export const HISTORY: { year: string; list: HistoryItem[] }[] = [
     {
         year: '2025',
         list: [
-            { kind: '선교 행사', title: '교회 몽골선교 투어 지원', photos: [shot('mission', '강당에 모인 선교 투어 참가자들의 뒷모습')] },
+            { kind: '선교 행사', title: '00교회 몽골선교 투어 지원', photos: [shot('mission', '강당에 모인 선교 투어 참가자들의 뒷모습')] },
             {
                 month: '9월', kind: '행사 운영 용역', title: 'K-모빌리티 중소기업 해외 진출 행사', place: '울란바타르 · 한국교통안전공단(TS)',
                 jobs: ['행사장 대관', '통역 배치', '케이터링', '공항·이동 차량', '숙소·식당 예약', '기관 방문·시찰'],
