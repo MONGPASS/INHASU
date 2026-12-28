@@ -21,9 +21,9 @@
 .rl-table .adm-ui-table-el { table-layout: fixed; width: 100%; }
 .rl-table td.adm-ui-td { padding-top: var(--adm-space-4); padding-bottom: var(--adm-space-4); }
 .rl-col-check { width: calc(var(--adm-space-8) + var(--adm-space-3)); }
-.rl-col-cust { width: calc(var(--adm-space-8) * 5); }
+.rl-col-cust { width: auto; }
 .rl-col-date { width: calc(var(--adm-space-8) * 4.5); }
-.rl-col-product { width: auto; }
+.rl-col-product { width: calc(var(--adm-space-8) * 3); }
 .rl-col-people { width: calc(var(--adm-space-8) * 2); }
 .rl-col-assign { width: calc(var(--adm-space-8) * 7); }
 .rl-col-pay { width: calc(var(--adm-space-8) * 4.5); }

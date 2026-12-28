@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { isQuoteBooking, quotePackageTier, summarizeQuoteBooking, readQuoteBookings } from '../functions/lib/quoteBookings.ts';
+import { isQuoteBooking, quoteContractPackage, quotePackageTier, summarizeQuoteBooking, readQuoteBookings } from '../functions/lib/quoteBookings.ts';
 
 const booking = (extra = {}) => ({ id: 'quote-id', name: '견적 고객', status: '진행중', depart: '2026-10-20', return_: '2026-10-22',
     adult: '2', child: '1', receivedAt: '2026-10-13T00:00:00Z', quote: { pax: 3, price: { deposit: 100000, balances: [{ pax: 3, economy: 200000, full: 300000 }] } },
@@ -164,5 +164,19 @@ test('ID로 견적 예약을 열 때 실패하거나 다른 고객 응답이면 
         await vm.runInContext('openInitialBooking()', context);
         assert.equal(context.opened || 0, opens);
         assert.equal(context.PRE?.id, opens ? 'chosen' : undefined);
+    }
+});
+
+test('목록의 상품 구분은 관리자가 정한 계약 패키지를 먼저 쓴다', () => {
+    const cases = [
+        [{ pkgTier: '실속', booking: { contractPackageType: 'full' } }, 'full'],
+        [{ gerStay: '고급 여행자 게르', booking: { contractPackageType: 'value' } }, 'value'],
+        [{ pkgTier: '실속', booking: { contractPackageType: '' } }, 'value'],
+        [{ gerStay: '고급 여행자 게르' }, 'full'],
+        [{ gerStay: '상관없음' }, null],
+    ];
+    for (const [extra, tier] of cases) {
+        assert.equal(quoteContractPackage(booking(extra)), tier, JSON.stringify(extra));
+        assert.equal(summarizeQuoteBooking(booking(extra)).packageTier, tier, JSON.stringify(extra));
     }
 });

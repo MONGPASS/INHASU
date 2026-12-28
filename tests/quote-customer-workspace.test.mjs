@@ -265,3 +265,12 @@ test('확정 일정표 ‘열기’는 저장된 일정만 있으면 공개·배
     assert.equal(itinerary({ ...booked, booking: { days: [] } }).action, 'edit-itinerary', '일정이 없으면 편집');
     assert.equal(itinerary({ ...booked, quote: undefined, booking: { days: [{ dest: '첫날' }] } }).action, 'edit-itinerary', '견적서가 없으면 편집');
 });
+
+test('상세의 패키지 표시는 통합 예약 목록의 상품 구분과 같은 값이다', async () => {
+    const { summarizeQuoteBooking } = await import('../functions/lib/quoteBookings.ts');
+    for (const [extra, chosen, tier] of [[{ pkgTier: '실속' }, 'full', 'full'], [{ pkgTier: '풀패키지' }, 'value', 'value'], [{ pkgTier: '풀패키지' }, '', 'full'], [{}, '', null]]) {
+        const record = { id: 'same-tier', name: '예시 고객', status: '예약확정', ...extra, booking: { contractPackageType: chosen } };
+        assert.equal(model(record).packageInfo.tier, tier);
+        assert.equal(summarizeQuoteBooking(record).packageTier, tier);
+    }
+});

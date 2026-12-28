@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { customerProductReference } from '../src/utils/customerProductReference.ts';
+import { customerProductReference, productContractPackage } from '../src/utils/customerProductReference.ts';
 
 test('예약 상품 ID가 동명 상품과 변경된 이름보다 우선하며 저장된 상품 사진만 선택한다', () => {
     const reservation = Object.freeze({ productId: 'tour-a', productName: '예약 당시 이름' });
@@ -72,4 +72,13 @@ test('저장 사진은 대표 이미지 다음 본문 배열 순으로 고르고
     for (const thumbnail of ['//unverified.example/a.webp', '\\unverified\\a.webp', 'https://user:secret@example.com/a.webp', 'https://', 'blob:fake', '/path\nimage.webp', '#only', '?only']) {
         assert.equal(resolve({ thumbnail }).image, undefined, thumbnail);
     }
+});
+
+test('상품 구분은 관리자가 정한 계약 패키지, 없으면 예약한 상품의 여행 타입이다', () => {
+    const booked = packageType => customerProductReference({ productId: 'a', productName: '상품' }, [{ id: 'a', packageType }]);
+    assert.equal(productContractPackage('full', booked('value')), 'full');
+    assert.equal(productContractPackage('', booked('value')), 'value');
+    assert.equal(productContractPackage(undefined, booked('full')), 'full');
+    assert.equal(productContractPackage(undefined, booked('')), null);
+    assert.equal(productContractPackage(undefined, undefined), null);
 });

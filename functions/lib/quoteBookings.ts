@@ -15,6 +15,12 @@ export function quotePackageTier(rec: any): 'full' | 'value' | null {
     return /풀패키지|최고급|고급/.test(source) ? 'full' : /실속|일반|스탠다드|스탠더드/.test(source) ? 'value' : null;
 }
 
+/** 예약의 상품 구분: 관리자가 정한 계약 패키지 → 고객이 고른 등급. 예약 상세와 통합 예약 목록이 함께 쓴다. */
+export function quoteContractPackage(rec: any): 'full' | 'value' | null {
+    const chosen = rec?.booking?.contractPackageType;
+    return chosen === 'full' || chosen === 'value' ? chosen : quotePackageTier(rec);
+}
+
 /** public/booking.js의 quoteMoney와 같은 팀 금액 계산. 저장된 계약 금액이 있으면 그 값이 우선한다. */
 function quoteAmounts(rec: any) {
     const q = rec.quote || {};
@@ -80,6 +86,7 @@ export function summarizeQuoteBooking(rec: any) {
         } : null,
         headcount: totalPeople ? `${totalPeople}명` : '미정',
         totalPeople,
+        packageTier: quoteContractPackage(rec),
         phone: text(rec.phone), email: text(rec.email),
         source: rec.source === 'walkin' ? 'visit' : rec.source === 'course-share' ? 'website' : text(rec.source) || 'website',
         quoteBooking: { label, hint, signed, published, contractRequested: booking.contractRequest?.status === 'requested' },

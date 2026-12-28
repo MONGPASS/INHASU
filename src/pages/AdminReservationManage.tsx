@@ -49,7 +49,7 @@ import {
 import type { V7Source } from '../utils/reservationV7';
 import type { ReservationDetailV7Links } from '../components/admin/v7/ReservationDetailV7';
 import { CustomerKakaoActions } from '../components/admin/CustomerKakaoActions';
-import { customerProductReference } from '../utils/customerProductReference';
+import { customerProductReference, productContractPackage } from '../utils/customerProductReference';
 import { loadRegisteredAssignmentResources, type RegisteredAssignmentResources } from '../utils/registeredAssignmentResources';
 import { productWorkspaceReservation, legacyWorkspaceReservation, productCustomerOverview, sameAccountProductBookings } from '../utils/productCustomerWorkspace';
 import { productCustomerHref, quoteCustomerHref, legacyQuoteCustomerHref, customerWorkspaceReturnTo, customerWorkspaceBackLabel } from '../utils/customerWorkspaceRoutes';
@@ -68,6 +68,8 @@ interface Reservation {
     type: 'product' | 'quote' | 'quote_booking';
     country?: string;
     quoteBooking?: QuoteBookingSummary['quoteBooking'];
+    /** 상품 구분. undefined는 상품 정보를 아직 읽지 못해 모르는 상태 */
+    packageTier?: 'full' | 'value' | null;
     productName: string;
     productId?: string; // 예약한 상품 ID (신규 예약부터 저장 — 동명 상품 혼동 방지)
     customerName: string;
@@ -1663,8 +1665,9 @@ const ReservationDetailModal = ({ reservation, onClose, onUpdate, onRefresh, upd
         itineraryReady, itinerarySent, contractSent, itineraryChanged, contractChanged, deliveryHistory: recordedDelivery?.items,
     });
     overview.bookedProduct = bookedProduct;
-    if (reservation.adminOperations?.contractPackageType) overview.packageInfo = { tier: reservation.adminOperations.contractPackageType, detail: '관리자가 지정한 계약 패키지' };
-    else if (bookedProduct && bookedProduct.match !== 'stored') overview.packageInfo = bookedProduct.packageType ? { tier: bookedProduct.packageType } : { tier: null, detail: '상품 관리에서 여행 타입을 지정해 주세요' };
+    const packageTier = productContractPackage(reservation.adminOperations?.contractPackageType, bookedProduct);
+    if (reservation.adminOperations?.contractPackageType) overview.packageInfo = { tier: packageTier, detail: '관리자가 지정한 계약 패키지' };
+    else if (bookedProduct && bookedProduct.match !== 'stored') overview.packageInfo = packageTier ? { tier: packageTier } : { tier: null, detail: '상품 관리에서 여행 타입을 지정해 주세요' };
     overview.backLabel = customerWorkspaceBackLabel(customerWorkspaceReturnTo(new URLSearchParams(workspaceLocation.search).get('returnTo')));
     const kakaoDirty = inlineDirty || docDraftPending || isEditing || operationsDirty || quickAssignmentDirty;
     const notificationActions = <CustomerKakaoActions key={reservation.id} source="product" bookingId={reservation.id}
@@ -2651,6 +2654,10 @@ export const AdminReservationManage: React.FC<{ customerPage?: boolean; customer
     const [productsLoading, setProductsLoading] = useState(false);
     const [productLoadError, setProductLoadError] = useState('');
     const [productsRevision, setProductsRevision] = useState(0);
+    // 목록의 상품 구분은 예약 상세의 패키지 표시와 같은 규칙으로 정한다(견적 예약은 서버 요약이 이미 담아 온다).
+    const listReservations = useMemo(() => reservations.map(r => r.type !== 'product' ? r : {
+        ...r, packageTier: productContractPackage(r.adminOperations?.contractPackageType, customerProductReference(r, products)) ?? (products.length ? null : undefined),
+    }), [reservations, products]);
     useEffect(() => {
         if (customerPage || userLoading || user?.role !== 'admin') return;
         let cancelled = false;
@@ -3585,7 +3592,7 @@ export const AdminReservationManage: React.FC<{ customerPage?: boolean; customer
                         {[...loadWarnings, ...(productLoadError ? [productLoadError] : [])].join(' · ')}
                     </AdminMessage>}
                     <ReservationListV7
-                        reservations={listAccount === user?.id ? reservations : []}
+                        reservations={listAccount === user?.id ? listReservations : []}
                         loading={isLoading || listAccount !== user?.id}
                         loadedOnce={loadedOnce && listAccount === user?.id}
                         onOpen={openV7}

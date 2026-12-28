@@ -48,6 +48,11 @@ function productImage(product: ProductReferenceSource): string | undefined {
         .map(savedImage).find((image): image is string => Boolean(image));
 }
 
+/** 상품 예약의 상품 구분: 관리자가 정한 계약 패키지 → 예약한 상품의 여행 타입. 예약 상세와 통합 예약 목록이 함께 쓴다. */
+export function productContractPackage(contractPackageType: unknown, bookedProduct: CustomerProductReference | undefined): 'full' | 'value' | null {
+    return contractPackageType === 'full' || contractPackageType === 'value' ? contractPackageType : bookedProduct?.packageType ?? null;
+}
+
 /** Resolve the booked product only; never borrow a similarly named product's image or link. */
 export function customerProductReference(
     reservation: ReservationProductSource | null | undefined,

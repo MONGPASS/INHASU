@@ -13,6 +13,8 @@ export interface V7Source {
     totalAmount: number; deposit: number; balance: number;
     depositStatus: 'unpaid' | 'paid'; balanceStatus: 'unpaid' | 'paid';
     itineraryUrl?: string;
+    /** 상품 구분. null은 미지정, undefined는 상품 정보를 아직 읽지 못한 상태 */
+    packageTier?: 'full' | 'value' | null;
     quoteBooking?: { signed?: boolean; published?: boolean; label?: string } | null;
     contractData?: { agreement?: { agreed?: boolean; agreedAt?: string }; region?: string; category?: string; vehicle?: Record<string, unknown> };
     assignedGuide?: { name?: string; phone?: string };

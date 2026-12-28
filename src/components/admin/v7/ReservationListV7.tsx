@@ -35,6 +35,8 @@ const QUICK_HINT: Record<V7Quick, string> = { all: '이 탭의 모든 예약', w
 const QUICK_ATTENTION = new Set<V7Quick>(['bal', 'asg', 'ct', 'dep']);
 const SORT_TEXT = { pri: '처리할 일이 많은 순', dep: '출발일순', bk: '최근 예약순' } as const;
 const STEP_TONE: Record<'red' | 'mint' | 'gray', AdminTone> = { red: 'danger', mint: 'info', gray: 'neutral' };
+/** 상품 구분 — 어느 쪽인지는 예약 상세와 같은 규칙(quoteContractPackage·productContractPackage)이 정한다 */
+const PACKAGE_LABEL = { full: '풀패키지', value: '실속' } as const;
 /** 이 날수 안에 출발하는 계약 완료 예약을 강조한다 */
 const URGENT_DAYS = 14;
 
@@ -192,7 +194,7 @@ export function ReservationListV7(p: ReservationListV7Props) {
                         <AdminTh><span className="adm-ui-sr">선택</span>
                             <AdminCheckbox size="sm" aria-label="이 쪽 모두 선택" checked={pageOn > 0 && pageOn === pageKeys.length} indeterminate={pageOn > 0 && pageOn < pageKeys.length} onChange={togglePage} />
                         </AdminTh>
-                        <AdminTh>고객</AdminTh><AdminTh>출발</AdminTh><AdminTh>상품 · 지역</AdminTh><AdminTh align="right">인원</AdminTh>
+                        <AdminTh>고객</AdminTh><AdminTh>출발</AdminTh><AdminTh>상품 구분</AdminTh><AdminTh align="right">인원</AdminTh>
                         <AdminTh>배정</AdminTh><AdminTh align="right">결제</AdminTh><AdminTh>진행</AdminTh><AdminTh><span className="adm-ui-sr">상세</span></AdminTh>
                     </AdminTr>
                 </AdminThead>
@@ -258,8 +260,8 @@ function ListRow({ row, selected, onCheck, onOpen }: { row: V7Row; selected: boo
             <span className="rl-line"><AdminBadge tone={dd.tone === 'mint' ? 'info' : 'neutral'} strong={urgent}>{dd.label}</AdminBadge>{period.sch && <span className="rl-sub">{period.sch}</span>}</span>
         </AdminTd>
         <AdminTd className="rl-c-product">
-            <span className="rl-ellipsis rl-strong" title={r.productName}>{r.productName || row.region || '상품 미정'}</span>
-            <span className={cx('rl-sub', 'rl-ellipsis', !row.category && 'is-muted')}>{[r.productName && row.region !== r.productName ? row.region : '', row.category || '분류 미정'].filter(Boolean).join(' · ')}</span>
+            {r.packageTier ? <AdminBadge size="md" tone={r.packageTier === 'full' ? 'info' : 'neutral'}>{PACKAGE_LABEL[r.packageTier]}</AdminBadge>
+                : <span className="rl-sub">{r.packageTier === null ? '미지정' : '–'}</span>}
         </AdminTd>
         <AdminTd align="right" className="rl-c-people"><span className="rl-strong">{r.totalPeople ? `${r.totalPeople}명` : r.headcount || '–'}</span></AdminTd>
         <AdminTd className="rl-c-assign">
