@@ -119,7 +119,7 @@
   /* 바로가기 6칸: 두 칸씩, 화면을 가리지 않게 고정 해제 */
   .admin-app-wrapper .v7-root .v7-nav:not(.v7-tabs) { position: static !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: var(--adm-space-2) !important; padding: 0 !important; }
   .admin-app-wrapper .v7-root .v7-nav .v7-nav-btn { height: var(--adm-control-h-lg) !important; padding: 0 var(--adm-space-2-5) !important; gap: var(--adm-space-2) !important; border-radius: var(--adm-radius-md) !important; }
-  /* 결제·배정·분류·서류: 한 칸씩(글자가 잘리지 않게) */
+  /* 결제·배정·고객 알림·서류: 한 칸씩(글자가 잘리지 않게) */
   .admin-app-wrapper .v7-root .v7-quad { grid-template-columns: minmax(0, 1fr) !important; }
   /* 왼쪽·오른쪽 열: 같은 폭으로 세로로 */
   .admin-app-wrapper .v7-root .v7-cols { flex-direction: column; align-items: stretch !important; }
