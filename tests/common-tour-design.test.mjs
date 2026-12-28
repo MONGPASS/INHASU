@@ -188,3 +188,8 @@ test('고비·홉스골은 2~4명이어도 가이드와 기사가 따로 간다'
     assert.match(cars, /\{!separateDriver && \([\s\S]*?한국어 가이드 겸 기사/);
     assert.match(cars, /separateDriver \? '2~6명' : '5~6명'/);
 });
+
+test('비교표에는 홈페이지 후기 건수를 적지 않는다(2026-12-28 오너 요청)', () => {
+    const source = readFileSync(new URL('../src/components/product/commonDesign/CompareSection.tsx', import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /고객 후기|후기 수는|reviewCount/);
+});

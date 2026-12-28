@@ -3,7 +3,7 @@ import { yearsInBusiness } from './tourModel';
 
 // 오너 디자인을 옮긴 화면 — 색·치수·움직임은 디자인 값 그대로 쓴다. 상품마다 달라지는 값은 tourModel.ts가 만든다.
 /** 비교표: 숙소·운영 방식을 다른 여행사와 견준다. 모든 상품이 같다. */
-export function CompareSection({ k, reviewCount }: { k: Kit; reviewCount: number }) {
+export function CompareSection({ k }: { k: Kit }) {
     const { m, s, pick, Pic } = k;
     const now = new Date();
     const years = yearsInBusiness(now);
@@ -296,14 +296,6 @@ export function CompareSection({ k, reviewCount }: { k: Kit; reviewCount: number
                         ))}
                     </div>
                 </div>
-                {reviewCount > 0 && <>
-                    <div data-mo="rise" style={s('margin-top:56px¦30px; font-size:30px¦16px; line-height:1.4; font-weight:600; letter-spacing:-0.035em')}>
-                    {'홈페이지 고객 후기 '}
-                    <span style={s('font-family:Montserrat,Pretendard,sans-serif; font-size:62px¦32px; line-height:1; font-weight:800; letter-spacing:-0.04em; vertical-align:-6px¦-3px; margin:0 4px 0 8px¦0 2px 0 4px')}>{reviewCount}</span>
-                    건
-                </div>
-                <div style={s('margin-top:12px¦6px; font-size:18px¦12px; line-height:1.4; color:#D3DEE8')}>{`후기 수는 ${now.getFullYear()}년 ${now.getMonth() + 1}월 홈페이지 기준`}</div>
-                </>}
             </div>
         </div>
         <div style={s('position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px¦10px; margin-top:-230px¦-122px')}>
