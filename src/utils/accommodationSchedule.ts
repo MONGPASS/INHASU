@@ -4,6 +4,8 @@ import type { AssignmentAccommodation } from './reservationAssignment';
 
 export interface AccommodationScheduleDay {
     day: number; date: string; title: string; region: string; summary: string;
+    /** 그날 일정에 적힌 숙소 글 — 숙소 배정의 등급을 정할 때만 쓴다 */
+    stay?: { name: string; type?: string };
 }
 export interface AccommodationSchedule {
     source: 'customer' | 'template' | 'product' | 'booking' | 'quote' | 'none' | 'unavailable';

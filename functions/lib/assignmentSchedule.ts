@@ -2,7 +2,7 @@ import { toTourDateKey } from '../../src/utils/formatDate.ts';
 import type { AssignmentSource } from '../../src/utils/reservationAssignment.ts';
 import { productScheduleDays } from './productItinerary.ts';
 
-export interface AssignmentScheduleDay { day: number; date: string; title: string; region: string; summary: string }
+export interface AssignmentScheduleDay { day: number; date: string; title: string; region: string; summary: string; stay?: { name: string; type?: string } }
 export interface AssignmentSchedule {
     source: 'customer' | 'template' | 'product' | 'booking' | 'quote' | 'none' | 'unavailable';
     days: AssignmentScheduleDay[];
@@ -62,6 +62,15 @@ const summary = (day: Record<string, any>) => {
     const activities = Array.isArray(day.activities) ? day.activities.filter(record).map(activity => [text(activity.time), text(activity.title)].filter(Boolean).join(' ')) : [];
     return [text(day.summary ?? day.description), ...activities].filter(Boolean).join('\n').slice(0, 2000);
 };
+/** 그날 숙소의 이름과 종류만 보낸다(견적은 stay.name·tags, 상품은 accommodation) */
+function stayOf(day: Record<string, any>, quote: boolean): AssignmentScheduleDay['stay'] {
+    const raw = quote ? day.stay : day.accommodation;
+    const name = text(record(raw) ? raw.name : raw).trim().slice(0, 200);
+    if (!name) return undefined;
+    const tags = record(raw) && Array.isArray(raw.tags) ? raw.tags.map(text).join(' ') : '';
+    const type = (record(raw) ? quote ? tags : text(raw.type) : '').trim().slice(0, 200);
+    return { name, ...(type ? { type } : {}) };
+}
 function project(value: Record<string, any>[], start: unknown, quote: boolean, warnings: string[]): AssignmentScheduleDay[] {
     const seen = new Set<number>();
     return value.map((day, index) => {
@@ -74,8 +83,9 @@ function project(value: Record<string, any>[], start: unknown, quote: boolean, w
         const date = quote ? own(day, 'date') ? scheduleDate(day.date, start, number - 1) : dateAfter(start, number - 1)
             : day.dateMode === 'manual' ? scheduleDate(day.date, start, number - 1) : dateAfter(start, number - 1);
         if (!date || dateAfter(date, 0) !== date) warnings.push(`${number}일차 일정 날짜를 확인해 주세요.`);
+        const stay = stayOf(day, quote);
         return { day: number, date, title: text(quote ? day.dest ?? day.title : day.title).slice(0, 500),
-            region: text(day.region).slice(0, 300), summary: summary(day) };
+            region: text(day.region).slice(0, 300), summary: summary(day), ...(stay ? { stay } : {}) };
     });
 }
 
