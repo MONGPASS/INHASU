@@ -388,7 +388,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
         ],
         brand: { lines: winter ? ['겨울 몽골을 가장', '편안하게 가는 법'] : area.brand, shot: brandShot },
         stay,
-        meals: { lead: /식사/.test(included) || !included ? '식사는 투어 일정에 모두 들어 있어요.' : '식사는 일정에 맞춰 준비해요.', feature, items: mealItems },
+        meals: { lead: /식사/.test(included) || !included ? '식사는 투어 일정에 모두 포함되었어요.' : '식사는 일정에 맞춰 준비해요.', feature, items: mealItems },
         course: {
             eyebrow: `${winter ? 'WINTER' : area.en} ROUTE`,
             title: [`${tag},`, nameLine],

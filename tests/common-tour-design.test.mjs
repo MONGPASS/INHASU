@@ -212,3 +212,10 @@ test('1박 2일 테를지 게르 숙소에는 오너가 보낸 게르 캠프 사
     assert.deepEqual(make('1박 2일').other.photos, ['ger-riverside']);
     assert.deepEqual(make('2박 3일').other.photos, ['/road.webp']);
 });
+
+test('식사 안내 두 줄은 오너가 보낸 문구다(2026-12-28 오너 요청)', () => {
+    assert.equal(model.buildCommonTour(product({ included: ['전 일정 식사'] }), []).meals.lead, '식사는 투어 일정에 모두 포함되었어요.');
+    const stay = readFileSync(new URL('../src/components/product/commonDesign/StaySections.tsx', import.meta.url), 'utf8');
+    assert.match(stay, /양고기 못 드시는 분과 유아식, 비건까지 모두 조율 가능합니다!/);
+    assert.doesNotMatch(stay, /간이 담백하고/);
+});
