@@ -8,6 +8,8 @@ const numbers = new Intl.NumberFormat('ko-KR');
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const dayName = (date: string) => `${Number(date.slice(5, 7))}.${Number(date.slice(8))} (${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]})`;
 
+const clock = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
 /** 한 홈페이지의 하루: 방문자 · 유입 경로. 재지 않은 날은 0이 아니라 —. */
 function SiteCells({ site }: { site: AdminTrafficSite | null }) {
     if (!site) return <><AdminTd align="right" className={styles.first}>—</AdminTd><AdminTd>측정 전</AdminTd></>;
@@ -25,7 +27,8 @@ function SiteCells({ site }: { site: AdminTrafficSite | null }) {
 /** 홈페이지별 방문: 새 홈페이지와 구 홈페이지를 날짜마다 한 줄에 나란히. 처음에는 7일, 펼치면 14일. */
 export function SiteTraffic({ load }: { load: AdminTrafficLoad }) {
     const [all, setAll] = useState(false);
-    const sites = trafficReady(load)?.sites;
+    const data = trafficReady(load);
+    const sites = data?.sites;
     if (!sites) return null;
     const days = [...sites].reverse().slice(0, all ? undefined : 7);
     return <section className={styles.card} aria-labelledby="dashboard-sites-title">
@@ -33,6 +36,7 @@ export function SiteTraffic({ load }: { load: AdminTrafficLoad }) {
             <div>
                 <h2 id="dashboard-sites-title">홈페이지별 방문</h2>
                 <p>날짜마다 몇 명이 어디에서 들어왔는지 보여 줍니다.{!sites.some(day => day.oldSite) && ' 구 홈페이지는 방문 측정을 연결한 날부터 표시합니다.'}</p>
+                <p>{clock.format(new Date(data.generatedAt))} 기준 · 매시간 업데이트</p>
             </div>
             <AdminButton variant="weak" size="sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? '7일만 보기' : '14일 보기'}</AdminButton>
         </div>
