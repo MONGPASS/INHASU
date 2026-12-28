@@ -1,4 +1,5 @@
 import { publicLodge } from "../_lodging.mjs";
+import { travelerSlots } from "../../lib/travelerSlots.ts";
 import { isPersonalCustomerRequest, resourceViewAccess } from "../../lib/customerAccess.ts";
 /* ═══════════════════════════════════════════════════════════
    Cloudflare Pages Function · /api/my/<token>
@@ -87,7 +88,9 @@ export async function onRequestGet({ request, env, params }) {
       travelers: full && Array.isArray(bk.travelers) ? bk.travelers.map(publicTraveler) : [],
       travelerSubmission: (() => {
         const s = bk.travelerSubmission && typeof bk.travelerSubmission === "object" ? bk.travelerSubmission : {};
-        return { status:s.status || "not_requested", requestedAt:s.requestedAt || "", submittedAt:s.submittedAt || "", expectedCount:Number(s.expectedCount)||0, submittedCount:Number(s.submittedCount)||0 };
+        return { status:s.status || "not_requested", requestedAt:s.requestedAt || "", submittedAt:s.submittedAt || "", expectedCount:Number(s.expectedCount)||0, submittedCount:Number(s.submittedCount)||0,
+          // 계약 뒤 인원이 늘어 아직 비어 있는 작성란 수
+          missingCount: full ? travelerSlots(rec).filter(slot => !slot.traveler).length : 0 };
       })(),
       flight: full && bk.flight ? {
         inDate: bk.flight.inDate || "",

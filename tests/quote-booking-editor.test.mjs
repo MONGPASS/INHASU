@@ -175,6 +175,7 @@ test('booking.js·lodging.js·quote-booking-workspace.js의 공유 규칙을 그
     }
 });
 
+const filledOnly = form => ({ ...form, travelers: form.travelers.filter(t => t.nameKo || t.passportName || t.phone || t.passportNo) });
 test('처음 열기·입력칸 값·입력칸 → 예약은 옛 init·render·pullForm·loadLibs와 같다', async () => {
     for (const r of RECORDS) {
         const ctx = legacyContext(LIBS);
@@ -185,18 +186,19 @@ test('처음 열기·입력칸 값·입력칸 → 예약은 옛 init·render·pu
         const form0 = m.formFromBooking(bk0, r);
         // init이 render 뒤 pullForm을 한 번 했으므로 같은 입력칸에서 다시 그려 비교한다
         const legacyForm = strip(domForm(ctx.dom));
-        assert.deepEqual(form0, legacyForm, 'formFromBooking ' + r.id);
+        // 새 화면은 예약 인원만큼 빈 작성란을 더 연다(2026-12-28). 빈 칸은 저장되지 않으므로 적힌 여행자만 비교한다.
+        assert.deepEqual(filledOnly(form0), filledOnly(legacyForm), 'formFromBooking ' + r.id);
         const bk1 = m.pullBooking(bk0, form0, { guides: {}, lodges: {}, vehicles: {} });
         assert.deepEqual(plain(bk1), plain(ctx.BK), 'pull(빈 자원) ' + r.id);
         // 2) 등록 자원을 읽은 뒤: 비어 있던 고객 노출 칸 채우기 + 다시 읽기
         await new Promise(resolve => setImmediate(resolve)); await new Promise(resolve => setImmediate(resolve));
         const form1 = m.fillFromLibraries(form0, bk1, LIBS);
-        assert.deepEqual(form1, strip(domForm(ctx.dom)), 'fillFromLibraries ' + r.id);
+        assert.deepEqual(filledOnly(form1), filledOnly(strip(domForm(ctx.dom))), 'fillFromLibraries ' + r.id);
         const bk2 = m.pullBooking(bk1, form1, LIBS);
         assert.deepEqual(plain(bk2), plain(ctx.BK), 'pull(자원) ' + r.id);
         assert.deepEqual(m.bookingDraftSnapshot(r, bk2), plain(ctx.bookingSnapshot()), 'draft ' + r.id);
         // 3) 고친 뒤: 숙소 이름 바꾸기·지우기·일차 바꾸기, 차량 바꾸기, 여행자·금액·상태·공개
-        const edited = structuredClone(form1);
+        const edited = { ...structuredClone(form1), travelers: strip(domForm(ctx.dom)).travelers };
         edited.guide = m.guideFromLibrary('토야', LIBS);
         ctx.applyGuide('토야');
         edited.vehicle = m.vehicleFromLibrary('하이에이스', LIBS);

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sanitizeTravelers, sanitizeTripInfo, travelerTypes } from "../functions/api/_travelers.mjs";
+import { travelerSlots, withTravelerSlots } from "../functions/lib/travelerSlots.ts";
 
 test("예약 인원 순서대로 여행자 유형을 만든다", () => {
   assert.deepEqual(travelerTypes({ adult:2, child:1, infant:1 }), ["성인", "성인", "아동", "유아"]);
@@ -55,4 +56,34 @@ test("미성년 여행자는 연락처를 비워도 된다", () => {
     phone:"", gender:"여", passportNo:"M1234567",
   }], { child:1 });
   assert.equal(result.ok, true);
+});
+
+const person = (nameKo, type = "성인") => ({ type, nameKo, passportName:"HONG GILDONG", birth:"1990-01-02", phone:"01012345678", gender:"남", passportNo:"M12345678" });
+const shape = rec => travelerSlots(rec).map(slot => `${slot.type}:${slot.traveler?.nameKo || ""}`);
+
+test("계약 뒤 인원이 늘면 적힌 여행자 뒤에 빈 작성란이 붙는다", () => {
+  const travelers = [person("김하나"), person("김둘째", "아동")];
+  assert.deepEqual(shape({ adult:1, child:1, booking:{ travelers } }), ["성인:김하나", "아동:김둘째"]);
+  assert.deepEqual(shape({ adult:2, child:1, booking:{ travelers } }), ["성인:김하나", "아동:김둘째", "성인:"]);
+  // 견적서 인원만 바꾸면 모두 성인으로 저장된다. 이미 적힌 아동은 그대로 둔다.
+  assert.deepEqual(shape({ adult:3, booking:{ travelers } }), ["성인:김하나", "아동:김둘째", "성인:"]);
+  assert.deepEqual(shape({ adult:2, booking:{ travelers:[] } }), ["성인:", "성인:"]);
+});
+
+test("인원이 줄어도 적힌 여행자는 저절로 빠지지 않는다", () => {
+  const rec = { adult:1, booking:{ travelers:[person("김하나"), person("김두리")] } };
+  assert.deepEqual(shape(rec), ["성인:김하나", "성인:김두리"]);
+  assert.equal(sanitizeTravelers([person("김하나")], rec).ok, false, "고객이 다시 제출해도 한 명이 사라지지 않는다");
+  assert.equal(sanitizeTravelers([person("김하나"), person("김두리")], rec).travelers.length, 2);
+});
+
+test("관리자가 넣고 뺀 작성란은 유지되고, 인원이 바뀌면 다시 인원을 따른다", () => {
+  const rec = { adult:3, booking:{ travelers:[person("김하나"), person("김두리")], notes:"메모" } };
+  const removed = { ...rec, booking:withTravelerSlots(rec, rec.booking, ["성인", "성인"]) };
+  assert.deepEqual(shape(removed), ["성인:김하나", "성인:김두리"]);
+  assert.equal(removed.booking.notes, "메모");
+  assert.equal(shape({ ...removed, adult:4 }).length, 4);
+  const added = { ...rec, booking:withTravelerSlots(rec, rec.booking, ["성인", "성인", "성인", "성인"]) };
+  assert.equal(shape(added).length, 4);
+  assert.equal("travelerSlots" in withTravelerSlots(rec, added.booking, ["성인", "성인", "성인"]), false, "예약 인원과 같아지면 기록을 지운다");
 });

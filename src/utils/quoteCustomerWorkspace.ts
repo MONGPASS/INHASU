@@ -1,4 +1,5 @@
 import type { CustomerWorkspaceFlow, CustomerWorkspaceOverviewModel } from '../components/admin/CustomerWorkspaceOverview';
+import { travelerSlots } from '../../functions/lib/travelerSlots';
 import { isQuoteBooking, quotePackageTier, summarizeQuoteBooking } from '../../functions/lib/quoteBookings';
 import type { AdminDeliveryItem } from '../types/adminDelivery';
 import { customerRecentHistory, customerCurrentStage } from './customerRecentHistory.ts';
@@ -78,7 +79,7 @@ export function quoteCustomerWorkspaceModel(record: any, options: { deliveryHist
     const flight = booking.flight || {};
     const travelerRows = list(booking.travelers), namedTravelers = travelerRows.filter(person => nonempty(person.nameKo) || nonempty(person.passportName));
     const requestedPeople = (amount(record.adult) || 0) + (amount(record.child) || 0) + (amount(record.infant) || 0);
-    const expectedTravelers = [requestedPeople, amount(quote?.pax), amount(booking.travelerSubmission?.expectedCount)].find(count => count !== null && count > 0) ?? null;
+    const expectedTravelers = [requestedPeople > 0 || booking.travelerSlots ? travelerSlots(record).length : 0, amount(quote?.pax), amount(booking.travelerSubmission?.expectedCount)].find(count => count !== null && count > 0) ?? null;
     const missingTravelerRows = namedTravelers.filter(person => !nonempty(person.nameKo) || !nonempty(person.passportName) || !nonempty(person.birth)
         || !nonempty(person.gender) || !nonempty(person.passportNo) || (!person.type || person.type === '성인') && !nonempty(person.phone));
     const missingFlights = [

@@ -1,6 +1,6 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import {
-    AdminBadge, AdminButton, AdminCard, AdminCheckbox, AdminError, AdminField, AdminIconButton, AdminLoading, AdminMessage, AdminSelect, AdminTextArea, AdminTextInput,
+    AdminBadge, AdminButton, AdminCard, AdminCheckbox, AdminError, AdminField, AdminLoading, AdminMessage, AdminSelect, AdminTextArea, AdminTextInput,
     IconClose, IconExternal, IconPlus, type AdminSelectOption,
 } from './ui';
 import { adminConfirm, adminNotify } from './ui/adminFeedback';
@@ -16,6 +16,7 @@ import {
     toggleHighlight, travelNoticeError, travelerRowOf, vehicleFromLibrary, workflowUi,
     type BookingForm, type BookingLibraries, type BookingRecord, type Json,
 } from './quoteBookingEditor';
+import { isFilledTraveler, withTravelerSlots } from '../../../functions/lib/travelerSlots';
 import './QuoteBookingEditorPanel.css';
 
 /**
@@ -226,6 +227,18 @@ export const QuoteBookingEditor = forwardRef<QuoteBookingEditorHandle, Props>(fu
     const sub = <K extends 'guide' | 'vehicle' | 'flight' | 'contract' | 'checklist'>(key: K, change: Partial<BookingForm[K]>) =>
         updateForm(f => ({ ...f, [key]: { ...(f[key] as object), ...change } }));
 
+    /** 여행자 작성란을 관리자가 직접 넣고 뺀다. 저장하면 고객 입력 화면의 칸 수도 같아진다(알림은 보내지 않는다). */
+    const setTravelerRows = (rows: BookingForm['travelers']) => {
+        updateForm(f => ({ ...f, travelers: rows }));
+        setBooking(b => withTravelerSlots(preRef.current!, b, rows.map(row => row.type || '성인')));
+    };
+    const removeTraveler = async (index: number) => {
+        const row = formRef.current?.travelers[index]; if (!row) return;
+        if (isFilledTraveler(row) && !await adminConfirm({ title: `여행자 ${index + 1}의 정보를 뺄까요?`, message: '적혀 있는 이름과 여권 정보가 함께 빠져요. 저장하기 전에는 되돌릴 수 있어요.', confirmLabel: '여행자 빼기', danger: true })) return;
+        const rows = formRef.current?.travelers || [];
+        if (rows[index] === row) setTravelerRows(rows.filter((_, i) => i !== index));
+    };
+
     // ── 서버 ──
     const patch = async (body: Json): Promise<Json> => {
         const res = await fetch(`/api/requests/${encodeURIComponent(requestId)}`, { method: 'PATCH', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'x-admin-token': token }, body: JSON.stringify(body) });
@@ -394,6 +407,7 @@ export const QuoteBookingEditor = forwardRef<QuoteBookingEditorHandle, Props>(fu
     const { stats, wf, bar, links } = derived;
     const ci = bk.contractInfo || {}, ts = bk.travelerSubmission || {}, signedAt = bk.contract?.signedAt;
     const expectedTravelers = (Number(pre.adult) || 0) + (Number(pre.child) || 0) + (Number(pre.infant) || 0);
+    const travelerRows = form.travelers.length, travelersFilled = form.travelers.filter(isFilledTraveler).length, travelersMissing = travelerRows - travelersFilled;
     const text = (label: React.ReactNode, value: string, onChange: (v: string) => void, extra: { id?: string; placeholder?: string; type?: string; list?: string; hint?: React.ReactNode; full?: boolean } = {}) => (
         <AdminField label={label} hint={extra.hint} className={extra.full ? 'is-full' : undefined} id={extra.id}>
             {(id, describedBy) => <AdminTextInput id={id} aria-describedby={describedBy} type={extra.type || 'text'} list={extra.list} placeholder={extra.placeholder} value={value} onChange={e => onChange(e.target.value)} />}
@@ -498,16 +512,18 @@ export const QuoteBookingEditor = forwardRef<QuoteBookingEditorHandle, Props>(fu
                 {section === 'info' && <AdminCard id="qbe-info" title="주문자 · 여행자 정보" description="저장하면 내부 초안으로 보관됩니다 · 고객 발송은 단계 버튼을 누를 때만 진행됩니다">
                     <section id="qbe-travelers" className="qbe-box">
                         <div className="qbe-box-head"><b>여행자 정보</b><AdminButton variant="secondary" size="sm" onClick={() => void requestTravelers()}>고객에게 입력 요청</AdminButton></div>
-                        <AdminMessage tone={ts.status === 'submitted' ? 'positive' : 'info'} title={ts.status === 'submitted' ? '고객 제출 완료' : ts.status === 'requested' ? '입력 요청 발송됨' : '고객이 직접 입력하는 정보입니다.'}>
-                            {ts.status === 'submitted' ? `${Number(ts.submittedCount) || bk.travelers.length}/${Number(ts.expectedCount) || expectedTravelers}명 · ${String(ts.submittedAt || '').slice(0, 10)}`
-                                : ts.status === 'requested' ? `${Number(ts.submittedCount) || 0}/${Number(ts.expectedCount) || expectedTravelers}명 · 고객 제출 대기 중`
+                        <AdminMessage tone={ts.status === 'submitted' ? (travelersMissing ? 'cautionary' : 'positive') : 'info'}
+                            title={ts.status === 'submitted' ? (travelersMissing ? `여행자 ${travelersMissing}명의 정보가 비어 있어요` : '고객 제출 완료') : ts.status === 'requested' ? '입력 요청 발송됨' : '고객이 직접 입력하는 정보입니다.'}>
+                            {ts.status === 'submitted' ? `${travelersFilled}/${travelerRows}명 · ${String(ts.submittedAt || '').slice(0, 10)} 고객 제출${travelersMissing ? ' · 빈 칸은 직접 적거나 고객에게 입력을 요청해 주세요.' : ''}`
+                                : ts.status === 'requested' ? `${travelersFilled}/${travelerRows}명 · 고객 제출 대기 중`
                                 : '요청 버튼을 누르면 고객 페이지에 입력 안내가 표시됩니다. 관리자는 예외 상황에서만 아래 항목을 수정해 주세요.'}
                         </AdminMessage>
+                        {expectedTravelers > 0 && travelerRows !== expectedTravelers && <p className="qbe-note">예약 인원은 {expectedTravelers}명이고 작성란은 {travelerRows}개예요.</p>}
                         {form.travelers.map((t, i) => {
                             const set = (key: keyof typeof t, value: string) => updateForm(f => ({ ...f, travelers: f.travelers.map((r, j) => j === i ? { ...r, [key]: value } : r) }));
                             return <div key={i} className="qbe-traveler">
-                                <div className="qbe-box-head"><span>여행자 {i + 1} · {t.type || '성인'}</span>
-                                    <AdminIconButton size="sm" label={`여행자 ${i + 1} 삭제`} onClick={() => updateForm(f => ({ ...f, travelers: f.travelers.filter((_, j) => j !== i) }))}><IconClose /></AdminIconButton></div>
+                                <div className="qbe-box-head"><span>여행자 {i + 1} · {t.type || '성인'}{!isFilledTraveler(t) && ' · 입력 전'}</span>
+                                    <AdminButton variant="secondary" size="sm" leading={<IconClose />} aria-label={`여행자 ${i + 1} 빼기`} disabled={travelerRows <= 1} onClick={() => void removeTraveler(i)}>빼기</AdminButton></div>
                                 <div className="adm-ui-form-grid qbe-grid-3">
                                     {text('한글명', t.nameKo, v => set('nameKo', v), { placeholder: '김세준' })}
                                     {text('여권명', t.passportName, v => set('passportName', v), { placeholder: 'KIM SEJUN' })}
@@ -518,7 +534,8 @@ export const QuoteBookingEditor = forwardRef<QuoteBookingEditorHandle, Props>(fu
                                 </div>
                             </div>;
                         })}
-                        <div className="qbe-add"><AdminButton variant="secondary" size="sm" leading={<IconPlus />} onClick={() => updateForm(f => ({ ...f, travelers: [...f.travelers, travelerRowOf({})] }))}>관리자 직접 입력 (예외 처리)</AdminButton></div>
+                        <div className="qbe-add"><AdminButton variant="secondary" size="sm" leading={<IconPlus />} onClick={() => setTravelerRows([...form.travelers, travelerRowOf({})])}>여행자 추가</AdminButton></div>
+                        <p className="qbe-note">추가하거나 뺀 뒤 저장하면 고객 입력 화면의 칸 수도 같아져요. 고객에게 알림은 가지 않아요.</p>
                         <AdminField label="특이사항 (고객 입력 — 고혈압·거동 불편·채식 등)">{(id) => <AdminTextArea id={id} minRows={3} value={form.travelerNote} placeholder="고객이 여행자 정보 입력 화면에서 적은 내용이 표시됩니다" onChange={e => field('travelerNote', e.target.value)} />}</AdminField>
                     </section>
                     <section id="qbe-flight" className="qbe-box">

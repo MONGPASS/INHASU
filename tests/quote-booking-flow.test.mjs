@@ -14,7 +14,7 @@ import { onRequestPatch as patchRequest } from '../functions/api/requests/[id].j
 import { onRequestGet as myGet } from '../functions/api/my/[token].js';
 import { onRequestPost as depositPost } from '../functions/api/deposit/[token].js';
 import { onRequestPost as signPost } from '../functions/api/sign/[token].js';
-import { onRequestPost as travelersPost } from '../functions/api/travelers/[token].js';
+import { onRequestGet as travelersGet, onRequestPost as travelersPost } from '../functions/api/travelers/[token].js';
 import { requestSQLite } from './helpers/request-sqlite.mjs';
 import { customerIdentity } from './helpers/customer-session.mjs';
 import { seedBookingFromQuote as serverSeed } from '../functions/lib/quoteBookingSeed.mjs';
@@ -160,5 +160,16 @@ for (const mode of ['입금 확인 버튼', '예약금 상태만 저장']) {
         assert.ok(Object.values(done(f.model())).every(Boolean), '관리자 업무 단계가 모두 완료된다');
         assert.equal(f.model().flow.current, 7); assert.equal(f.model().flow.next.primary, undefined);
         assert.equal((await f.my()).booking.publishStatus, 'published');
+
+        // 계약 뒤 인원이 늘면: 알림 없이 빈 작성란이 하나 더 열리고, 고객은 추가된 한 명만 적으면 된다.
+        assert.equal((await f.patch({ adult: 3 })).http, 200); assert.deepEqual(f.take(), []);
+        assert.equal((await f.my()).booking.travelerSubmission.missingCount, 1);
+        const sheet = await f.asCustomer(travelersGet);
+        assert.deepEqual(sheet.types, ['성인', '성인', '성인']); assert.deepEqual(sheet.travelers.map(t => t.nameKo), ['흐름 고객', '동행', '']);
+        const third = { nameKo: '추가 동행', passportName: 'FLOW THIRD', birth: '1992-03-03', phone: '01011112222', gender: '여', passportNo: 'M00000003' };
+        assert.equal((await f.asCustomer(travelersPost, { consent: true, travelers: [...sheet.travelers.slice(0, 2), third] })).http, 200);
+        assert.deepEqual(f.record().booking.travelers.map(t => t.nameKo), ['흐름 고객', '동행', '추가 동행']); assert.deepEqual(f.take(), []);
+        assert.equal((await f.my()).booking.travelerSubmission.missingCount, 0);
+        assert.equal(f.record().booking.contract.snapshot.adult, 2, '서명한 계약서 기록은 그대로 남는다');
     });
 }

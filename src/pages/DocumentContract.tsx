@@ -231,7 +231,8 @@ export function ContractDocumentView(p: ContractDocumentViewProps) {
 function initialCustomerFields(data: ContractPageData) {
     const contract = data.contract || {};
     const existing = Array.isArray(contract.travelers) ? contract.travelers : [];
-    const count = existing.length || Math.max(1, parseInt(String(data.reservation.travelers || '').replace(/[^0-9]/g, '')) || 1);
+    // 제출한 뒤 예약 인원이 늘면 모자란 만큼 빈 작성란을 더한다(이미 적힌 여행자는 줄이지 않는다)
+    const count = Math.max(1, existing.length, parseInt(String(data.reservation.travelers || '').replace(/[^0-9]/g, '')) || 0);
     return {
         travelers: Array.from({ length: count }, (_, index) => ({
             name: existing[index]?.name || (index === 0 ? data.reservation.customerName : '') || '',

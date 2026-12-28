@@ -1,5 +1,5 @@
 import { notifyAdmin } from "../_solapi.js";
-import { sanitizeTravelers, sanitizeTripInfo, travelerTypes } from "../_travelers.mjs";
+import { sanitizeTravelers, sanitizeTripInfo, travelerSlots } from "../_travelers.mjs";
 import { requireResourceAccess } from "../../lib/customerAccess.ts";
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
@@ -37,13 +37,14 @@ export async function onRequestGet({ request, env, params }) {
     if (!row) return json({ ok:false, error:"존재하지 않거나 만료된 링크입니다." }, 404);
     const rec = JSON.parse(row.data || "{}");
     if (!rec.booking) return json({ ok:false, error:"담당자가 예약 준비를 시작한 뒤 입력할 수 있습니다." }, 409);
-    const types = travelerTypes(rec);
+    // 작성란 순서대로: 적힌 여행자 → 아직 비어 있는 칸(계약 뒤 추가된 인원)
+    const slots = travelerSlots(rec);
     return json({
       ok:true, name:rec.name || "", destination:rec.destination || "", depart:rec.depart || "", return_:rec.return_ || "",
-      types, travelers:Array.isArray(rec.booking.travelers) ? rec.booking.travelers.map(t => ({
-        type:t.type || "", nameKo:t.nameKo || "", passportName:t.passportName || "", birth:t.birth || "",
+      types:slots.map(slot => slot.type), travelers:slots.map(({ type, traveler }) => ({ type, t:traveler || {} })).map(({ type, t }) => ({
+        type, nameKo:t.nameKo || "", passportName:t.passportName || "", birth:t.birth || "",
         phone:t.phone || "", gender:t.gender || "", passportNo:t.passportNo || "",
-      })) : [],
+      })),
       flight:publicFlight(rec.booking.flight),
       pickupLodge:rec.booking.pickupLodge || "",
       travelerNote:rec.booking.travelerNote || "",

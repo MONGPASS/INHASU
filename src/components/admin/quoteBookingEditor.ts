@@ -5,6 +5,7 @@
  * 옛 화면은 입력칸(DOM)에서 예약(BK)을 다시 읽었다(pullForm). 여기서는 입력칸 값을 담은 `BookingForm`을 두고
  * `pullBooking(예약, 입력값, 등록 자원)`이 같은 규칙으로 예약을 만든다. 입력칸의 처음 값은 `formFromBooking`(옛 render와 같다).
  */
+import { travelerSlots } from '../../../functions/lib/travelerSlots';
 import { lodgingPhotos, lodgingSnapshot, lodgingPublicData } from '../../utils/lodgingDisplay';
 
 export type Json = Record<string, any>;
@@ -148,7 +149,8 @@ export function formFromBooking(bk: Json, pre: BookingRecord): BookingForm {
         guide: { name: s(a.guide.name), nameEn: s(a.guide.nameEn), role: s(a.guide.role), phone: s(a.guide.phone), qr: s(a.guide.qr), img: s(a.guide.img), desc: s(a.guide.desc) },
         vehicle: { model: s(a.vehicle.model), seats: s(a.vehicle.seats), luggage: s(a.vehicle.luggage || ''), plate: s(a.vehicle.plate), desc: s(a.vehicle.desc) },
         lodges: a.lodges.map(lodgeRowOf),
-        travelers: (bk.travelers || []).map(travelerRowOf),
+        // 예약 인원만큼 칸을 연다. 아직 비어 있는 칸은 저장할 때 여행자로 세지 않는다.
+        travelers: travelerSlots(pre, bk).map(slot => travelerRowOf(slot.traveler || { type: slot.type })),
         flight: { inDate: s(fl.inDate || pre.depart || ''), inDepTime: s(fl.inDepTime || ''), inTime: s(fl.inTime || ''), inNo: s(fl.inNo || ''),
             outDate: s(fl.outDate || pre.return_ || ''), outTime: s(fl.outTime || ''), outArrTime: s(fl.outArrTime || ''), outNo: s(fl.outNo || '') },
         pickupLodge: s(bk.pickupLodge || ''), travelerNote: s(bk.travelerNote || ''),

@@ -10,6 +10,7 @@ import { resolveNotificationTemplate } from '../../lib/customerNotifications.ts'
 import { backgroundCustomerEvent, customerEvent, recordTravelNoticeOutcome } from '../_customer-events.mjs';
 import { documentRevision, quoteDocumentRevisions } from '../../lib/adminDocumentRevision.ts';
 import { seedBookingFromQuote } from '../../lib/quoteBookingSeed.mjs';
+import { travelerSlots } from '../../lib/travelerSlots.ts';
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
@@ -195,7 +196,7 @@ export async function onRequestPatch(context) {
 
     rec.activities = Array.isArray(rec.activities) ? rec.activities : [];
     if (requestTravelerInfo) {
-      const expected = (Number(rec.adult)||0) + (Number(rec.child)||0) + (Number(rec.infant)||0);
+      const expected = travelerSlots(rec).length;
       rec.booking.travelerSubmission = { ...(rec.booking.travelerSubmission || {}), status:"requested", requestedAt:now, expectedCount:expected, submittedCount:Array.isArray(rec.booking.travelers) ? rec.booking.travelers.length : 0 };
       rec.activities.push({ at:now, type:"travelers_requested", detail:"고객에게 여행자 정보 입력 요청" });
     }

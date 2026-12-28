@@ -1,13 +1,7 @@
-const text = (value, max = 100) => String(value || "").trim().slice(0, max);
+import { travelerSlots, travelerTypes } from "../lib/travelerSlots.ts";
+export { travelerSlots, travelerTypes };
 
-export function travelerTypes(counts = {}) {
-  const out = [];
-  [["성인", counts.adult], ["아동", counts.child], ["유아", counts.infant]].forEach(([type, count]) => {
-    const n = Math.max(0, Math.min(30, Number(count) || 0));
-    for (let i = 0; i < n; i += 1) out.push(type);
-  });
-  return out;
-}
+const text = (value, max = 100) => String(value || "").trim().slice(0, max);
 
 const validDate = value => {
   const normalized = text(value, 10).replace(/[./]/g, "-");
@@ -64,7 +58,7 @@ export function sanitizeTripInfo(input = {}) {
 }
 
 export function sanitizeTravelers(input, counts = {}) {
-  const types = travelerTypes(counts);
+  const types = travelerSlots(counts).map(slot => slot.type);
   if (!types.length) return { ok:false, error:"예약 인원 정보가 없습니다." };
   if (!Array.isArray(input) || input.length !== types.length) {
     return { ok:false, error:`여행자 ${types.length}명의 정보를 모두 입력해 주세요.` };
