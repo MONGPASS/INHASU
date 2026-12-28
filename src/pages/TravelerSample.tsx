@@ -47,12 +47,11 @@ export default function TravelerSample() {
     const change = (n: number) => { store({ ...load(), adult: n }); setPeople(n); setVersion(v => v + 1); };
     const reset = () => { Object.keys(localStorage).filter(k => k.includes(ID)).forEach(k => localStorage.removeItem(k)); store(seed()); setPeople(3); setVersion(v => v + 1); };
     return <div className="app" style={{ display: 'block' }}><div className="main"><div className="content"><div className="content-in">
-        <AdminCard title="예시 예약으로 써 보기" description={`꾸며 낸 예약이에요. 지금 예약 인원은 ${people}명이고, 여기서 누른 것은 이 기기에만 남아요.`}
-            actions={<>
+        <AdminCard title="예시 예약으로 써 보기" description={`꾸며 낸 예약이에요. 지금 예약 인원은 ${people}명이고, 여기서 누른 것은 이 기기에만 남아요.`}><div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--adm-space-2)' }}>
                 {[2, 3, 4].map(n => <AdminButton key={n} size="sm" variant="secondary" aria-pressed={people === n} onClick={() => change(n)}>인원 {n}명으로</AdminButton>)}
                 <AdminButton size="sm" variant="secondary" onClick={reset}>처음으로</AdminButton>
                 <AdminButton size="sm" variant="primary" onClick={() => window.open('/traveler-sample.html', '_blank')}>고객 화면 보기</AdminButton>
-            </>} />
+            </div></AdminCard>
         <QuoteBookingEditor key={version} requestId={ID} token="sample" accountId="sample" section="info" onState={() => undefined} onSaved={() => undefined} />
     </div></div></div></div>;
 }
