@@ -255,11 +255,11 @@ function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, 
                                 <div className="lq-fields">
                                     <AdminField id={`${key}-date`} label="예약일자"><span className="lq-readonly">{dayLabel(n.date)}</span></AdminField>
                                     <AdminField id={`${key}-pax`} label="인원"><span className="lq-readonly">{t.travelers ? `${t.travelers}명` : '-'}</span></AdminField>
-                                    <AdminField id={`${key}-share`} label="1실 인원" hint={n.occupancyFromRule ? '숙소 종류에 맞춰 채운 인원' : undefined}>
+                                    <AdminField id={`${key}-share`} label="1실 인원" hint={n.occupancyFromRule ? '숙소 종류 기준' : undefined}>
                                         <AdminSelect id={`${key}-share`} aria-label="1실 인원" value={n.occupancy} disabled={locked} placeholder="미정"
                                             options={shareOptions(n)} onChange={v => patch(n.index, { occupancy: v })} />
                                     </AdminField>
-                                    <AdminField id={`${key}-rooms`} label="방수" hint={n.roomsFromRule ? '인원에 맞춰 채운 방수' : undefined}>
+                                    <AdminField id={`${key}-rooms`} label="방수" hint={n.roomsFromRule ? '인원으로 계산' : undefined}>
                                         <RoomCountInput large id={`${key}-rooms`} aria-label="방수" value={n.rooms} disabled={locked} trailing="개" onChange={count => patch(n.index, { roomCount: count })} />
                                     </AdminField>
                                     <AdminField id={`${key}-assign`} label="배정 구분">
@@ -267,12 +267,12 @@ function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, 
                                             options={[{ value: '', label: '미정' }, ...withCurrent(ASSIGN_TYPE_OPTIONS, acc.assignType).map(v => ({ value: v, label: v }))]}
                                             onChange={v => patch(n.index, { assignType: v })} />
                                     </AdminField>
-                                    <AdminField id={`${key}-area`} label="숙소지역" hint={n.fromPlan ? '계약 일정에서 불러온 지역' : undefined}>
+                                    <AdminField id={`${key}-area`} label="숙소지역" hint={n.fromPlan ? '계약 일정 기준' : undefined}>
                                         <AdminSelect id={`${key}-area`} value={n.area} disabled={locked} aria-label="숙소지역" placeholder="미정"
                                             options={[{ value: '', label: '미정' }, ...withCurrent([...new Set([...AREA_OPTIONS, ...lodgeRegions])], n.area).map(v => ({ value: v, label: v }))]}
                                             onChange={v => { onAreaCleared(key, !v); patch(n.index, { location: v, region: v }); }} />
                                     </AdminField>
-                                    <AdminField id={`${key}-grade`} label="등급" hint={n.gradeFromPlan ? '풀패키지 기준으로 채운 등급' : undefined}>
+                                    <AdminField id={`${key}-grade`} label="등급" hint={n.gradeFromPlan ? '풀패키지 기준' : undefined}>
                                         <AdminSelect id={`${key}-grade`} aria-label="등급" value={n.grade} disabled={locked} placeholder="미정"
                                             options={[...(n.gradeFromPlan ? [] : [{ value: '', label: hasLodge || !n.planGrade ? '미정' : `풀패키지 기준 (${n.planGrade})` }]), ...withCurrent(LODGE_GRADE_OPTIONS, n.grade).map(v => ({ value: v, label: v }))]}
                                             onChange={v => patch(n.index, { type: v || undefined })} />
