@@ -136,9 +136,9 @@ export function BrandSection({ k, brand }: { k: Kit; brand: CommonTour['brand'] 
             </h2>
             <p style={s('margin:28px 0 0¦16px 0 0; font-size:28px¦16.5px; line-height:1.6; letter-spacing:-0.03em; color:#111315')}>
                 <b>{`${yearsInBusiness(new Date())}년차,`}</b>
-                {' 몽골만 다녀온 현지 여행사'}
+                {' 몽골 은하수만 전문으로 하는 현지 여행사'}
                 <br />
-                <b>몽골리아 은하수가 직접 안내해요</b>
+                <b>몽골리아 은하수가 답입니다</b>
             </p>
         </div>
         <div style={s('margin-top:64px¦36px')}>
