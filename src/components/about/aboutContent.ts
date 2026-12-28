@@ -54,7 +54,7 @@ export const PEOPLE = {
     list: [
         { name: '빌궁', en: 'D. Bilguun', role: '대표', lines: ['경희대학교 호텔관광학과 졸업'], photo: '/img/about/bilguun-field', widths: [360, 611], height: 764 },
         { name: '강톨가', en: 'M. Gantulga', role: '부대표', lines: ['울란바타르대학교 한국어학과 졸업'], photo: '/img/about/gantulga-city', widths: [360, 552], height: 690 },
-        { name: '벌러르', en: 'D. Bolor', role: '한국 대리점 대표', lines: ['이화여자대학교 교육공학과 석사 졸업'], photo: '/img/about/bolor', widths: [480, 784], height: 1218 },
+        { name: '벌러르', en: 'D. Bolor', role: '한국 대리점 대표', lines: ['이화여자대학교 교육공학과 석사 졸업'], photo: '/img/about/bolor-half', widths: [480, 955], height: 1194 },
     ],
 };
 
