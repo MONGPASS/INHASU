@@ -378,7 +378,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
         reasons,
         worries: [
             answers({ photo: 'airport-traveler', alt: '공항에서 여행 가방을 끄는 여행자', pos: '50% 62%¦62% 50%' }, '답장이 늦을까 걱정', ['상담부터 여행 당일까지', '직접 맡아요']),
-            answers({ photo: 'meal-pork', alt: '함께 구워 먹는 고기 한 상', pos: '50% 55%¦50% 50%' }, '추가 요금 걱정', [pickup ? '숙소, 식사, 공항 픽업이' : '숙소, 식사, 입장료가', '모두 들어 있어요']),
+            answers({ photo: 'meal-pork', alt: '함께 구워 먹는 고기 한 상', pos: '50% 55%¦50% 50%' }, '추가 요금 걱정', [pickup ? '숙소, 식사, 공항 픽업을' : '숙소, 식사, 입장료를', '모두 포함했습니다']),
             answers({ photo: 'nomad-family', alt: '유목민 게르를 방문한 모습', pos: '50% 62%¦82% 50%' }, '말이 안 통할 걱정', ['한국어 가이드가 처음부터', '끝까지 함께해요']),
             luxury ? answers({ photo: 'ger-bathroom', alt: '욕실이 딸린 고급 게르 내부', pos: '80% 62%¦88% 50%' }, '찬물 샤워 걱정', ['고급 게르 안에 온수 샤워와', '양변기가 있어요'])
                 : stay.kind === 'standard' ? answers({ photo: 'ger-washbasin', alt: '캠프의 공용 세면장', pos: '60% 50%' }, '찬물 샤워 걱정', ['캠프 공용 시설에서', '온수 샤워를 할 수 있어요'])
