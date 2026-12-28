@@ -380,7 +380,8 @@ export function MealSection({ k, meals }: { k: Kit; meals: CommonTour['meals'] }
             <p style={s('margin:26px 0 0¦15px 0 0; font-size:28px¦16.5px; line-height:1.65; letter-spacing:-0.02em; font-weight:400; color:#50565B')}>
                 {meals.lead}
                 <br />
-                양고기 못 드시는 분과 유아식, 비건까지 모두 조율 가능합니다!
+                <span style={{ display: 'inline-block' }}>양고기 못 드시는 분과 유아식,</span>{' '}
+                <span style={{ display: 'inline-block' }}>비건까지 모두 조율 가능합니다!</span>
             </p>
         </div>
         <div style={s('margin-top:70px¦38px; background:#fff; padding-bottom:56px¦30px')}>
