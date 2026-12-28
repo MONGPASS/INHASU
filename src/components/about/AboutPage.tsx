@@ -189,7 +189,7 @@ export function AboutPage({ compact }: { compact: boolean }) {
             <section className="places" aria-label="여행지">
                 {PLACES.map((place) => (
                     <Link key={place.en} to={place.to}>
-                        <Photo photo={place.photo} sizes="(min-width: 1024px) 50vw, 100vw" />
+                        <Photo photo={place.photo} sizes="(min-width: 1024px) 50vw, 300px" />
                         <span className="txt">
                             <span className="en">{place.en}</span>
                             <b>{place.name}</b>

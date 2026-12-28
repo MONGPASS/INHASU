@@ -87,18 +87,18 @@
 .mwab .care h3{margin-top:4px}
 .mwab .care li p{margin-top:8px;font-size:16px;line-height:1.7;color:var(--ink2)}
 
-/* 5 여행지 */
-.mwab .places{display:grid;gap:2px;background:#fff}
-.mwab .places a{position:relative;height:300px;overflow:hidden;color:#fff;background:var(--ink)}
+/* 5 여행지 — 휴대폰도 세 칸 한 줄(2026-12-28 오너 요청: 스크롤 줄이기). 휴대폰은 이름만 보인다 */
+.mwab .places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#fff}
+.mwab .places a{position:relative;height:200px;overflow:hidden;color:#fff;background:var(--ink)}
 .mwab .places a:focus-visible{outline-offset:-3px}
 .mwab .places img{transition:transform .9s cubic-bezier(.2,.7,.2,1)}
 .mwab .places a:hover img{transform:scale(1.04)}
 .mwab .places a::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,23,26,0) 35%,rgba(23,23,26,.72) 100%)}
-.mwab .txt{position:absolute;z-index:1;left:20px;right:76px;bottom:22px;display:flex;flex-direction:column}
-.mwab .txt .en{font-size:14px;font-weight:600}
-.mwab .txt b{font-size:30px;line-height:1.3;font-weight:800;letter-spacing:-0.04em}
-.mwab .txt .sub{margin-top:4px;font-size:14px;color:rgba(255,255,255,.88)}
-.mwab .arrow{position:absolute;z-index:1;right:20px;bottom:24px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
+.mwab .txt{position:absolute;z-index:1;left:12px;right:8px;bottom:14px;display:flex;flex-direction:column}
+.mwab .txt .en{font-size:11px;font-weight:600}
+.mwab .txt b{font-size:20px;line-height:1.3;font-weight:800;letter-spacing:-0.04em}
+.mwab .txt .sub{display:none;margin-top:4px;color:rgba(255,255,255,.88)}
+.mwab .arrow{position:absolute;z-index:1;right:20px;bottom:24px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.7);display:none;align-items:center;justify-content:center;transition:background .2s,color .2s}
 .mwab .places a:hover .arrow{background:#fff;color:var(--ink)}
 
 /* 행사·전시와 협업한 업체 */
@@ -180,13 +180,12 @@
   .mwab .care ol{gap:88px;margin-top:0}
   .mwab .care li .doubt{margin-top:28px;font-size:17px}
   .mwab .care li p{font-size:17px}
-  .mwab .places{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .mwab .places a{height:min(46vw,720px)}
+  .mwab .places a{height:min(30vw,420px)}
   .mwab .txt{left:40px;bottom:40px;right:100px}
   .mwab .txt .en{font-size:18px}
-  .mwab .txt b{font-size:44px}
-  .mwab .txt .sub{font-size:16px}
-  .mwab .arrow{right:40px;bottom:44px;width:52px;height:52px}
+  .mwab .txt b{font-size:36px}
+  .mwab .txt .sub{display:block;font-size:16px}
+  .mwab .arrow{display:flex;right:40px;bottom:44px;width:52px;height:52px}
   .mwab .events{padding:136px 0}
   .mwab .frame .hear{right:24px;bottom:24px;min-height:48px;padding:0 20px;font-size:16px}
   .mwab .log{margin-top:56px}
