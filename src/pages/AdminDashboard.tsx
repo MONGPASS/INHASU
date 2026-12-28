@@ -112,7 +112,7 @@ function bookingLook(b: AdminWorkBooking): { icon: React.ReactNode; tone: string
 }
 
 /** Shared workspace data is presented as received; server counts are never recalculated here. */
-const NO_TRAFFIC: AdminTraffic = { load: { status: 'loading' }, retry: () => {}, period: '7d', setPeriod: () => {} };
+const NO_TRAFFIC: AdminTraffic = { load: { status: 'loading' }, retry: () => {}, reload: () => {}, period: '7d', setPeriod: () => {} };
 const NO_PERFORMANCE: AdminPerformance = { data: null, loading: true, error: '', refresh: async () => {}, setData: () => {} };
 export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO_TRAFFIC, performance = NO_PERFORMANCE }: DashboardState & { traffic?: AdminTraffic; performance?: AdminPerformance }) {
     const availability = dashboardAvailability(data);
@@ -144,7 +144,7 @@ export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO
                     <IconClock aria-hidden="true" />
                     {data ? `${dashboardDate(data.today)}${readAt ? ` · ${readAt}` : ''}` : initialLoading ? '자료를 확인하고 있습니다' : '운영 자료를 다시 조회해 주세요'}
                 </span>
-                <AdminIconButton variant="outlined" label={busy ? '조회 중…' : '새로고침'} disabled={busy} onClick={() => { void refresh(); void performance.refresh(); }}><IconRefresh /></AdminIconButton>
+                <AdminIconButton variant="outlined" label={busy ? '조회 중…' : '새로고침'} disabled={busy} onClick={() => { void refresh(); void performance.refresh(); traffic.reload(); }}><IconRefresh /></AdminIconButton>
                 <AdminButton to="/admin/quote-desk/builder" variant="primary" leading={<IconDocumentText />}>견적서 작성</AdminButton>
             </div>
         </header>
