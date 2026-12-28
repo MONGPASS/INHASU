@@ -65,14 +65,16 @@ const publicDays = (value: any, memos: Record<string, string>, mail: Record<stri
     return { day: Number(d.day), date: text(d.date), accommodation: selected };
 });
 /**
- * 숙소 배정 시트의 고객명 칸: 대표 1인 이름과 고객이 고른 패키지(풀패키지·실속·혼합).
- * 견적은 계약 서명자 → 첫 성인 여행자 → 접수 이름(끝의 '(2인)' 같은 인원 표기는 뺀다) 순서.
+ * 배정 화면의 고객명: 관리자가 예약에 붙인 이름(통합 예약 목록과 같은 값, 2026-12-28 오너 요청).
+ * 예약 이름이 비어 있을 때만 계약 서명자 → 첫 성인 여행자 이름을 쓴다.
+ * 예약 이름과 다른 서명자·여행자 이름은 otherNames로 내려 주어 그 이름으로도 찾을 수 있다.
  */
-const cleanBookingName = (value: unknown) => text(value).replace(/\s*\(\s*\d+\s*인\s*\)\s*$/, '').trim();
-function quoteLeadName(rec: any) {
+function quoteNames(rec: any) {
     const booking = assignmentRecord(rec.booking), people = array(booking.travelers);
     const adult = people.find(t => text(t?.type) === '성인' && text(t?.nameKo ?? t?.name).trim()) || people.find(t => text(t?.nameKo ?? t?.name).trim());
-    return text(assignmentRecord(booking.contract).signerName).trim() || text(adult?.nameKo ?? adult?.name).trim() || cleanBookingName(rec.name);
+    const names = [rec.name, assignmentRecord(booking.contract).signerName, adult?.nameKo ?? adult?.name].map(name => text(name).trim()).filter(Boolean);
+    const leadName = names[0] || '';
+    return { leadName, otherNames: [...new Set(names)].filter(name => name !== leadName) };
 }
 const stayLevel = (value: unknown) => { const v = text(value); return /5성|4성|최고급|고급|디럭스|풀패키지/.test(v) ? 'high' : /3성|일반|스탠[다더]드|게스트|실속/.test(v) ? 'standard' : null; };
 /** 견적: 도시 숙소와 게르 등급이 서로 다르면 혼합, 아니면 기존 잔금 티어와 같은 판별. */
@@ -129,7 +131,7 @@ export async function assignmentFromRow(source: AssignmentSource, row: any, read
     return { key: assignmentKey(source, row.id), source, id: row.id, version: rowVersion, type: 'quote_booking', schedule: schedule.schedule,
         productName: summary.productName, customerName: summary.customerName, startDate: toTourDateKey(summary.startDate), endDate: toTourDateKey(summary.endDate),
         status: summary.status, depositStatus: summary.depositStatus, travelers: summary.totalPeople, reservationNumber: summary.reservationNumber, createdAt: text(summary.createdAt),
-        leadName: quoteLeadName(rec), packagePlan: quotePackagePlan(rec),
+        ...quoteNames(rec), packagePlan: quotePackagePlan(rec),
         contractPackageType: text(rec.booking?.contractPackageType),
         accommodationsInitialized: Array.isArray(assign.lodges),
         contractData: { ...summary.contractData, travelers: travelers(rec.booking?.travelers) },

@@ -1,7 +1,7 @@
 import type { AssignmentAccommodation, AssignmentSource, ContractPackageType } from '../../../utils/reservationAssignment';
 import { NEW_LODGE_WORKFLOW, isLodgeBookingConfirmed, lodgeMailStatus, lodgeReservationStatus } from '../../../utils/lodgeBookingStatus';
-import { packagePlanFromGrades, sheetAreaFor, type PackagePlan } from '../../../utils/accommodationSheet';
-import { packageGrade } from '../../../utils/lodgeGrade';
+import { ROOM_PLAN_OPTIONS, ROOM_SHARE_OPTIONS, packagePlanFromGrades, sheetAreaFor, type PackagePlan } from '../../../utils/accommodationSheet';
+import { occupancyValue, packageGrade, perRoomOf, roomRule, roomsNeeded } from '../../../utils/lodgeGrade';
 import { scheduleStayRegion, type AccommodationSchedule } from '../../../utils/accommodationSchedule';
 import { toTourDateKey } from '../../../utils/formatDate';
 import type { RegisteredLodge } from '../../../utils/registeredAssignmentResources';
@@ -18,8 +18,10 @@ export type NightState = 'none' | 'sel' | 'req' | 'ok';
 export interface LodgeBoardTour {
     id: string; bookingId: string; source: AssignmentSource; customerName?: string; startDate?: string; endDate?: string;
     travelers?: number; assignmentCategory?: string; reservationNumber?: string | null;
-    /** 대표 1인 이름(서버 계산). 없으면 예약 이름을 쓴다. */
+    /** 예약에 붙인 고객 이름(통합 예약 목록과 같다). 비어 있으면 서버가 계약 서명자·여행자 이름을 넣는다. */
     leadName?: string;
+    /** 예약 이름과 다른 계약 서명자·대표 여행자 이름 — 찾기에만 쓴다. */
+    otherNames?: string[];
     /** 고객이 고른 패키지(서버 계산). 숙박 등급을 고르면 그 등급으로 다시 판단한다. */
     packagePlan?: PackagePlan | null;
     contractPackageType?: ContractPackageType;
@@ -44,6 +46,8 @@ export const dateKeyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1
 export const dateOnly = (value?: string) => { const k = value ? toTourDateKey(value) : ''; return /^\d{4}-\d{2}-\d{2}$/.test(k) ? k : ''; };
 export const dotted = (k: string) => k ? `${k.slice(0, 4)}.${Number(k.slice(5, 7))}.${k.slice(8, 10)}` : '-';
 export const tourNameOf = (t: { leadName?: string; customerName?: string }) => t.leadName?.trim() || t.customerName || '-';
+/** 찾기에 쓰는 이름 전부(예약 이름 + 계약 서명자·대표 여행자) */
+export const tourSearchNames = (t: { leadName?: string; customerName?: string; otherNames?: string[] }) => [t.leadName, t.customerName, ...(t.otherNames || [])].filter(Boolean).join(' ');
 export const withCurrent = (options: readonly string[], current?: string) => current && !options.includes(current) ? [current, ...options] : [...options];
 export const sameText = (a?: string, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -55,6 +59,17 @@ export interface LodgeModelNight {
     planGrade: string;
     /** 지금 보이는 등급이 풀패키지 기준으로 저절로 들어온 값인지. 저장된 값이 아니라서 패키지·지역을 바꾸면 함께 바뀐다 */
     gradeFromPlan: boolean;
+    travelers?: number;
+    /** 기준 1실 인원(호텔 2 · 게르 4, 배정 구분이 N인1실이면 N). 정할 수 없으면 null */
+    autoPerRoom: number | null;
+    /** 보여 줄 1실 인원(저장 표기): 고른 값 → 기준 */
+    occupancy: string;
+    occupancyFromRule: boolean;
+    /** 인원 ÷ 보이는 1실 인원. 정할 수 없으면 null */
+    autoRooms: number | null;
+    /** 보여 줄 방수: 적은 방수 → 계산한 방수 */
+    rooms: number | null;
+    roomsFromRule: boolean;
 }
 export interface LodgeModel<T extends LodgeBoardTour = LodgeBoardTour> {
     tour: T;
@@ -78,6 +93,33 @@ function tourPlanOf(tour: LodgeBoardTour, grades: Array<string | undefined>, ful
     if (tour.contractPackageType) return tour.contractPackageType;
     if (tour.packagePlan === 'full' && [null, 'full'].includes(packagePlanFromGrades(grades.filter((grade, index) => grade !== fullGrades[index])))) return 'full';
     return packagePlanFromGrades(grades) || tour.packagePlan || null;
+}
+
+export const shareLabel = (occupancy: string) => ROOM_PLAN_OPTIONS.find(o => o.value === occupancy)?.label || occupancy;
+/** 1실 인원 고르기: 1~4인1실. 기준과 다르게 골랐으면 기준으로 되돌리는 줄을 앞에 둔다 */
+export function shareOptions(n: Pick<LodgeModelNight, 'occupancy' | 'autoPerRoom'>) {
+    const rule = occupancyValue(n.autoPerRoom);
+    return [...(n.occupancy !== rule ? [{ value: '', label: rule ? `기준대로 (${shareLabel(rule)})` : '미정' }] : rule ? [] : [{ value: '', label: '미정' }]),
+        ...(n.occupancy && !ROOM_SHARE_OPTIONS.some(o => o.value === n.occupancy) ? [{ value: n.occupancy, label: shareLabel(n.occupancy) }] : []), ...ROOM_SHARE_OPTIONS];
+}
+/** 저장된 방수(빈칸이면 null) */
+const chosenRooms = (acc: LodgePatch) => Number(acc.roomCount) > 0 ? Number(acc.roomCount) : null;
+/** 저장된 1실 인원. 숫자를 읽을 수 있으면 같은 표기로 맞춘다 */
+const storedOccupancy = (acc: LodgePatch) => { const text = String(acc.occupancy ?? '').trim(); return occupancyValue(perRoomOf(text)) || text; };
+/**
+ * 숙박일을 고칠 때 1실 인원과 방수를 함께 맞춘다. 숙소를 정한 밤에는 보이던 기준 값을 함께 저장하고, 숙소를 비우면 기준 값은 지운다(다시 저절로 계산).
+ * 관리자가 기준과 다르게 고른 1실 인원·방수는 숙소나 등급을 바꿔도 그대로 두고, 1실 인원을 다시 고르면 방수를 새로 계산한다.
+ */
+export function withRoomRule(n: Pick<LodgeModelNight, 'acc' | 'travelers' | 'autoPerRoom' | 'autoRooms'>, patch: LodgePatch): LodgePatch {
+    // 등록 숙소를 고른 변경(id가 있음)에 딸려 온 1실 인원·방수는 관리자가 고른 값이 아니다.
+    const picksLodge = Object.hasOwn(patch, 'id'), picks = (key: string) => !picksLodge && Object.hasOwn(patch, key);
+    const next = { ...n.acc, ...patch }, named = !!next.name?.trim(), rule = roomRule(next.type, next.assignType);
+    const before = storedOccupancy(n.acc), ruled = !before || before === occupancyValue(n.autoPerRoom);
+    const occupancy = picks('occupancy') ? storedOccupancy(patch) || (named ? occupancyValue(rule) : '')
+        : !ruled ? n.acc.occupancy : named ? occupancyValue(rule) || storedOccupancy(next) : '';
+    const count = named ? roomsNeeded(n.travelers, perRoomOf(occupancy)) : null, rooms = chosenRooms(n.acc);
+    const roomCount = picks('roomCount') ? patch.roomCount ?? count : picks('occupancy') || rooms === null || rooms === n.autoRooms ? count : rooms;
+    return { ...patch, ...(occupancy !== (next.occupancy ?? '') ? { occupancy } : {}), ...(roomCount !== (next.roomCount ?? null) ? { roomCount } : {}) };
 }
 
 /**
@@ -117,8 +159,11 @@ export function buildLodgeModel<T extends LodgeBoardTour>(tour: T, options: {
     const nights = rows.map((night, index) => {
         const acc = night.accommodation || {}, stored = storedAreaOf(acc), planGrade = isFull ? fullGrades[index] : '';
         const gradeFromPlan = !acc.type && !acc.name?.trim() && !!planGrade;
-        return { night, index, acc, date: dateOnly(night.date), area: areas[index], fromPlan: !stored && !!planned[index], state: nightStateOf(acc),
-            grade: acc.type || (gradeFromPlan ? planGrade : ''), planGrade, gradeFromPlan };
+        const grade = acc.type || (gradeFromPlan ? planGrade : ''), autoPerRoom = roomRule(grade, acc.assignType), ownOccupancy = storedOccupancy(acc);
+        const autoRooms = roomsNeeded(tour.travelers, ownOccupancy ? perRoomOf(ownOccupancy) : autoPerRoom), chosen = chosenRooms(acc);
+        return { night, index, acc, date: dateOnly(night.date), area: areas[index], fromPlan: !stored && !!planned[index], state: nightStateOf(acc), grade, planGrade, gradeFromPlan,
+            travelers: tour.travelers, autoPerRoom, occupancy: ownOccupancy || occupancyValue(autoPerRoom), occupancyFromRule: !ownOccupancy && !!autoPerRoom,
+            autoRooms, rooms: chosen ?? autoRooms, roomsFromRule: chosen === null && autoRooms !== null };
     });
     const states = nights.map(n => n.state);
     const bs: NightState = states.some(s => s === 'none') ? 'none' : states.some(s => s !== 'ok') ? 'req' : 'ok';

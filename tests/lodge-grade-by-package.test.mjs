@@ -95,3 +95,35 @@ test('서버는 그날 숙소의 이름과 종류만 일정에 담는다', async
     const product = await read('product', { start_date: '2027-07-01', document_content: JSON.stringify({ days: [{ day: 1, title: '테를지', accommodation: { name: '캠프', type: '고급게르', phone: 'PRIVATE' } }] }) });
     assert.deepEqual(product.schedule.days[0].stay, { name: '캠프', type: '고급게르' });
 });
+
+// 2026-12-28 오너 요청: 방수도 저절로(호텔 2인 1실, 게르 4인 1실), 1실 인원은 1~4인1실에서 고른다.
+const roomsOf = result => result.nights.map(n => [n.occupancy, n.rooms]);
+test('1실 인원은 호텔 2인·게르 4인이 기준이고 방수는 인원에 맞춰 올림한다', () => {
+    const at = (travelers, r = rows()) => model(tour({ contractPackageType: 'full', travelers }), r);
+    assert.deepEqual(roomsOf(at(5)), [['2 хүн/өрөө', 3], ['2 хүн/өрөө', 3], ['4 хүн/өрөө', 2], ['4 хүн/өрөө', 2]]);
+    assert.deepEqual(roomsOf(at(24)).map(r => r[1]), [null, null, 6, 6], '적을 수 있는 방수를 넘으면 비워 둔다');
+    assert.deepEqual(roomsOf(at(undefined)).map(r => r[1]), [null, null, null, null]);
+    assert.deepEqual(roomsOf(model(tour({ travelers: 4 }))).map(r => r[1]), [null, null, null, null], '등급을 모르면 정하지 않는다');
+    const chosen = at(6, rows({ occupancy: '3 хүн/өрөө' }, { roomCount: 5 }, { assignType: '3인1실' }, { type: '이용x/개별', assignType: '이용x/개별' }));
+    assert.deepEqual(roomsOf(chosen), [['3 хүн/өрөө', 2], ['2 хүн/өрөө', 5], ['3 хүн/өрөө', 2], ['', null]]);
+    assert.deepEqual(m.shareOptions(chosen.nights[1]).map(o => o.label), ['1인1실', '2인1실', '3인1실', '4인1실']);
+    assert.equal(m.shareOptions(chosen.nights[0])[0].label, '기준대로 (2인1실)');
+});
+
+test('숙소를 정하면 1실 인원과 방수를 함께 저장하고, 다르게 고른 값은 지킨다', () => {
+    const night = acc => model(tour({ travelers: 4 }), rows(acc)).nights[0];
+    const apply = (acc, patch) => { const out = { ...acc, ...m.withRoomRule(night(acc), patch) }; return [out.occupancy || '', out.roomCount ?? null]; };
+    const hotel = { id: 'h', name: '호텔', type: '3성급 호텔', occupancy: '1 хүн/өрөө' }, ger = { id: 'g', name: '캠프', type: '일반 게르' };
+    assert.deepEqual(apply({}, hotel), ['2 хүн/өрөө', 2], '등록 숙소에 적힌 인원보다 기준이 먼저');
+    const saved = { ...hotel, occupancy: '2 хүн/өрөө', roomCount: 2 };
+    assert.deepEqual(apply(saved, ger), ['4 хүн/өрөө', 1], '호텔에서 게르로 바꾸면 다시 계산');
+    assert.deepEqual(apply(saved, { occupancy: '1 хүн/өрөө' }), ['1 хүн/өрөө', 4]);
+    assert.deepEqual(apply({ ...saved, roomCount: 3 }, { occupancy: '4 хүн/өрөө' }), ['4 хүн/өрөө', 1], '1실 인원을 다시 고르면 방수도 바뀐다');
+    assert.deepEqual(apply({ ...saved, roomCount: 3 }, ger), ['4 хүн/өрөө', 3], '직접 적은 방수는 그대로');
+    assert.deepEqual(apply({ ...saved, occupancy: '3 хүн/өрөө' }, ger)[0], '3 хүн/өрөө', '직접 고른 인원은 그대로');
+    assert.deepEqual(apply(saved, { id: undefined, name: '', type: undefined }), ['', null], '숙소를 비우면 기준 값도 지운다');
+    assert.deepEqual(apply(saved, { roomCount: null }), ['2 хүн/өрөө', 2]);
+    assert.deepEqual(apply(saved, { roomCount: 5 }), ['2 хүн/өрөө', 5]);
+    assert.deepEqual(m.withRoomRule(night(saved), { adminMemo: '메모' }), { adminMemo: '메모' });
+    assert.deepEqual(m.withRoomRule(night({}), { adminMemo: '메모' }), { adminMemo: '메모' }, '숙소를 정하기 전에는 저장하지 않는다');
+});

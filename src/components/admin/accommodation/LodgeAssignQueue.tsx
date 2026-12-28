@@ -4,17 +4,17 @@ import {
     AdminStatRow, AdminTextButton, AdminTextInput, adminConfirm, IconCheck, IconChevronDown, IconChevronUp, IconPlus,
 } from '../ui';
 import type { AssignmentAccommodation, ContractPackageType } from '../../../utils/reservationAssignment';
-import { MAX_ROOMS_PER_NIGHT } from '../../../utils/reservationAssignment';
 import type { RegisteredLodge } from '../../../utils/registeredAssignmentResources';
 import { selectResourceLodge } from '../../../utils/accommodationResourceSelection';
 import { LODGE_MAIL_STAGES, LODGE_RESERVATION_STATES, changeLodgeReservation, lodgeMailStatus, lodgeReservationStatus } from '../../../utils/lodgeBookingStatus';
 import { ASSIGN_TYPE_OPTIONS, LODGE_AREA_OPTIONS, LODGE_GRADE_OPTIONS, PACKAGE_LABELS } from '../../../utils/accommodationSheet';
 import { productCustomerHref, quoteCustomerHref } from '../../../utils/customerWorkspaceRoutes';
 import {
-    LODGE_CONTACT_STEPS, buildLodgeModel, contactStepsDone, dateKeyOf, daysUntil, dotted, nextMailStage, releaseLodgePatch, tourNameOf, tourStateOf,
-    withCurrent, type LodgeBoardTour, type LodgeModel, type LodgePatch, type NightState,
+    LODGE_CONTACT_STEPS, buildLodgeModel, contactStepsDone, dateKeyOf, daysUntil, dotted, nextMailStage, releaseLodgePatch, shareOptions, tourNameOf, tourSearchNames, tourStateOf,
+    withCurrent, withRoomRule, type LodgeBoardTour, type LodgeModel, type LodgePatch, type NightState,
 } from './lodgeBoardModel';
 import { LodgePicker } from './LodgePicker';
+import { RoomCountInput } from './RoomCountInput';
 import './LodgeAssignQueue.css';
 
 /**
@@ -50,12 +50,6 @@ const ddayOf = (start: string) => {
     return { label: days > 0 ? `D-${days}` : days === 0 ? 'D-DAY' : '출발 후', soon: days <= 14 };
 };
 const spanLabel = (n: number) => n ? `${n}박 ${n + 1}일` : '당일';
-const roomValue = (text: string): number | null | undefined => {
-    if (text === '') return null;
-    if (!/^\d+$/.test(text)) return undefined;
-    const n = Number(text);
-    return n >= 1 && n <= MAX_ROOMS_PER_NIGHT ? n : undefined;
-};
 
 export interface LodgeAssignQueueProps {
     tours: LodgeBoardTour[];
@@ -110,7 +104,7 @@ export function LodgeAssignQueue(props: LodgeAssignQueueProps) {
     }, [model]);
     const needle = q.trim().toLowerCase();
     const list = model.filter(m => (filter === 'all' || m.state === filter)
-        && (!needle || `${m.tour.leadName || ''} ${m.tour.customerName || ''} ${m.tour.reservationNumber || ''} ${m.nights.map(n => n.acc.name || '').join(' ')}`.toLowerCase().includes(needle)));
+        && (!needle || `${tourSearchNames(m.tour)} ${m.tour.reservationNumber || ''} ${m.nights.map(n => n.acc.name || '').join(' ')}`.toLowerCase().includes(needle)));
     const shown = list.slice(0, limit);
     const selected = model.find(m => m.tour.id === selectedId) || shown[0] || null;
     useEffect(() => { setLimit(PAGE); }, [filter, needle]);
@@ -184,7 +178,7 @@ function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, 
     const [manual, setManual] = useState<Set<number>>(new Set());
     const allOpen = N > 0 && m.nights.every(n => open.has(n.index));
     const toggle = (index: number) => setOpen(prev => { const next = new Set(prev); if (next.has(index)) next.delete(index); else next.add(index); return next; });
-    const patch = (index: number, value: LodgePatch) => onPatch(id, index, value, m.fill);
+    const patch = (index: number, value: LodgePatch) => onPatch(id, index, withRoomRule(m.nights[index], value), m.fill);
     const assigned = m.nights.filter(n => n.state !== 'none').length;
     const mailed = m.nights.filter(n => !['발송전', '배정X'].includes(lodgeMailStatus(n.acc))).length;
     const confirmed = m.nights.filter(n => n.state === 'ok').length;
@@ -261,6 +255,18 @@ function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, 
                                 <div className="lq-fields">
                                     <AdminField id={`${key}-date`} label="예약일자"><span className="lq-readonly">{dayLabel(n.date)}</span></AdminField>
                                     <AdminField id={`${key}-pax`} label="인원"><span className="lq-readonly">{t.travelers ? `${t.travelers}명` : '-'}</span></AdminField>
+                                    <AdminField id={`${key}-share`} label="1실 인원" hint={n.occupancyFromRule ? '숙소 종류에 맞춰 채운 인원' : undefined}>
+                                        <AdminSelect id={`${key}-share`} aria-label="1실 인원" value={n.occupancy} disabled={locked} placeholder="미정"
+                                            options={shareOptions(n)} onChange={v => patch(n.index, { occupancy: v })} />
+                                    </AdminField>
+                                    <AdminField id={`${key}-rooms`} label="방수" hint={n.roomsFromRule ? '인원에 맞춰 채운 방수' : undefined}>
+                                        <RoomCountInput large id={`${key}-rooms`} aria-label="방수" value={n.rooms} disabled={locked} trailing="개" onChange={count => patch(n.index, { roomCount: count })} />
+                                    </AdminField>
+                                    <AdminField id={`${key}-assign`} label="배정 구분">
+                                        <AdminSelect id={`${key}-assign`} aria-label="배정 구분" value={acc.assignType || ''} disabled={locked} placeholder="미정"
+                                            options={[{ value: '', label: '미정' }, ...withCurrent(ASSIGN_TYPE_OPTIONS, acc.assignType).map(v => ({ value: v, label: v }))]}
+                                            onChange={v => patch(n.index, { assignType: v })} />
+                                    </AdminField>
                                     <AdminField id={`${key}-area`} label="숙소지역" hint={n.fromPlan ? '계약 일정에서 불러온 지역' : undefined}>
                                         <AdminSelect id={`${key}-area`} value={n.area} disabled={locked} aria-label="숙소지역" placeholder="미정"
                                             options={[{ value: '', label: '미정' }, ...withCurrent([...new Set([...AREA_OPTIONS, ...lodgeRegions])], n.area).map(v => ({ value: v, label: v }))]}
@@ -271,7 +277,7 @@ function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, 
                                             options={[...(n.gradeFromPlan ? [] : [{ value: '', label: hasLodge || !n.planGrade ? '미정' : `풀패키지 기준 (${n.planGrade})` }]), ...withCurrent(LODGE_GRADE_OPTIONS, n.grade).map(v => ({ value: v, label: v }))]}
                                             onChange={v => patch(n.index, { type: v || undefined })} />
                                     </AdminField>
-                                    <AdminField id={`${key}-lodge`} label="숙소정보" className="lq-span-2" hint={resourcesLoading ? '등록 숙소를 불러오는 중…' : '눌러서 이름·지역·등급으로 찾아요'}>
+                                    <AdminField id={`${key}-lodge`} label="숙소정보" className="lq-span-3" hint={resourcesLoading ? '등록 숙소를 불러오는 중…' : '눌러서 이름·지역·등급으로 찾아요'}>
                                         <LodgePicker id={`${key}-lodge`} lodges={lodges} regions={lodgeRegions} area={n.area} nightLabel={dayLabel(n.date)} usage={usage}
                                             context={[`${tourNameOf(t)}${t.reservationNumber ? ` #${t.reservationNumber}` : ''}`, `${n.index + 1}박째`, t.travelers ? `${t.travelers}명` : '', n.area ? `숙소지역 ${n.area}` : ''].filter(Boolean).join(' · ')}
                                             currentId={isManual ? undefined : acc.id} currentName={acc.name} manual={isManual && hasLodge}
@@ -284,15 +290,6 @@ function TourDetail({ m, tours, rowsOf, lodges, lodgeRegions, resourcesLoading, 
                                             onManual={() => setManual(prev => new Set(prev).add(n.index))} />
                                         {isManual && <AdminTextInput large aria-label="숙소명 직접 입력" placeholder="숙소명 직접 입력" value={acc.name || ''} disabled={locked} className="lq-manual"
                                             onChange={e => { if (e.target.value !== acc.name) patch(n.index, releaseLodgePatch(n, lodges, e.target.value)); }} />}
-                                    </AdminField>
-                                    <AdminField id={`${key}-rooms`} label="방수">
-                                        <AdminTextInput large id={`${key}-rooms`} inputMode="numeric" placeholder={`1–${MAX_ROOMS_PER_NIGHT}`} value={acc.roomCount == null ? '' : String(acc.roomCount)} disabled={locked}
-                                            onChange={e => { const count = roomValue(e.target.value.trim()); if (count !== undefined) patch(n.index, { roomCount: count }); }} />
-                                    </AdminField>
-                                    <AdminField id={`${key}-assign`} label="배정 구분">
-                                        <AdminSelect id={`${key}-assign`} aria-label="배정 구분" value={acc.assignType || ''} disabled={locked} placeholder="미정"
-                                            options={[{ value: '', label: '미정' }, ...withCurrent(ASSIGN_TYPE_OPTIONS, acc.assignType).map(v => ({ value: v, label: v }))]}
-                                            onChange={v => patch(n.index, { assignType: v })} />
                                     </AdminField>
                                 </div>
 

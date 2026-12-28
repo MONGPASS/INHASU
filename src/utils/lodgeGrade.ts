@@ -1,6 +1,7 @@
 import type { PackageType } from '../types/product';
 import { NO_STAY, nightStay } from './tourStay.ts';
 import { sheetAreaFor } from './accommodationSheet.ts';
+import { MAX_ROOMS_PER_NIGHT } from './reservationAssignment.ts';
 
 /**
  * 숙소 배정의 등급을 패키지와 묵는 지역에서 정한다(2026-12-28 오너 요청: 풀패키지면 4성급 호텔·고급 게르 등이 저절로 들어오게).
@@ -34,4 +35,19 @@ export function packageGrade(area: string, stay: { name?: string; type?: string 
     // 숙소 이름만 있거나 「로컬 게르」처럼 등급을 알 수 없으면 그 지역의 기본 숙소로 본다(현대식게르는 따로 있는 종류라 비워 둔다)
     const unknown = !kind || (kind.endsWith('게르') && !KIND_GRADES[kind] && kind !== '현대식게르');
     return KIND_GRADES[!unknown ? kind : nightStay({ name: defaultStay(title), title }, packageType)] ?? '';
+}
+
+/** 저장된 1실 인원(「4 хүн/өрөө」·「2인실」)에서 사람 수. 읽을 수 없으면 null */
+export const perRoomOf = (occupancy: unknown) => Number(/^\s*(\d+)\s*(?:хүн|인)/.exec(String(occupancy ?? ''))?.[1]) || null;
+/** 1실 인원의 저장 값(기존 데이터와 같은 표기) */
+export const occupancyValue = (perRoom: number | null) => perRoom ? `${perRoom} хүн/өрөө` : '';
+/** 1실 인원 기준(2026-12-28 오너): 배정 구분이 「3인1실」이면 그 구성, 아니면 호텔은 2인 1실·게르는 4인 1실. 이용하지 않거나 다른 숙소면 정하지 않는다 */
+export function roomRule(grade: string | undefined, assignType?: string): number | null {
+    if (/^이용x/.test(assignType ?? '')) return null;
+    return perRoomOf(assignType) ?? (/호텔/.test(grade ?? '') ? 2 : /게르/.test(grade ?? '') ? 4 : null);
+}
+/** 인원에 필요한 방수. 인원·1실 인원을 모르거나 한 박에 적을 수 있는 방수를 넘으면 null */
+export function roomsNeeded(travelers: number | undefined, perRoom: number | null): number | null {
+    const count = travelers && perRoom ? Math.ceil(travelers / perRoom) : 0;
+    return count >= 1 && count <= MAX_ROOMS_PER_NIGHT ? count : null;
 }
