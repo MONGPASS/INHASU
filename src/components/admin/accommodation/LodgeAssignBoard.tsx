@@ -29,7 +29,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 type Pop = { kind: 'hotel' | 'area' | 'grade' | 'assign' | 'mail' | 'status' | 'category' | 'contractPackage' | 'month' | 'info'; tourId: string; idx?: number; x: number; y: number; top: number; tab?: string; year?: number };
 
 export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, contactOf, serials, lodges, lodgeRegions, resourcesLoading, dirty, pending, savingId, savingAll, clearedAreas, scope,
-    onScope, onAreaCleared, onPatch, onCategory, onPackage, onSave, onSaveAll, onResolveDraft, onAddNight, onRemoveNight, loading }: {
+    onScope, onAreaCleared, onPatch, onCategory, onPackage, onSave, onSaveAll, onResolveDraft, onAddNight, onRemoveNight, loading, openId }: {
     tours: LodgeBoardTour[];
     rowsOf: (tour: LodgeBoardTour) => AssignmentAccommodation[];
     /** 계약 일정상 숙박 수 — 이보다 뒤에 추가한 숙박만 지울 수 있다 */
@@ -48,6 +48,8 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
     onSave: (tourId: string) => void; onSaveAll: () => void;
     onResolveDraft: (tourId: string, restore: boolean) => void;
     onAddNight: (tourId: string, fill?: Record<number, string>) => void; onRemoveNight: (tourId: string, index: number) => void;
+    /** 다른 화면의 ‘숙소 배정’ 링크로 연 예약 — 그 줄로 내려가고 표시한다 */
+    openId?: string | null;
 }) {
     const now = new Date(), todayK = keyOf(now);
     const [calState, setCal] = useState<{ y: number; m: number } | null>(null);
@@ -74,6 +76,7 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
         document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
         return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
     }, [pop]);
+    useEffect(() => { if (openId) document.getElementById(`acc-row-${openId}`)?.scrollIntoView({ block: 'start' }); }, [openId]);
     const openPop = (e: React.MouseEvent, next: Omit<Pop, 'x' | 'y' | 'top'>, w = 220, h = 360) => {
         e.stopPropagation();
         const r = e.currentTarget.getBoundingClientRect();
@@ -313,7 +316,7 @@ export function LodgeAssignBoard({ tours, rowsOf, plannedNights, regionOf, conta
                             const prog = !N ? '숙박 없음' : m.bs === 'ok' ? '모두 확정' : done < N ? `${N - done}박 미배정` : `${ok}/${N}박 확정`;
                             const toggle = () => setClosed(prev => { const next = new Set(prev); if (next.has(t.id)) next.delete(t.id); else next.add(t.id); return next; });
                             const nextDate = (() => { const last = m.nights[N - 1]?.date || m.end; if (!last) return ''; const d = new Date(`${last}T00:00:00`); d.setDate(d.getDate() + 1); return dotted(keyOf(d)); })();
-                            return <div key={t.id} id={`acc-row-${t.id}`} className={`la-tour${m.bs === 'none' && N ? ' is-missing' : ''}${isDirty ? ' is-dirty' : ''}`}>
+                            return <div key={t.id} id={`acc-row-${t.id}`} className={`la-tour${m.bs === 'none' && N ? ' is-missing' : ''}${isDirty ? ' is-dirty' : ''}${t.id === openId ? ' is-opened' : ''}`}>
                                 <div className={`la-tour-head${open ? ' is-open' : ''}`} onClick={toggle}>
                                     <button type="button" className="adm-lab-btn la-caret" aria-label={`${nameOf(t)} 숙박 일정 ${open ? '접기' : '펼치기'}`} aria-expanded={open}><DashboardIcon name="lc-chevron-right" size={16} /></button>
                                     <span className="la-no">{serial || '-'}</span>
