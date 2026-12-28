@@ -88,6 +88,7 @@ export const EVENTS = {
 
 /**
  * 행사 연혁(2026-12-24 오너 요청: B2G 제안서의 행사 포트폴리오처럼). 달이 확인되지 않은 행사는 제안서와 같이 달을 적지 않는다.
+ * 2026년 두 단체 이름은 ‘00교회’·‘00Vision’으로 적는다(2026-12-28 오너 요청) — 사진 파일 이름에도 단체 이름을 넣지 말 것.
  * 사진 속 얼굴은 제안서에서 가린 그대로 쓴다 — 가리지 않은 사진으로 바꾸지 말 것.
  */
 type HistoryItem = { month?: string; kind: string; title: string; place?: string; jobs?: string[]; photos: AboutPhoto[] };
@@ -118,8 +119,8 @@ export const HISTORY: { year: string; list: HistoryItem[] }[] = [
     {
         year: '2026',
         list: [
-            { month: '7월', kind: '선교 행사', title: '염창교회 선교투어', photos: [shot('yumchang', '회의실에 모여 일정을 나누는 참가자들', 902)] },
-            { month: '8월', kind: '현지 행사', title: 'MKVision팀 몽골 현지 행사 운영', photos: [shot('mkvision', '강당 바닥에 모여 앉은 행사 참가자들')] },
+            { month: '7월', kind: '선교 행사', title: '00교회 선교투어', photos: [shot('church-july', '회의실에 모여 일정을 나누는 참가자들', 902)] },
+            { month: '8월', kind: '현지 행사', title: '00Vision팀 몽골 현지 행사 운영', photos: [shot('team-august', '강당 바닥에 모여 앉은 행사 참가자들')] },
         ],
     },
 ];
