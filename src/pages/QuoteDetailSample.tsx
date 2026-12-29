@@ -24,6 +24,7 @@ export const QuoteDetailSample: React.FC = () => {
     };
     return (
         <div className="adm-ui-page qbd-page">
+            <p className="adm-msg">예시 자료로 만든 미리보기예요. 여기서 바꾼 내용은 저장되지 않아요. ‘세부견적서 넣기’를 켜고 끈 뒤 맨 아래 버튼으로 견적서를 열어 보세요.</p>
             <PriceSection st={st} patch={next => setSt(s => s && ({ ...s, ...next }))} />
             <div><AdminButton variant="primary" onClick={open}>이 내용으로 견적서 보기</AdminButton></div>
         </div>
