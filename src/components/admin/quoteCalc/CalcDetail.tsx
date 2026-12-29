@@ -79,7 +79,7 @@ export const CalcDetail: React.FC<{
                 </div>
                 <Composition step={step} />
             </section>
-            {step.fixed && step.calculated !== step.price && <AdminMessage tone="info">승인한 판매가 {man(step.price)}만원을 먼저 써요. 규칙으로 계산하면 {man(step.calculated)}만원이에요.</AdminMessage>}
+            {step.fixed && step.calculated !== step.price && <AdminMessage tone="info">승인한 판매가 {man(step.price)}만원을 먼저 써요. 규칙으로 계산하면 {man(step.calculated)}만원이에요. <AdminTextButton size="sm" onClick={() => onProduct({ fixed: { ...product.fixed, [tier]: undefined } })}>승인가 대신 계산한 금액 쓰기</AdminTextButton></AdminMessage>}
             <div className="qc-two">
                 <div className="qc-stack">
                     <section className="qc-card">

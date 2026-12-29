@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc } from '../src/components/admin/quoteCalc/quoteCalc.ts';
+import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc } from '../src/components/admin/quoteCalc/quoteCalc.ts';
 import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/quoteCalcStore.ts';
 
 // 숫자는 모두 지어낸 값이다(실제 원가를 적지 말 것 — 공개 저장소).
@@ -62,7 +62,11 @@ test('코스에는 예약금을 지키고 잔금만 넣으며, 비운 칸과 다
 test('상태와 확인할 것: 승인가와 다른 지금 금액, 원가 없는 상품을 알려 준다', () => {
     const data = make(), rows = calcRows(data, { 승인: course([{ pax: 2, economy: 0, full: 100000 }]), 빈: course([]), 모름: course([]) });
     assert.deepEqual(rows.map((r) => r.state), ['changed', 'nocost', 'missing']);
-    const ids = calcChecks(data, rows).map((c) => c.id);
+    const checks = calcChecks(data, rows), ids = checks.map((c) => c.id);
+    for (const c of checks) assert.ok(c.description && c.ask && c.guide.length >= 2 && c.guide.every(([when, then]) => when && then), `${c.id} 설명`);
+    // 승인가를 풀면 계산한 금액을 쓴다
+    const released = setProduct(data, '승인', { fixed: { ...data.products.승인.fixed, full: undefined } });
+    assert.ok(validQuoteCalc(released) && !priceSteps(released, '승인', 'full')[0].fixed);
     assert.ok(ids.includes('fixed') && ids.includes('nocost'));
 });
 
@@ -95,4 +99,20 @@ test('한 사람 몫만 적힌 숙박을 찾아 인원수를 곱한다', () => {
     s.lines[0].economy.amt = [100000, 100000, 100000, 100000, 100000];
     assert.equal(isOnePersonOnly(s.lines[0], 'economy'), true);
     assert.deepEqual(multiplyByPax(s, 0, 'economy').lines[0].economy.amt, [200000, 300000, 400000, 500000, 600000]);
+});
+
+test('같은 곳·같은 항목의 단가가 여러 개면 하나로 맞추거나 그대로 둘 수 있다', () => {
+    const data = make();
+    data.sheets.t = structuredClone(data.sheets.s); data.sheets.t.lines[0].economy = cell(150000, [150000, 300000, 300000, 450000, 450000]);
+    data.products.다른 = { sheet: 't', margin: 'a' };
+    data.rules.refs = [['테를지', '숙박', '갑 방 (실속)', '1'], ['테를지', '숙박', '갑 방 (풀)', '2'], ['테를지', '식사', '갑 밥', '3']];
+    const [mix, ...rest] = unitMixes(data, 'economy');
+    assert.equal(rest.length, 0); assert.deepEqual(mix.prices.map((p) => p.unit), [100000, 150000]);
+    assert.deepEqual(mixRefs(data, mix, 'economy').map((r) => r[3]), ['1']);
+    const settled = settleMix(data, mix, 120000);
+    assert.equal(unitMixes(settled, 'economy').length, 0);
+    assert.ok(['s', 't'].every((key) => settled.sheets[key].lines[0].economy.unit === 120000 && settled.sheets[key].lines[0].full.unit === 200000), '풀패키지는 그대로');
+    const kept = keepMix(data, mix);
+    assert.ok(validQuoteCalc(kept)); assert.equal(unitMixes(kept, 'economy').length, 0);
+    assert.equal(unitMixes(changeUnit(kept, mix.row, 'economy', 150000, 160000), 'economy').length, 1, '단가가 달라지면 다시 나온다');
 });

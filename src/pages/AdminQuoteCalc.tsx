@@ -57,13 +57,15 @@ export const AdminQuoteCalc: React.FC = () => {
     const checks = useMemo(() => (data ? calcChecks(data, rows) : []), [data, rows]);
     const row = opened ? rows.find((entry) => entry.name === opened) : undefined;
 
-    const save = async () => {
-        if (!data || saving) return;
+    /** 저장에 성공한 값만 화면에 남긴다 */
+    const saveData = async (next: QuoteCalcData) => {
+        if (saving) return false;
         setSaving(true);
-        try { const record = await saveQuoteCalc(data, saved.version); setSaved({ data, version: record.version }); adminNotify('규칙과 원가를 저장했어요. 판매가는 아직 그대로예요.'); }
-        catch (reason) { adminNotify(reason instanceof Error ? reason.message : '저장하지 못했습니다.', 'error'); }
+        try { const record = await saveQuoteCalc(next, saved.version); setSaved({ data: next, version: record.version }); setData(next); return true; }
+        catch (reason) { adminNotify(reason instanceof Error ? reason.message : '저장하지 못했습니다.', 'error'); return false; }
         finally { setSaving(false); }
     };
+    const save = async () => { if (data && await saveData(data)) adminNotify('규칙과 원가를 저장했어요. 판매가는 아직 그대로예요.'); };
     const undo = async () => { if (await adminConfirm({ title: '되돌릴까요?', message: '저장하지 않은 규칙·원가를 마지막으로 저장한 값으로 되돌려요.', confirmLabel: '되돌리기' })) setData(saved.data); };
     const importFile = async ([file]: File[]) => {
         try {
@@ -99,7 +101,7 @@ export const AdminQuoteCalc: React.FC = () => {
                     : !ready ? <AdminLoading label="견적 자료를 불러오는 중…" />
                         : !data ? <section className="qc-card qc-pad"><AdminEmpty title="아직 견적산출 자료가 없어요" description="규칙과 원가가 든 자료 파일을 한 번 불러오면 바로 쓸 수 있어요." action={<AdminFileButton variant="primary" accept="application/json,.json" onFiles={importFile}>자료 파일 불러오기</AdminFileButton>} /></section>
                             : view === 'rules' ? <CalcRules data={data} onChange={setData} />
-                                : view === 'units' ? <CalcUnits data={data} onChange={(next, message) => { setData(next); adminNotify(message); }} />
+                                : view === 'units' ? <CalcUnits data={data} saving={saving} onSave={saveData} onChange={(next, message) => { setData(next); adminNotify(message); }} />
                                     : view === 'checks' ? <CalcChecks checks={checks} onOpen={open} />
                                         : row ? <CalcDetail data={data} row={row} rows={rows} tier={tier} onTier={setTier} pax={pax} onPax={setPax} onBack={() => setOpened(null)} onApply={() => setApplyNames([row.name])}
                                             onSheet={(key, sheet) => setData((current) => setSheet(current!, key, sheet))} onProduct={(patch) => setData((current) => setProduct(current!, row.name, patch))} />
