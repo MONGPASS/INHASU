@@ -52,12 +52,12 @@ const fixture = () => ({ generatedAt: '2026-10-13T15:15:00Z', today: '2026-10-14
     metrics: { todayReservations: 41, unpaidReservations: 9, newQuotes: 15, ongoingTours: 4, confirmedSales: 7654321, depositReports: 2 },
 });
 // 실적 숫자는 지어낸 값이다(실제 매출은 코드에 두지 않는다).
-const months = (fill, from = 0, until = 11) => Array.from({ length: 12 }, (_, i) => i >= from && i <= until ? fill(i) : { inquiries: null, bookings: null, sales: null });
+const months = (fill, from = 0, until = 11) => Array.from({ length: 12 }, (_, i) => i >= from && i <= until ? fill(i) : { inquiries: null, bookings: null, people: null, sales: null });
 const performance = () => ({ loading: false, error: '', refresh: async () => {}, setData: () => {}, data: {
     today: '2026-12-24', currentYear: 2027, pending: 3, skipped: 0, version: '', records: {}, years: [
-        { year: 2025, people: 100, source: 'stored', months: months(() => ({ inquiries: 10, bookings: 2, sales: 1000000 })) },
-        { year: 2026, people: 120, source: 'stored', months: months(i => ({ inquiries: 20, bookings: 3, sales: i === 0 ? 0 : 2000000 }), 0, 10) },
-        { year: 2027, people: 8, source: 'live', months: months(() => ({ inquiries: 10, bookings: 2, sales: 7654321 }), 0, 1) },
+        { year: 2025, people: 100, source: 'stored', months: months(() => ({ inquiries: 10, bookings: 2, people: null, sales: 1000000 })) },
+        { year: 2026, people: 120, source: 'stored', months: months(i => ({ inquiries: 20, bookings: 3, people: null, sales: i === 0 ? 0 : 2000000 }), 0, 10) },
+        { year: 2027, people: 8, source: 'live', months: months(() => ({ inquiries: 10, bookings: 2, people: 3, sales: 7654321 }), 0, 1) },
     ] } });
 const render = (state) => renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ['/admin'] },
     React.createElement(AdminDashboardBody, { loading: false, error: '', refresh: async () => {}, performance: { ...performance(), data: null, loading: !!state.loading }, ...state })));
@@ -226,22 +226,26 @@ test('지표 카드는 고른 해의 상담·확정·대기·매출이고 전년
     assert.ok(html.includes('확정대기: 3건'));
     assert.ok(html.includes('확정매출: 15,308,642원') && html.includes('전년 같은 달 2,000,000원'));
     for (const href of ['/admin/quote-desk/builder', '/admin/reservations', '/admin/calendar', '/admin/quote-desk/inbox']) assert.ok(html.includes(`href="${href}"`), href);
-    for (const title of ['월별 실적 비교', '연도별 매출 비교', '출발 준비 현황', '유입 경로', '최근 예약', '견적 문의']) assert.ok(html.includes(title), title);
+    for (const title of ['월별 실적', '연도별 매출 비교', '출발 준비 현황', '유입 경로', '최근 예약', '견적 문의']) assert.ok(html.includes(title), title);
     for (const gone of ['오늘 처리할 일', '예약 구성']) assert.ok(!html.includes(gone), gone);
 });
 
-test('비교표는 11월부터 10월까지 세 해를 보여 주고 자료 없는 달을 0으로 적지 않는다', () => {
+test('월별 실적은 올해와 전년도만 같은 달끼리 견주고 자료 없는 달을 0으로 적지 않는다', () => {
     const html = render({ data: fixture(), performance: performance() });
-    const monthly = html.slice(html.indexOf('월별 실적 비교</h2>'), html.indexOf('연도별 매출 비교</h2>'));
-    assert.deepEqual([...monthly.matchAll(/<th[^>]*>(\d+)월<\/th>/g)].map(m => Number(m[1])), [11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    assert.deepEqual([...monthly.matchAll(/<th[^>]*aria-current="date"[^>]*>(\d+)월/g)].map(m => m[1]), ['12'], '이번 달만 강조한다');
-    const rows = [...monthly.matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].map(m => [...m[1].matchAll(/<td[^>]*>(.*?)<\/td>/gs)].map(c => c[1].replace(/<[^>]+>/g, '')));
-    const sales = rows.slice(rows.findIndex(r => r[0]?.startsWith('달성액')) + 1);
-    assert.deepEqual(sales.map(r => r[0]), ['2027년', '2026년', '2025년']);
-    assert.deepEqual(sales[0].slice(1, 5), ['7,654,321', '7,654,321', '—', '—']);
-    assert.deepEqual([sales[1][1], sales[1][12], sales[1][13], sales[1][14]], ['0', '—', '20,000,000', '▲ 67%'], 'a real 0 stays 0, a missing month is —');
-    // 순서는 카드 → 출발 준비·예약·문의 칸 → 월별 표 → 연도별 표(2026-12-24 오너 요청).
-    assert.ok(html.indexOf('출발 준비 현황') < html.indexOf('월별 실적 비교</h2>') && html.indexOf('견적 문의</h2>') < html.indexOf('월별 실적 비교</h2>'));
+    const monthly = html.slice(html.indexOf('월별 실적</h2>'), html.indexOf('연도별 매출 비교</h2>'));
+    assert.ok(!monthly.includes('2025년</'), '2025년은 보여 주지 않는다');
+    const text = cell => cell.replace(/<[^>]+>/g, '');
+    const rows = [...monthly.matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].map(m => [...m[1].matchAll(/<td[^>]*>(.*?)<\/td>/gs)].map(c => text(c[1]))).filter(r => r.length);
+    assert.deepEqual(rows.map(r => r[0]), ['11월', '12월이번 달', '1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11–12월 합계', '한 해 합계']);
+    assert.equal([...monthly.matchAll(/aria-current="date"/g)].length, 1, '이번 달만 강조한다');
+    // 칸 순서: 상담·확정 건수·확정 인원·확정 매출마다 [전년도, 올해]
+    assert.deepEqual([rows[0][7], rows[11][7], rows[12][7], rows[13][7]], ['0', '—', '2,000,000', '20,000,000'], 'a real 0 stays 0, a missing month is —');
+    assert.ok(rows[0][8].startsWith('7,654,321') && rows[0][8].includes('▲ 765만'));
+    assert.equal(rows[2][8], '', '아직 오지 않은 달은 비운다');
+    assert.ok(rows[12][8].startsWith('15,308,642'), '합계는 같은 기간끼리 견준다');
+    assert.deepEqual([rows[0][5], rows[0][6], rows[13][5]], ['—', '3', '120'], '월별 인원을 적지 않은 해는 —, 한 해 인원은 저장된 값');
+    // 순서는 카드 → 출발 준비·예약·문의 칸 → 월별 실적 → 연도별 표(2026-12-24 오너 요청).
+    assert.ok(html.indexOf('출발 준비 현황') < html.indexOf('월별 실적</h2>') && html.indexOf('견적 문의</h2>') < html.indexOf('월별 실적</h2>'));
     const yearly = html.slice(html.indexOf('연도별 매출 비교</h2>'));
     assert.ok(yearly.includes('120명') && yearly.includes('▲ 20%') && yearly.includes('진행 중'));
 });

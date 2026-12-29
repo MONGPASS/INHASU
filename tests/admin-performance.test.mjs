@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ensureSiteSchema } from '../functions/lib/siteSchema.ts';
-import { parsePerformanceRow, performanceChange, performanceChangeText, performancePlace, performanceSlot } from '../src/utils/adminPerformance.ts';
+import { parsePerformanceRow, performanceChange, performanceChangeText, performanceGap, performancePlace, performanceSlot, performanceSpan } from '../src/utils/adminPerformance.ts';
 
 const result = await build({ entryPoints: [fileURLToPath(new URL('../functions/api/admin-performance.ts', import.meta.url))], bundle: true, platform: 'node', format: 'esm', write: false });
 const { default: app } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
@@ -81,7 +81,7 @@ test('상담은 고객마다 한 번, 투어확정은 예약금이 확인된 예
     const data = await readAdminPerformance(f.DB, now);
     const y = year(data, 2027);
     assert.equal(data.currentYear, 2027);
-    assert.deepEqual(y.months.slice(0, 3), [{ inquiries: 2, bookings: 1, sales: 5000 }, { inquiries: 8, bookings: 2, sales: 12000 }, { inquiries: null, bookings: null, sales: null }]);
+    assert.deepEqual(y.months.slice(0, 3), [{ inquiries: 2, bookings: 1, people: 2, sales: 5000 }, { inquiries: 8, bookings: 2, people: 4, sales: 12000 }, { inquiries: null, bookings: null, people: null, sales: null }]);
     assert.equal(y.people, 6);
     assert.equal(data.pending, 4, '가나 · 다라 · 자차 · 파하');
     assert.equal(year(data, 2026).source, 'none');
@@ -96,6 +96,9 @@ test('금액을 모르는 확정 예약이 있는 달의 매출은 작게 적지
     assert.equal(y.months[0].bookings, 2);
     assert.equal(y.months[0].sales, null);
     assert.equal(y.people, 5);
+    assert.equal(y.months[0].people, 5);
+    f.raw.prepare("UPDATE reservations SET travelers = NULL WHERE id = 'p'").run();
+    assert.equal(year(await readAdminPerformance(f.DB, now), 2027).months[0].people, null, '인원을 모르는 예약이 있으면 그 달 인원은 비운다');
 });
 
 test('실적은 관리자만 읽고 고치며, 공개 자료 주소로는 나가지 않고, 먼저 저장한 값을 덮지 않는다', async t => {
@@ -112,10 +115,30 @@ test('실적은 관리자만 읽고 고치며, 공개 자료 주소로는 나가
     assert.match(saved.headers.get('cache-control'), /no-store/);
     const data = await saved.json();
     assert.deepEqual([year(data, 2026).source, year(data, 2026).people, year(data, 2026).months[11].sales], ['stored', 50, 11000]);
+    assert.equal(year(data, 2026).months[0].people, null, '월별 인원을 적지 않은 해는 0명이 아니라 자료 없음');
     assert.equal((await call('/2025', 'admin', { method: 'PUT', body: body('') })).status, 409);
     // 진행 중인 해에 적은 상담은 관리자에서 센 수에 더한다
     f.request('가', '2026-12-05T01:00:00Z');
     const extra = await (await call('/2027', 'admin', { method: 'PUT', body: JSON.stringify({ version: data.version, record: { people: null, inquiries: [2, ...Array(11).fill(null)], bookings: Array(12).fill(null), sales: Array(12).fill(null) } }) })).json();
     assert.equal(year(extra, 2027).source, 'live');
     assert.ok(!fs.readFileSync(new URL('../functions/api/data/[key].js', import.meta.url), 'utf8').includes(PERFORMANCE_KEY));
+});
+
+test('월별 확정 인원수를 저장하고, 잘못된 칸 수는 받지 않는다', async t => {
+    const f = await fixture(t);
+    const put = travelers => app.request('http://local/2026', { method: 'PUT', headers: { 'content-type': 'application/json', cookie: 'auth_session=session-admin' },
+        body: JSON.stringify({ version: '', record: { people: 78, inquiries: Array(12).fill(1), bookings: Array(12).fill(1), travelers, sales: Array(12).fill(1000) } }) }, { DB: f.DB });
+    assert.equal((await put([1, 2])).status, 400);
+    const travelers = Array.from({ length: 12 }, (_, i) => i + 1);
+    const saved = await (await put(travelers)).json();
+    assert.deepEqual(year(saved, 2026).months.map(m => m.people), travelers);
+    assert.deepEqual(saved.records[2026].travelers, travelers);
+});
+
+test('같은 달끼리의 차이는 둘 다 자료가 있을 때만 적는다', () => {
+    assert.equal(performanceGap(5, 3), 2);
+    assert.equal(performanceGap(5, null), null);
+    assert.equal(performanceGap(0, 0), 0);
+    assert.equal(performanceSpan(0), '11월');
+    assert.equal(performanceSpan(2), '11–1월');
 });

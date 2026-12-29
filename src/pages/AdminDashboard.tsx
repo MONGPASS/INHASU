@@ -161,7 +161,7 @@ export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO
 
         {!!currentYear && <div className={styles.yearBar}>
             <AdminSegmented label="실적 연도" value={String(year)} onChange={value => setPicked(Number(value))}
-                items={[currentYear - 2, currentYear - 1, currentYear].map(y => ({ value: String(y), label: `${y}년` }))} />
+                items={[currentYear - 1, currentYear].map(y => ({ value: String(y), label: `${y}년` }))} />
             <span>{year - 1}년 11월 – {year}년 10월</span>
         </div>}
         <section className={styles.kpis} aria-label="핵심 지표" aria-busy={performance.loading && !performance.data}>
@@ -246,7 +246,7 @@ export function AdminDashboardBody({ data, loading, error, refresh, traffic = NO
             </section>
         </div>
 
-        <PerformancePanel performance={performance} year={year} />
+        <PerformancePanel performance={performance} />
     </div>;
 }
 
