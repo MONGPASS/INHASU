@@ -107,7 +107,8 @@
 }
 .la .adm-ui-btn.la-pkg[data-plan="full"] { --btn-bg: var(--adm-accent-soft); --btn-bg-hover: var(--adm-accent-soft); --btn-fg: var(--adm-accent-deep); }
 .la .adm-ui-btn.la-pkg[data-plan="none"] { --btn-bg: var(--adm-gray-100); --btn-bg-hover: var(--adm-gray-100); --btn-fg: var(--adm-text-3); }
-.la-prog { display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--adm-space-1) * 1.5); min-width: 0; }
+/* 표가 화면보다 넓어 옆으로 밀려도 ‘저장’은 늘 오른쪽 끝에 보이게 붙인다 */
+.la-prog { position: sticky; right: var(--adm-space-5); justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--adm-space-1) * 1.5); min-width: 0; }
 .la-prog-pill { padding: var(--adm-space-1) calc(var(--adm-space-2) + var(--adm-space-1) / 2); border-radius: var(--adm-radius-sm); background: var(--adm-warn-soft); color: var(--adm-warn-strong); font-size: var(--adm-fs-caption); font-style: normal; font-weight: var(--adm-fw-bold); white-space: nowrap; }
 .la-prog-pill[data-state="ok"] { background: var(--adm-accent-soft); color: var(--adm-accent-deep); }
 .la-prog-pill[data-state="none"] { background: var(--adm-danger-soft); color: var(--adm-danger); }
@@ -154,7 +155,9 @@
 .adm-lab-btn.la-hotel.is-empty { background: var(--adm-danger-soft); color: var(--adm-danger); box-shadow: inset 0 0 0 var(--adm-border-width) var(--adm-danger); }
 .adm-lab-btn.la-dd { background: var(--adm-surface); box-shadow: inset 0 0 0 var(--adm-border-width) var(--adm-line); }
 .adm-lab-btn.la-dd.is-planned { box-shadow: inset 0 0 0 var(--adm-border-width) var(--adm-accent); }
-.adm-lab-btn.la-dd.is-empty { background: var(--adm-gray-50); box-shadow: none; color: var(--adm-text-3); }
+/* 아직 고르지 않은 칸도 방수 칸처럼 테두리를 둔다 — 글자만 있으면 고를 수 없는 칸처럼 보인다(2026-12-28 오너 요청) */
+.adm-lab-btn.la-dd.is-empty { color: var(--adm-text-3); }
+.adm-lab-btn.la-dd:hover:not(:disabled) { background: var(--adm-gray-100); }
 .adm-lab-btn.la-status { background: var(--adm-gray-100); color: var(--adm-text-3); font-weight: var(--adm-fw-bold); }
 .la-status i { flex: none; width: calc(var(--adm-space-1) * 1.75); height: calc(var(--adm-space-1) * 1.75); border-radius: var(--adm-radius-pill); background: var(--adm-text-3); }
 .adm-lab-btn.la-status[data-tone="mint"] { background: var(--adm-accent-soft); color: var(--adm-accent-deep); }
