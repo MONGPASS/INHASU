@@ -105,7 +105,7 @@ export interface Tile extends ThemePhoto {
 
 export interface PhotoStory {
     eyebrow: string;
-    heading: [string, string];
+    heading: string[];
     text: [string, string];
     /** 넓은 줄이 왼쪽인지 */
     wideFirst: boolean;
