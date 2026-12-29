@@ -22,6 +22,7 @@
 .barNow b { font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
 .bar svg, .barNow svg { display: block; border-radius: var(--adm-radius-xs) var(--adm-radius-xs) 0 0; background: var(--adm-gray-300); }
 .barNow svg { background: var(--adm-accent); }
+.wide .plot { gap: var(--adm-space-1-5); }
 .month { padding: var(--adm-space-2) 0; }
 .nowMonth { background: var(--adm-accent-soft); }
 .nowMonth .month { font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
