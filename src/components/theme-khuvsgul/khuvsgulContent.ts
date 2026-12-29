@@ -52,7 +52,7 @@ export const EXPERIENCES: Experience[] = [
 export const STORIES: PhotoStory[] = [
     {
         eyebrow: '맑은 물 & 타이가 초원',
-        heading: ['몽골리아 은하수와 함께', 'Blue가 다른 홉스골'],
+        heading: ['몽골리아 은하수와 함께', '차원이 다른 푸른 홉스골'],
         text: ['바닥까지 비치는 호수와 말이 노니는 호숫가 초원.', '얕은 곳은 옥빛, 깊은 곳은 짙은 파랑이에요.'],
         wideFirst: true,
         columns: [
