@@ -102,7 +102,7 @@ export function GuideDesktop({ magazines, categories }: Props) {
                             믿을 만한 <span style={{ color: GUIDE_MINT_TEXT }}>몽골</span> 정보,<br />10년차 현지 여행사가<br />직접 알려 드려요
                         </h1>
                         <p style={{ margin: '0 0 28px', maxWidth: 440, fontSize: 16, lineHeight: 1.75, color: SD.gray600 }}>
-                            대자연과 유목 문화, 계절별 준비물과 날씨까지. 여행 전에 알아 두면 좋은 정보를 현지 여행사가 직접 정리했어요.
+                            대자연과 유목 문화, 계절별 준비물과 날씨까지. 여행 전에 꼭 필요한 정보를 만나 보세요!
                         </p>
                         <form role="search" onSubmit={submit}>
                             <label style={{ maxWidth: 440, height: 56, padding: '0 6px 0 20px', borderRadius: 9999, border: `1px solid ${SD.gray300}`, background: SD.white, display: 'flex', alignItems: 'center',
