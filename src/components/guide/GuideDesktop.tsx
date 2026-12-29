@@ -99,7 +99,7 @@ export function GuideDesktop({ magazines, categories }: Props) {
                 <div style={{ marginTop: 24, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '40px 56px' }}>
                     <div style={{ flex: '1 1 420px', minWidth: 0 }}>
                         <h1 id="g-title" style={{ margin: '0 0 20px', fontSize: 52, lineHeight: 1.22, fontWeight: 700, letterSpacing: '-1px' }}>
-                            아직 모르는<br /><span style={{ color: GUIDE_MINT_TEXT }}>몽골</span>을 만나는<br />가장 쉬운 방법
+                            믿을 만한 <span style={{ color: GUIDE_MINT_TEXT }}>몽골</span> 정보,<br />10년차 현지 여행사가<br />직접 알려 드려요
                         </h1>
                         <p style={{ margin: '0 0 28px', maxWidth: 440, fontSize: 16, lineHeight: 1.75, color: SD.gray600 }}>
                             대자연과 유목 문화, 계절별 준비물과 날씨까지. 여행 전에 알아 두면 좋은 정보를 현지 여행사가 직접 정리했어요.
