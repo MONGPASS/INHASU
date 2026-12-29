@@ -739,6 +739,10 @@ const pgBreakdown = (() => {
   /* 관리자가 적은 1인당 비용(실속형·풀패키지, 입력한 인원 기준)이 있으면 인원별 요금(2~6인) 표 대신 그 표를 보여 준다 */
   const pp = Q.corpPerPerson && (Number(Q.corpPerPerson.eco) > 0 || Number(Q.corpPerPerson.full) > 0) ? Q.corpPerPerson : null;
   const ppPax = pp ? (Number(pp.pax) || pax) : pax;
+  /* 1인당 비용·인원별 요금 표에도 부가세를 적는다 — 세부견적서가 없으면 금액 옆에 부가세 안내가 없어서 */
+  const vatNote = !cs && vatMode ? ` 부가세 ${vatMode === "include" ? "포함" : "불포함"} 금액입니다.` : "";
+  /* 세부견적서는 고객이 요청할 때만 넣는다(2026-12-29 오너 요청) — 없으면 제목도 ‘견적서’ */
+  const title = cs ? "견적서 및 세부내역서" : "견적서", eyebrow = cs ? "QUOTATION &amp; COST BREAKDOWN" : "QUOTATION";
   let secNo = 1;
   const nextNo = () => String(++secNo).padStart(2, "0");
   const costPart = () => {
@@ -770,10 +774,10 @@ const pgBreakdown = (() => {
     ${tl("1인당 비용")}${td(cell(eco))}${td(cell(full))}
     <div style="background:#F1FCF8; color:#0A1F2E; font-weight:800; padding:8px 12px;">총액 <span style="color:#8A9895; font-weight:500;">(${esc(ppPax)}인)</span></div>${totalCell(cell(eco * ppPax))}${totalCell(cell(full * ppPax))}
   </div>
-  <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">총액 = 1인당 비용 × ${esc(ppPax)}인. 최종 인원이 바뀌면 다시 계산합니다.</div>`;
+  <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">총액 = 1인당 비용 × ${esc(ppPax)}인. 최종 인원이 바뀌면 다시 계산합니다.${vatNote}</div>`;
   };
   const moneyPart = () => `
-  ${head(nextNo(), "견적 금액 세부내역")}
+  ${head(nextNo(), "견적 금액")}
   <div style="${T} grid-template-columns:1.3fr 1fr 1fr;">
     ${th("구분", "left")}${th("실속형 <span style=\"font-weight:500;\">(3성급 호텔 + 일반 게르)</span>")}${th("풀패키지 <span style=\"font-weight:500;\">(울란바타르 4성급 호텔 + 고급 게르)</span>")}
     ${money.map(([k, a, b]) => tl(k) + td(a) + td(b)).join("")}
@@ -786,14 +790,14 @@ const pgBreakdown = (() => {
     ${tl("실속형")}${bals.map(b => td(won(dep + balEco(b)), "center")).join("")}
     ${tl("풀패키지")}${bals.map(b => td(won(dep + balFull(b)), "center")).join("")}
   </div>
-  <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">1인 요금 = 1인 예약금 + 1인 잔금. 최종 인원이 바뀌면 해당 인원의 요금으로 다시 계산합니다.</div>` : ""}
+  <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">1인 요금 = 1인 예약금 + 1인 잔금. 최종 인원이 바뀌면 해당 인원의 요금으로 다시 계산합니다.${vatNote}</div>` : ""}
 `;
   return `
-<div class="page" data-breakdown style="padding:40px 52px;">
+<div class="page" data-breakdown data-bd-title="${title}" data-bd-eyebrow="${eyebrow}" style="padding:40px 52px;">
   <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:24px;">
     <div>
-      <div class="eyebrow">QUOTATION &amp; COST BREAKDOWN</div>
-      <div style="color:#0A1F2E; font-size:28px; font-weight:800; letter-spacing:-0.02em; margin-top:6px;">견적서 및 세부내역서</div>
+      <div class="eyebrow">${eyebrow}</div>
+      <div style="color:#0A1F2E; font-size:28px; font-weight:800; letter-spacing:-0.02em; margin-top:6px;">${title}</div>
     </div>
     <div style="display:flex; gap:22px; text-align:right; font-size:11px; color:#8A9895; line-height:1.6;">
       <div>문서번호<br><b style="color:#0A1F2E;">${esc(Q.quoteNo)}</b></div>
@@ -836,7 +840,7 @@ const pgBreakdown = (() => {
     ${[["/img/brand/coordinator-card-front.webp", "몽골리아 은하수 명함 앞면"], ["/img/brand/coordinator-card-back-v2.webp", "담당 코디네이터 명함 뒷면"]].map(([path, alt]) => `<div style="border:1px solid #E3E6E2; border-radius:10px; overflow:hidden; background:#fff; line-height:0;"><img src="${path}" alt="${alt}" width="1240" height="711" style="display:block; width:100%; height:auto;"></div>`).join("")}
   </div></div>` : ""}
   </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - 견적서 및 세부내역서</span><span>01</span></div>
+  <div class="pfoot"><span>${esc(B.companyFull)} ${DOC} - ${title}</span><span>01</span></div>
 </div>`;
 })();
 
@@ -1046,7 +1050,7 @@ const splitBreakdown = () => {
   const newPage = () => {
     const next = document.createElement("div");
     next.className = "page"; next.style.cssText = first.style.cssText;
-    next.innerHTML = `<div class="eyebrow">QUOTATION &amp; COST BREAKDOWN</div><div style="color:#0A1F2E; font-size:22px; font-weight:800; letter-spacing:-0.02em; margin:6px 0 4px;">견적서 및 세부내역서 (계속)</div>`;
+    next.innerHTML = `<div class="eyebrow">${esc(first.dataset.bdEyebrow)}</div><div style="color:#0A1F2E; font-size:22px; font-weight:800; letter-spacing:-0.02em; margin:6px 0 4px;">${esc(first.dataset.bdTitle)} (계속)</div>`;
     next.appendChild(footOf(first).cloneNode(true));
     page.after(next); page = next; fresh = true;
   };

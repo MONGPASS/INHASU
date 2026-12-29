@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
-    AdminBadge, AdminButton, AdminChipGroup, AdminField, AdminIconButton, AdminMenu, AdminPickCard, AdminSearch, AdminTextArea, AdminTextButton, AdminTextInput,
+    AdminBadge, AdminButton, AdminCheckbox, AdminChipGroup, AdminField, AdminIconButton, AdminMenu, AdminPickCard, AdminSearch, AdminTextArea, AdminTextButton, AdminTextInput,
     IconCheck, IconChevronDown, IconChevronLeft, IconChevronUp, IconClock, IconClose, IconCopy, IconGrip, IconListCategory, IconMap, IconMoreHorizontal, IconPlus, IconTrash, IconWarning,
     type AdminMenuItem,
 } from './ui';
 import type { QuoteVehicleOption } from './quoteLibrary';
-import { INTENSITY_DESC, ROOM_ECO, ROOM_FULL, balEco, balFull, costTotals, dayDateStr, nightsOf, type CostItem, type Json, type QuoteDay, type QuoteState } from './quoteBuilder';
+import { INTENSITY_DESC, ROOM_ECO, ROOM_FULL, balEco, balFull, costDetailOn, costTotals, dayDateStr, nightsOf, type CostItem, type Json, type QuoteDay, type QuoteState } from './quoteBuilder';
 import {
     BUILDER_SECTIONS, courseRegions, courseRows, dayEmpty, mealsFromText, mealsText, snippetGroups, spotRegions, spotRows, tripLength,
     type BuilderCheck, type BuilderSectionId, type RequestItem,
@@ -311,27 +311,45 @@ export function DaysSection({ days, depart, snippets, snippetCats, help, onField
     );
 }
 
-// 단체·기업 견적서의 세부 견적 내역 — 견적서 종류가 단체·기업일 때만 보인다
+// 단체·기업 견적서의 금액(부가세·1인당 비용)과 세부견적서 — 견적서 종류가 단체·기업일 때만 보인다.
+// 세부견적서는 체크했을 때만 작성 칸이 열리고 견적서에 들어간다(2026-12-29 오너 요청: 고객이 요청하면 준다)
 const wonText = (n: number) => `${n.toLocaleString('ko-KR')}원`;
 function CostItemsBlock({ st, patch }: { st: QuoteState; patch: Patch }) {
     const items = st.costItems || [];
+    const detail = costDetailOn(st);
     const vat = st.costVat === 'include' ? 'include' : 'exclude';
     const sum = costTotals(items, vat);
     const setItem = (i: number, change: Partial<CostItem>) => patch({ costItems: items.map((it, j) => j === i ? { ...it, ...change } : it) });
     const num = (v: string) => Math.max(0, parseInt(v) || 0);
-    return (
+    return (<>
         <div className="qbd-block">
-            <h3>세부 견적 내역</h3>
-            <p className="qbd-muted">단체·기업 견적서의 ‘견적서 및 세부내역서’에 표로 들어가요. 공급가액은 수량 × 단가로 자동 계산돼요.</p>
-            <div className="qbd-cost-top">
-                <div className="qbd-basis">
-                    <span className="qbd-label">부가세</span>
-                    <AdminChipGroup label="부가세" value={vat} onChange={v => patch({ costVat: v === 'include' ? 'include' : 'exclude' })}
-                        items={[{ value: 'exclude', label: '부가세 불포함' }, { value: 'include', label: '부가세 포함 (10%)' }]} />
-                </div>
-                <p className="qbd-muted">견적서 ‘결제 조건’의 부가세 칸과 세부 견적 합계에 함께 쓰여요.</p>
+            <h3>1인당 비용 <small className="qbd-muted">({st.pax || 0}인 기준)</small></h3>
+            <p className="qbd-muted">입력한 인원 기준의 1인당 비용이에요. 값이 있으면 견적서에 인원별(2~6인) 요금 표 대신 이 표가 들어가요.</p>
+            <div className="qbd-cost-per">
+                <AdminField label="실속형 1인당 비용">
+                    <AdminTextInput type="number" min={0} step={1000} trailing="원" value={String(st.costPerEco || 0)} onChange={e => patch({ costPerEco: num(e.target.value) })} />
+                </AdminField>
+                <AdminField label="풀패키지 1인당 비용">
+                    <AdminTextInput type="number" min={0} step={1000} trailing="원" value={String(st.costPerFull || 0)} onChange={e => patch({ costPerFull: num(e.target.value) })} />
+                </AdminField>
             </div>
-            <div className="qbd-costs" role="group" aria-label="세부 견적 내역">
+            {(st.costPerEco || st.costPerFull) ? <dl className="qbd-cost-sum">
+                <div><dt>실속형 총액 <small>({st.pax || 0}인)</small></dt><dd>{wonText((st.costPerEco || 0) * (st.pax || 0))}</dd></div>
+                <div><dt>풀패키지 총액 <small>({st.pax || 0}인)</small></dt><dd>{wonText((st.costPerFull || 0) * (st.pax || 0))}</dd></div>
+            </dl> : null}
+            <div className="qbd-basis">
+                <span className="qbd-label">부가세</span>
+                <AdminChipGroup label="부가세" value={vat} onChange={v => patch({ costVat: v === 'include' ? 'include' : 'exclude' })}
+                    items={[{ value: 'exclude', label: '부가세 불포함' }, { value: 'include', label: '부가세 포함 (10%)' }]} />
+            </div>
+            <p className="qbd-muted">견적서의 금액 안내와 ‘결제 조건’에 함께 쓰여요. 1인당 비용은 적은 금액 그대로 나오고, 세부견적서에는 10%가 더해져요.</p>
+        </div>
+        <div className="qbd-block">
+            <h3>세부견적서</h3>
+            <AdminCheckbox checked={detail} onChange={on => patch({ costDetail: on })} label="세부견적서 넣기" />
+            <p className="qbd-muted">{detail ? '견적서에 품명별 금액 표로 들어가요. 공급가액은 수량 × 단가로 자동 계산돼요.' : '고객이 요청할 때만 체크해 주세요. 체크하지 않으면 견적서에 1인당 비용과 총액만 나와요.'}</p>
+            {!detail && items.length > 0 && <p className="adm-msg is-cautionary">적어 둔 세부 내역 {items.length}줄은 견적서에 넣지 않아요. 이대로 저장하고 다시 열면 지워져요.</p>}
+            {detail && <div className="qbd-costs" role="group" aria-label="세부 견적 내역">
                 <div className="qbd-cost is-head" aria-hidden="true"><span>품명</span><span>수량</span><span>단가</span><span>공급가액</span><span>비고</span><span /></div>
                 {items.map((it, i) => (
                     <div key={i} className="qbd-cost">
@@ -350,23 +368,9 @@ function CostItemsBlock({ st, patch }: { st: QuoteState; patch: Patch }) {
                     <div><dt>부가세 소계</dt><dd>{wonText(sum.tax)}</dd></div>
                     <div className="is-total"><dt>합계 <small>({vat === 'include' ? '부가세 포함' : '부가세 불포함'})</small></dt><dd>{wonText(sum.total)}</dd></div>
                 </dl>}
-            </div>
-            <h3>1인당 비용 <small className="qbd-muted">({st.pax || 0}인 기준)</small></h3>
-            <p className="qbd-muted">입력한 인원 기준의 1인당 비용이에요. 값이 있으면 견적서에 인원별(2~6인) 요금 표 대신 이 표가 들어가요.</p>
-            <div className="qbd-cost-per">
-                <AdminField label="실속형 1인당 비용">
-                    <AdminTextInput type="number" min={0} step={1000} trailing="원" value={String(st.costPerEco || 0)} onChange={e => patch({ costPerEco: num(e.target.value) })} />
-                </AdminField>
-                <AdminField label="풀패키지 1인당 비용">
-                    <AdminTextInput type="number" min={0} step={1000} trailing="원" value={String(st.costPerFull || 0)} onChange={e => patch({ costPerFull: num(e.target.value) })} />
-                </AdminField>
-            </div>
-            {(st.costPerEco || st.costPerFull) ? <dl className="qbd-cost-sum">
-                <div><dt>실속형 총액 <small>({st.pax || 0}인)</small></dt><dd>{wonText((st.costPerEco || 0) * (st.pax || 0))}</dd></div>
-                <div><dt>풀패키지 총액 <small>({st.pax || 0}인)</small></dt><dd>{wonText((st.costPerFull || 0) * (st.pax || 0))}</dd></div>
-            </dl> : null}
+            </div>}
         </div>
-    );
+    </>);
 }
 
 // 단체·기업 견적서의 포함·불포함 사항 — 처음에는 공통 목록으로 채워 보여 주고, 고치면 이 견적서에만 저장한다

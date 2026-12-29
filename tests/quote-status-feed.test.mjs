@@ -81,7 +81,8 @@ test('관리자 계정으로 넣은 요청은 빼고, 계정 연결 표가 없�
     assert.equal((await readQuoteFeed(fresh.db, NOW)).items.length, 1);
 });
 
-test('공개 응답에는 다섯 칸만 있고 고객 정보·번호·정확한 날짜와 인원이 없다', async () => {
+test('공개 응답에는 다섯 칸만 있고 고객 정보·번호·정확한 날짜와 인원이 없다', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: NOW });   // 보내지 않은 요청은 14일이 지나면 빠지므로 오늘 날짜에 따라 결과가 달라지지 않게
     const { db, add } = makeDb();
     add({}); add(sent); add({ ...sent, decision: { status: 'accepted', by: '비밀이름' } });
     add({ destination: '비밀교회 선교 여행', adult: 23, child: 0 });
