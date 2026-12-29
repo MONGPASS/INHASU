@@ -342,7 +342,7 @@ function CostItemsBlock({ st, patch }: { st: QuoteState; patch: Patch }) {
                 <AdminChipGroup label="부가세" value={vat} onChange={v => patch({ costVat: v === 'include' ? 'include' : 'exclude' })}
                     items={[{ value: 'exclude', label: '부가세 불포함' }, { value: 'include', label: '부가세 포함 (10%)' }]} />
             </div>
-            <p className="qbd-muted">견적서의 금액 안내와 ‘결제 조건’에 함께 쓰여요. 1인당 비용은 적은 금액 그대로 나오고, 세부견적서에는 10%가 더해져요.</p>
+            <p className="qbd-muted">견적서의 금액 안내와 ‘결제 조건’에 함께 쓰여요. ‘포함’을 골라도 1인당 비용은 적은 금액 그대로 나오고, 세부견적서에만 10%가 더해져요.</p>
         </div>
         <div className="qbd-block">
             <h3>세부견적서</h3>
