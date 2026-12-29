@@ -52,7 +52,7 @@ export const EXPERIENCES: Experience[] = [
 export const STORIES: PhotoStory[] = [
     {
         eyebrow: '맑은 물 & 타이가 초원',
-        heading: ['몽골리아 은하수와 함께', 'Blue가 다른 홉스골'],
+        heading: ['몽골리아 은하수와 함께', '차원이 다른 푸른 홉스골'],
         text: ['바닥까지 비치는 호수와 말이 노니는 호숫가 초원.', '얕은 곳은 옥빛, 깊은 곳은 짙은 파랑이에요.'],
         wideFirst: true,
         columns: [
@@ -67,7 +67,7 @@ export const STORIES: PhotoStory[] = [
                 { photo: 'lakeshore-sky', alt: '파란 하늘 아래 홉스골 호숫가', pos: 'center 80%', h: [440, 233] },
                 { photo: 'grazing-horses', alt: '호숫가 초원에서 풀을 뜯는 말들', pos: '60% 100%', h: [210, 111] },
                 { photo: 'viewpoint-lake', alt: '장하이 전망대', h: [256, 136] },
-                { photo: 'egiin-river', alt: '에긴강 발원지', h: [250, 118] },
+                { photo: 'lake-island-pier', alt: '섬과 선착장이 보이는 홉스골 호수', pos: '22% center', h: [250, 118] },
             ],
         ],
     },

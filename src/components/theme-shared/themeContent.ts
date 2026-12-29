@@ -33,7 +33,6 @@ const PHOTO_WIDTHS: Record<string, number[]> = {
     'horse/lakeside-ride': [480, 960, 1920],
     'horse/waving-riders': [480, 900],
     'horse/yolyn-horses': [480, 960, 1920],
-    'khuvsgul/egiin-river': [386],
     'khuvsgul/ger-interior': [480, 563],
     'khuvsgul/ger-starry': [398],
     'khuvsgul/khatgal-pier': [390],
@@ -106,7 +105,7 @@ export interface Tile extends ThemePhoto {
 
 export interface PhotoStory {
     eyebrow: string;
-    heading: [string, string];
+    heading: string[];
     text: [string, string];
     /** 넓은 줄이 왼쪽인지 */
     wideFirst: boolean;

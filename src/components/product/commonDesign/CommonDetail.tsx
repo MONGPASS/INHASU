@@ -35,8 +35,7 @@ export function useCommonTour(product: TourProduct): CommonTour {
 
 /** 여행의 품질 비교표 */
 export function CommonCompare({ compact = false }: { compact?: boolean }) {
-    const { reviews } = useDesktopReviews();
-    return <Frame compact={compact}><CompareSection k={compact ? PHONE_KIT : PC_KIT} reviewCount={reviews.length} /></Frame>;
+    return <Frame compact={compact}><CompareSection k={compact ? PHONE_KIT : PC_KIT} /></Frame>;
 }
 
 const REVIEW_LABEL = { gobi: '고비사막', central: '중앙몽골', khuvsgul: '홉스골', trekking: '트레킹', golf: '골프' };

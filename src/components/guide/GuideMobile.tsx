@@ -96,7 +96,7 @@ export function GuideMobile({ magazines, categories, loading }: Props) {
                     <span aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(10,12,15,0.1) 0%, rgba(10,12,15,0.25) 45%, rgba(10,12,15,0.8) 100%)' }} />
                     <div style={{ position: 'absolute', left: 20, right: 20, bottom: 44, color: SD.white, display: 'flex', flexDirection: 'column', gap: 8 }}>
                         <span style={{ alignSelf: 'flex-start', height: 24, padding: '0 10px', borderRadius: 9999, background: 'rgba(255,255,255,0.2)', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>몽골 여행 가이드</span>
-                        <h1 id="g-title" style={{ margin: 0, fontSize: 26, lineHeight: 1.3, fontWeight: 700, letterSpacing: '-0.5px' }}>아직 모르는 몽골을<br />만나는 가장 쉬운 방법</h1>
+                        <h1 id="g-title" style={{ margin: 0, fontSize: 26, lineHeight: 1.3, fontWeight: 700, letterSpacing: '-0.5px' }}>믿을 만한 몽골 정보,<br />10년차 현지 여행사가<br />직접 알려 드려요</h1>
                     </div>
                 </div>
                 <form role="search" onSubmit={submit}>

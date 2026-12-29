@@ -16,12 +16,9 @@ import { AdminSegmented } from '../components/admin/ui';
 import { sameGuide } from '../utils/assignmentAvailability';
 import { adminConfirm } from '../components/admin/ui/adminFeedback';
 import { adminConfirmLeave } from '../components/admin/ui/adminLeaveConfirm';
-// 배정 보드(예약 대기열 + 숙박별 배정, 기본), 표로 보기(숙소 배정 스프레드시트와 같은 열). 예전 카드 보기는 2026-12-01 오너 요청으로 뺐다.
-// 고른 보기는 이 브라우저에만 기억한다.
+// 표로 보기(숙소 배정 스프레드시트와 같은 열, 기본), 배정 보드(예약 대기열 + 숙박별 배정). 예전 카드 보기는 2026-12-01 오너 요청으로 뺐다.
+// 들어올 때마다 표로 보기로 연다(2026-12-28 오너 요청) — 지난번에 고른 보기를 기억하지 않는다.
 type BoardView = 'board-view' | 'sheet-view';
-const VIEW_KEY = 'inhasu:accommodation-board:view';
-const VIEWS: BoardView[] = ['board-view', 'sheet-view'];
-const storedView = (): BoardView => { try { const v = window.localStorage.getItem(VIEW_KEY) as BoardView | null; return v && VIEWS.includes(v) ? v : 'board-view'; } catch { return 'board-view'; } };
 const VIEW_ITEMS: Array<{ value: BoardView; label: string }> = [{ value: 'board-view', label: '배정 보드' }, { value: 'sheet-view', label: '표로 보기' }];
 type BoardStatus = '미배정' | '진행 중' | '배정 완료';
 
@@ -136,8 +133,7 @@ const AccommodationBoard: React.FC<{ userId: string }> = ({ userId }) => {
     const [, setStatusFilter] = useState<'all' | BoardStatus>('all');
     // 숙소 배정에 들어오면 확정 여부와 관계없이 전체 예약을 보여 준다.
     const [scope, setScope] = useState<'confirmed' | 'all'>('all');
-    const [view, setViewState] = useState<BoardView>(() => new URLSearchParams(window.location.search).get('open') ? 'board-view' : storedView());
-    const setView = (next: BoardView) => { setViewState(next); try { window.localStorage.setItem(VIEW_KEY, next); } catch { /* 보기 기억은 편의 기능 */ } };
+    const [view, setView] = useState<BoardView>('sheet-view');
     // 지난 투어는 숨기되, 예약 상세의 링크로 직접 연 예약은 보여 준다.
     const [pinned, setPinned] = useState<Set<string>>(new Set());
     const [savingAll, setSavingAll] = useState(false);
@@ -252,7 +248,7 @@ const AccommodationBoard: React.FC<{ userId: string }> = ({ userId }) => {
         setExpanded(prev => new Set(prev).add(r.id));
     };
 
-    // ?open=<reservationId>&source= — 고객 화면의 ‘숙소 배정’ 링크로 들어오면 배정 보드에서 그 예약을 고른다.
+    // ?open=<reservationId>&source= — 고객 화면의 ‘숙소 배정’ 링크로 들어오면 표에서 그 예약으로 내려가고, 배정 보드에서는 그 예약을 고른다.
     const openedFromUrl = useRef(false);
     const [openedTourId, setOpenedTourId] = useState<string | null>(null);
     useEffect(() => {
@@ -475,7 +471,7 @@ const AccommodationBoard: React.FC<{ userId: string }> = ({ userId }) => {
                 onSave={id => { const row = rowsRef.current.find(r => r.id === id); if (row) void save(row); }}
                 onSaveAll={() => void saveAll()}
                 onResolveDraft={(id, restore) => { const row = rowsRef.current.find(r => r.id === id); if (row) resolveDraft(row, restore); }}
-                onAddNight={addSheetNight} onRemoveNight={removeDay} />}
+                onAddNight={addSheetNight} onRemoveNight={removeDay} openId={openedTourId} />}
             </div>
         </AdminLayout>
     );

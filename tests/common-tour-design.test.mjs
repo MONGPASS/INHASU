@@ -188,3 +188,34 @@ test('고비·홉스골은 2~4명이어도 가이드와 기사가 따로 간다'
     assert.match(cars, /\{!separateDriver && \([\s\S]*?한국어 가이드 겸 기사/);
     assert.match(cars, /separateDriver \? '2~6명' : '5~6명'/);
 });
+
+test('비교표에는 홈페이지 후기 건수를 적지 않는다(2026-12-28 오너 요청)', () => {
+    const source = readFileSync(new URL('../src/components/product/commonDesign/CompareSection.tsx', import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /고객 후기|후기 수는|reviewCount/);
+});
+
+test('추가 요금 걱정의 답은 ‘모두 포함했습니다’다(2026-12-28 오너 요청)', () => {
+    const model = readFileSync(new URL('../src/components/product/commonDesign/tourModel.ts', import.meta.url), 'utf8');
+    assert.match(model, /'숙소, 식사, 공항 픽업을' : '숙소, 식사, 입장료를', '모두 포함했습니다'/);
+    assert.match(model, /'숙소가 불편할까 걱정', \['최고의 숙소만', '엄선해서 제공해요'\]/);
+});
+
+test('말이 안 통할 걱정 카드에는 오너가 보낸 모래썰매 사진을 쓴다(2026-12-28 오너 요청)', () => {
+    const { shot } = model.buildCommonTour(gobi, gobiDays).worries[2];
+    assert.equal(shot.photo, 'sled-wave');
+});
+
+test('1박 2일 테를지 게르 숙소에는 오너가 보낸 게르 캠프 사진을 쓴다(2026-12-28 오너 요청)', () => {
+    const days = [day('테를지', '테를지 게르', [item('캠핑장 체크인', ['/road.webp'])]), day('울란바토르 → 공항', '', [item('공항 이동')])];
+    const make = (duration) => model.buildCommonTour(product({ name: '테를지 투어', category: '트레킹/골프', duration }), days).stay;
+    assert.equal(make('1박 2일').title[1], '테를지 게르에서 쉬어요');
+    assert.deepEqual(make('1박 2일').other.photos, ['ger-riverside']);
+    assert.deepEqual(make('2박 3일').other.photos, ['/road.webp']);
+});
+
+test('식사 안내 두 줄은 오너가 보낸 문구다(2026-12-28 오너 요청)', () => {
+    assert.equal(model.buildCommonTour(product({ included: ['전 일정 식사'] }), []).meals.lead, '식사는 투어 일정에 모두 포함되었어요.');
+    const stay = readFileSync(new URL('../src/components/product/commonDesign/StaySections.tsx', import.meta.url), 'utf8');
+    assert.match(stay, /양고기 못 드시는 분과 유아식,<[\s\S]{0,80}>비건까지 모두 조율 가능합니다!/);
+    assert.doesNotMatch(stay, /간이 담백하고/);
+});

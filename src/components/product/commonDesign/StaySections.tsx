@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Kit } from './kit';
 import { useFlowStyle, useSlider } from './motion';
+import { libraryPhoto } from './photos';
 import type { CommonTour, HotelCard } from './tourModel';
 
 // 오너 디자인을 옮긴 화면 — 색·치수·움직임은 디자인 값 그대로 쓴다. 상품마다 달라지는 값은 tourModel.ts가 만든다.
@@ -195,7 +196,7 @@ function OtherStay({ k, name, photos }: { k: Kit; name: string; photos: string[]
                 <div className="gt" ref={slider.ref} style={s('display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none')}>
                     {photos.map((photo) => (
                         <div key={photo} style={s('position:relative; flex:0 0 760px¦0 0 386px; width:760px¦386px; height:600px¦330px; overflow:hidden; scroll-snap-align:start; background:#E3E4E0')}>
-                            <Pic w="760¦386" n={photo} alt={name} style={s('display:block; width:100%; height:600px¦330px; object-fit:cover')} />
+                            <Pic w="760¦386" n={photo} alt={name} style={s(`display:block; width:100%; height:600px¦330px; object-fit:cover; object-position:${libraryPhoto(photo)?.pos ?? '50% 50%'}`)} />
                         </div>
                     ))}
                 </div>
@@ -379,7 +380,8 @@ export function MealSection({ k, meals }: { k: Kit; meals: CommonTour['meals'] }
             <p style={s('margin:26px 0 0¦15px 0 0; font-size:28px¦16.5px; line-height:1.65; letter-spacing:-0.02em; font-weight:400; color:#50565B')}>
                 {meals.lead}
                 <br />
-                간이 담백하고 향신료도 적은 편이에요.
+                <span style={{ display: 'inline-block' }}>양고기 못 드시는 분과 유아식,</span>{' '}
+                <span style={{ display: 'inline-block' }}>비건까지 모두 조율 가능합니다!</span>
             </p>
         </div>
         <div style={s('margin-top:70px¦38px; background:#fff; padding-bottom:56px¦30px')}>

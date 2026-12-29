@@ -52,7 +52,7 @@ const EXPERIENCES: Experience[] = [
 
 const DAY_STORY: PhotoStory = {
     eyebrow: '모래와 바위가 만든 풍경',
-    heading: ['몽골리아 은하수와 함께', '색이 다른 고비사막'],
+    heading: ['몽골리아 은하수와 함께', '골드빛 고비사막', '모험을 즐겨보세요'],
     text: ['아침에는 황금빛 모래, 저녁에는 붉은 절벽.', '하루에도 몇 번씩 색이 바뀌는 땅이에요.'],
     wideFirst: true,
     columns: [

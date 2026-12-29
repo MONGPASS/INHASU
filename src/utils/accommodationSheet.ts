@@ -18,6 +18,9 @@ export const ROOM_PLAN_OPTIONS: Array<{ value: string; label: string }> = [
     { value: '골프오전', label: '골프오전' }, { value: '골프오후', label: '골프오후' }, { value: '이용x/개별', label: '이용x/개별' },
 ];
 
+/** 1실 인원 — 배정 보드에서 고르는 1~4인1실(저장 값은 위와 같은 표기) */
+export const ROOM_SHARE_OPTIONS = ROOM_PLAN_OPTIONS.slice(0, 4);
+
 /** P열 배정 구분 — 실제로 배정한 객실 구성. 시트 표기 그대로 저장한다. */
 export const ASSIGN_TYPE_OPTIONS = ['1인1실', '2인1실', '3인1실', '4인1실', '골프오전', '골프오후', '이용x/개별'];
 

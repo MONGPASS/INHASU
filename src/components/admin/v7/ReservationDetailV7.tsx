@@ -5,7 +5,7 @@ import { confirmGuideConflict, guideMenuItems } from './guideMenuItems';
 import { scheduleTimeline } from '../../../utils/accommodationSchedule';
 import { loadRegisteredAssignmentResources, type RegisteredAssignmentResources } from '../../../utils/registeredAssignmentResources';
 import { selectResourceGuide, selectResourceLodge, selectResourceVehicle } from '../../../utils/accommodationResourceSelection';
-import { AIRFARE_OPTIONS, CATEGORY_OPTIONS, JOINING_LABELS, RECEIPT_LABELS, SERVICE_TYPE_OPTIONS, type ReceiptStatus, type ReservationOperations } from '../../../utils/reservationWorkspace';
+import { RECEIPT_LABELS, type ReceiptStatus, type ReservationOperations } from '../../../utils/reservationWorkspace';
 import {
     BOOKING_STATUS, BOOKING_STATUS_OPTIONS, OCCUPANCY_OPTIONS, V7_TABS, bookingStatusMeta, changeV7StayStatus, fetchV7Assignments, occupancyLabel, saveV7Assignment,
     v7Dday, v7Range, v7Row, v7StepLabel, v7StepSubs, v7Won, withGuide, withNight, withVehicle, type V7AssignmentItem, type V7Row, type V7Source,
@@ -21,7 +21,7 @@ import './reservation-detail-cards.css';
 import { dayDateWarning } from '../../../utils/dayDateCheck';
 
 /** 카드 머리의 색 그림(오너가 준 SVG, public/img/admin/workspace/). 없는 카드는 Seed 선 아이콘. */
-const CARD_IMAGES = { payment: '/img/admin/workspace/payment.svg', assignment: '/img/admin/workspace/assignment.svg', category: '/img/admin/workspace/category.svg', documents: '/img/admin/workspace/documents.svg',
+const CARD_IMAGES = { payment: '/img/admin/workspace/payment.svg', assignment: '/img/admin/workspace/assignment.svg', documents: '/img/admin/workspace/documents.svg',
     memo: '/img/admin/workspace/memo.svg', schedule: '/img/admin/workspace/schedule.svg', customer: '/img/admin/workspace/customer.svg', notice: '/img/admin/workspace/notice.svg' } as const;
 
 type Model = CustomerWorkspaceOverviewModel;
@@ -165,18 +165,10 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
         } })));
     };
     const ops = links?.operations || null;
-    const opsMenu = (e: React.MouseEvent, key: 'joining' | 'category' | 'serviceType' | 'airfare' | 'receipt') => {
-        if (!links?.onOperations || !ops) { e.stopPropagation(); onAction(key === 'receipt' ? 'payments' : 'operations'); return; }
-        const saveOps = (patch: Partial<ReservationOperations>, label: string) => void links.onOperations!(patch).then(ok => ok && flash(`${label}(으)로 변경했어요`));
-        let items: V7MenuItem[];
-        if (key === 'joining') items = (['join', 'private', 'undecided'] as const).map(v => ({ key: v, label: JOINING_LABELS[v], on: ops.joining === v, onPick: () => saveOps({ joining: v }, JOINING_LABELS[v]) }));
-        else if (key === 'receipt') items = (Object.keys(RECEIPT_LABELS) as ReceiptStatus[]).map(v => ({ key: v, label: RECEIPT_LABELS[v], on: ops.receipt.status === v, onPick: () => saveOps({ receipt: { status: v } as any }, RECEIPT_LABELS[v]) }));
-        else {
-            const base = key === 'category' ? CATEGORY_OPTIONS : key === 'serviceType' ? SERVICE_TYPE_OPTIONS : AIRFARE_OPTIONS, current = (ops[key] || '') as string;
-            items = [...(current && !base.includes(current) ? [current] : []), ...base].map(v => ({ key: v, label: v, on: current === v, onPick: () => saveOps({ [key]: v }, v) }));
-            items.push({ key: '__none', label: '미정으로 비우기', muted: true, on: !current, onPick: () => saveOps({ [key]: '' }, '미정') });
-        }
-        openMenu(e, { joining: '조인여부', category: '분류', serviceType: '구분', airfare: '항공', receipt: '현금영수증' }[key], items);
+    const receiptMenu = (e: React.MouseEvent) => {
+        if (!links?.onOperations || !ops) { e.stopPropagation(); onAction('payments'); return; }
+        openMenu(e, '현금영수증', (Object.keys(RECEIPT_LABELS) as ReceiptStatus[]).map(v => ({ key: v, label: RECEIPT_LABELS[v], on: ops.receipt.status === v,
+            onPick: () => void links.onOperations!({ receipt: { status: v } as any }).then(ok => ok && flash(`${RECEIPT_LABELS[v]}(으)로 변경했어요`)) })));
     };
     const statusMenu = (e: React.MouseEvent) => {
         if (!links?.onStatus || !source || source.type !== 'product') { e.stopPropagation(); onAction('payments'); return; }
@@ -195,7 +187,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
 
     const dd = row ? v7Dday(row) : null;
     const period = row ? v7Range(row) : null;
-    // ── 디자인 ‘고객 통합 작업 · 개선안’(2026-11-24): 흰 카드(모서리 16) 머리 → 진행 단계 + 고객 차례 판 → 탭 → 고객 정보·일정 → 결제·배정·분류·서류 → 운영 메모·고객 알림.
+    // ── 디자인 ‘고객 통합 작업 · 개선안’(2026-11-24): 흰 카드(모서리 16) 머리 → 진행 단계 + 고객 차례 판 → 탭 → 고객 정보·일정 → 결제·배정·고객 알림·서류 → 운영 메모(2026-12-28 오너 요청: 분류 카드를 빼고 그 자리에 고객 알림).
     const cls = (...names: Array<string | false | null | undefined>) => names.filter(Boolean).join(' ');
     type PillTone = 'neutral' | 'danger' | 'accent';
     /** 알약(높이 24): 누를 수 있으면 메뉴를 여는 버튼, 아니면 표시만. */
@@ -458,7 +450,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
         </span>}
         {payRow('예약금', v7Won(pay.deposit), payLocked ? mutedNote('예약 후 관리할 수 있어요') : pill(depositPaid ? '입금 완료' : '미입금', depositPaid ? 'neutral' : 'danger', { onClick: e => paymentMenu(e, 'deposit') }))}
         {payRow('잔금', v7Won(pay.balance), payLocked ? mutedNote('예약 후 관리할 수 있어요') : pill(balancePaid ? '완납' : '미수', balancePaid ? 'neutral' : 'danger', { onClick: e => paymentMenu(e, 'final') }))}
-        {row2('현금영수증', payLocked ? '–' : ops ? pill(RECEIPT_LABELS[receipt], receiptLate ? 'danger' : 'neutral', { onClick: e => opsMenu(e, 'receipt') }) : textBtn('결제 화면', action('payments')))}
+        {row2('현금영수증', payLocked ? '–' : ops ? pill(RECEIPT_LABELS[receipt], receiptLate ? 'danger' : 'neutral', { onClick: receiptMenu }) : textBtn('결제 화면', action('payments')))}
         {!payLocked && <div className="cw-foot">
             {!depositPaid ? <AdminButton variant="weak" size="sm" fullWidth disabled={busy || saving} onClick={() => void markPaid('deposit')}>예약금 입금 확인</AdminButton>
                 : !balancePaid ? <AdminButton variant="weak" size="sm" fullWidth disabled={busy || saving} onClick={() => void markPaid('final')}>잔금 수납 등록</AdminButton>
@@ -505,24 +497,6 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
                 <AdminButton variant="weak" size="sm" fullWidth disabled={busy} to={firstMissing && firstMissing !== '숙소' ? GUIDE_SCHEDULE_HREF : lodgeHref}>{firstMissing ? `${firstMissing} 배정` : '배정 화면 열기'}</AdminButton>
             </div>
         </>}
-    </section>;
-
-    // ── 분류: 2×2 칸(누르면 고르기 메뉴, 운영 정보가 없으면 편집 화면)
-    const clsValues = ([['조인 여부', 'joining'], ['분류', 'category'], ['구분', 'serviceType'], ['항공', 'airfare']] as const).map(([label, key]) => {
-        const value = ops ? key === 'joining' ? ops.joining === 'undecided' ? '' : JOINING_LABELS[ops.joining] : (ops[key] || '') as string : key === 'category' ? row?.category || '' : '';
-        return { label, key, value };
-    });
-    const undecided = clsValues.filter(v => !v.value).map(v => v.label);
-    const clsCard = <section id="sec-cls" className="cw-card cw-quad" aria-label="분류">
-        {head(CARD_IMAGES.category, '분류', { state: undecided.length ? { n: undecided.length, msg: `${undecided.length}개 미정 · ${undecided.join(', ')}${hasFinal(undecided.at(-1)!) ? '을' : '를'} 정해 주세요`, tone: 'muted' } : { n: <IconCheckThick aria-hidden="true" />, msg: '분류를 모두 정했어요', tone: 'done' },
-            right: cardEdit('분류', { onClick: action('operations') }) })}
-        <div className="cw-grid2">
-            {clsValues.map(v => <button key={v.key} type="button" disabled={busy || saving} className="adm-cw-cell" aria-label={`${v.label} ${v.value || '미정'} · 바꾸기`} onClick={e => opsMenu(e, v.key)}>
-                <span className="cw-row-label is-small">{v.label}</span><b className={v.value ? 'cw-cell-value' : 'cw-cell-value is-empty'}>{v.value || '미정'}</b>
-            </button>)}
-        </div>
-        {!ops && <p className="cw-note">분류는 예약 편집기에서 관리해요.</p>}
-        <div className="cw-foot"><AdminButton variant="weak" size="sm" fullWidth disabled={busy} onClick={action('operations')}>{ops ? '운영 정보 열기' : '예약 편집기 열기'}</AdminButton></div>
     </section>;
 
     // ── 서류: 문서 이름 + 상태 글자 + 수정·열기, 계약 동의 상자, 아래 공개·전달 관리
@@ -577,18 +551,15 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
         </nav>
         {/* 두 카드는 각자 펼친다 — 둘 다 접혀 있을 때만 높이를 맞춘다 */}
         <div className={!st.infoMore && !st.daysAll ? 'cw-row2 is-even' : 'cw-row2'}>{infoCard}{planCard}</div>
-        <div className="cw-row4">{payCard}{asgCard}{clsCard}{docCard}</div>
-        <div className="cw-row2 is-even">
-            <section id="sec-memo" className="cw-card cw-memo" aria-label="운영 메모">
-                {head(CARD_IMAGES.memo, '운영 메모')}
-                {m.notes.length > 0 && <ol className="v7-notes">{m.notes.slice(-4).map(note => <li key={note.id} className="v7-note">
-                    <div className="v7-note-meta"><b>{note.author || '관리자 메모'}</b>{note.at && <span>{note.at}</span>}</div>
-                    <p className="v7-note-body">{note.body}</p>
-                </li>)}</ol>}
-                {noteComposer || <div className="cw-foot is-end"><AdminButton variant="weak" size="sm" disabled={busy} onClick={action('notes')}>메모 작성</AdminButton></div>}
-            </section>
-            {noticeCard}
-        </div>
+        <div className="cw-row4">{payCard}{asgCard}{noticeCard}{docCard}</div>
+        <section id="sec-memo" className="cw-card cw-memo" aria-label="운영 메모">
+            {head(CARD_IMAGES.memo, '운영 메모')}
+            {m.notes.length > 0 && <ol className="v7-notes">{m.notes.slice(-4).map(note => <li key={note.id} className="v7-note">
+                <div className="v7-note-meta"><b>{note.author || '관리자 메모'}</b>{note.at && <span>{note.at}</span>}</div>
+                <p className="v7-note-body">{note.body}</p>
+            </li>)}</ol>}
+            {noteComposer || <div className="cw-foot is-end"><AdminButton variant="weak" size="sm" disabled={busy} onClick={action('notes')}>메모 작성</AdminButton></div>}
+        </section>
         <V7Menu menu={menu} onClose={closeMenu} />
         <V7Toast text={toast} />
     </section>;

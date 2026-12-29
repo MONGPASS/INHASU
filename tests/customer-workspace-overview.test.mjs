@@ -60,7 +60,11 @@ test('고객 상세는 고객 통합 작업 화면으로 그리고 렌더만으�
     const markup = html({ model, notificationActions: notices, onAction: (...args) => calls.push(args) });
     assert.match(markup, /class="v7-root cw-overview cw-v8"/);
     for (const label of ['일정표 편집', '고객·항공편', '결제·영수증', '가이드·숙소', '운영 메모', '변경 이력']) assert.ok(markup.includes(label), label);
-    for (const id of ['sec-pay', 'sec-cls', 'sec-doc', 'sec-asg', 'sec-plan', 'sec-info', 'sec-memo', 'sec-log', 'sec-notice']) assert.ok(markup.includes(`id="${id}"`), id);
+    for (const id of ['sec-pay', 'sec-doc', 'sec-asg', 'sec-plan', 'sec-info', 'sec-memo', 'sec-log', 'sec-notice']) assert.ok(markup.includes(`id="${id}"`), id);
+    // 분류 카드는 빼고 그 자리(배정 다음)에 고객 알림을 둔다(2026-12-28 오너 요청)
+    assert.equal(markup.includes('sec-cls'), false);
+    const order = ['sec-asg', 'sec-notice', 'sec-doc', 'sec-memo'].map(id => markup.indexOf(`id="${id}"`));
+    assert.deepEqual(order, [...order].sort((a, b) => a - b));
     assert.equal((markup.match(/class="cw-kakao"/g) || []).length, 1);
     assert.equal(sent, 0); assert.deepEqual(calls, []);
     // 맞춤 견적 흐름(m.flow)이 없으면 ‘지금 할 일’ 판을 그리지 않는다
@@ -187,15 +191,14 @@ test('결제는 0원과 미확인 금액을 구분하고 입금 확인 상태만
     assert.ok(paid.includes('₩900,000')); assert.ok(paid.includes('입금 완료')); assert.ok(paid.includes('>미수<'));
 });
 
-test('예약 원본 연결이 없으면 결제·배정·분류 버튼은 기존 업무 화면을 연다', () => {
+test('예약 원본 연결이 없으면 결제·배정 버튼은 기존 업무 화면을 연다', () => {
     const calls = [];
     const { tree } = view({ model, onAction: (...args) => calls.push(args) });
     byText(tree, '미입금').props.onClick(stop);
     byText(tree, '결제 화면').props.onClick();
     // 배정 카드는 결과만 보여 주고 고르기 버튼이 없다(배정은 전용 메뉴에서)
     assert.equal(elements(elements(tree, node => node.props.id === 'sec-asg')[0], node => node.type === 'button').length, 0);
-    elements(elements(tree, node => node.props.id === 'sec-cls')[0], node => node.type === 'button')[0].props.onClick(stop);
-    assert.deepEqual(calls, [['payments'], ['payments', undefined], ['operations']]);
+    assert.deepEqual(calls, [['payments'], ['payments', undefined]]);
 });
 
 test('고객 입력 값은 HTML로 실행되지 않는다', () => {
@@ -402,9 +405,8 @@ test('네 칸 카드 제목 줄의 편집은 그 업무의 편집 화면을 열�
     const source = { id: 'res-3', type: 'quote_booking', status: 'confirmed', startDate: '2026-11-27', endDate: '2026-11-28', totalAmount: 0, depositStatus: 'paid' };
     const { tree } = view({ model, links: { source, userId: 'admin' }, onAction: (...args) => calls.push(args) });
     byLabel(tree, '결제 편집').props.onClick();
-    byLabel(tree, '분류 편집').props.onClick();
     byLabel(tree, '서류 편집').props.onClick();
-    assert.deepEqual(calls.map(call => call[0]), ['payments', 'operations', 'documents']);
+    assert.deepEqual(calls.map(call => call[0]), ['payments', 'documents']);
     assert.equal(byLabel(tree, '배정 편집').props.to, '/admin/accommodation-ops?open=res-3&source=quote_booking');
     // 예약 전(배정·결제 잠김)에는 그 카드의 편집이 없다
     const locked = view({ model: { ...model, disabledActions: ['payments', 'assignments'] } }).tree;

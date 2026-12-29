@@ -98,15 +98,13 @@ class FixtureDate extends Date {
     constructor(...args) { super(...(args.length ? args : [FIXTURE_TODAY])); }
     static now() { return new Date(FIXTURE_TODAY).getTime(); }
 }
-function mount({ resources = async () => resourceFixture(), failPatch = false, items, view = 'sheet-view' } = {}) {
+function mount({ resources = async () => resourceFixture(), failPatch = false, items, search = '' } = {}) {
     const server = plain(items || [bookingFixture('product'), bookingFixture('quote_booking')]), requests = [], resourceCalls = [];
     const storage = new Map(), windowListeners = new Map(), documentListeners = new Map();
-    // 이 파일은 표로 보기(시트)의 편집 흐름을 검사한다. 보기 설정은 초안 저장소(storage)와 따로 둔다.
-    const VIEW_KEY = 'inhasu:accommodation-board:view';
     const module = { exports: {} };
     const listeners = map => ({ addEventListener(name, fn) { if (!map.has(name)) map.set(name, new Set()); map.get(name).add(fn); }, removeEventListener(name, fn) { map.get(name)?.delete(fn); } });
-    const browser = { ...listeners(windowListeners), location: { search: '' }, confirm: () => true,
-        localStorage: { getItem: key => key === VIEW_KEY ? view : storage.get(key) ?? null, setItem: (key, value) => { if (key === VIEW_KEY) view = value; else storage.set(key, value); }, removeItem: key => storage.delete(key) },
+    const browser = { ...listeners(windowListeners), location: { search }, confirm: () => true,
+        localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
         setTimeout: () => 1, clearTimeout() {},
     };
     const response = (body, status = 200) => ({ ok: status < 400, status, json: async () => plain(body) });
@@ -189,7 +187,7 @@ const boardPick = (h, label, value) => {
 const boardButton = (h, label) => { const node = boardNodes(h).find(n => isButton(n) && text(n).includes(label)); assert.ok(node, label); return node; };
 
 test('예약 정보는 선택한 상품·견적 계약서 한 건을 미리 보고 같은 문서를 새 창에서 연다', async () => {
-    const h = mount({ view: 'sheet-view' });
+    const h = mount();
     await h.settle();
     const frames = () => boardNodes(h).filter(n => n.type === 'iframe');
     assert.equal(frames().length, 0);
@@ -208,9 +206,29 @@ test('예약 정보는 선택한 상품·견적 계약서 한 건을 미리 보�
     assert.equal(frames().length, 0);
 });
 
+test('숙소 배정은 늘 표로 보기로 열리고, 예약 링크로 들어와도 표에서 그 예약을 연다', async () => {
+    const isBoard = node => typeof node.type === 'function' && node.type.name === 'LodgeAssignQueue';
+    const views = h => nodes(h.tree).find(node => node.type === 'AdminSegmented') || nodes({ props: h.tree.props }).find(node => node.type === 'AdminSegmented');
+    const h = mount();
+    await h.settle();
+    assert.ok(boardEl(h)); assert.ok(!nodes(h.tree).some(isBoard));
+    views(h).props.onChange('board-view'); h.render();
+    assert.ok(nodes(h.tree).some(isBoard), '배정 보드로 바꿀 수 있다');
+    await h.reload();
+    assert.ok(boardEl(h)); assert.ok(!nodes(h.tree).some(isBoard), '다시 들어오면 표로 보기');
+    h.unmount();
+    const past = { ...bookingFixture('product'), key: 'product:past-tour', id: 'past-tour', customerName: '지난 고객', startDate: '2026-09-01', endDate: '2026-09-03' };
+    const linked = mount({ items: [bookingFixture('product'), past], search: '?open=past-tour&source=product' });
+    await linked.settle();
+    assert.equal(boardEl(linked).props.openId, 'product:past-tour');
+    const opened = boardNodes(linked).filter(n => hasClass(n, 'is-opened'));
+    assert.deepEqual(plain(opened.map(n => n.props.id)), ['acc-row-product:past-tour'], '지난 투어라도 링크로 연 예약은 표에 보이고 표시된다');
+    linked.unmount();
+});
+
 test('시트 보기: 오늘 이후 투어만 보여 주고 분류·배정 구분·예약메모를 모두 저장으로 보낸다', async () => {
     const past = { ...bookingFixture('product'), key: 'product:past-tour', id: 'past-tour', customerName: '지난 고객', startDate: '2026-09-01', endDate: '2026-09-03' };
-    const h = mount({ view: 'sheet-view', items: [bookingFixture('product'), bookingFixture('quote_booking'), past] });
+    const h = mount({ items: [bookingFixture('product'), bookingFixture('quote_booking'), past] });
     await h.settle();
     assert.deepEqual(plain(boardEl(h).props.tours.map(t => t.customerName)).sort(), ['견적 고객', '상품 고객'], '지난 투어는 목록에 없다');
     assert.ok(!nodes(h.tree).some(node => node.props?.id === 'acc-row-product:same / #?'), '시트 보기에서는 카드 목록을 그리지 않는다');
@@ -248,7 +266,7 @@ test('시트 보기: 숙소지역은 계약 일정의 그날 지역을 불러오
             { day: 2, date: '2026-11-02', title: '엘승타사르해', region: '' },
             { day: 3, date: '2026-11-03', title: '귀국', region: '' }] } };
     quote.assignment.accommodations = [{ day: 1, date: '2026-11-01', accommodation: {} }, { day: 2, date: '2026-11-02', accommodation: { region: 'UB', location: 'UB' } }];
-    const h = mount({ view: 'sheet-view', items: [quote] });
+    const h = mount({ items: [quote] });
     await h.settle();
     const plan = () => text(boardNodes(h).find(n => n.props?.className === 'la-pkg'));
     assert.ok(boardNodes(h).some(n => n.type === 'b' && text(n) === '대표 고객'), '대표 이름');
@@ -270,7 +288,7 @@ test('시트 보기: 숙소지역은 계약 일정의 그날 지역을 불러오
 
 test('다른 창에서 고객 이름을 바꾸고 돌아오면 이름만 새로 보이고 편집 중인 배정과 버전은 그대로다', async () => {
     const quote = { ...bookingFixture('quote_booking'), leadName: '바꾸기 전', otherNames: ['계약 서명자'] };
-    const h = mount({ view: 'sheet-view', items: [quote] });
+    const h = mount({ items: [quote] });
     await h.settle();
     const shows = name => boardNodes(h).some(n => n.type === 'b' && text(n) === name);
     assert.ok(shows('바꾸기 전'));
@@ -287,7 +305,7 @@ test('다른 창에서 고객 이름을 바꾸고 돌아오면 이름만 새로 
 test('시트의 패키지를 바로 저장하고 숙소 등급·미저장 편집과 별도로 다시 표시한다', async () => {
     const quote = { ...bookingFixture('quote_booking'), contractPackageType: 'value' };
     quote.assignment.accommodations[0].accommodation.type = '고급 게르';
-    const h = mount({ view: 'sheet-view', items: [quote] });
+    const h = mount({ items: [quote] });
     await h.settle();
     const plan = () => text(boardNodes(h).find(n => n.props?.className === 'la-pkg'));
     assert.equal(plan(), '실속패키지', '계약에서 고른 유형이 숙소 등급보다 우선');
@@ -317,7 +335,7 @@ test('시트 보기: 숙박 행을 저장한 적 없는 예약도 계약 일정�
             { day: 2, date: '2026-11-02', title: '카라코룸', region: '' },
             { day: 3, date: '2026-11-03', title: '귀국', region: '' }] } };
     quote.assignment.accommodations = [];
-    const h = mount({ view: 'sheet-view', items: [quote] });
+    const h = mount({ items: [quote] });
     await h.settle();
     assert.deepEqual(plain([text(boardField(h, '견적 고객 1박 숙소지역')), text(boardField(h, '견적 고객 2박 숙소지역'))]), ['Terelj', 'Kharkhorin']);
     assert.match(boardField(h, '견적 고객 2박 숙소지역').props.className, /is-planned/);
@@ -329,8 +347,28 @@ test('시트 보기: 숙박 행을 저장한 적 없는 예약도 계약 일정�
     h.unmount();
 });
 
+test('시트 보기: 숙소를 배정하기 전에도 등급·1실 인원·방수를 정해 저장한다', async () => {
+    const quote = bookingFixture('quote_booking');
+    quote.assignment.accommodations = [{ day: 1, date: '2026-11-01', accommodation: {} }];
+    const h = mount({ items: [quote] });
+    await h.settle();
+    const cells = () => plain([text(boardField(h, '견적 고객 1박 등급')), text(boardField(h, '견적 고객 1박 1실 인원')), boardField(h, '견적 고객 1박 방수').props.value]);
+    assert.deepEqual(cells(), ['미정', '미정', null]);
+    boardPick(h, '견적 고객 1박 등급', '일반 게르');
+    assert.deepEqual(cells(), ['일반 게르', '4인1실', 1], '등급을 고르면 나머지는 기준대로 보인다');
+    boardPick(h, '견적 고객 1박 1실 인원', '1인1실');
+    assert.deepEqual(cells(), ['일반 게르', '1인1실', 2]);
+    boardField(h, '견적 고객 1박 방수').props.onChange(3); h.render();
+    boardButton(h, '모두 저장').props.onClick(); await h.settle(); await h.settle();
+    const { accommodation } = h.requests.filter(r => r.options.method === 'PATCH').at(-1).body.assignment.accommodations[0];
+    assert.deepEqual(plain([accommodation.name || '', accommodation.type, accommodation.occupancy, accommodation.roomCount]), ['', '일반 게르', '1 хүн/өрөө', 3]);
+    await h.reload();
+    assert.deepEqual(cells(), ['일반 게르', '1인1실', 3], '다시 열어도 정한 값 그대로다');
+    h.unmount();
+});
+
 test('시트 보기: 숙소를 고르면 지역을 함께 넣고, 숙박 추가는 마지막 숙박 다음 날로 만들며 추가한 숙박만 지울 수 있다', async () => {
-    const h = mount({ view: 'sheet-view', items: [bookingFixture('product')] });
+    const h = mount({ items: [bookingFixture('product')] });
     await h.settle();
     assert.equal(boardNodes(h).filter(n => n.props?.className === 'la-remove').length, 0, '계약 일정 숙박은 지울 수 없다');
     boardButton(h, '숙박 추가').props.onClick(); h.render();
