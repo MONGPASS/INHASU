@@ -67,7 +67,7 @@ export const STORIES: PhotoStory[] = [
                 { photo: 'lakeshore-sky', alt: '파란 하늘 아래 홉스골 호숫가', pos: 'center 80%', h: [440, 233] },
                 { photo: 'grazing-horses', alt: '호숫가 초원에서 풀을 뜯는 말들', pos: '60% 100%', h: [210, 111] },
                 { photo: 'viewpoint-lake', alt: '장하이 전망대', h: [256, 136] },
-                { photo: 'lake-island-pier', alt: '에긴강 발원지', pos: '22% center', h: [250, 118] },
+                { photo: 'lake-island-pier', alt: '섬과 선착장이 보이는 홉스골 호수', pos: '22% center', h: [250, 118] },
             ],
         ],
     },
