@@ -84,7 +84,6 @@ const AdminGuideManage = lazy(adminPageLoaders.guides)
 const AdminMagazineManage = lazy(adminPageLoaders.magazines)
 const AdminGuideMediaManage = lazy(adminPageLoaders.guideMedia)
 const AdminAccommodationManage = lazy(adminPageLoaders.accommodations)
-const LodgeSamplePreview = lazy(() => import('./pages/LodgeSamplePreview'))
 const AdminAccommodationOps = lazy(adminPageLoaders.accommodationOps)
 const AdminTemplateManage = lazy(adminPageLoaders.templates)
 const AdminReviewManage = lazy(adminPageLoaders.reviews)
@@ -209,7 +208,6 @@ function App() {
             <Route path="/admin/customer-workspace/product/:id" element={<AdminGuard><AdminReservationManage key="product-customer" customerPage /></AdminGuard>} />
             <Route path="/admin/customer-workspace/legacy-quote/:id" element={<AdminGuard><AdminReservationManage key="legacy-quote-customer" customerPage customerSource="quote" /></AdminGuard>} />
             <Route path="/admin/customer-workspace/quote/:id" element={<AdminGuard><AdminQuoteDesk /></AdminGuard>} />
-            <Route path="/admin/lodge-sample" element={<LodgeSamplePreview />} />
             <Route path="/admin/accommodation-ops" element={<AdminGuard><AdminAccommodationOps /></AdminGuard>} />
             <Route path="/admin/calendar" element={<AdminGuard><AdminCalendar /></AdminGuard>} />
             <Route path="/admin/banners" element={<AdminGuard><AdminBannerManage /></AdminGuard>} />
