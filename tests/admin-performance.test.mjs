@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ensureSiteSchema } from '../functions/lib/siteSchema.ts';
-import { parsePerformanceRow, performanceChange, performanceChangeText, performanceGap, performancePlace, performanceSlot, performanceSpan } from '../src/utils/adminPerformance.ts';
+import { parsePerformanceRow, performanceChange, performanceChangeText, performancePlace, performanceSlot, performanceSpan } from '../src/utils/adminPerformance.ts';
 
 const result = await build({ entryPoints: [fileURLToPath(new URL('../functions/api/admin-performance.ts', import.meta.url))], bundle: true, platform: 'node', format: 'esm', write: false });
 const { default: app } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
@@ -135,10 +135,7 @@ test('월별 확정 인원수를 저장하고, 잘못된 칸 수는 받지 않�
     assert.deepEqual(saved.records[2026].travelers, travelers);
 });
 
-test('같은 달끼리의 차이는 둘 다 자료가 있을 때만 적는다', () => {
-    assert.equal(performanceGap(5, 3), 2);
-    assert.equal(performanceGap(5, null), null);
-    assert.equal(performanceGap(0, 0), 0);
+test('견주는 기간은 11월부터 이번 달까지다', () => {
     assert.equal(performanceSpan(0), '11월');
     assert.equal(performanceSpan(2), '11–1월');
 });

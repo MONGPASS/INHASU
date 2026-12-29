@@ -28,8 +28,6 @@ export function performanceSum(year: PerformanceYear | undefined, metric: Perfor
 /** 전년 대비 %. 전년이 없거나 0이면 비교하지 않는다. */
 export const performanceChange = (now: number | null, before: number | null): number | null =>
     now === null || !before ? null : Math.round((now - before) / before * 100);
-/** 같은 달끼리의 차이. 둘 중 하나라도 자료가 없으면 null. */
-export const performanceGap = (now: number | null, before: number | null): number | null => now === null || before === null ? null : now - before;
 /** ‘12월’, ‘11–12월’처럼 견주는 기간 */
 export const performanceSpan = (until: number): string => until > 0 ? `${PERFORMANCE_MONTHS[0]}–${PERFORMANCE_MONTHS[until]}월` : `${PERFORMANCE_MONTHS[0]}월`;
 export const performanceChangeText = (change: number | null): string =>

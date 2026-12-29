@@ -235,15 +235,12 @@ test('월별 실적은 올해와 전년도만 같은 달끼리 견주고 자료 
     const monthly = html.slice(html.indexOf('월별 실적</h2>'), html.indexOf('연도별 매출 비교</h2>'));
     assert.ok(!monthly.includes('2025년</'), '2025년은 보여 주지 않는다');
     const text = cell => cell.replace(/<[^>]+>/g, '');
-    const rows = [...monthly.matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].map(m => [...m[1].matchAll(/<td[^>]*>(.*?)<\/td>/gs)].map(c => text(c[1]))).filter(r => r.length);
-    assert.deepEqual(rows.map(r => r[0]), ['11월', '12월이번 달', '1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11–12월 합계', '한 해 합계']);
+    assert.ok(!monthly.includes('<table'), '막대 아래 월별 표는 두지 않는다(2026-12-29 오너 요청)');
+    const months = [...monthly.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(m => text(m[1].slice(m[1].search(/<span[^>]*>\d+월</))));
+    assert.deepEqual(months.map(m => m.match(/^\d+월/)[0]), ['11월', '12월', '1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월']);
     assert.equal([...monthly.matchAll(/aria-current="date"/g)].length, 1, '이번 달만 강조한다');
-    // 칸 순서: 상담·확정 건수·확정 인원·확정 매출마다 [전년도, 올해]
-    assert.deepEqual([rows[0][7], rows[11][7], rows[12][7], rows[13][7]], ['0', '—', '2,000,000', '20,000,000'], 'a real 0 stays 0, a missing month is —');
-    assert.ok(rows[0][8].startsWith('7,654,321') && rows[0][8].includes('▲ 765만'));
-    assert.equal(rows[2][8], '', '아직 오지 않은 달은 비운다');
-    assert.ok(rows[12][8].startsWith('15,308,642'), '합계는 같은 기간끼리 견준다');
-    assert.deepEqual([rows[0][5], rows[0][6], rows[13][5]], ['—', '3', '120'], '월별 인원을 적지 않은 해는 —, 한 해 인원은 저장된 값');
+    // 처음 보이는 지표는 확정 건수다. 달마다 [전년도, 올해]를 글로도 읽는다.
+    assert.deepEqual([months[0], months[2], months[11]], ['11월2026년 3건2027년 2건', '1월2026년 3건', '10월2026년 —'], '아직 오지 않은 달은 올해를 비우고, 자료 없는 달은 —');
     // 순서는 카드 → 출발 준비·예약·문의 칸 → 월별 실적 → 연도별 표(2026-12-24 오너 요청).
     assert.ok(html.indexOf('출발 준비 현황') < html.indexOf('월별 실적</h2>') && html.indexOf('견적 문의</h2>') < html.indexOf('월별 실적</h2>'));
     const yearly = html.slice(html.indexOf('연도별 매출 비교</h2>'));
