@@ -12,7 +12,7 @@ import { EXPERIENCES, NOUN_ORDER, PLACES, SIGHTS } from './places';
  */
 
 export type Region = 'gobi' | 'central' | 'khuvsgul' | 'trekking' | 'golf';
-export interface Shot { photo: string; alt: string; pos?: string }
+export interface Shot { photo: string; alt: string; pos?: string; /** 휴대폰 걱정 카드에서 왼쪽이 다 보이기 시작하는 곳(기본 46%) */ fade?: string }
 export interface CourseDay { name: string; text: string; stay: string; photo: string; pos: string }
 export interface MapStop { label: string; no: number; at: [number, number] }
 export interface HotelCard { label: string; title: string; text: [string, string]; photos: string[] }
@@ -189,7 +189,7 @@ function dayText(d: Day, first: boolean, last: boolean, pickup: boolean): string
 
 // ───────────────────────── 숙소 ─────────────────────────
 
-function staySection(days: Day[], product: TourProduct, own: (test: RegExp) => string[]): CommonTour['stay'] {
+function staySection(days: Day[], product: TourProduct, own: (test: RegExp) => string[], duration: string): CommonTour['stay'] {
     const nights = days.map((d, i) => ({ d, i, kind: d.kind })).filter(n => n.d.stay);
     const luxury = nights.filter(n => n.kind === '고급게르');
     const standard = nights.filter(n => n.kind === '일반게르');
@@ -221,8 +221,10 @@ function staySection(days: Day[], product: TourProduct, own: (test: RegExp) => s
         const name = others[0];
         // 호텔에 묵는 날의 체크인 사진이 섞이지 않게 그 숙소에 묵는 날의 사진만
         const stayPhotos = [...new Set(otherNights.flatMap(n => n.d.items).filter(t => /캠[핑프]|숙소|체크인/.test(t.title)).flatMap(t => (t.images ?? []).filter(Boolean)))];
+        // 1박 2일 테를지 상품은 오너가 보낸 게르 캠프 사진을 쓴다(2026-12-28 오너 요청)
+        const terelj = duration === '1박 2일' && /게르/.test(name) && otherNights[0].d.places.some(p => p.en === 'TERELJ');
         const people = otherNights[0].d.info.accommodation?.match(/(\d)\s*인\s*(\d)\s*실/);
-        return { kind: 'other', title: ['직접 고른', `${name}에서 쉬어요`], text: ['걷고 난 하루의 끝,', '초원 속 숙소에서 편하게 주무세요.'], note: '', other: { name: people ? `${name} · ${people[1]}인 ${people[2]}실` : name, photos: stayPhotos.filter(v => !knownAs(v)).slice(0, 4) }, hotel };
+        return { kind: 'other', title: ['직접 고른', `${name}에서 쉬어요`], text: ['걷고 난 하루의 끝,', '초원 속 숙소에서 편하게 주무세요.'], note: '', other: { name: people ? `${name} · ${people[1]}인 ${people[2]}실` : name, photos: terelj ? ['ger-riverside'] : stayPhotos.filter(v => !knownAs(v)).slice(0, 4) }, hotel };
     }
     return { kind: 'none', title: ['직접 고른', '숙소에서 쉬어요'], text: ['하루의 끝에는 편안한 숙소에서', '푹 쉬어요.'], note: '', other: null, hotel };
 }
@@ -256,7 +258,7 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
     const airportPhotos = new Set(own(/공항|미팅|픽업|샌딩|출국|귀국/));
     const dayPhotos = days.filter((d, i) => !d.airport && !(i === 0 && d.items.some(t => /공항|미팅/.test(t.title)))).flatMap(d => [d.info.heroImage, ...(d.info.galleryImages ?? [])]).filter((v): v is string => !!v && !airportPhotos.has(v));
 
-    const stay = staySection(days, product, own);
+    const stay = staySection(days, product, own, duration);
     const luxury = stay.kind === 'luxury';
     photos.reserve([...COMPARE_PHOTOS, ...NIGHT_PHOTOS, ...(luxury || stay.kind === 'standard' ? GER_PHOTOS : []), ...(stay.other?.photos ?? []), ...(stay.hotel?.photos ?? [])]);
     for (const d of days) for (const x of experiencesOf(d)) if (x.word !== '은하수 헌팅') photos.hold(winter ? x.winter ?? [] : x.photos ?? []);
@@ -378,15 +380,15 @@ export function buildCommonTour(product: TourProduct, groups: DayGroup[]): Commo
         reasons,
         worries: [
             answers({ photo: 'airport-traveler', alt: '공항에서 여행 가방을 끄는 여행자', pos: '50% 62%¦62% 50%' }, '답장이 늦을까 걱정', ['상담부터 여행 당일까지', '직접 맡아요']),
-            answers({ photo: 'meal-pork', alt: '함께 구워 먹는 고기 한 상', pos: '50% 55%¦50% 50%' }, '추가 요금 걱정', [pickup ? '숙소, 식사, 공항 픽업이' : '숙소, 식사, 입장료가', '모두 들어 있어요']),
-            answers({ photo: 'nomad-family', alt: '유목민 게르를 방문한 모습', pos: '50% 62%¦82% 50%' }, '말이 안 통할 걱정', ['한국어 가이드가 처음부터', '끝까지 함께해요']),
+            answers({ photo: 'meal-pork', alt: '함께 구워 먹는 고기 한 상', pos: '50% 55%¦50% 50%' }, '추가 요금 걱정', [pickup ? '숙소, 식사, 공항 픽업을' : '숙소, 식사, 입장료를', '모두 포함했습니다']),
+            answers({ photo: 'sled-wave', alt: '모래썰매를 타며 손을 흔드는 여행자들', pos: '50% 56%¦50% 60%', fade: '22%' }, '말이 안 통할 걱정', ['한국어 가이드가 처음부터', '끝까지 함께해요']),
             luxury ? answers({ photo: 'ger-bathroom', alt: '욕실이 딸린 고급 게르 내부', pos: '80% 62%¦88% 50%' }, '찬물 샤워 걱정', ['고급 게르 안에 온수 샤워와', '양변기가 있어요'])
                 : stay.kind === 'standard' ? answers({ photo: 'ger-washbasin', alt: '캠프의 공용 세면장', pos: '60% 50%' }, '찬물 샤워 걱정', ['캠프 공용 시설에서', '온수 샤워를 할 수 있어요'])
-                    : answers({ photo: 'ger-beds', alt: '햇살이 드는 숙소' }, '숙소가 불편할까 걱정', ['직접 확인한 숙소만', '골라서 묵어요']),
+                    : answers({ photo: 'ger-beds', alt: '햇살이 드는 숙소' }, '숙소가 불편할까 걱정', ['최고의 숙소만', '엄선해서 제공해요']),
         ],
         brand: { lines: winter ? ['겨울 몽골을 가장', '편안하게 가는 법'] : area.brand, shot: brandShot },
         stay,
-        meals: { lead: /식사/.test(included) || !included ? '식사는 투어 일정에 모두 들어 있어요.' : '식사는 일정에 맞춰 준비해요.', feature, items: mealItems },
+        meals: { lead: /식사/.test(included) || !included ? '식사는 투어 일정에 모두 포함되었어요.' : '식사는 일정에 맞춰 준비해요.', feature, items: mealItems },
         course: {
             eyebrow: `${winter ? 'WINTER' : area.en} ROUTE`,
             title: [`${tag},`, nameLine],
