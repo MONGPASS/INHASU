@@ -19,8 +19,8 @@ export const QuoteDetailSample: React.FC = () => {
     }); }, []);
     if (!st || !base) return <AdminLoading label="준비하는 중…" />;
     const open = () => {
-        localStorage.setItem('leaders_quote', JSON.stringify(buildQuote(st, base, { quoteNo: '예시-001', reqProfile: {}, reqSpots: [], spotLib: {} })));
-        window.location.assign('/견적서');
+        sessionStorage.setItem('mw_quote_sample', JSON.stringify(buildQuote(st, base, { quoteNo: '예시-001', reqProfile: {}, reqSpots: [], spotLib: {} })));
+        window.location.assign('/견적서예시');
     };
     return (
         <div className="adm-ui-page qbd-page">
