@@ -236,3 +236,21 @@ test('단체 견적서 명함 사진은 받기 전에도 자리를 차지하고,
     assert.match(html, /<div data-bd-block>\$\{head\(nextNo\(\), "포함 · 불포함 사항"\)\}/);
     assert.match(html, /<div data-bd-block>\$\{head\(nextNo\(\), "결제 조건"\)\}/);
 });
+
+test('세부견적서는 체크한 단체·기업 견적서에만 들어가고, 체크하지 않아도 1인당 비용과 부가세는 남는다', () => {
+    const st = m.emptyQuoteState(BASE);
+    const ctx = { quoteNo: 'Q-1', reqProfile: {}, reqSpots: [], spotLib: {}, now: new Date(2026, 11, 29) };
+    const corp = { ...st, docType: 'corporate', pax: 20, costPerEco: 1200000, costPerFull: 1500000, costVat: 'include', costItems: [{ name: '차량', qty: 2, unit: 100000, note: '' }] };
+    const off = m.buildQuote({ ...corp, costDetail: false }, BASE, ctx);
+    assert.equal('costSheet' in off, false, '체크를 끄면 적어 둔 줄도 고객 견적 문서에 넣지 않는다');
+    assert.equal(off.vat, 'include');
+    assert.deepEqual(off.corpPerPerson, { pax: 20, eco: 1200000, full: 1500000 });
+    assert.equal(m.costDetailOn(m.restoreFromQuote({ ...corp, costDetail: true }, off, BASE).st), false);
+    const on = m.buildQuote({ ...corp, costDetail: true }, BASE, ctx);
+    assert.equal(on.costSheet.items.length, 1);
+    assert.equal('costDetail' in on, false);
+    assert.equal(m.restoreFromQuote(st, on, BASE).st.costDetail, true, '이미 저장된 세부견적서는 체크된 채로 열린다');
+    assert.equal(m.costDetailOn(corp), true, '체크 칸이 생기기 전 초안은 적은 줄이 있으면 켜져 있다');
+    assert.equal(m.costDetailOn({ ...corp, costItems: [] }), false);
+    assert.equal(m.costDetailOn({ ...corp, docType: undefined, costDetail: true }), false);
+});
