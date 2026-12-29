@@ -233,7 +233,7 @@ export const keepMix = (data: QuoteCalcData, mix: UnitMix): QuoteCalcData => ({ 
 /** 규칙표에서 이 항목에 맞는 기준 단가(실속이면 풀패키지·VIP 줄은 뺀다) */
 export function mixRefs(data: QuoteCalcData, { row }: UnitMix, tier: Tier): string[][] {
     const group = row.cat === '숙박' || row.cat === '식사' ? row.cat : '입장·활동';
-    const other = tier === 'economy' ? /\(풀|고급|미니하우스|VIP|사우나|롯지/ : /\(실속\)|일반게르|VIP|사우나|롯지/;
+    const other = tier === 'economy' ? /\(풀|고급|미니하우스|VIP|사우나|롯지/ : /\((실속)[,)]|일반게르|VIP|사우나|롯지/;
     const words = row.name.split(/[\s()]+/).filter((word) => word.length > 1 && !/^\d/.test(word));
     const list = data.rules.refs.filter(([region, cat, name]) => region === row.region && cat === group && !other.test(name));
     const here = row.place === row.region ? list : list.filter(([, , name]) => name.includes(row.place.split(' ')[0]));

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AdminChip, AdminChipGroup, AdminButton, AdminDialog, AdminField, AdminTable, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from '../ui';
 import { NumberInput, comma } from './CalcParts';
 import { UnitMixDialog } from './UnitMixDialog';
-import { TIERS, changeUnit, unitMixes, unitRows, type QuoteCalcData, type UnitPrice, type UnitRow } from './quoteCalc';
+import { TIERS, changeUnit, unitMixes, unitRows, type QuoteCalcData, type Tier, type UnitPrice, type UnitRow } from './quoteCalc';
 
 const REGIONS = ['울란바타르', '테를지', '중앙몽골', '남고비', '홉스골'];
 const GROUPS: Array<{ label: string; cats: string[] }> = [{ label: '숙박', cats: ['숙박'] }, { label: '식사', cats: ['식사'] }, { label: '입장·활동', cats: ['입장', '활동', '이동'] }];
@@ -11,9 +11,9 @@ const GROUPS: Array<{ label: string; cats: string[] }> = [{ label: '숙박', cat
 export const CalcUnits: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCalcData, message: string) => void; onSave: (data: QuoteCalcData) => Promise<boolean>; saving: boolean }> = ({ data, onChange, onSave, saving }) => {
     const [region, setRegion] = useState(REGIONS[1]);
     const [edit, setEdit] = useState<{ row: UnitRow; price: UnitPrice; to: number } | null>(null);
-    const [mixing, setMixing] = useState(false);
+    const [mixing, setMixing] = useState<Tier | null>(null);
     const rows = useMemo(() => unitRows(data), [data]);
-    const mixes = useMemo(() => unitMixes(data, 'economy'), [data]);
+    const mixes = useMemo(() => TIERS.map((t) => ({ ...t, count: unitMixes(data, t.id).length })).filter((t) => t.count), [data]);
     const regions = REGIONS.map((value) => ({ value, label: value, count: rows.filter((row) => row.region === value).length }));
     const chips = (row: UnitRow, tier: UnitPrice['tier']) => {
         const prices = row.prices.filter((price) => price.tier === tier);
@@ -21,10 +21,10 @@ export const CalcUnits: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
     };
     return (
         <>
-            {mixes.length > 0 && <section className="qc-card qc-mixbar">
-                <p><b>실속 단가가 상품마다 다른 항목이 {mixes.length}개 있어요</b><span>같은 곳, 같은 항목이에요. 하나씩 보면서 맞는 단가를 고르면 모든 상품에 한 번에 맞춰져요.</span></p>
-                <AdminButton variant="primary" onClick={() => setMixing(true)}>하나씩 바로잡기</AdminButton>
-            </section>}
+            {mixes.map((mix) => <section key={mix.id} className="qc-card qc-mixbar">
+                <p><b>{mix.label} 단가가 상품마다 다른 항목이 {mix.count}개 있어요</b><span>같은 곳, 같은 항목이에요. 하나씩 보면서 맞는 단가를 고르면 모든 상품에 한 번에 맞춰져요.</span></p>
+                <AdminButton variant="primary" onClick={() => setMixing(mix.id)}>하나씩 바로잡기</AdminButton>
+            </section>)}
             <AdminChipGroup label="지역" items={regions} value={region} onChange={setRegion} />
             {GROUPS.map((group) => {
                 const list = rows.filter((row) => row.region === region && group.cats.includes(row.cat)).sort((a, b) => a.place.localeCompare(b.place, 'ko') || a.name.localeCompare(b.name, 'ko'));
@@ -43,7 +43,7 @@ export const CalcUnits: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                     </section>
                 );
             })}
-            {mixing && <UnitMixDialog data={data} tier="economy" saving={saving} onSave={onSave} onClose={() => setMixing(false)} />}
+            {mixing && <UnitMixDialog data={data} tier={mixing} saving={saving} onSave={onSave} onClose={() => setMixing(null)} />}
             <AdminDialog open={!!edit} onClose={() => setEdit(null)} size="sm" title="단가 한 번에 바꾸기" submitLabel="바꾸기" submitDisabled={!edit || edit.to === edit.price.unit}
                 onSubmit={() => { if (!edit) return; onChange(changeUnit(data, edit.row, edit.price.tier, edit.price.unit, edit.to), `${edit.row.name} 단가를 상품 ${edit.price.products.length}개에서 바꿨어요.`); setEdit(null); }}>
                 {edit && <>
