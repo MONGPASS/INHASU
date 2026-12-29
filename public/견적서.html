@@ -793,7 +793,7 @@ const pgBreakdown = (() => {
   <div style="color:#8A9895; font-size:10.5px; margin-top:6px;">1인 요금 = 1인 예약금 + 1인 잔금. 최종 인원이 바뀌면 해당 인원의 요금으로 다시 계산합니다.${vatNote}</div>` : ""}
 `;
   return `
-<div class="page" data-breakdown ${cs ? "data-bd-detail " : ""}data-bd-title="${title}" data-bd-eyebrow="${eyebrow}" style="padding:40px 52px;">
+<div class="page" data-breakdown data-bd-title="${title}" data-bd-eyebrow="${eyebrow}" style="padding:40px 52px;">
   <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:24px;">
     <div>
       <div class="eyebrow">${eyebrow}</div>
@@ -1036,7 +1036,6 @@ const renumberPages = () => document.querySelectorAll("#root .page .pfoot > span
 renumberPages(); // 폰트 로드 전 임시 번호
 /* 일정이 길어 한 장을 넘치면 자동으로 다음 장으로 분할. 웹폰트 로드 후 측정해야 행 높이가 정확 */
 /* 단체·기업 세부내역서: 추가 및 할인 사항이 있으면 늘 다음 장 맨 위에 둔다(오너 지정 2026-12-18).
-   세부견적서를 넣지 않은 견적서는 첫 장이 거의 비므로 이어서 둔다(2026-12-29).
    그 밖에는 한 장을 넘칠 때만 다음 장으로 넘긴다. 포함·불포함 ~ 명함은 한 장에 들어가면 함께 옮기고,
    그래도 넘치면 구역(포함·불포함 / 결제 조건 / 명함)마다 통째로 다음 장에 두며, 한 장보다 긴 표만 줄 단위로 나눈다.
    높이는 휴대폰 축소(transform)에 영향받지 않는 offset 값으로 재고, 명함 사진은 받기 전에도 자리가 잡히도록 img에 크기를 적는다 */
@@ -1100,11 +1099,9 @@ const splitBreakdown = () => {
   rest.remove();
   blocks.forEach(b => b.remove());
   blocks.forEach(b => place(b, b.hasAttribute("data-bd-split")));
-  const optsNext = opts && first.hasAttribute("data-bd-detail");
-  if (optsNext) newPage();
-  if (opts) place(opts);
+  if (opts) { newPage(); place(opts); }
   put(rest);
-  if (bottom(rest) > limit(page) && !optsNext) { newPage(); put(rest); }
+  if (bottom(rest) > limit(page) && !opts) { newPage(); put(rest); }
   if (bottom(rest) > limit(page)) {
     const parts = Array.from(rest.children);
     rest.remove();
