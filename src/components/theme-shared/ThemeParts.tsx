@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { KAKAO_CHANNEL_CHAT_URL } from '../../constants/company';
@@ -37,7 +37,7 @@ export const LineIcon = ({ d, size = 20, stroke = 2.6 }: { d: string; size?: num
 const PREV = 'M15 5l-7 7 7 7';
 const NEXT = 'M9 5l7 7-7 7';
 
-const Lines = ({ lines }: { lines: [string, string?] }) => <>{lines[0]}{lines[1] !== undefined && <><br />{lines[1]}</>}</>;
+const Lines = ({ lines }: { lines: (string | undefined)[] }) => <>{lines.map((line, i) => line !== undefined && <Fragment key={i}>{i > 0 && <br />}{line}</Fragment>)}</>;
 
 /** 첫 화면 사진 줄: 네 장이 돌아가고, 끝에 첫 장을 한 번 더 두어 이어 보이게 한다. */
 export function HeroStrip({ slides: photos, compact }: { slides: ThemePhoto[]; compact: boolean }) {
