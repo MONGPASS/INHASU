@@ -81,7 +81,8 @@ test('관리자 계정으로 넣은 요청은 빼고, 계정 연결 표가 없�
     assert.equal((await readQuoteFeed(fresh.db, NOW)).items.length, 1);
 });
 
-test('공개 응답에는 다섯 칸만 있고 고객 정보·번호·정확한 날짜와 인원이 없다', async () => {
+test('공개 응답에는 다섯 칸만 있고 고객 정보·번호·정확한 날짜와 인원이 없다', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: NOW }); // 실제 날짜로 재면 합성 요청이 14일을 넘기는 날부터 빠진다
     const { db, add } = makeDb();
     add({}); add(sent); add({ ...sent, decision: { status: 'accepted', by: '비밀이름' } });
     add({ destination: '비밀교회 선교 여행', adult: 23, child: 0 });
