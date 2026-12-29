@@ -16,7 +16,7 @@ const gapText = (gap: number, metric: PerformanceMetric) =>
 
 function Gap({ now, before, metric }: { now: number | null; before: number | null; metric: PerformanceMetric }) {
     const gap = performanceGap(now, before);
-    return gap === null ? null : <span className={gap > 0 ? styles.up : styles.gap}><span className={styles.srOnly}>전년도보다 </span>{gapText(gap, metric)}</span>;
+    return gap === null ? null : <span className={`${gap > 0 ? styles.up : styles.gap} ${metric === 'sales' ? styles.money : ''}`}><span className={styles.srOnly}>전년도보다 </span>{gapText(gap, metric)}</span>;
 }
 
 function Bar({ value, max, metric, now }: { value: number | null; max: number; metric: PerformanceMetric; now?: boolean }) {
@@ -57,7 +57,7 @@ export function MonthlyPerformance({ data }: { data: AdminPerformanceData }) {
                 {metric === 'sales' && <span>단위: 만원</span>}
             </p>
         </div>
-        <ol className={styles.chart} aria-hidden="true">
+        <ol className={`${styles.chart} ${metric === 'sales' ? styles.wide : ''}`} aria-hidden="true">
             {PERFORMANCE_MONTHS.map((month, i) => <li key={month} className={i === thisMonth ? styles.nowMonth : undefined}>
                 <span className={styles.plot}><Bar value={at(last, metric, i)} max={max} metric={metric} /><Bar value={at(year, metric, i)} max={max} metric={metric} now /></span>
                 <span className={styles.month}>{month}월</span>
@@ -67,7 +67,7 @@ export function MonthlyPerformance({ data }: { data: AdminPerformanceData }) {
             <AdminThead>
                 <AdminTr>
                     <AdminTh rowSpan={2}>월</AdminTh>
-                    {METRICS.map(m => <AdminTh key={m.key} colSpan={2} align="right" className={only(m.key, styles.first)}>{m.label}{m.key === 'sales' && ' (원)'}</AdminTh>)}
+                    {METRICS.map(m => <AdminTh key={m.key} colSpan={2} align="center" className={only(m.key, styles.first)}>{m.label}{m.key === 'sales' && ' (원)'}</AdminTh>)}
                 </AdminTr>
                 <AdminTr>
                     {METRICS.map(m => <React.Fragment key={m.key}>

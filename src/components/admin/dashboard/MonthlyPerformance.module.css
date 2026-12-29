@@ -36,6 +36,7 @@
 .name span { margin-left: var(--adm-space-1-5); font-size: var(--adm-fs-caption); color: var(--adm-accent-strong); }
 .value b { font-size: var(--adm-fs-body); color: var(--adm-ink); }
 .value > span { display: inline-block; min-width: 4em; margin-left: var(--adm-space-1-5); font-size: var(--adm-fs-caption); }
+.value .money { min-width: 6em; }
 .table .current td { background: var(--adm-accent-soft); }
 .table .sum td { background: var(--adm-sunken); font-weight: var(--adm-fw-bold); color: var(--adm-ink); }
 
@@ -45,6 +46,6 @@
   .summary .legend { margin-left: 0; }
   .chart { padding: 0; }
   .plot { padding: 0 var(--adm-space-0-5); }
-  .bar b { display: none; }
+  .wide b { display: none; }
   .table .other { display: none; }
 }
