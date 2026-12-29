@@ -347,6 +347,26 @@ test('시트 보기: 숙박 행을 저장한 적 없는 예약도 계약 일정�
     h.unmount();
 });
 
+test('시트 보기: 숙소를 배정하기 전에도 등급·1실 인원·방수를 정해 저장한다', async () => {
+    const quote = bookingFixture('quote_booking');
+    quote.assignment.accommodations = [{ day: 1, date: '2026-11-01', accommodation: {} }];
+    const h = mount({ items: [quote] });
+    await h.settle();
+    const cells = () => plain([text(boardField(h, '견적 고객 1박 등급')), text(boardField(h, '견적 고객 1박 1실 인원')), boardField(h, '견적 고객 1박 방수').props.value]);
+    assert.deepEqual(cells(), ['미정', '미정', null]);
+    boardPick(h, '견적 고객 1박 등급', '일반 게르');
+    assert.deepEqual(cells(), ['일반 게르', '4인1실', 1], '등급을 고르면 나머지는 기준대로 보인다');
+    boardPick(h, '견적 고객 1박 1실 인원', '1인1실');
+    assert.deepEqual(cells(), ['일반 게르', '1인1실', 2]);
+    boardField(h, '견적 고객 1박 방수').props.onChange(3); h.render();
+    boardButton(h, '모두 저장').props.onClick(); await h.settle(); await h.settle();
+    const { accommodation } = h.requests.filter(r => r.options.method === 'PATCH').at(-1).body.assignment.accommodations[0];
+    assert.deepEqual(plain([accommodation.name || '', accommodation.type, accommodation.occupancy, accommodation.roomCount]), ['', '일반 게르', '1 хүн/өрөө', 3]);
+    await h.reload();
+    assert.deepEqual(cells(), ['일반 게르', '1인1실', 3], '다시 열어도 정한 값 그대로다');
+    h.unmount();
+});
+
 test('시트 보기: 숙소를 고르면 지역을 함께 넣고, 숙박 추가는 마지막 숙박 다음 날로 만들며 추가한 숙박만 지울 수 있다', async () => {
     const h = mount({ items: [bookingFixture('product')] });
     await h.settle();

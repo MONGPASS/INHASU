@@ -101,7 +101,7 @@ export function ReasonSection({ k, reasons, worries, stayWord }: { k: Kit; reaso
         <div style={s('margin-top:28px¦16px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr))¦minmax(0,1fr); gap:18px¦11px')}>
             {worries.map((w, i) => (
                 <div key={i} data-mo="rise" data-d={!m && i % 2 ? 140 : 0} style={s('position:relative; height:399px¦118px; border-radius:22px¦16px; overflow:hidden; background:#fff; box-shadow:0 6px 22px rgba(17,19,21,.08)¦0 3px 14px rgba(17,19,21,.08)')}>
-                    <div style={s('position:absolute; left:0¦∅; right:0; bottom:0; height:232px¦∅; -webkit-mask-image:linear-gradient(transparent,#000 36%)¦linear-gradient(90deg,transparent,#000 46%); mask-image:linear-gradient(transparent,#000 36%)¦linear-gradient(90deg,transparent,#000 46%); top:∅¦0; width:∅¦190px')}>
+                    <div style={s(`position:absolute; left:0¦∅; right:0; bottom:0; height:232px¦∅; -webkit-mask-image:linear-gradient(transparent,#000 36%)¦linear-gradient(90deg,transparent,#000 ${w.shot.fade ?? '46%'}); mask-image:linear-gradient(transparent,#000 36%)¦linear-gradient(90deg,transparent,#000 ${w.shot.fade ?? '46%'}); top:∅¦0; width:∅¦190px`)}>
                         <Pic w="371¦190" h="232¦118" n={w.shot.photo} alt={w.shot.alt} style={s(`display:block; width:100%; height:100%; object-fit:cover; object-position:${w.shot.pos ?? '50% 50%'}`)} />
                     </div>
                     <svg width={m ? '50' : '92'} height={m ? '50' : '92'} viewBox="0 0 100 100" style={s('position:absolute; right:0; top:0; z-index:2')}>
@@ -136,9 +136,9 @@ export function BrandSection({ k, brand }: { k: Kit; brand: CommonTour['brand'] 
             </h2>
             <p style={s('margin:28px 0 0¦16px 0 0; font-size:28px¦16.5px; line-height:1.6; letter-spacing:-0.03em; color:#111315')}>
                 <b>{`${yearsInBusiness(new Date())}년차,`}</b>
-                {' 몽골만 다녀온 현지 여행사'}
+                {' 몽골 은하수만 전문으로 하는 현지 여행사'}
                 <br />
-                <b>몽골리아 은하수가 직접 안내해요</b>
+                <b>몽골리아 은하수가 답입니다</b>
             </p>
         </div>
         <div style={s('margin-top:64px¦36px')}>
@@ -155,7 +155,7 @@ export function WorrySection({ k }: { k: Kit }) {
     <section style={s('position:relative; overflow:hidden; background:linear-gradient(#DDF3ED,#F0FAF7 78%,#fff); padding:130px 50px 80px¦72px 22px 44px')}>
         <div data-mo="rise" style={s('text-align:center')}>
             <h2 style={s('margin:0; font-size:58px¦31px; line-height:1.36; letter-spacing:-0.035em; color:#111315; font-weight:800')}>
-                <span style={s('font-weight:400')}>몽골 여행, 이런 걱정</span>
+                <span style={s('font-weight:400')}>몽골 여행 걱정되시나요?</span>
                 <br />
                 은하수가 먼저 답할게요
             </h2>
