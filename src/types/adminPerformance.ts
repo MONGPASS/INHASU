@@ -1,5 +1,5 @@
 /** 한 달의 실적. null은 ‘자료 없음’이며 0건과 다르다. */
-export interface PerformanceMonth { inquiries: number | null; bookings: number | null; sales: number | null }
+export interface PerformanceMonth { inquiries: number | null; bookings: number | null; people: number | null; sales: number | null }
 export interface PerformanceYear {
     /** 사업연도(전년 11월 ~ 그해 10월) */
     year: number;
@@ -14,6 +14,8 @@ export interface PerformanceRecord {
     people: number | null;
     inquiries: (number | null)[];
     bookings: (number | null)[];
+    /** 월별 확정 인원수. 이 칸이 생기기 전(2026-12-29)에 저장한 해에는 없다. */
+    travelers?: (number | null)[];
     sales: (number | null)[];
 }
 export interface AdminPerformanceData {

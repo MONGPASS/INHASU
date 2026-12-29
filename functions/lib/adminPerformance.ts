@@ -23,7 +23,7 @@ const customerKey = (name: string, id: string) => {
     const key = name.normalize('NFC').replace(/\([^)]*\)/g, '').replace(/\s+|님$/g, '').toLowerCase();
     return !key || key === '여행고객' ? `#${id}` : key;
 };
-const emptyMonths = (): PerformanceMonth[] => Array.from({ length: 12 }, () => ({ inquiries: 0, bookings: 0, sales: 0 }));
+const emptyMonths = (): PerformanceMonth[] => Array.from({ length: 12 }, () => ({ inquiries: 0, bookings: 0, people: 0, sales: 0 }));
 
 async function readRecords(DB: any): Promise<{ records: Record<string, PerformanceRecord>; version: string }> {
     let row: any = null;
@@ -59,6 +59,8 @@ export async function readAdminPerformance(DB: any, now = new Date()): Promise<A
         const year = yearOf(at.year), month = year.months[at.month];
         month.bookings! += 1;
         month.sales = month.sales === null || total === null ? null : month.sales + total;
+        // 인원을 모르는 확정 예약이 있는 달은 적게 적지 않고 비운다.
+        month.people = month.people === null || count <= 0 ? null : month.people + count;
         year.people += count;
     };
 
@@ -98,12 +100,12 @@ export async function readAdminPerformance(DB: any, now = new Date()): Promise<A
     for (let year = FIRST_YEAR; year <= current.year; year++) {
         const saved = records[year];
         if (saved?.bookings.some(v => v !== null) || (saved && year < FIRST_LIVE_YEAR)) {
-            years.push({ year, people: saved.people, source: 'stored', months: saved.inquiries.map((inquiries, i) => ({ inquiries, bookings: saved.bookings[i], sales: saved.sales[i] })) });
+            years.push({ year, people: saved.people, source: 'stored', months: saved.inquiries.map((inquiries, i) => ({ inquiries, bookings: saved.bookings[i], people: saved.travelers?.[i] ?? null, sales: saved.sales[i] })) });
         } else if (year >= FIRST_LIVE_YEAR) {
             const { months, people: total } = yearOf(year);
             years.push({ year, people: total, source: 'live', months: months.map((m, i) => year === current.year && i > current.month
-                ? { inquiries: null, bookings: null, sales: null } : { ...m, inquiries: m.inquiries! + (saved?.inquiries[i] ?? 0) }) });
-        } else years.push({ year, people: null, source: 'none', months: Array.from({ length: 12 }, () => ({ inquiries: null, bookings: null, sales: null })) });
+                ? { inquiries: null, bookings: null, people: null, sales: null } : { ...m, inquiries: m.inquiries! + (saved?.inquiries[i] ?? 0) }) });
+        } else years.push({ year, people: null, source: 'none', months: Array.from({ length: 12 }, () => ({ inquiries: null, bookings: null, people: null, sales: null })) });
     }
     return { today, currentYear: current.year, years, pending: [...waiting].filter(key => !booked.has(key)).length, records, version, skipped };
 }
@@ -113,8 +115,8 @@ export async function saveAdminPerformance(DB: any, year: number, record: Perfor
     await DB.prepare('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT, updated_at TEXT)').run();
     const current = await readRecords(DB);
     if (current.version !== version) return false;
-    const { people, inquiries, bookings, sales } = record;
-    const value = JSON.stringify({ ...current.records, [year]: { people, inquiries, bookings, sales } });
+    const { people, inquiries, bookings, travelers, sales } = record;
+    const value = JSON.stringify({ ...current.records, [year]: { people, inquiries, bookings, travelers, sales } });
     const result = await DB.prepare(`INSERT INTO kv (k, v, updated_at) VALUES (?, ?, ?)
         ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_at = excluded.updated_at WHERE kv.updated_at = ?`)
         .bind(PERFORMANCE_KEY, value, now.toISOString(), version).run();

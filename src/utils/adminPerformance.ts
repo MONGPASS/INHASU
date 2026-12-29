@@ -28,6 +28,8 @@ export function performanceSum(year: PerformanceYear | undefined, metric: Perfor
 /** 전년 대비 %. 전년이 없거나 0이면 비교하지 않는다. */
 export const performanceChange = (now: number | null, before: number | null): number | null =>
     now === null || !before ? null : Math.round((now - before) / before * 100);
+/** ‘12월’, ‘11–12월’처럼 견주는 기간 */
+export const performanceSpan = (until: number): string => until > 0 ? `${PERFORMANCE_MONTHS[0]}–${PERFORMANCE_MONTHS[until]}월` : `${PERFORMANCE_MONTHS[0]}월`;
 export const performanceChangeText = (change: number | null): string =>
     change === null ? '—' : change > 0 ? `▲ ${change}%` : change < 0 ? `▼ ${-change}%` : '0%';
 
@@ -45,5 +47,6 @@ export const formatPerformanceRow = (values: (number | null)[] | undefined): str
 const count = (v: unknown): v is number | null => v === null || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0);
 const row = (v: unknown): v is (number | null)[] => Array.isArray(v) && v.length === 12 && v.every(count);
 export function validPerformanceRecord(value: any): value is PerformanceRecord {
-    return !!value && typeof value === 'object' && count(value.people) && row(value.inquiries) && row(value.bookings) && row(value.sales);
+    return !!value && typeof value === 'object' && count(value.people) && row(value.inquiries) && row(value.bookings) && row(value.sales)
+        && (value.travelers === undefined || row(value.travelers));
 }

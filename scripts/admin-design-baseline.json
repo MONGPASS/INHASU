@@ -350,6 +350,15 @@
   "hex": 0,
   "nativeDialog": 0
  },
+ "src/components/admin/dashboard/MonthlyPerformance.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
  "src/components/admin/dashboard/PerformanceDialog.tsx": {
   "rawButton": 0,
   "rawField": 0,
@@ -360,6 +369,15 @@
   "nativeDialog": 0
  },
  "src/components/admin/dashboard/PerformancePanel.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/dashboard/SiteTraffic.tsx": {
   "rawButton": 0,
   "rawField": 0,
   "rawTable": 0,
@@ -1009,7 +1027,17 @@
   "important": 0,
   "rawPx": 0
  },
+ "src/components/admin/dashboard/MonthlyPerformance.module.css": {
+  "hex": 0,
+  "important": 0,
+  "rawPx": 0
+ },
  "src/components/admin/dashboard/PerformancePanel.module.css": {
+  "hex": 0,
+  "important": 0,
+  "rawPx": 0
+ },
+ "src/components/admin/dashboard/SiteTraffic.module.css": {
   "hex": 0,
   "important": 0,
   "rawPx": 0
