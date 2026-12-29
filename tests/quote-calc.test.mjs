@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc } from '../src/components/admin/quoteCalc/quoteCalc.ts';
+import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/quoteCalcStore.ts';
+
+// 숫자는 모두 지어낸 값이다(실제 원가를 적지 말 것 — 공개 저장소).
+const cell = (unit, amt) => ({ unit, base: unit, amt });
+const make = () => ({
+    version: 1,
+    rules: { rate: 2, deposit: 50000, round: 'near', soloMax: 3, farDriver: true, margins: [{ id: 'a', label: '가', rate: 0.1 }], bands: [], fuel: { routes: [], rows: [] }, special: [], rooms: [], floor: '', refs: [] },
+    sheets: { s: { title: '시험', source: '시험', days: 1, lines: [
+        { d: 1, place: '갑', region: '테를지', cat: '숙박', name: '방', economy: cell(100000, [100000, 200000, 200000, 300000, 300000]), full: cell(200000, [200000, 400000, 400000, 600000, 600000]) },
+        { d: 1, place: '갑', region: '테를지', cat: '식사', name: '밥', economy: cell(10000, [30000, 40000, 60000, 70000, 80000]), full: null },
+    ], ops: { solo: [{ name: '겸', unit: 500000, base: 500000, total: 500000 }], pair: [{ name: '따로', unit: 900000, base: 900000, total: 900000 }] } } },
+    products: { 가까운: { sheet: 's', margin: 'a' }, 먼: { sheet: 's', margin: 'a', far: true }, 승인: { sheet: 's', margin: 'a', fullOnly: true, fixed: { full: [990000, null, null, null, null] } }, 빈: { sheet: null, margin: 'a' } },
+});
+const course = (balances) => ({ nights: '1박 2일', price: { deposit: 100000, balances, options: [{ label: '추가' }] } });
+
+test('A+B+마진 → 환율 → 인원 → 만원 단위로 계산하고, 인원에 따라 운영비 구간이 바뀐다', () => {
+    const data = make(), steps = priceSteps(data, '가까운', 'economy');
+    assert.ok(validQuoteCalc(data));
+    assert.equal(steps[0].travel, 130000);
+    assert.equal(steps[0].ops, 500000);
+    assert.equal(Math.round(steps[0].each), 173250);
+    assert.equal(steps[0].price, 170000);
+    assert.equal(steps[2].ops, 900000, '4인부터 따로');
+    assert.equal(priceSteps(data, '먼', 'economy')[0].ops, 900000, '먼 곳은 2인부터 따로');
+    assert.equal(priceSteps(setRules(data, { farDriver: false }), '먼', 'economy')[0].ops, 500000);
+    assert.equal(priceSteps(setRules(data, { soloMax: 4 }), '가까운', 'economy')[2].ops, 500000);
+    assert.equal(priceSteps(setRules(data, { round: 'up' }), '가까운', 'economy')[0].price, 180000);
+    assert.equal(priceSteps(setProduct(data, '가까운', { marginRate: 0 }), '가까운', 'economy')[0].margin, 0);
+});
+
+test('승인가는 계산보다 먼저, 풀패키지 전용은 실속을 계산하지 않고, 원가가 없으면 비운다', () => {
+    const data = make();
+    assert.equal(newPrices(data, '승인', 'full')[0], 990000);
+    assert.notEqual(newPrices(data, '승인', 'full')[1], null);
+    assert.deepEqual(newPrices(data, '승인', 'economy'), [null, null, null, null, null]);
+    assert.deepEqual(newPrices(data, '빈', 'full'), [null, null, null, null, null]);
+});
+
+test('단가를 한 번에 바꾸면 시트의 인원 배수대로 금액이 바뀌고 원본은 그대로다', () => {
+    const data = make(), row = unitRows(data).find((r) => r.name === '방');
+    assert.equal(row.prices.find((p) => p.tier === 'economy').products.length, 3);
+    const next = changeUnit(data, row, 'economy', 100000, 150000);
+    assert.equal(priceSteps(next, '가까운', 'economy')[1].parts[0].amount, 300000);
+    assert.equal(data.sheets.s.lines[0].economy.unit, 100000);
+});
+
+test('코스에는 예약금을 지키고 잔금만 넣으며, 비운 칸과 다른 인원 줄은 그대로 둔다', () => {
+    const before = course([{ pax: 2, economy: 100000, full: 200000, memo: 'x' }, { pax: 8, economy: 1, full: 2 }]);
+    const after = applyPrices(before, [300000, null, null, null, null], [null, null, 500000, null, null]);
+    assert.deepEqual(after.price.balances, [{ pax: 2, economy: 200000, full: 200000, memo: 'x' }, { pax: 4, economy: 0, full: 400000 }, { pax: 8, economy: 1, full: 2 }]);
+    assert.equal(after.base, 300000);
+    assert.equal(after.price.options.length, 1);
+    assert.equal(before.price.balances[0].economy, 100000);
+    assert.deepEqual(coursePrices(after, 'full'), [300000, null, 500000, null, null]);
+});
+
+test('상태와 확인할 것: 승인가와 다른 지금 금액, 원가 없는 상품을 알려 준다', () => {
+    const data = make(), rows = calcRows(data, { 승인: course([{ pax: 2, economy: 0, full: 100000 }]), 빈: course([]), 모름: course([]) });
+    assert.deepEqual(rows.map((r) => r.state), ['changed', 'nocost', 'missing']);
+    const ids = calcChecks(data, rows).map((c) => c.id);
+    assert.ok(ids.includes('fixed') && ids.includes('nocost'));
+});
+
+test('형식이 잘못된 자료는 거절한다', () => {
+    for (const break_ of [(d) => { d.rules.rate = 0; }, (d) => { d.products.가까운.sheet = '없음'; }, (d) => { d.sheets.s.lines[0].economy.amt = ['1']; }, (d) => { d.version = 2; }]) {
+        const data = make(); break_(data); assert.equal(validQuoteCalc(data), false);
+    }
+});
+
+test('저장은 읽은 뒤 바뀌지 않았을 때만 되고, 원가 자료는 관리자 주소에만 있다', async (t) => {
+    const raw = new DatabaseSync(':memory:'); t.after(() => raw.close());
+    const DB = { prepare: (sql) => { const s = (args) => ({ bind: (...v) => s(v), first: async () => raw.prepare(sql).get(...args) ?? null, run: async () => ({ meta: raw.prepare(sql).run(...args) }) }); return s([]); } };
+    assert.deepEqual(await readQuoteCalc(DB), { data: null, version: '' });
+    const v1 = await saveQuoteCalc(DB, make(), '', new Date(1000));
+    assert.ok(v1);
+    assert.equal(await saveQuoteCalc(DB, make(), '', new Date(2000)), null, '먼저 저장된 것을 덮지 않는다');
+    assert.ok(await saveQuoteCalc(DB, make(), v1, new Date(3000)));
+    assert.equal(await saveQuoteCalc(DB, make(), v1, new Date(4000)), null);
+    const open = readFileSync('functions/api/data/[key].js', 'utf8').match(/const ALLOWED = \[[^\]]*\]/)[0];
+    assert.ok(!open.includes(QUOTE_CALC_KEY));
+    assert.match(readFileSync('functions/api/admin-quote-calc.ts', 'utf8'), /app\.use\('\*', requireAdmin/);
+    assert.match(readFileSync('functions/api/[[route]].ts', 'utf8'), /app\.route\('\/admin\/quote-calc'/);
+    const app = readFileSync('src/App.tsx', 'utf8');
+    assert.ok(app.includes('path="/admin/quote-desk/calc" element={<AdminGuard>') && app.indexOf('quote-desk/calc') < app.indexOf('quote-desk/:tool'));
+});
+
+test('한 사람 몫만 적힌 숙박을 찾아 인원수를 곱한다', () => {
+    const { sheets: { s } } = make();
+    assert.equal(isOnePersonOnly(s.lines[0], 'economy'), false);
+    s.lines[0].economy.amt = [100000, 100000, 100000, 100000, 100000];
+    assert.equal(isOnePersonOnly(s.lines[0], 'economy'), true);
+    assert.deepEqual(multiplyByPax(s, 0, 'economy').lines[0].economy.amt, [200000, 300000, 400000, 500000, 600000]);
+});

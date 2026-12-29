@@ -1,0 +1,66 @@
+import React from 'react';
+import { AdminSegmented, AdminSwitch, AdminTable, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from '../ui';
+import { NumberInput, comma } from './CalcParts';
+import { PAX, TIERS, man, setRules, type CalcRules as Rules, type MarginRule, type QuoteCalcData } from './quoteCalc';
+
+const Section: React.FC<{ title: string; description?: string; wide?: boolean; children: React.ReactNode }> = ({ title, description, wide, children }) => (
+    <section className={`qc-card qc-pad${wide ? ' is-wide' : ''}`}><h3 className="qc-h3 is-bare">{title}{description && <small>{description}</small>}</h3>{children}</section>
+);
+const pct = (value: number) => Math.round(value * 1000) / 10;
+const SCALE = 0.35;
+
+/** 계산 규칙 — 위는 계산에 바로 쓰는 값, 아래는 원가를 적을 때 보는 기준표 */
+export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCalcData) => void }> = ({ data, onChange }) => {
+    const { rules } = data;
+    const set = (patch: Partial<Rules>) => onChange(setRules(data, patch));
+    const setMargin = (id: string, patch: Partial<MarginRule>) => set({ margins: rules.margins.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
+    const used = (id: string) => Object.values(data.products).filter((p) => p.margin === id).length;
+    const fixed = Object.entries(data.products).flatMap(([name, p]) => TIERS.filter((t) => p.fixed?.[t.id]).map((t) => ({ name, tier: t.label, prices: p.fixed![t.id]! })));
+    return (
+        <div className="qc-rules">
+            <Section title="계산 순서" wide>
+                <ol className="qc-order">
+                    {[['여행 원가', '숙박, 식사, 입장, 체험, 픽업'], ['운영비 더하기', '가이드, 기사, 유류비, 생수'], ['마진 더하기', '원가 전체 × 마진율'], [`환율 ${rules.rate}로 나누기`, '투그릭을 원으로'], ['인원으로 나누기', '1인 금액'], [`만원 단위 ${rules.round === 'up' ? '올림' : '반올림'}`, `예약금 ${man(rules.deposit)}만원, 나머지는 잔금`]]
+                        .map(([title, text], i) => <li key={title}><i>{i + 1}</i><b>{title}</b><span>{text}</span></li>)}
+                </ol>
+            </Section>
+            <Section title="기본값" description="바꾸면 모든 상품이 다시 계산돼요">
+                <dl className="qc-basic">
+                    <div><dt>환율<small>1원에 몇 투그릭</small></dt><dd><NumberInput label="환율" value={rules.rate} unit="₮" decimal min={0.1} max={99} onCommit={(rate) => set({ rate })} /></dd></div>
+                    <div><dt>예약금<small>1인, 부가세 포함</small></dt><dd><NumberInput label="예약금" value={rules.deposit} unit="원" onCommit={(deposit) => set({ deposit })} /></dd></div>
+                    <div><dt>만원 단위</dt><dd><AdminSegmented label="만원 단위 정리" items={[{ value: 'near', label: '반올림' }, { value: 'up', label: '올림' }]} value={rules.round} onChange={(round) => set({ round })} /></dd></div>
+                    <div><dt>가이드 겸 기사<small>한 명이 함께 맡는 인원</small></dt><dd><AdminSegmented label="가이드 겸 기사 인원" items={[{ value: '3', label: '2~3인' }, { value: '4', label: '2~4인' }]} value={String(rules.soloMax)} onChange={(value) => set({ soloMax: Number(value) })} /></dd></div>
+                    <div><dt>고비·홉스골은 기사 따로<small>2인부터 가이드와 기사가 따로 가요</small></dt><dd><AdminSwitch aria-label="고비·홉스골은 기사 따로" checked={rules.farDriver} onChange={(farDriver) => set({ farDriver })} /></dd></div>
+                </dl>
+            </Section>
+            <Section title="마진율" description="옅은 막대는 규칙에 적힌 범위예요">
+                <ul className="qc-margins">
+                    {rules.margins.map((m) => <li key={m.id}>
+                        <span><b>{m.label}</b><small>{[m.note, used(m.id) ? `상품 ${used(m.id)}개` : ''].filter(Boolean).join(' · ')}</small></span>
+                        <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect className="qc-track" width="100" height="8" rx="1" />{m.high && <rect className="qc-range" width={m.high / SCALE * 100} height="8" rx="1" />}<rect className="qc-value" width={Math.min(100, m.rate / SCALE * 100)} height="8" rx="1" /></svg>
+                        <NumberInput label={`${m.label} 마진율`} value={pct(m.rate)} unit="%" decimal max={99} onCommit={(value) => setMargin(m.id, { rate: value / 100 })} />
+                    </li>)}
+                </ul>
+            </Section>
+            <Section title="인원별 차량과 인건비" description="투그릭(₮)" wide>
+                <div className="qc-bands">{rules.bands.map((b) => <article key={b.people}><h4>{b.people}</h4><p><b>{b.vehicle}</b>{b.staff}</p><dl>{b.costs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></article>)}</div>
+            </Section>
+            <Section title="유류비" description="투그릭(₮), 여행 전체" wide>
+                <AdminTable label="유류비" cardOff className="qc-plain">
+                    <AdminThead><AdminTr><AdminTh>인원</AdminTh>{rules.fuel.routes.map((r) => <AdminTh key={r} align="right">{r}</AdminTh>)}</AdminTr></AdminThead>
+                    <AdminTbody>{rules.fuel.rows.map(([label, ...values]) => <AdminTr key={label}><AdminTd nowrap><b>{label}</b></AdminTd>{values.map((v, i) => <AdminTd key={i} align="right" nowrap>{comma(Number(v))}</AdminTd>)}</AdminTr>)}</AdminTbody>
+                </AdminTable>
+            </Section>
+            <Section title="승인한 판매가" description="1인, 만원. 계산보다 먼저 써요">
+                <AdminTable label="승인한 판매가" cardOff className="qc-plain">
+                    <AdminThead><AdminTr><AdminTh>상품</AdminTh>{PAX.map((n) => <AdminTh key={n} align="right">{n}인</AdminTh>)}</AdminTr></AdminThead>
+                    <AdminTbody>{fixed.map((f) => <AdminTr key={f.name + f.tier}><AdminTd><b>{f.name}</b><small>{f.tier}</small></AdminTd>{f.prices.map((v, i) => <AdminTd key={i} align="right">{v ? man(v) : '·'}</AdminTd>)}</AdminTr>)}</AdminTbody>
+                </AdminTable>
+            </Section>
+            <div className="qc-stack">
+                <Section title="특수 차량과 기타 비용"><dl className="qc-facts">{rules.special.map(([k, v, note]) => <div key={k}><dt>{k}<small>{note}</small></dt><dd>{v}</dd></div>)}</dl></Section>
+                <Section title="인원과 방 세는 법"><dl className="qc-facts">{rules.rooms.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>최소 금액</dt><dd>{rules.floor}</dd></div></dl></Section>
+            </div>
+        </div>
+    );
+};

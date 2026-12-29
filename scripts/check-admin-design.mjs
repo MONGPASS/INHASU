@@ -67,6 +67,7 @@ const SCREENS = [
     ['견적 예약 목록(React 전환)', /AdminQuoteBookings/],
     ['견적서 만들기(React 전환)', /AdminQuoteBuilder/],
     ['코스 관리(React 전환)', /AdminCourseManage/],
+    ['견적산출', /(AdminQuoteCalc|admin\/quoteCalc\/)/],
     ['가이드·숙소·차량 등록 정보(React 전환)', /AdminResourceManage/],
     ['일정 관리(React 전환)', /AdminItineraryManage/],
     ['여행지 관리(React 전환)', /AdminSpotManage/],

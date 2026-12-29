@@ -1,0 +1,256 @@
+/**
+ * 견적산출 계산 — 화면은 pages/AdminQuoteCalc.tsx.
+ * 원가·마진율·단가는 관리자만 읽는 자료(kv의 quote_calc, functions/api/admin-quote-calc.ts)에만 둔다.
+ * 이 저장소는 공개라 실제 숫자를 코드·테스트·문서에 적지 말 것.
+ */
+import type { CourseLibrary, CourseRecord } from '../courseLibrary';
+
+export const PAX = [2, 3, 4, 5, 6] as const;
+export type Tier = 'economy' | 'full';
+export const TIERS: Array<{ id: Tier; label: string }> = [{ id: 'economy', label: '실속' }, { id: 'full', label: '풀패키지' }];
+export type FiveNumbers = Array<number | null>;
+
+/** 단가 한 칸. 금액 = 원래 금액(amt) × 지금 단가(unit) ÷ 원래 단가(base) — 원가 시트의 인원 배수를 그대로 지킨다. */
+export interface CostCell { unit: number | null; base: number | null; amt: FiveNumbers }
+export interface CostLine { d: number; place: string; region: string; cat: string; name: string; economy: CostCell | null; full: CostCell | null }
+export interface OpsItem { name: string; unit: number | null; base: number | null; total: number }
+export interface CostSheet { title: string; source: string; days: number; lines: CostLine[]; ops: { solo: OpsItem[]; pair: OpsItem[] } }
+export interface MarginRule { id: string; label: string; rate: number; low?: number; high?: number; note?: string }
+export interface CalcProduct {
+    /** 원가 시트 key. 없으면 원가 없음 */
+    sheet: string | null;
+    margin: string;
+    /** 이 상품만 다른 마진율 */
+    marginRate?: number;
+    /** 마진율 표에 없는 유형이라 가까운 것을 붙였다 */
+    marginGuess?: boolean;
+    /** 고비·홉스골처럼 적은 인원에도 기사가 따로 가는 상품 */
+    far?: boolean;
+    fullOnly?: boolean;
+    /** 승인된 판매가 — 계산보다 먼저 */
+    fixed?: Partial<Record<Tier, FiveNumbers>>;
+    note?: string;
+    /** 원가를 다시 확인하기 전에는 한꺼번에 고르지 않는다 */
+    hold?: boolean;
+}
+export interface CalcRules {
+    rate: number;
+    deposit: number;
+    round: 'near' | 'up';
+    /** 가이드가 기사를 겸하는 가장 많은 인원 */
+    soloMax: number;
+    farDriver: boolean;
+    margins: MarginRule[];
+    bands: Array<{ people: string; vehicle: string; staff: string; costs: string[][] }>;
+    fuel: { routes: string[]; rows: Array<Array<string | number>> };
+    special: string[][];
+    rooms: string[][];
+    floor: string;
+    /** [지역, 구분, 항목, 단가] */
+    refs: string[][];
+}
+export interface QuoteCalcData { version: 1; rules: CalcRules; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct> }
+
+const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
+const isRate = (v: unknown) => typeof v === 'number' && v >= 0 && v < 1;
+const isMoney = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const isCell = (v: unknown) => v === null || (isObject(v) && Array.isArray(v.amt) && v.amt.length === PAX.length && v.amt.every((n) => n === null || isMoney(n)) && (v.unit === null || isMoney(v.unit)));
+
+/** 저장·불러오기 전에 형식을 확인한다. 숫자가 아닌 값이 섞이면 거절한다. */
+export function validQuoteCalc(value: unknown): value is QuoteCalcData {
+    if (!isObject(value) || value.version !== 1 || !isObject(value.rules) || !isObject(value.sheets) || !isObject(value.products)) return false;
+    const r = value.rules;
+    if (!(r.rate > 0 && r.rate < 100) || !isMoney(r.deposit) || !['near', 'up'].includes(r.round) || !Number.isInteger(r.soloMax) || typeof r.farDriver !== 'boolean') return false;
+    if (!Array.isArray(r.margins) || !r.margins.every((m: any) => typeof m?.id === 'string' && isRate(m.rate))) return false;
+    if (![r.bands, r.special, r.rooms, r.refs, r.fuel?.rows, r.fuel?.routes].every(Array.isArray)) return false;
+    return Object.values(value.sheets).every((s: any) => Array.isArray(s?.lines) && s.lines.every((l: any) => isCell(l.economy) && isCell(l.full))
+            && [s.ops?.solo, s.ops?.pair].every((list) => Array.isArray(list) && list.every((i: any) => isMoney(i.total))))
+        && Object.values(value.products).every((p: any) => (p?.sheet === null || !!value.sheets[p?.sheet]) && (p.marginRate === undefined || isRate(p.marginRate)));
+}
+
+/* ── 계산 ── */
+export const cellAmount = (cell: CostCell | null, index: number): number => {
+    const amount = cell?.amt[index];
+    if (!cell || amount == null) return 0;
+    return cell.base && cell.unit != null ? amount * cell.unit / cell.base : amount;
+};
+export const opsTotal = (item: OpsItem) => (item.base && item.unit != null ? item.total * item.unit / item.base : item.total);
+
+export const marginRule = (data: QuoteCalcData, product: CalcProduct) => data.rules.margins.find((m) => m.id === product.margin);
+export const marginOf = (data: QuoteCalcData, product: CalcProduct) => product.marginRate ?? marginRule(data, product)?.rate ?? 0;
+/** 가이드가 기사를 겸하는가 */
+export const isSolo = (rules: CalcRules, product: CalcProduct, pax: number) => pax <= rules.soloMax && !(rules.farDriver && product.far);
+
+export interface PriceStep {
+    pax: number;
+    solo: boolean;
+    /** 항목별 원가(₮) — 구성 막대 */
+    parts: Array<{ cat: string; amount: number }>;
+    travel: number;
+    ops: number;
+    margin: number;
+    total: number;
+    /** 반올림 전 1인(원) */
+    each: number;
+    /** 규칙으로 계산한 1인 판매가(원) */
+    calculated: number;
+    /** 실제로 쓸 1인 판매가: 확정가가 있으면 확정가 */
+    price: number;
+    fixed: boolean;
+}
+const CATS = ['숙박', '식사', '입장', '활동', '이동'];
+
+export function priceSteps(data: QuoteCalcData, name: string, tier: Tier): PriceStep[] | null {
+    const product = data.products[name];
+    const sheet = product?.sheet ? data.sheets[product.sheet] : undefined;
+    if (!product || !sheet || (tier === 'economy' && product.fullOnly) || !sheet.lines.some((line) => line[tier])) return null;
+    const { rules } = data, rate = marginOf(data, product), unit = 10000;
+    return PAX.map((pax, index) => {
+        const solo = isSolo(rules, product, pax);
+        const parts = CATS.map((cat) => ({ cat, amount: sheet.lines.filter((line) => line.cat === cat).reduce((sum, line) => sum + cellAmount(line[tier], index), 0) }));
+        const travel = parts.reduce((sum, part) => sum + part.amount, 0);
+        // 한쪽 구간의 운영비만 적힌 시트는 있는 쪽을 쓴다
+        const items = solo ? (sheet.ops.solo.length ? sheet.ops.solo : sheet.ops.pair) : (sheet.ops.pair.length ? sheet.ops.pair : sheet.ops.solo);
+        const ops = items.reduce((sum, item) => sum + opsTotal(item), 0);
+        const margin = (travel + ops) * rate, total = travel + ops + margin, each = total / rules.rate / pax;
+        const calculated = rules.round === 'up' ? Math.ceil((each - 0.01) / unit) * unit : Math.round(each / unit) * unit;
+        const approved = product.fixed?.[tier]?.[index];
+        return { pax, solo, parts, travel, ops, margin, total, each, calculated, price: approved || calculated, fixed: !!approved };
+    });
+}
+
+/** 상품의 새 판매가. 원가가 없으면 확정가만, 둘 다 없으면 null. */
+export function newPrices(data: QuoteCalcData, name: string, tier: Tier): FiveNumbers {
+    const steps = priceSteps(data, name, tier);
+    if (steps) return steps.map((step) => step.price || null);
+    return PAX.map((_, index) => data.products[name]?.fixed?.[tier]?.[index] ?? null);
+}
+
+/* ── 코스 관리의 금액 ── */
+const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+/** 코스에 저장된 1인 총액(예약금 + 잔금). 0원·없는 칸은 null */
+export function coursePrices(course: CourseRecord | undefined, tier: Tier): FiveNumbers {
+    const deposit = num(course?.price?.deposit), balances = course?.price?.balances ?? [];
+    return PAX.map((pax) => {
+        const row = balances.find((b) => num(b.pax) === pax);
+        const balance = num(tier === 'economy' ? row?.economy ?? row?.amount : row?.full ?? row?.amount);
+        return balance > 0 ? deposit + balance : null;
+    });
+}
+export const diffs = (now: FiveNumbers, next: FiveNumbers) => PAX.map((_, i) => (next[i] === null ? null : next[i]! - (now[i] ?? 0)));
+
+/** 새 1인 총액을 코스에 넣는다. 예약금은 코스의 것을 지키고 잔금만 바꾸며, null인 칸과 2~6인 밖의 줄은 그대로 둔다. */
+export function applyPrices(course: CourseRecord, economy: FiveNumbers, full: FiveNumbers): CourseRecord {
+    const deposit = num(course.price?.deposit);
+    const rows = (course.price?.balances ?? []).map((row) => ({ ...row }));
+    PAX.forEach((pax, index) => {
+        if (economy[index] === null && full[index] === null) return;
+        let row = rows.find((b) => num(b.pax) === pax);
+        if (!row) { row = { pax, economy: 0, full: 0 }; rows.push(row); }
+        if (economy[index] !== null) row.economy = Math.max(0, economy[index]! - deposit);
+        if (full[index] !== null) row.full = Math.max(0, full[index]! - deposit);
+    });
+    const balances = rows.sort((a, b) => num(a.pax) - num(b.pax));
+    return { ...course, base: balances.length ? deposit + (num(balances[0].economy) || num(balances[0].full)) : num(course.base), price: { ...course.price, deposit, balances } };
+}
+
+export type RowState = 'same' | 'changed' | 'hold' | 'nocost' | 'missing';
+export interface CalcRow { name: string; course: CourseRecord; product?: CalcProduct; now: Record<Tier, FiveNumbers>; next: Record<Tier, FiveNumbers>; changes: number; state: RowState }
+export function calcRows(data: QuoteCalcData, courses: CourseLibrary): CalcRow[] {
+    return Object.entries(courses).map(([name, course]) => {
+        const product = data.products[name];
+        const now = { economy: coursePrices(course, 'economy'), full: coursePrices(course, 'full') };
+        const next = { economy: newPrices(data, name, 'economy'), full: newPrices(data, name, 'full') };
+        const changes = TIERS.reduce((sum, { id }) => sum + diffs(now[id], next[id]).filter((d) => d).length, 0);
+        const empty = [...next.economy, ...next.full].every((v) => v === null);
+        return { name, course, product, now, next, changes, state: empty ? (product ? 'nocost' : 'missing') : !changes ? 'same' : product?.hold ? 'hold' : 'changed' } as CalcRow;
+    });
+}
+
+/* ── 고치기(원본을 바꾸지 않고 새 자료를 돌려준다) ── */
+export const setRules = (data: QuoteCalcData, patch: Partial<CalcRules>): QuoteCalcData => ({ ...data, rules: { ...data.rules, ...patch } });
+export const setProduct = (data: QuoteCalcData, name: string, patch: Partial<CalcProduct>): QuoteCalcData => ({ ...data, products: { ...data.products, [name]: { ...data.products[name], ...patch } } });
+export const setSheet = (data: QuoteCalcData, key: string, sheet: CostSheet): QuoteCalcData => ({ ...data, sheets: { ...data.sheets, [key]: sheet } });
+const set = (sheet: CostSheet, index: number, tier: Tier, change: (cell: CostCell) => CostCell): CostSheet => ({
+    ...sheet, lines: sheet.lines.map((line, i) => (i === index && line[tier] ? { ...line, [tier]: change(line[tier]!) } : line)),
+});
+export const setLineUnit = (sheet: CostSheet, index: number, tier: Tier, unit: number): CostSheet => set(sheet, index, tier, (cell) => ({ ...cell, unit }));
+/** 숙박을 한 사람 몫만 적은 줄(인원이 늘어도 금액이 같음) — 1인 단가인데 인원을 곱하지 않은 것 */
+export const isOnePersonOnly = (line: CostLine, tier: Tier) => line.cat === '숙박' && !!line[tier]?.unit && line[tier]!.amt.slice(1).filter((amount) => amount === line[tier]!.base).length > 1;
+export const multiplyByPax = (sheet: CostSheet, index: number, tier: Tier): CostSheet =>
+    set(sheet, index, tier, (cell) => ({ ...cell, amt: PAX.map((pax) => pax * cell.base!) }));
+export const setOpsUnit = (sheet: CostSheet, band: 'solo' | 'pair', index: number, unit: number): CostSheet => ({
+    ...sheet, ops: { ...sheet.ops, [band]: sheet.ops[band].map((item, i) => (i === index ? { ...item, unit } : item)) },
+});
+
+/* ── 단가표: 상품 원가에 들어 있는 같은 단가를 한 줄로 ── */
+export interface UnitPrice { tier: Tier; unit: number; products: string[] }
+export interface UnitRow { place: string; region: string; cat: string; name: string; prices: UnitPrice[] }
+export function unitRows(data: QuoteCalcData): UnitRow[] {
+    const rows = new Map<string, UnitRow>();
+    Object.entries(data.sheets).forEach(([key, sheet]) => {
+        const users = Object.keys(data.products).filter((name) => data.products[name].sheet === key);
+        sheet.lines.forEach((line) => TIERS.forEach(({ id }) => {
+            const unit = line[id]?.unit;
+            if (!unit) return;
+            const rowKey = [line.place, line.cat, line.name].join('|');
+            if (!rows.has(rowKey)) rows.set(rowKey, { place: line.place, region: line.region, cat: line.cat, name: line.name, prices: [] });
+            const { prices } = rows.get(rowKey)!;
+            let price = prices.find((p) => p.tier === id && p.unit === unit);
+            if (!price) { price = { tier: id, unit, products: [] }; prices.push(price); }
+            users.forEach((name) => { if (!price!.products.includes(name)) price!.products.push(name); });
+        }));
+    });
+    rows.forEach((row) => row.prices.sort((a, b) => a.unit - b.unit));
+    return [...rows.values()];
+}
+/** 같은 곳·같은 항목의 같은 단가를 모든 상품에서 한 번에 바꾼다. */
+export function changeUnit(data: QuoteCalcData, row: Pick<UnitRow, 'place' | 'cat' | 'name'>, tier: Tier, from: number, to: number): QuoteCalcData {
+    const sheets = Object.fromEntries(Object.entries(data.sheets).map(([key, sheet]) => [key, {
+        ...sheet,
+        lines: sheet.lines.map((line) => (line.place === row.place && line.cat === row.cat && line.name === row.name && line[tier]?.unit === from
+            ? { ...line, [tier]: { ...line[tier]!, unit: to } } : line)),
+    }]));
+    return { ...data, sheets };
+}
+
+/* ── 확인할 것 ── */
+export interface CalcCheck { id: string; title: string; description: string; items: Array<{ name: string; text: string }> }
+export const man = (value: number) => (value / 10000).toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+const tierName = (id: Tier) => TIERS.find((t) => t.id === id)!.label;
+
+export function calcChecks(data: QuoteCalcData, rows: CalcRow[]): CalcCheck[] {
+    const check = (id: string, title: string, description: string, items: CalcCheck['items']): CalcCheck => ({ id, title, description, items });
+    const each = (make: (row: CalcRow, tier: Tier) => string | null) => rows.flatMap((row) => TIERS.flatMap(({ id }) => { const text = make(row, id); return text ? [{ name: row.name, text }] : []; }));
+    return [
+        check('typo', '지금 금액과 차이가 커요', '코스 관리에 저장된 금액이 계산한 금액과 30% 넘게 달라요. 잘못 적힌 금액인지 봐 주세요.', each((row, id) => {
+            const at = PAX.flatMap((pax, i) => { const now = row.now[id][i], next = row.next[id][i]; return now && next && Math.abs(next - now) / next > 0.3 ? [`${pax}인 ${man(now)}만 → ${man(next)}만`] : []; });
+            return at.length ? `${tierName(id)} ${at.join(', ')}` : null;
+        })),
+        check('fixed', '승인한 판매가와 지금 금액이 달라요', '승인가는 계산보다 먼저 적용돼요.', each((row, id) => {
+            const approved = row.product?.fixed?.[id];
+            const at = approved ? PAX.flatMap((pax, i) => (approved[i] && row.now[id][i] !== approved[i] ? [`${pax}인 ${row.now[id][i] ? man(row.now[id][i]!) : '0'}만 → ${man(approved[i]!)}만`] : [])) : [];
+            return at.length ? at.join(', ') : null;
+        })),
+        check('fixedcalc', '승인한 판매가와 계산한 금액이 달라요', '3만원 넘게 다른 칸이에요. 승인가를 그대로 쓸지 정해 주세요.', each((row, id) => {
+            const gap = (s: PriceStep) => Math.abs(s.price - s.calculated);
+            const at = (priceSteps(data, row.name, id) ?? []).filter((s) => s.fixed && gap(s) > 30000).sort((a, b) => gap(b) - gap(a));
+            return at.length ? `${tierName(id)} ${at[0].pax}인 승인가 ${man(at[0].price)}만, 계산 ${man(at[0].calculated)}만${at.length > 1 ? ` 외 ${at.length - 1}칸` : ''}` : null;
+        })),
+        check('cheaper', '지금 풀패키지가 실속보다 싸요', '코스 관리에 저장된 금액 기준이에요.', rows.flatMap((row) => {
+            const at = PAX.filter((_, i) => row.now.economy[i] && row.now.full[i] && row.now.full[i]! < row.now.economy[i]!);
+            return at.length ? [{ name: row.name, text: `${at.join('·')}인` }] : [];
+        })),
+        check('inversion', '사람이 늘었는데 1인 금액이 올라요', '가이드와 기사가 따로 가기 시작하는 인원에서 생겨요.', each((row, id) => {
+            const at = PAX.slice(1).filter((_, i) => row.next[id][i] && row.next[id][i + 1] && row.next[id][i + 1]! > row.next[id][i]!);
+            return at.length ? `${tierName(id)} ${at.map((pax) => `${pax - 1}인 → ${pax}인`).join(', ')}` : null;
+        })),
+        check('sheet', '원가 시트를 손봐야 해요', '계산은 되지만 일정과 원가가 맞지 않는 상품이에요.', rows.flatMap((row) => (row.product?.note ? [{ name: row.name, text: row.product.note }] : []))),
+        check('oneperson', '숙박비가 한 사람 몫만 들어 있어요', '1인 단가인데 인원을 곱하지 않아 원가가 낮게 잡혔어요.', rows.flatMap((row) => {
+            const lines = row.product?.sheet ? data.sheets[row.product.sheet].lines.filter((line) => isOnePersonOnly(line, 'economy') || isOnePersonOnly(line, 'full')) : [];
+            return lines.map((line) => ({ name: row.name, text: `${line.d}일차 ${line.place} ${line.name}` }));
+        })),
+        check('rate', '마진율 표에 없는 유형이에요', '가까운 유형의 마진율을 붙여 두었어요.', rows.flatMap((row) => (row.product?.marginGuess ? [{ name: row.name, text: `${marginRule(data, row.product)?.label ?? ''} ${Math.round(marginOf(data, row.product) * 100)}%` }] : []))),
+        check('nocost', '원가가 없어요', '원가 시트가 없어 계산하지 못하고 지금 금액을 그대로 둬요.', rows.filter((row) => row.state === 'nocost' || row.state === 'missing').map((row) => ({ name: row.name, text: '원가 필요' }))),
+    ].filter((entry) => entry.items.length);
+}
