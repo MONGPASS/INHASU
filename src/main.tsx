@@ -1,3 +1,4 @@
+import './guideSample'
 import { StrictMode } from 'react'
 
 // Fix for ReactQuill in Vite (global is not defined)
