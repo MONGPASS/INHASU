@@ -122,6 +122,9 @@ export const CalcDetail: React.FC<{
                     </section>
                     <section className="qc-card qc-pad">
                         <h3 className="qc-h3 is-bare">운영비 <small>{band === 'solo' ? '가이드 겸 기사' : '가이드, 기사 따로'}</small></h3>
+                        <AdminSelect aria-label="가이드가 운전까지 하는 인원" value={product.soloMax === undefined ? '' : String(product.soloMax)} placeholder="기사: 계산 규칙대로" options={[{ value: '1', label: '기사: 늘 따로' }, ...PAX.slice(1).map((n) => ({ value: String(n), label: `기사: ${n}인까지 가이드가 겸함` }))]}
+                            onChange={(value) => onProduct({ soloMax: value ? Number(value) : undefined })} />
+                        {product.soloMax !== undefined && <AdminTextButton size="sm" onClick={() => onProduct({ soloMax: undefined })}>계산 규칙대로 되돌리기</AdminTextButton>}
                         <div className="qc-ops">
                             {ops.map((item, i) => <div key={i} className="qc-op"><span>{item.name}{item.name === '생수' && item.unit && data.rules.staff?.sWater != null ? ` ${Math.round(item.total / item.base!)}병` : ''}<em>{comma(opsTotal(item))}₮</em></span>
                                 {item.unit ? <NumberInput label={`${item.name} 단가`} value={item.unit} unit="₮" changed={item.own} onCommit={(unit) => onSheet(product.sheet!, setOpsUnit(sheet, band, i, item, unit))} />

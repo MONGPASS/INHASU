@@ -33,6 +33,9 @@ test('A+B+마진 → 환율 → 인원 → 만원 단위로 계산하고, 인원
     const four = setRules(data, { soloMax: 4 }), long = { ...four, sheets: { s: { ...four.sheets.s, days: 6 } } };
     assert.deepEqual(priceSteps(long, '가까운', 'economy').slice(1, 3).map((s) => s.ops), [500000, 900000]);
     assert.equal(opsFor(four, { ...four.products.가까운, margin: 'trek' }, four.sheets.s, 4).band, 'pair');
+    // 상품에서 정한 인원이 공통 규칙보다 먼저다
+    assert.deepEqual(priceSteps(setProduct(data, '가까운', { soloMax: 6 }), '가까운', 'economy').map((s) => s.ops), [500000, 500000, 500000, 500000, 500000]);
+    assert.ok(!validQuoteCalc(setProduct(data, '가까운', { soloMax: '6' })));
     assert.equal(nameWithDays('산', { nights: '1박 2일' }), '산 (1박 2일)');
     assert.equal(nameWithDays('산 (1박2일)', { nights: '1박 2일' }), '산 (1박2일)');
     assert.equal(priceSteps(setRules(data, { round: 'up' }), '가까운', 'economy')[0].price, 180000);

@@ -27,6 +27,8 @@ export interface CalcProduct {
     /** 고비·홉스골처럼 적은 인원에도 기사가 따로 가는 상품 */
     far?: boolean;
     fullOnly?: boolean;
+    /** 이 상품에서 가이드가 기사를 겸하는 가장 많은 인원. 있으면 공통 규칙보다 먼저 */
+    soloMax?: number;
     /** 승인된 판매가 — 계산보다 먼저 */
     fixed?: Partial<Record<Tier, FiveNumbers>>;
     note?: string;
@@ -95,7 +97,7 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
     if (value.feedback !== undefined && !(isObject(value.feedback) && Object.values(value.feedback).every((f) => typeof f?.title === 'string' && typeof f.text === 'string' && typeof f.waiting === 'boolean'))) return false;
     return Object.values(value.sheets).every((s: any) => Array.isArray(s?.lines) && s.lines.every((l: any) => isCell(l.economy) && isCell(l.full))
             && [s.ops?.solo, s.ops?.pair].every((list) => Array.isArray(list) && list.every((i: any) => isMoney(i.total))))
-        && Object.values(value.products).every((p: any) => (p?.sheet === null || !!value.sheets[p?.sheet]) && (p.marginRate === undefined || isRate(p.marginRate)));
+        && Object.values(value.products).every((p: any) => (p?.sheet === null || !!value.sheets[p?.sheet]) && (p.marginRate === undefined || isRate(p.marginRate)) && (p.soloMax === undefined || Number.isInteger(p.soloMax)));
 }
 
 /* ── 계산 ── */
@@ -117,9 +119,9 @@ export const opsTotal = (item: OpsItem) => (item.base && item.unit != null ? ite
 export const marginRule = (data: QuoteCalcData, product: CalcProduct) => data.rules.margins.find((m) => m.id === product.margin);
 export const marginOf = (data: QuoteCalcData, product: CalcProduct) => product.marginRate ?? marginRule(data, product)?.rate ?? 0;
 /** 가이드가 기사를 겸하는가 */
-export const isSolo = (rules: CalcRules, product: CalcProduct, pax: number, days: number) => pax <= rules.soloMax && !(rules.farDriver && product.far)
+export const isSolo = (rules: CalcRules, product: CalcProduct, pax: number, days: number) => (product.soloMax !== undefined ? pax <= product.soloMax : pax <= rules.soloMax && !(rules.farDriver && product.far)
     // 4인은 중앙몽골 4박 5일까지만 겸한다. 더 긴 일정과 트레킹은 기사가 따로 간다(2026-12-30 오너 규칙)
-    && (pax < 4 || (days <= 5 && product.margin !== 'trek'));
+    && (pax < 4 || (days <= 5 && product.margin !== 'trek')));
 
 /* ── 인건비 ── */
 export type StaffId = 'gDrive' | 'gPro' | 'gAssist' | 'gMountain' | 'dSmall' | 'dMid' | 'dLarge' | 'sStay' | 'sWater';
