@@ -23,7 +23,7 @@ test('가이드 피켓 그리기는 3단 밴드(민트·흰 바탕·진녹)에 �
         get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => { t[k] = v; return true; },
     });
     GuidePicket.draw(ctx, GuidePicket.fields({ customerName: '전해영', startDate: '2026-09-20', endDate: '2026-09-23', guideName: 'Oyuka', guidePhone: '+976 1' }), null);
-    for (const value of ['WELCOME', '드디어 만났어요!', '전해영님', '2026.09.20 – 09.23', '3박 4일', '함께할 가이드', 'Oyuka', '+976 1', 'MONGOLIASKY.CO.KR']) assert.ok(texts.includes(value), value);
+    for (const value of ['WELCOME', '드디어 만났어요!', '전해영님', '2026.09.20 – 09.23', '3박 4일', '함께할 가이드', 'Oyuka', '+976 1', 'MONGOLIA-MILKYWAY.COM']) assert.ok(texts.includes(value), value);
     assert.ok(fills.some(([c, y, h]) => c === '#06C4A0' && y === 0 && h === 176), '위 민트 밴드');
     assert.ok(fills.some(([c, y, h]) => c === '#123B3A' && y === 698 && h === 96), '아래 진녹 밴드');
 });
@@ -64,7 +64,7 @@ test('긴 고객 이름과 가이드 이름도 A4 폭 안에 들어간다', () =
         const parts = drawn.filter(([s, , align]) => align === 'center' && s !== '드디어 만났어요!');
         assert.equal(parts.map(p => p[0]).join(' '), `${name}님`);
         for (const [s, , , w] of parts) assert.ok(w <= GuidePicket.W - 90, `${s}: ${w}`);
-        const site = drawn.find(([s]) => s === 'MONGOLIASKY.CO.KR'), phone = drawn.find(([s]) => s === '+976 0000-0000');
+        const site = drawn.find(([s]) => s === 'MONGOLIA-MILKYWAY.COM'), phone = drawn.find(([s]) => s === '+976 0000-0000');
         assert.ok(phone[1] + phone[3] < site[1] - site[3], '연락처가 사이트 주소에 닿지 않는다');
     }
 });

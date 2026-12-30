@@ -8,6 +8,7 @@
   "use strict";
   var W = 1123, H = 794;                  // 디자인 좌표(A4 가로 96dpi)
   var PNG_W = 3508, PNG_H = 2480;         // A4 가로 300dpi
+  var SITE = "MONGOLIA-MILKYWAY.COM";    // 피켓 아래 홈페이지 주소(2026-12-30 오너 요청)
   var LOGO = "/img/brand/guide-picket-logo.png";
   var MINT = "#06C4A0", MINT_TEXT = "#007F75", INK = "#123B3A", LIGHT = "#BFE0D8";
   // 글꼴은 사이트와 같은 Pretendard 하나만 쓴다(디자인의 영문·손글씨 글꼴 자리도 Pretendard).
@@ -162,10 +163,10 @@
     // 가이드 이름·연락처가 오른쪽 사이트 주소에 닿으면 함께 줄인다.
     font(ctx, 600, 30, KR, -0.01); var guideW = width(ctx, f.guideName) + 18;
     font(ctx, 500, 26, EN, 0); if (f.guidePhone) guideW += width(ctx, f.guidePhone);
-    font(ctx, 600, 16, EN, 0.18); var k = Math.min(1, (1059 - width(ctx, "MONGOLIASKY.CO.KR") - 32 - gx) / guideW);
+    font(ctx, 600, 16, EN, 0.18); var k = Math.min(1, (1059 - width(ctx, SITE) - 32 - gx) / guideW);
     font(ctx, 600, 30 * k, KR, -0.01); ctx.fillStyle = "#FFFFFF"; ctx.fillText(f.guideName, gx, by); gx += width(ctx, f.guideName) + 18 * k;
     if (f.guidePhone) { font(ctx, 500, 26 * k, EN, 0); ctx.fillStyle = LIGHT; ctx.fillText(f.guidePhone, gx, by); }
-    ctx.textAlign = "right"; font(ctx, 600, 16, EN, 0.18); ctx.fillStyle = LIGHT; ctx.fillText("MONGOLIASKY.CO.KR", 1059 + 0.18 * 16, by);
+    ctx.textAlign = "right"; font(ctx, 600, 16, EN, 0.18); ctx.fillStyle = LIGHT; ctx.fillText(SITE, 1059 + 0.18 * 16, by);
     ctx.restore();
   }
 
@@ -182,7 +183,7 @@
       return new Promise(function (resolve) { link.addEventListener("load", resolve, { once: true }); link.addEventListener("error", resolve, { once: true }); });
     });
     var sample = [f.name, f.nightsText, f.guideName, f.dateText, f.guidePhone, "몽골리아 은하수 여행 100% 프라이빗 맞춤 투어 · 한국어 전용 가이드 함께할 가이드 드디어 만났어요!",
-      "MILKYWAY MONGOLIA WELCOME TO MONGOLIASKY.CO.KR 0123456789 .–+-"].join(" ");
+      "MILKYWAY MONGOLIA WELCOME TO MONGOLIA-MILKYWAY.COM 0123456789 .–+-"].join(" ");
     var wanted = [800, 700, 600, 500].map(function (weight) { return [weight + " 40px " + KR, sample]; });
     // 실제 글자로 글꼴(부분 집합)을 받는다. 늦어도 4초 안에 그린다.
     var load = Promise.all(sheets).then(function () {
