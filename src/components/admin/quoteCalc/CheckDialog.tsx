@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AdminButton, AdminDialog, AdminEmpty, AdminPickCard, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from '../ui';
 import { FeedbackField, NumberInput, comma } from './CalcParts';
-import { PAX, TIERS, answerAsk, answerDriver, answerRates, answerSelling, answerSheet, borrowSheet, calcAsks, calcChecks, calcRows, isOnePersonOnly, leaveFeedback, man, marginOf, marginRule, multiplyOnePerson, priceSteps, releaseFixed, setProduct, setRules, type AskKind, type CalcRow, type FiveNumbers, type QuoteCalcData } from './quoteCalc';
+import { PAX, TIERS, answerAsk, answerDriver, answerRates, answerSelling, answerSheet, borrowSheet, calcAsks, calcChecks, calcRows, isOnePersonOnly, leaveFeedback, man, marginOf, marginRule, multiplyOnePerson, nameWithDays, priceSteps, releaseFixed, setProduct, setRules, type AskKind, type CalcRow, type FiveNumbers, type QuoteCalcData } from './quoteCalc';
 
 const KIND: Record<AskKind, string> = { oneperson: '숙박비', nocost: '원가 없음', sheet: '원가 시트', rate: '마진율', driver: '가이드와 기사', fixedcalc: '승인가', price: '판매가' };
 interface Choice { id: string; label: string; hint: string; apply?: () => QuoteCalcData }
@@ -38,7 +38,8 @@ export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; savin
     }
     const name = ask.names[0], row = rows.find((entry) => entry.name === name)!, product = row.product;
     const why = calcChecks(data, [row]);
-    let title = name, question = '', body: React.ReactNode = null, choices: Choice[] = [];
+    const full = (each: string) => nameWithDays(each, rows.find((entry) => entry.name === each)?.course);
+    let title = full(name), question = '', body: React.ReactNode = null, choices: Choice[] = [];
     if (ask.kind === 'oneperson') {
         question = '적힌 숙박비가 한 사람 값인가요, 방 전체 값인가요?';
         body = <ul className="qc-ask-why">{data.sheets[product!.sheet!].lines.flatMap((line, i) => TIERS.filter((t) => isOnePersonOnly(line, t.id)).map((t) => <li key={`${i}${t.id}`}>{line.d}일차 {line.place} {line.name}, {t.label} {comma(line[t.id]!.unit!)}₮</li>))}</ul>;
@@ -54,11 +55,11 @@ export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; savin
     } else if (ask.kind === 'rate') {
         title = `${marginRule(data, product!)?.label ?? ''} 마진율`;
         question = '이 마진율로 팔아도 되나요?';
-        body = <div className="qc-ask-rates">{ask.names.map((each) => <div key={each}><span>{each}</span><NumberInput label={`${each} 마진율`} unit="%" decimal max={99} value={Math.round((rates[each] ?? marginOf(data, data.products[each])) * 1000) / 10} onCommit={(value) => setRates((now) => ({ ...now, [each]: value / 100 }))} /></div>)}</div>;
+        body = <div className="qc-ask-rates">{ask.names.map((each) => <div key={each}><span>{full(each)}</span><NumberInput label={`${each} 마진율`} unit="%" decimal max={99} value={Math.round((rates[each] ?? marginOf(data, data.products[each])) * 1000) / 10} onCommit={(value) => setRates((now) => ({ ...now, [each]: value / 100 }))} /></div>)}</div>;
     } else if (ask.kind === 'driver') {
         title = '4인 여행의 가이드와 기사';
         question = '4인일 때 가이드가 운전도 하나요?';
-        body = <ul className="qc-ask-why"><li>기사가 따로 가기 시작하는 인원에서 1인 금액이 올라요. 지금은 {data.rules.soloMax}인까지 가이드가 운전하고, 상품 {ask.names.length}개가 그래요.</li>{data.rules.farDriver && <li>고비와 홉스골은 인원과 관계없이 기사가 따로 가요.</li>}</ul>;
+        body = <ul className="qc-ask-why"><li>기사가 따로 가기 시작하는 인원에서 1인 금액이 올라요. 지금은 {data.rules.soloMax}인까지 가이드가 운전하고, 상품 {ask.names.length}개가 그래요.</li>{data.rules.farDriver && <li>고비와 홉스골은 인원과 관계없이 기사가 따로 가요.</li>}<li>4인도 겸한다고 하면 중앙몽골 4박 5일까지만 쓰고, 더 긴 일정과 트레킹은 기사가 따로 가요.</li></ul>;
         choices = [...new Set([3, 4, data.rules.soloMax])].map((max) => {
             const prices = calcRows(setRules(data, { soloMax: max }), Object.fromEntries(rows.map((r) => [r.name, r.course]))).flatMap((r) => (r.product?.far ? [] : TIERS.flatMap(({ id }) => r.next[id][2] ?? [])));
             const average = prices.reduce((sum, value) => sum + value, 0) / (prices.length || 1);
@@ -95,7 +96,7 @@ export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; savin
                 {choices.map((choice) => <AdminPickCard key={choice.id} variant="row" className="qc-mix-pick" selected={picked === choice.id} onClick={() => setPicked(choice.id)}><span><strong>{choice.label}</strong><small>{choice.hint}</small></span></AdminPickCard>)}
             </div>}
             {picked === 'borrow' && <AdminSelect className="qc-copy" aria-label="원가를 가져올 상품" value={source} placeholder="원가를 가져올 상품" onChange={setSource}
-                options={rows.filter((other) => other.product?.sheet && other.name !== name).map((other) => ({ value: other.name, label: other.name }))} />}
+                options={rows.filter((other) => other.product?.sheet && other.name !== name).map((other) => ({ value: other.name, label: full(other.name) }))} />}
             <FeedbackField value={text} onChange={setText} />
         </AdminDialog>
     );

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, fuelLegs, routeKm, carFor, lineAmount, setFuel } from '../src/components/admin/quoteCalc/quoteCalc.ts';
+import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, fuelLegs, routeKm, carFor, lineAmount, setFuel, nameWithDays } from '../src/components/admin/quoteCalc/quoteCalc.ts';
 import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/quoteCalcStore.ts';
 
 // 숫자는 모두 지어낸 값이다(실제 원가를 적지 말 것 — 공개 저장소).
@@ -29,6 +29,12 @@ test('A+B+마진 → 환율 → 인원 → 만원 단위로 계산하고, 인원
     assert.equal(priceSteps(data, '먼', 'economy')[0].ops, 900000, '먼 곳은 2인부터 따로');
     assert.equal(priceSteps(setRules(data, { farDriver: false }), '먼', 'economy')[0].ops, 500000);
     assert.equal(priceSteps(setRules(data, { soloMax: 4 }), '가까운', 'economy')[2].ops, 500000);
+    // 4인 겸임은 짧은 일정만: 6일이거나 트레킹이면 기사가 따로, 3인은 그대로 겸한다
+    const four = setRules(data, { soloMax: 4 }), long = { ...four, sheets: { s: { ...four.sheets.s, days: 6 } } };
+    assert.deepEqual(priceSteps(long, '가까운', 'economy').slice(1, 3).map((s) => s.ops), [500000, 900000]);
+    assert.equal(opsFor(four, { ...four.products.가까운, margin: 'trek' }, four.sheets.s, 4).band, 'pair');
+    assert.equal(nameWithDays('산', { nights: '1박 2일' }), '산 (1박 2일)');
+    assert.equal(nameWithDays('산 (1박2일)', { nights: '1박 2일' }), '산 (1박2일)');
     assert.equal(priceSteps(setRules(data, { round: 'up' }), '가까운', 'economy')[0].price, 180000);
     assert.equal(priceSteps(setProduct(data, '가까운', { marginRate: 0 }), '가까운', 'economy')[0].margin, 0);
 });

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AdminBadge, AdminButton, AdminEmpty, AdminPickCard, AdminTextButton, IconChevronRight } from '../ui';
 import { CheckDialog } from './CheckDialog';
-import { calcAsks, removeFeedback, type CalcCheck, type CalcRow, type QuoteCalcData } from './quoteCalc';
+import { calcAsks, nameWithDays, removeFeedback, type CalcCheck, type CalcRow, type QuoteCalcData } from './quoteCalc';
 
 const FIRST = 5;
 /** 확인할 것 — 하나씩 띄워 정하거나, 상품을 눌러 계산 과정으로 간다 */
@@ -34,7 +34,7 @@ export const CalcChecks: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; checks
                         <p>{check.ask}</p>
                         <dl>{check.guide.map(([when, then]) => <div key={when}><dt>{when}</dt><dd>{then}</dd></div>)}</dl>
                     </div>
-                    {items.map((item, i) => <AdminPickCard key={i} variant="nav" className="qc-check" onClick={() => onOpen(item.name)}><span><b>{item.name}</b><small>{item.text}</small></span><IconChevronRight /></AdminPickCard>)}
+                    {items.map((item, i) => <AdminPickCard key={i} variant="nav" className="qc-check" onClick={() => onOpen(item.name)}><span><b>{nameWithDays(item.name, rows.find((row) => row.name === item.name)?.course)}</b><small>{item.text}</small></span><IconChevronRight /></AdminPickCard>)}
                     {check.items.length > items.length && <div className="qc-more"><AdminTextButton size="sm" onClick={() => setOpen([...open, check.id])}>{check.items.length - items.length}개 더 보기</AdminTextButton></div>}
                 </section>;
             })}

@@ -117,7 +117,9 @@ export const opsTotal = (item: OpsItem) => (item.base && item.unit != null ? ite
 export const marginRule = (data: QuoteCalcData, product: CalcProduct) => data.rules.margins.find((m) => m.id === product.margin);
 export const marginOf = (data: QuoteCalcData, product: CalcProduct) => product.marginRate ?? marginRule(data, product)?.rate ?? 0;
 /** 가이드가 기사를 겸하는가 */
-export const isSolo = (rules: CalcRules, product: CalcProduct, pax: number) => pax <= rules.soloMax && !(rules.farDriver && product.far);
+export const isSolo = (rules: CalcRules, product: CalcProduct, pax: number, days: number) => pax <= rules.soloMax && !(rules.farDriver && product.far)
+    // 4인은 중앙몽골 4박 5일까지만 겸한다. 더 긴 일정과 트레킹은 기사가 따로 간다(2026-12-30 오너 규칙)
+    && (pax < 4 || (days <= 5 && product.margin !== 'trek'));
 
 /* ── 인건비 ── */
 export type StaffId = 'gDrive' | 'gPro' | 'gAssist' | 'gMountain' | 'dSmall' | 'dMid' | 'dLarge' | 'sStay' | 'sWater';
@@ -164,7 +166,7 @@ export const setFuel = (data: QuoteCalcData, patch: Partial<FuelPlan>): QuoteCal
 const crewOf = (items: OpsItem[]) => items.filter((item) => ['가이드 겸 기사', '가이드', '기사', '보조가이드'].includes(item.name)).length;
 /** 그 인원에 드는 운영비 줄. 한쪽 구간만 적힌 시트는 있는 쪽을 쓰고, 인건비 규칙이 있으면 그 단가로 바꾼다 */
 export function opsFor(data: QuoteCalcData, product: CalcProduct, sheet: CostSheet, pax: number): { band: 'solo' | 'pair'; items: OpsItem[] } {
-    const first = isSolo(data.rules, product, pax) ? 'solo' : 'pair', band = sheet.ops[first].length ? first : first === 'solo' ? 'pair' : 'solo';
+    const first = isSolo(data.rules, product, pax, sheet.days) ? 'solo' : 'pair', band = sheet.ops[first].length ? first : first === 'solo' ? 'pair' : 'solo';
     return { band, items: sheet.ops[band].map((item) => {
         if (isFuel(item) && !item.own && product.sheet && data.fuel) {
             const total = fuelCost(data.fuel, product.sheet, carFor(data.fuel, product.sheet, pax));
@@ -217,7 +219,7 @@ export function priceSteps(data: QuoteCalcData, name: string, tier: Tier): Price
     if (!product || !sheet || (tier === 'economy' && product.fullOnly) || !sheet.lines.some((line) => line[tier])) return null;
     const { rules } = data, rate = marginOf(data, product), unit = 10000;
     return PAX.map((pax, index) => {
-        const solo = isSolo(rules, product, pax);
+        const solo = isSolo(rules, product, pax, sheet.days);
         const parts = CATS.map((cat) => ({ cat, amount: sheet.lines.filter((line) => line.cat === cat).reduce((sum, line) => sum + lineAmount(line, tier, index), 0) }));
         const travel = parts.reduce((sum, part) => sum + part.amount, 0);
         const { items } = opsFor(data, product, sheet, pax);
@@ -276,6 +278,9 @@ export function calcRows(data: QuoteCalcData, courses: CourseLibrary): CalcRow[]
         return { name, course, product, now, next, changes, state: empty ? (product ? 'nocost' : 'missing') : !changes ? 'same' : product?.hold ? 'hold' : product?.keepNow ? 'kept' : 'changed' } as CalcRow;
     });
 }
+
+/** 이름에 일정이 없는 상품은 ‘(7박 8일)’을 붙여 보여 준다 */
+export const nameWithDays = (name: string, course: CourseRecord | undefined) => (!course?.nights || name.replace(/\s/g, '').includes(course.nights.replace(/\s/g, '')) ? name : `${name} (${course.nights})`);
 
 /* ── 고치기(원본을 바꾸지 않고 새 자료를 돌려준다) ── */
 export const setRules = (data: QuoteCalcData, patch: Partial<CalcRules>): QuoteCalcData => ({ ...data, rules: { ...data.rules, ...patch } });
