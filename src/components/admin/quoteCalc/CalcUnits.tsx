@@ -28,18 +28,14 @@ export const CalcUnits: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
             <AdminChipGroup label="지역" items={regions} value={region} onChange={setRegion} />
             {GROUPS.map((group) => {
                 const list = rows.filter((row) => row.region === region && group.cats.includes(row.cat)).sort((a, b) => a.place.localeCompare(b.place, 'ko') || a.name.localeCompare(b.name, 'ko'));
-                const refs = data.rules.refs.filter(([r, cat]) => r === region && cat === group.label);
-                if (!list.length && !refs.length) return null;
+                if (!list.length) return null;
                 return (
                     <section key={group.label} className="qc-card">
                         <h3 className="qc-h3">{group.label} <small>투그릭(₮). 금액을 누르면 그 단가를 쓰는 상품을 한 번에 바꿔요.</small></h3>
-                        <div className="qc-unit-grid">
-                            <AdminTable label={`${region} ${group.label} 단가`} className="qc-plain">
-                                <AdminThead><AdminTr><AdminTh>항목</AdminTh><AdminTh>실속</AdminTh><AdminTh>풀패키지</AdminTh></AdminTr></AdminThead>
-                                <AdminTbody>{list.map((row) => <AdminTr key={row.place + row.name}><AdminTd><b>{row.name}</b><small>{row.place}</small></AdminTd><AdminTd>{chips(row, 'economy')}</AdminTd><AdminTd>{chips(row, 'full')}</AdminTd></AdminTr>)}</AdminTbody>
-                            </AdminTable>
-                            {refs.length > 0 && <div className="qc-refs"><h4>규칙 기준 단가</h4><dl>{refs.map(([, , name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl></div>}
-                        </div>
+                        <AdminTable label={`${region} ${group.label} 단가`} className="qc-plain">
+                            <AdminThead><AdminTr><AdminTh>항목</AdminTh><AdminTh>실속</AdminTh><AdminTh>풀패키지</AdminTh></AdminTr></AdminThead>
+                            <AdminTbody>{list.map((row) => <AdminTr key={row.place + row.name}><AdminTd><b>{row.name}</b><small>{row.place}</small></AdminTd><AdminTd>{chips(row, 'economy')}</AdminTd><AdminTd>{chips(row, 'full')}</AdminTd></AdminTr>)}</AdminTbody>
+                        </AdminTable>
                     </section>
                 );
             })}
