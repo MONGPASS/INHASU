@@ -563,32 +563,6 @@ const secLodge = card(`
     <div style="margin-top:8px; font-size:11px; color:#33434F; line-height:1.8;">1. 몽골 현지팀이 직접 캠프장 방문 후 선정<br>2. 청결·시설·운영 상태를 내부 기준으로 확인<br>3. 매년 답사와 만족도 반영해 지속 업데이트</div>
   </div>`);
 
-/* ══════════ 7) 팀 소개 ══════════ */
-const secTeam = card(`
-  <div class="blk">
-    <div style="font-family:'Pretendard',sans-serif; color:#1C8571; font-size:9.5px; font-weight:600; letter-spacing:0.08em;">MILKY WAY TEAM</div>
-    <div style="color:#0A1F2E; font-size:26px; font-weight:800; letter-spacing:-0.02em;">은하수 팀 소개</div>
-    ${ph(IMG.guide, "가이드 사진", "width:100%; height:220px; border-radius:14px; margin-top:16px;")}
-    <div style="font-weight:500; color:#1C8571; font-size:11.5px; margin-top:8px; text-align:center;">최소 3년 이상 숙련된 전문 가이드분들이 모십니다</div>
-  </div>
-  <div class="blk" style="margin-top:18px;">
-    <div style="display:inline-block; background:#27AB8F; color:#fff; font-size:14px; font-weight:800; padding:6px 16px; border-radius:8px;">가이드님</div>
-    <div style="margin-top:11px; font-size:12px; color:#33434F; line-height:1.85;">전원 한국어 가능한 <b style="color:#0A1F2E;">전문가이드 자격교육을 이수</b>하여 검증된 전문가입니다! 한국 유학이나 근무 경험이 있는 숙련된 전문인력으로 구성됩니다.</div>
-    <div style="margin-top:8px; display:inline-block; background:#D1F6EA; color:#1C8571; font-size:12px; font-weight:700; padding:8px 12px; border-radius:8px;">한국어 소통은 전혀 걱정하지 않아도 됩니다!</div>
-  </div>
-  <div class="blk" style="margin-top:18px;">
-    <div style="display:inline-block; background:#27AB8F; color:#fff; font-size:14px; font-weight:800; padding:6px 16px; border-radius:8px;">차량 관리</div>
-    <div style="margin-top:11px; font-size:12px; color:#33434F; line-height:1.85;">몽골의 비포장도로와 장거리 이동에 적합한 차량을 일정과 인원에 맞춰 배정하며, <b style="color:#0A1F2E;">오프로드 이동도 안정적으로 진행할 수 있도록 관리</b>합니다. 투어 출발 전 종합 점검부터 쾌적한 세차까지, 엄격한 자체 매뉴얼에 따라 <b style="color:#1C8571;">완벽한 차량 컨디션을 유지</b>합니다.</div>
-  </div>
-  <div class="blk" style="margin-top:16px; background:#F7FAF9; border:1px solid #E3E6E2; border-radius:12px; padding:14px 16px; font-size:11px; color:#33434F; line-height:1.8;">
-    <div>* 저희는 거품 없는 합리적인 여행 비용과 안전한 투어 진행을 위해 지역 및 인원수 별로 전문가를 맞춤 배정합니다.</div>
-    <div style="margin-top:8px;">🌳 <b style="color:#1C8571;">중부 투어</b></div>
-    <div>· 2인~4인 출발 시: [전문 드라이빙 가이드 1인] 배정</div>
-    <div>· 5인 이상 출발 시: [전문 가이드 + 전담 차량] 배정</div>
-    <div style="margin-top:8px;">🐫 <b style="color:#1C8571;">고비 투어 / 홉스골 투어</b></div>
-    <div>· 인원 무관: 장거리 오프로드 특성상 일정에 맞는 전담 차량 배정</div>
-  </div>`);
-
 /* ══════════ 8) 식사 ══════════ */
 const MEALS = IMG.meals || [], SPECIALS = IMG.specials || [], LOCALS = IMG.locals || [];
 const mealCat = (label, img) => `<div><div style="display:inline-block; background:#27AB8F; color:#fff; font-size:11px; font-weight:700; padding:4px 10px; border-radius:6px;">${label}</div>${ph(img, "", "width:100%; height:90px; margin-top:7px; border-radius:9px;")}</div>`;
@@ -773,11 +747,11 @@ const secBookingAssign = bookingAssign ? (() => {
   `);
 })() : "";
 
-/* ── 렌더 (디자인 순서) — 공식 허가증은 견적서에만 넣는다(2026-12-30 오너 요청) ── */
+/* ── 렌더 (디자인 순서) — 공식 허가증·은하수 팀 소개는 견적서에만 넣는다(2026-12-30 오너 요청) ── */
 const productSections = Q.source === "product" ? productDocumentSections(Q, true) : null;
 root.innerHTML = productSections
   ? secCover + secQuote + secBookingAssign + secSchedule + secSpots + productSections.details + productSections.inclusions + secArrival
-  : secCover + secQuote + secBookingAssign + secSchedule + secInclusions + secSpots + secLodge + secTeam + secMeals + secInsurance + secArrival;
+  : secCover + secQuote + secBookingAssign + secSchedule + secInclusions + secSpots + secLodge + secMeals + secInsurance + secArrival;
 const waitForScheduleImages = () => Promise.all([...root.querySelectorAll("img")].map(img => img.complete
   ? Promise.resolve()
   : new Promise(resolve => {
