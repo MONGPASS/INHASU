@@ -677,43 +677,6 @@ const pgLodge = `
   <div class="pfoot"><span>${esc(B.companyFull)} 확정 일정표 - 게르 안내</span><span>05</span></div>
 </div>`;
 
-/* ══════════ 05 은하수 팀 ══════════ */
-const hl = t => `<span style="background:#D1F6EA; color:#1C8571; font-weight:800; padding:1px 6px; border-radius:4px;">${t}</span>`;
-const pgTeam = `
-<div class="page" style="padding:48px 56px;">
-  <div><div class="eyebrow">MILKY WAY TEAM</div><div style="color:#0A1F2E; font-size:29px; font-weight:800; margin-top:6px;">은하수 팀 소개</div></div>
-  <div style="display:flex; gap:26px; margin-top:26px;">
-    <div style="flex:1;">
-      <div style="display:inline-block; background:#27AB8F; color:#fff; font-size:16px; font-weight:800; padding:6px 16px; border-radius:8px;">가이드님</div>
-      <div style="margin-top:14px; font-size:12.5px; color:#33434F; line-height:1.9;">
-        <div>전원 한국어 가능한 <b style="color:#0A1F2E;">전문가이드 자격교육을 이수하여 검증된 전문가입니다!</b></div>
-        <div>한국 유학이나 근로 경험이 있는 숙련된 전문인력으로 구성</div>
-        <div>${hl("한국어 소통은 전혀 걱정 하지 않아도 됩니다!")}</div>
-      </div>
-      <div style="display:inline-block; background:#27AB8F; color:#fff; font-size:16px; font-weight:800; padding:6px 16px; border-radius:8px; margin-top:18px;">차량 관리</div>
-      <div style="font-size:12.5px; color:#33434F; line-height:1.9; margin-top:12px;">
-        <div>몽골의 비포장도로와 장거리 이동에 적합한 차량을 일정과 인원에 맞춰 배정하며,</div>
-        <div>${hl("오프로드 이동도 안정적으로 진행할 수 있도록 관리합니다.")}</div>
-        <div style="margin-top:8px;">주행 중 발생할 수 있는 돌발 상황에 대비해 차량 상태와 기본 장비를 확인합니다.</div>
-        <div style="margin-top:8px;">투어 출발 전 종합 점검부터 쾌적한 세차까지, 엄격한 자체 매뉴얼에 따라 ${hl("완벽한 차량 컨디션을 유지합니다.")}</div>
-      </div>
-    </div>
-    <div style="flex:none; text-align:center;">
-      <div style="font-weight:500; color:#1C8571; font-size:11.5px; margin-bottom:6px;">최소 3년 이상 숙련된 전문 가이드분들이 모십니다.</div>
-      ${ph(Q.images.guide, "가이드 사진", "width:235px; height:278px; border-radius:12px;")}
-    </div>
-  </div>
-  <div style="margin-top:26px; background:#F7FAF9; border-radius:12px; padding:16px 20px; font-size:12px; color:#33434F; line-height:1.7;">
-    <div><b>* 저희는 거품 없는 합리적인 여행 비용과 안전한 투어 진행을 위해 지역 및 인원수 별로 전문가를 맞춤 배정하고 있습니다.</b></div>
-    <div style="margin-top:10px;"><b>🌴중부 투어:</b></div>
-    <div>* 2인 ~ 4인 출발 시: 합리적인 비용 산정을 위해 운전과 안내를 동시 수행하는 [전문 드라이빙 가이드 1인]이 배정됩니다.</div>
-    <div>* 5인 이상 출발 시: 완벽한 케어를 위해 [전문 가이드 + 전담 차량]이 배정됩니다.</div>
-    <div style="margin-top:10px;"><b>🐫고비 투어 / 🚤홉스골 투어:</b></div>
-    <div>* 인원 무관: 장거리 오프로드 이동이 많은 코스 특성상, 여행의 안전과 피로도를 최소화하기 위해 일정에 맞는 전담 차량을 배정합니다.</div>
-  </div>
-  <div class="pfoot"><span>${esc(B.companyFull)} 확정 일정표 - 은하수 팀 안내</span><span>06</span></div>
-</div>`;
-
 /* ══════════ 06 식사 ══════════ */
 const mealCat = (label, img) => `<div><div style="display:inline-block; color:#fff; font-size:12px; font-weight:700; padding:5px 12px; border-radius:6px; background:#27AB8F;">${label}</div>${ph(img, "", "width:100%; height:118px; margin-top:8px; border-radius:10px;")}</div>`;
 const specCat = (label, img) => `<div><div style="display:inline-block; background:#D1F6EA; color:#1C8571; font-size:12px; font-weight:700; padding:4px 10px; border-radius:6px;">${label}</div>${ph(img, "", "width:100%; height:96px; margin-top:8px; border-radius:10px;")}</div>`;
@@ -1044,12 +1007,12 @@ const pgBookingAssign = bookingAssign ? (() => {
 })() : "";
 
 /* ── 렌더 ──
-   ※ 공식 허가증은 견적서에만 넣는다(2026-12-30 오너 요청).
+   ※ 공식 허가증·은하수 팀 소개는 견적서에만 넣는다(2026-12-30 오너 요청).
    ※ 견적 단계에선 안전정보/위험고지/약관(pgSafety·pgRisk·pgTerms) 제외 — 계약 단계에서 별도 안내 */
 const productSections = Q.source === "product" ? productDocumentSections(Q) : null;
 document.getElementById("root").innerHTML = productSections
   ? pgCover + pgQuote + pgBookingAssign + productSections.inclusions + pgSchedule + pgSpots + productSections.details + pgArrival
-  : pgCover + pgQuote + pgBookingAssign + pgInclusions + pgSchedule + pgSpots + pgLodge + pgTeam + pgMeals + pgInsurance + pgArrival;
+  : pgCover + pgQuote + pgBookingAssign + pgInclusions + pgSchedule + pgSpots + pgLodge + pgMeals + pgInsurance + pgArrival;
 const waitForScheduleImages = () => Promise.all([...document.querySelectorAll("#root img")].map(img => img.complete
   ? Promise.resolve()
   : new Promise(resolve => {
