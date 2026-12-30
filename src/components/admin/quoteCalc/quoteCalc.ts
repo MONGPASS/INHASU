@@ -275,25 +275,6 @@ export function levelPrices(each: number[], least: number[]): number[] {
     return groups.flatMap((group) => PAX.slice(group.from, group.to + 1).map(() => group.value));
 }
 
-/** 타사 가운데 금액에서 near 안으로 들어오는 가장 작은 조정 폭(1%p 단위). 이미 비슷하면 0, 끝까지 가도 못 미치면 끝 값 */
-export function fitShift(data: QuoteCalcData, name: string, target: number, pax = 4): number {
-    const product = data.products[name], fit = data.rules.fit, sheet = product?.sheet ? data.sheets[product.sheet] : undefined;
-    if (!product || !fit || !sheet) return 0;
-    const index = PAX.indexOf(pax as (typeof PAX)[number]), tier: Tier = product.fullOnly ? 'full' : 'economy';
-    const at = (shift: number) => { const next = setProduct(data, name, { shift: shift || undefined }); return { price: newPrices(next, name, tier)[index] ?? 0, rate: marginOf(next, next.products[name], pax, sheet.days).rate }; };
-    const start = at(0), high = target * (1 + fit.near), low = target * (1 - fit.near);
-    const way = start.price > high ? -1 : start.price < low ? 1 : 0;
-    if (!way) return 0;
-    let shift = 0, rate = start.rate;
-    for (let step = 1; step <= 60; step += 1) {
-        const next = at(way * step / 100);
-        if (next.rate === rate) break;
-        shift = way * step / 100; rate = next.rate;
-        if (way < 0 ? next.price <= high : next.price >= low) break;
-    }
-    return shift;
-}
-
 /** 상품의 새 판매가. 원가가 없으면 null */
 export function newPrices(data: QuoteCalcData, name: string, tier: Tier): FiveNumbers {
     const steps = priceSteps(data, name, tier);
@@ -522,37 +503,4 @@ export function calcChecks(data: QuoteCalcData, rows: CalcRow[]): CalcCheck[] {
         check('oneperson', '숙박비가 한 사람 몫만 들어 있어요', open('oneperson').flatMap((row) => onePersonLines(data, row).map(({ line }) => ({ name: row.name, text: `${line.d}일차 ${line.place} ${line.name}` })))),
         check('nocost', '원가가 없어요', open('nocost').filter((row) => row.state === 'nocost' || row.state === 'missing').map((row) => ({ name: row.name, text: '원가 필요' }))),
     ].filter((entry) => entry.items.length);
-}
-
-/* ── 타사 가격에 맞춘 마진(CalcFit.tsx) ── */
-export interface FitLine {
-    row: CalcRow;
-    /** 타사 4인 금액의 가운데 값과 범위 */
-    middle: number | null; range: [number, number] | null; gap: number | null;
-    /** 마진율 표만 쓴 4인 금액(실속, 풀패키지) */
-    table: [number | null, number | null];
-    /** 4인 마진율: 표, 맞춘 뒤 */
-    rate: [number | null, number | null];
-    /** 견주는 등급의 지금 판매가와, 마진을 빼고 예비비만 더한 1인 금액 */
-    now: number | null; cost: number | null;
-    move: 'down' | 'up' | 'same' | 'none';
-    /** 마진을 모두 빼도 타사와 비슷해지지 않는다 */
-    costFirst: boolean;
-    why: string;
-}
-export function fitLines(data: QuoteCalcData, rows: CalcRow[], theirs: Record<string, { middle: number | null; range: [number, number] | null; gap: number | null }>): FitLine[] {
-    const at = PAX.indexOf(4), near = data.rules.fit?.near ?? NEAR;
-    const plain = setRules(data, { fit: data.rules.fit && { ...data.rules.fit, smooth: false } });
-    return rows.map((row) => {
-        const { middle = null, range = null, gap = null } = theirs[row.name] ?? {}, shift = row.product?.shift ?? 0, bare = row.product ? setProduct(plain, row.name, { shift: undefined }) : plain;
-        const tier: Tier = row.next.economy[at] ? 'economy' : 'full', step = priceSteps(data, row.name, tier)?.[at], before = priceSteps(bare, row.name, tier)?.[at];
-        const cost = step ? (step.travel + step.ops + step.reserve) / data.rules.rate / 4 : null, costFirst = !!middle && cost !== null && cost > middle * (1 + near);
-        const move = !middle ? 'none' : shift < 0 ? 'down' : shift > 0 ? 'up' : 'same';
-        const points = `${Math.round(Math.abs(shift) * 1000) / 10}%p`;
-        const level = step?.leveled ? '. 인원끼리만 고르게 나눴어요' : '';
-        const why = !step ? '원가를 넣으면 계산돼요' : !middle ? `견줄 타사 상품이 없어 표대로 두었어요${level}`
-            : costFirst ? `마진을 모두 빼도 ${man(Math.round(cost! / 10000) * 10000)}만원이라 원가부터 봐야 해요`
-                : move === 'down' ? `타사보다 높아 ${points} 낮췄어요${gap! > near ? '. 가장 낮은 마진율이에요' : ''}` : move === 'up' ? `타사보다 낮아 ${points} 올렸어요${gap! < -near ? '. 가장 높은 마진율이에요' : ''}` : `타사와 비슷해 표대로 두었어요${level}`;
-        return { row, middle, range, gap, table: [newPrices(bare, row.name, 'economy')[at], newPrices(bare, row.name, 'full')[at]], rate: [before?.rate ?? null, step?.rate ?? null], now: row.now[tier][at], cost, move, costFirst, why };
-    });
 }

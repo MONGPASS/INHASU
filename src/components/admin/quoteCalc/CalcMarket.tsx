@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AdminBadge, AdminButton, AdminChipGroup, AdminEmpty, AdminError, AdminIconButton, AdminLoading, AdminMessage, AdminSegmented, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconPencil, IconPlus, IconRefresh } from '../ui';
 import { adminNotify } from '../ui/adminFeedback';
-import type { CourseLibrary } from '../courseLibrary';
 import { EnteredOn, NumberInput } from './CalcParts';
-import { CalcFit } from './CalcFit';
 import { MarketOfferDialog } from './MarketOfferDialog';
 import { EVERY, MARKET_PAX, PRICE_KEYS, dueOffers, isAuto, marketGroups, offerIssue, removeOffer, saveOffer, wonOf, type MarketData, type MarketGroup, type MarketOffer } from './market';
 import { readMarket, refreshMarket, saveMarket } from './marketStore';
@@ -18,12 +16,11 @@ const otherPrices = (offer: MarketOffer, data: MarketData) => PRICE_KEYS.filter(
 const newOffer = (course: string): MarketOffer => ({ id: `m${Date.now().toString(36)}`, seller: '', title: '', url: '', course, tier: 'economy', kind: 'private', money: 'KRW', prices: {}, checkedAt: todayInKorea() });
 
 /** 타사 비교 — 다른 여행사의 비슷한 상품 금액을 우리 금액과 견주고, 정한 날마다 다시 읽는다 */
-export const CalcMarket: React.FC<{ calc: QuoteCalcData; rows: CalcRow[]; onCalc: (data: QuoteCalcData) => void; onOpen: (name: string) => void; courses: CourseLibrary; onRemove: (name: string) => void }> = ({ calc, rows, onCalc, onOpen, courses, onRemove }) => {
+export const CalcMarket: React.FC<{ calc: QuoteCalcData; rows: CalcRow[]; onOpen: (name: string) => void }> = ({ calc, rows, onOpen }) => {
     const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
     const [record, setRecord] = useState<{ data: MarketData; version: string } | null>(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState<'' | 'save' | 'refresh'>('');
-    const [mode, setMode] = useState<'fit' | 'offers'>('fit');
     const [unfolded, setUnfolded] = useState<string[]>([]);
     const [pax, setPax] = useState('4');
     const [filter, setFilter] = useState<Filter>('all');
@@ -74,11 +71,8 @@ export const CalcMarket: React.FC<{ calc: QuoteCalcData; rows: CalcRow[]; onCalc
     const orphans = data.offers.filter((offer) => !rows.some((row) => row.name === offer.course));
     const dollars = data.offers.some((offer) => offer.money === 'USD');
     const near = Math.round((calc.rules.fit?.near ?? NEAR) * 100);
-    const tabs = <AdminSegmented label="타사 비교 보기" size="md" value={mode} onChange={setMode} items={[{ value: 'fit', label: '마진 맞추기' }, { value: 'offers', label: '타사 금액' }]} />;
-    if (mode === 'fit') return <><div className="qc-mode">{tabs}</div><CalcFit calc={calc} market={data} rows={rows} onCalc={onCalc} onOpen={onOpen} courses={courses} onRemove={onRemove} /></>;
     return (
         <>
-            <div className="qc-mode">{tabs}</div>
             <div className="qc-basis">
                 <span>여행사 <b>{sellers}곳</b></span><span>상품 <b>{data.offers.length}개</b></span>
                 <span>자동으로 다시 읽기 <b>{auto}개</b></span>

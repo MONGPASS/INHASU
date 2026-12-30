@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, lineAmount, todayInKorea, setFuel, nameWithDays, marginOf, fitShift, fitLines, levelPrices, PAX } from '../src/components/admin/quoteCalc/quoteCalc.ts';
+import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, lineAmount, todayInKorea, setFuel, nameWithDays, marginOf, levelPrices, PAX } from '../src/components/admin/quoteCalc/quoteCalc.ts';
 import { lowestPrice, rowDiffers, shopOptions, withShop } from '../src/components/admin/quoteCalc/shopPrices.ts';
 import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/quoteCalcStore.ts';
 
@@ -236,8 +236,6 @@ test('타사 가격에 맞춘 조정은 정한 끝 안에서만 움직이고, 2�
     const base = make(), name = Object.keys(base.products).find((key) => priceSteps(base, key, 'economy'));
     const fit = { floor: 0.1, ceil: 0.25, near: 0.1, smooth: false };
     const data = { ...base, rules: { ...base.rules, reserve: 100000, fit, margin: { cap: 0, rows: [{ from: 2, to: 6, rates: [0.2, 0.2, 0.2], capped: false }] } } };
-    const line = fitLines(data, calcRows(data, { [name]: course([{ pax: 4, economy: 100000, full: 100000 }]) }), { [name]: { middle: 10000, range: [10000, 10000], gap: 9 } })[0];
-    assert.deepEqual([line.move, line.costFirst], ['same', true], '마진을 빼도 타사보다 높으면 원가부터 보라고 알린다');
     assert.ok(validQuoteCalc(data));
     const rates = (shift) => PAX.map((pax) => marginOf(setProduct(data, name, { shift }), { ...data.products[name], shift }, pax, 5).rate);
     assert.deepEqual(rates(0.2), [0.2, 0.25, 0.25, 0.25, 0.25]);
@@ -245,10 +243,6 @@ test('타사 가격에 맞춘 조정은 정한 끝 안에서만 움직이고, 2�
     const step = priceSteps(data, name, 'economy')[0];
     assert.equal(step.margin, (step.travel + step.ops) * 0.2);
     assert.equal(step.total, step.travel + step.ops + step.margin + 100000);
-    const four = newPrices(data, name, 'economy')[2];
-    assert.equal(fitShift(data, name, four), 0, '비슷하면 표대로 둔다');
-    assert.equal(fitShift(data, name, four / 2), -0.1, '끝까지 낮춰도 높으면 가장 낮은 마진율에서 멈춘다');
-    assert.equal(fitShift(data, name, four * 2), 0.05);
     assert.ok(!validQuoteCalc({ ...data, rules: { ...data.rules, fit: { ...fit, floor: 0.5 } } }));
 });
 test('인원이 늘 때 오르는 1인 금액은 이웃과 나눠 받는 돈의 합을 지킨다', () => {

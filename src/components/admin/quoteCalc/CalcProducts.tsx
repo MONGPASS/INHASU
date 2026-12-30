@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AdminBadge, AdminButton, AdminCheckbox, AdminChipGroup, AdminEmpty, AdminSearch, AdminSegmented, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconChevronRight } from '../ui';
+import { AdminBadge, AdminButton, AdminCheckbox, AdminChipGroup, AdminEmpty, AdminMessage, AdminSearch, AdminSegmented, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconChevronRight } from '../ui';
 import { PriceCell } from './CalcParts';
 import { rowDiffers } from './shopPrices';
 import { PAX, TIERS, diffs, priceSteps, type CalcRow, type QuoteCalcData, type RowState, type Tier } from './quoteCalc';
@@ -24,7 +24,8 @@ const canPick = rowDiffers;
 export const CalcProducts: React.FC<{
     data: QuoteCalcData; rows: CalcRow[]; tier: Tier; onTier: (tier: Tier) => void;
     picked: string[]; onPicked: (names: string[]) => void; onOpen: (name: string) => void; onApply: () => void; onRules: () => void; /** 상품 관리 상품 수와 그중 연결한 수 */ linked: [number, number]; onLinks: () => void;
-}> = ({ data, rows, tier, onTier, picked, onPicked, onOpen, onApply, onRules, linked, onLinks }) => {
+    /** 빼기로 했지만 코스 관리에 남아 있는 코스(이름, 박·일을 붙인 이름) */ gone: Array<[string, string]>; onRemove: (name: string) => void; onShow: (name: string) => void;
+}> = ({ data, rows, tier, onTier, picked, onPicked, onOpen, onApply, onRules, linked, onLinks, gone, onRemove, onShow }) => {
     const [filter, setFilter] = useState<Filter>('all');
     const [query, setQuery] = useState('');
     const shown = useMemo(() => rows.filter((row) => inFilter(row, filter) && `${row.name} ${row.course.destination ?? ''}`.replace(/\s/g, '').includes(query.replace(/\s/g, ''))), [rows, filter, query]);
@@ -46,6 +47,7 @@ export const CalcProducts: React.FC<{
                 <span className="qc-linked">상품 관리 <b>{linked[0]}개 중 {linked[1]}개 연결</b></span>
                 <AdminTextButton size="sm" onClick={onLinks}>연결 바꾸기</AdminTextButton>
             </div>
+            {gone.map(([name, label]) => <AdminMessage key={name} tone="info" title={`빼기로 한 코스: ${label}`}>견적산출에서는 숨겼고 코스 관리에는 아직 있어요. <AdminTextButton size="sm" onClick={() => onRemove(name)}>코스 관리에서 지우기</AdminTextButton> <AdminTextButton size="sm" tone="assistive" onClick={() => onShow(name)}>다시 보이기</AdminTextButton></AdminMessage>)}
             <section className="qc-card">
                 <div className="qc-tools">
                     <AdminSegmented label="등급" size="md" items={TIERS.map((t) => ({ value: t.id, label: t.label }))} value={tier} onChange={onTier} />

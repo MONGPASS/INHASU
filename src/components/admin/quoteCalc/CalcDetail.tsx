@@ -120,7 +120,7 @@ export const CalcDetail: React.FC<{
                         <h3 className="qc-h3 is-bare">마진율</h3>
                         <NumberInput label="이 상품의 마진율" value={pct(step.rate)} unit="%" decimal max={99} changed={product.marginRate !== undefined} onCommit={(value) => onProduct({ marginRate: value / 100 })} />
                         <p className="qc-help">{step.leveled && '인원이 늘 때 1인 금액이 오르지 않도록 이웃 인원과 나눈 마진율이에요. '}{product.marginRate !== undefined ? '이 상품만 따로 정한 마진율이에요. 모든 인원에 쓰고 상한은 쓰지 않아요.' : `표에서 ${pax}인, ${length.label}(${length.note}) 마진율${product.shift ? `에 타사 가격에 맞춘 ${product.shift > 0 ? '+' : '−'}${pct(Math.abs(product.shift))}%p를 넣은 값` : ''}이에요.${step.capped ? ` 마진이 상한 ${tugrik(data.rules.margin.cap)}에서 멈췄어요.` : ''} 여기서 고치면 이 상품은 모든 인원에 같은 마진율을 써요.`}</p>
-                        {product.marginRate !== undefined && <AdminTextButton size="sm" onClick={() => onProduct({ marginRate: undefined })}>마진율 표대로 되돌리기</AdminTextButton>}
+                        {(product.marginRate !== undefined || product.shift) && <AdminTextButton size="sm" onClick={() => onProduct({ marginRate: undefined, shift: undefined })}>마진율 표대로 되돌리기</AdminTextButton>}
                     </section>
                     <section className="qc-card qc-pad">
                         <h3 className="qc-h3 is-bare">인건비와 기타 비용 <small>{band === 'solo' ? '가이드 겸 기사' : '가이드, 기사 따로'}</small></h3>

@@ -7,7 +7,7 @@ import { quoteDeskPageId } from '../components/admin/quoteDesk';
 import { loadFallbackCourses } from '../components/admin/quoteLibrary';
 import { useQuoteLibrary } from '../components/admin/useQuoteLibrary';
 import { readCourses, type CourseLibrary } from '../components/admin/courseLibrary';
-import { TIERS, PAX, applyPrices, calcChecks, calcRows, diffs, man, setProduct, setSheet, validQuoteCalc, type QuoteCalcData, type Tier } from '../components/admin/quoteCalc/quoteCalc';
+import { TIERS, PAX, applyPrices, calcChecks, calcRows, diffs, man, nameWithDays, setProduct, setSheet, validQuoteCalc, type QuoteCalcData, type Tier } from '../components/admin/quoteCalc/quoteCalc';
 import { readQuoteCalc, saveQuoteCalc } from '../components/admin/quoteCalc/quoteCalcStore';
 import { readShop, readShopProduct, saveShopPrice } from '../components/admin/quoteCalc/shopStore';
 import { lowestPrice, shopOptions, withShop, type ShopChange, type ShopProduct } from '../components/admin/quoteCalc/shopPrices';
@@ -132,12 +132,13 @@ export const AdminQuoteCalc: React.FC = () => {
                             : view === 'rules' ? <CalcRules data={data} onChange={setData} />
                                 : view === 'units' ? <CalcUnits data={data} saving={saving} onSave={saveData} onChange={(next, message) => { setData(next); adminNotify(message); }} />
                                     : view === 'fuel' ? <CalcFuel data={data} rows={rows} onChange={setData} onOpen={open} />
-                                    : view === 'market' ? <CalcMarket calc={data} rows={rows} onCalc={setData} onOpen={open} courses={courses} onRemove={removeCourse} />
+                                    : view === 'market' ? <CalcMarket calc={data} rows={rows} onOpen={open} />
                                     : view === 'checks' ? <CalcChecks data={data} rows={rows} checks={checks} saving={saving} onSave={saveData} onOpen={open} />
                                         : row ? <CalcDetail data={data} row={row} rows={rows} tier={tier} onTier={setTier} pax={pax} onPax={setPax} onBack={() => setOpened(null)} onApply={() => setApplyNames([row.name])}
                                             onSheet={(key, sheet) => setData((current) => setSheet(current!, key, sheet))} onProduct={(patch) => setData((current) => setProduct(current!, row.name, patch))} />
                                             : <CalcProducts data={data} rows={rows} tier={tier} onTier={setTier} picked={picked} onPicked={setPicked} onOpen={open} onApply={() => setApplyNames(picked)} onRules={() => setView('rules')}
-                                                linked={[shop.length, shop.filter((product) => rows.some((entry) => entry.name === data.links?.[product.id])).length]} onLinks={() => setLinking(true)} />}
+                                                linked={[shop.length, shop.filter((product) => rows.some((entry) => entry.name === data.links?.[product.id])).length]} onLinks={() => setLinking(true)}
+                                                gone={Object.keys(courses).filter((name) => data.products[name]?.gone).map((name): [string, string] => [name, nameWithDays(name, courses[name])])} onRemove={removeCourse} onShow={(name) => setData((current) => setProduct(current!, name, { gone: undefined }))} />}
             </div>
             <AdminDialog open={!!applyNames} onClose={() => setApplyNames(null)} size="lg" title="견적 반영하기" description="1인 금액, 만원이에요. 코스 관리와 연결한 상품 관리 금액이 함께 바뀌고, 홈페이지에도 바로 보여요. 이미 보낸 견적서는 그대로예요."
                 submitLabel={`${applyRows.length}개 견적 반영하기`} submitting={applying || pricing} onSubmit={apply}>
