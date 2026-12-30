@@ -18,6 +18,7 @@ import {
 } from '../product/detail/productDetailData';
 import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, IncludedFolds, RelatedRow, SectionTitle, photoShape } from '../product/detail/TourDetailSections';
 import { NoticeSection, ReviewSection, TourPriceTable } from '../product/detail/TourDetailBlocks';
+import { PriceIncludesNote } from '../product/detail/PriceIncludesNote';
 import { SD, SIcon } from '../site-seed/seed';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import { durationLabel } from '../tours-mobile/tourListFilters';
@@ -163,7 +164,7 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
                 <section style={{ padding: '36px 20px 0' }}>
                     <SectionTitle id="td-price" compact marginBottom={0}>투어 가격</SectionTitle>
                     {/* 줄을 누르면 아래 예약 줄의 인원·금액이 바뀐다(같은 pricing) */}
-                    <TourPriceTable pricing={pricing} compact />
+                    <TourPriceTable pricing={pricing} compact note={common && <PriceIncludesNote product={product} compact />} />
                 </section>
             )}
 

@@ -18,6 +18,7 @@ import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import { BookingCardDesktop } from './BookingCardDesktop';
 import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, GalleryStrip, IncludedFolds, RelatedRow, SectionTitle } from '../product/detail/TourDetailSections';
 import { NoticeSection, ReviewSection, TourPriceTable } from '../product/detail/TourDetailBlocks';
+import { PriceIncludesNote } from '../product/detail/PriceIncludesNote';
 
 const TAB_ROW_H = 52;
 /** 목차를 눌렀을 때 구역 제목이 멈추는 자리(붙는 메뉴 줄 + 목차 줄 아래). */
@@ -190,7 +191,7 @@ export function ProductDetailDesktop({ product, reviews, onBook, onShare, previe
                         <section>
                             <SectionTitle id="td-price" marginBottom={0}>투어 가격</SectionTitle>
                             {/* 줄을 누르면 오른쪽 예약 상자의 인원·금액이 바뀐다(같은 pricing) */}
-                            <TourPriceTable pricing={pricing} />
+                            <TourPriceTable pricing={pricing} note={common && <PriceIncludesNote product={product} />} />
                         </section>
                     )}
 
