@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="/site-chrome.css">
 <script src="/site-chrome.js" defer></script>
 <script src="data.js"></script>
-<script src="/lodging.f3c00aad8ec7.js"></script>
+<script src="/lodging.755848889485.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: var(--mw-font, 'Pretendard', sans-serif); -webkit-font-smoothing: antialiased;
@@ -223,7 +223,7 @@ const teamBalance = () => {
 };
 const B = Q.brand;
 
-/* 디자인 자산 이미지(게르·식사·아이콘·허가증 등)는 data.js 최신본으로 보충 */
+/* 디자인 자산 이미지(게르·식사·아이콘 등)는 data.js 최신본으로 보충 */
 if (Q.source !== "product" && window.QUOTE && window.QUOTE.images) {
   const cur = Q.images || {};
   const merged = { ...window.QUOTE.images };
@@ -637,19 +637,6 @@ const secArrival = card(`
     ${phC(arr.wide, "공항 미팅 대표 이미지", "width:100%; height:230px; margin-top:8px; border-radius:12px;")}
   </div>`);
 
-/* ══════════ 11) 공식 허가증 ══════════ */
-const CERTS = IMG.certs || [];
-const CERT_LABELS = ["현지 여행업 허가증","현지 여행업 허가증","현지 여행업 허가증","국내 사업자등록증","국내 통신판매업신고증","중소기업 확인서"];
-const secCert = card(`
-  <div class="blk" style="text-align:center;">
-    <div style="font-family:'Pretendard',sans-serif; color:#1C8571; font-size:10px; font-weight:600; letter-spacing:0.08em;">CERTIFICATE</div>
-    <div style="color:#0A1F2E; font-size:22px; font-weight:800; letter-spacing:-0.02em; margin-top:8px; line-height:1.3;">${esc(B.company)}<br>현지 여행사 공식 허가증</div>
-  </div>
-  <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:22px;">
-    ${CERT_LABELS.map((label, i) => `<div class="blk" style="text-align:center;"><div style="font-size:12px; font-weight:800; color:#0A1F2E; margin-bottom:8px;">${label}</div><div style="background:#fff; border:3px solid #27AB8F; border-radius:10px; padding:5px; box-shadow:0 6px 14px rgba(0,0,0,0.1);">${phC(CERTS[i], label, "width:100%; height:180px; border-radius:6px;")}</div></div>`).join("")}
-  </div>
-  <div class="blk" style="margin-top:18px; background:#F1FCF8; border-radius:12px; padding:14px 16px; font-size:11px; color:#33434F; line-height:1.75; text-align:center;">${esc(B.companyFull)}는 <b style="color:#1C8571;">대한민국과 몽골 양국 정부에 정식 인허가</b>를 받고 등록된 여행사입니다. 여행업 보증보험 가입, 몽골 현지 법인 설립 및 몽골여행협회(MATA) 등록까지 모든 안전장치를 갖추고 있습니다.</div>`);
-
 /* ══════════ 확정 배정 정보 ══════════ */
 const secBookingAssign = bookingAssign ? (() => {
   const g = bookingAssign.guide || {};
@@ -747,11 +734,11 @@ const secBookingAssign = bookingAssign ? (() => {
   `);
 })() : "";
 
-/* ── 렌더 (디자인 순서) ── */
+/* ── 렌더 (디자인 순서) — 공식 허가증은 견적서에만 넣는다(2026-12-30 오너 요청) ── */
 const productSections = Q.source === "product" ? productDocumentSections(Q, true) : null;
 root.innerHTML = productSections
-  ? secCover + secQuote + secBookingAssign + secSchedule + secSpots + productSections.details + productSections.inclusions + secArrival + secCert
-  : secCover + secQuote + secBookingAssign + secSchedule + secInclusions + secSpots + secLodge + secTeam + secMeals + secInsurance + secArrival + secCert;
+  ? secCover + secQuote + secBookingAssign + secSchedule + secSpots + productSections.details + productSections.inclusions + secArrival
+  : secCover + secQuote + secBookingAssign + secSchedule + secInclusions + secSpots + secLodge + secTeam + secMeals + secInsurance + secArrival;
 const waitForScheduleImages = () => Promise.all([...root.querySelectorAll("img")].map(img => img.complete
   ? Promise.resolve()
   : new Promise(resolve => {
