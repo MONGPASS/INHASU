@@ -42,7 +42,7 @@ export function PriceIncludesNote({ product, compact = false }: { product: TourP
                 {rows.map((row, i) => (
                     <li key={row.title} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: compact ? '10px 0' : '12px 0', borderTop: i === 0 ? 'none' : `1px solid ${SD.gray200}` }}>
                         <span style={{ height: compact ? 20 : 22, display: 'flex', alignItems: 'center' }}><Check size={compact ? 16 : 18} /></span>
-                        <span style={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: compact ? '1fr' : '200px 1fr', gap: compact ? 2 : 16 }}>
+                        <span style={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: compact ? '1fr' : '236px 1fr', gap: compact ? 2 : 16 }}>
                             <strong style={{ fontSize: 14, lineHeight: compact ? '20px' : '22px', fontWeight: 700, color: SD.gray900 }}>{row.title}</strong>
                             <span style={{ fontSize: compact ? 13 : 14, lineHeight: compact ? '20px' : '22px', color: SD.gray700 }}><Digits text={row.text} /></span>
                         </span>

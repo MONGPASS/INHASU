@@ -19,8 +19,10 @@ test('포함 안내는 오너 문구 그대로, 상품에 저장된 자료로 �
         rows: [
             { title: '여행에 필요한 것을 모두 담았어요', text: '숙박, 식사, 차량, 가이드, 입장료, 체험, 공항 픽업과 샌딩까지 들어 있어요.' },
             { title: '숙소 등급을 미리 알려 드려요', text: '4성급 호텔 · 고급게르' },
+            { title: '현지에서 드는 추가 요금이 하나도 없어요', text: '일정에 있는 식사, 입장료, 체험은 현지에서 더 내는 돈이 없어요.' },
             { title: '따로 드는 돈도 미리 알려 드려요', text: '왕복\u00a0항공권, 개인경비, 선택관광, 여행자\u00a0보험, 휴대폰\u00a0유심비만 따로예요.' },
             { title: '현지 여행사가 직접 운영해요', text: '예약부터 현지 일정까지 저희가 맡아요.' },
+            { title: '불편함 없는 프리미엄 여행사예요', text: '숙소부터 식사, 이동까지 하나하나 세심하게 챙겨요.' },
             { title: '인원별 금액을 모두 보여 드려요', text: '2명부터 6명까지 1인 금액을 미리 비교할 수 있어요.' },
         ],
     });
@@ -35,6 +37,17 @@ test('울란바타르 시내에서 만나는 상품은 픽업을 빼고, 실속�
 test('자료가 없는 항목은 뺀다', () => {
     const none = priceIncludes({ included: [], excluded: [], packageType: null, pricingOptions: [], itineraryBlocks: [] });
     assert.equal(none.summary, '');
-    assert.deepEqual(none.rows.map((r) => r.title), ['현지 여행사가 직접 운영해요']);
+    assert.deepEqual(none.rows.map((r) => r.title), ['현지 여행사가 직접 운영해요', '불편함 없는 프리미엄 여행사예요']);
     assert.equal(priceIncludes({ ...base, included: ['전일정 숙박'] }).summary, '숙박 포함');
+});
+
+test('현지에서 따로 내는 것이 있는 상품에는 추가 요금이 없다고 적지 않는다', () => {
+    const title = '현지에서 드는 추가 요금';
+    assert.ok(text(base, title));
+    assert.equal(text({ ...base, excluded: [...excluded, '가이드·기사 팁'] }, title), undefined);
+    assert.equal(text({ ...base, included: included.filter((v) => !v.includes('입장료')) }, title), undefined);
+    const day = (breakfast) => ({ id: 'd', type: 'dayInfo', content: { title: '바양작', meals: { breakfast } } });
+    const trip = (middle) => ({ ...base, itineraryBlocks: [day('조식x'), day(middle), day('캠프식')] });
+    assert.ok(text(trip('캠프식'), title));
+    assert.equal(text(trip('조식x'), title), undefined);
 });
