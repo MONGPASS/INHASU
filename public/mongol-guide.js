@@ -31,7 +31,7 @@
     ["화로를 소중히 여겨요", "물이나 쓰레기를 버리지 않고, 발을 화로 쪽으로 뻗지 않아요.",
       photo("manner-stove", "게르 화로 앞에 앉은 두 사람")],
     ["발이 닿으면 바로 악수해요", "실수로 다른 사람의 발을 건드렸을 때 나누는 인사예요.",
-      photo("manner-handshake", "발이 닿아 악수하는 두 사람")],
+      photo("manner-handshake", "악수하는 두 손")],
   ];
 
   /* 모양은 확정일정표의 다른 장(식사 안내·보험 및 체험·공항 미팅)과 같은 틀을 쓴다:
@@ -46,9 +46,15 @@
     <div style="color:${D}; font-size:${long ? (m ? 16 : 14) : 18}px; line-height:23px; font-weight:800; margin-top:3px; white-space:nowrap;">${w[1]}</div>
     <div lang="mn" style="color:#33434F; font-size:11.5px; line-height:15px; letter-spacing:0; margin-top:1px; white-space:nowrap;">${w[2]}</div></div>`;
   };
-  const rule = (r, i, m) => `<div style="background:#F7FAF9; border:1px solid #EEF0EC; border-radius:12px; overflow:hidden; break-inside:avoid;">
+  const num = i => `<span style="flex:none; width:22px; height:22px; border-radius:50%; background:${M}; color:#fff; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center;">${i + 1}</span>`;
+  const card = "background:#F7FAF9; border:1px solid #EEF0EC; border-radius:12px; overflow:hidden; break-inside:avoid;";
+  const rule = (r, i) => `<div style="${card}">
     ${r[2]}
-    <div style="display:flex; gap:9px; align-items:flex-start; padding:${m ? "12px 14px 14px" : "11px 12px 13px"};"><span style="flex:none; width:22px; height:22px; border-radius:50%; background:${M}; color:#fff; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center;">${i + 1}</span><div style="min-width:0;"><div style="color:${N}; font-size:13px; line-height:22px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap;">${r[0]}</div><div style="font-size:11.5px; color:#33434F; line-height:1.6; margin-top:2px; word-break:keep-all;">${r[1]}</div></div></div></div>`;
+    <div style="display:flex; gap:9px; align-items:flex-start; padding:11px 12px 13px;">${num(i)}<div style="min-width:0;"><div style="color:${N}; font-size:13px; line-height:22px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap;">${r[0]}</div><div style="font-size:11.5px; color:#33434F; line-height:1.6; margin-top:2px; word-break:keep-all;">${r[1]}</div></div></div></div>`;
+  /* 휴대폰: 사진이 너무 크지 않게 두 칸으로 놓는다(오너 요청) */
+  const ruleSmall = (r, i) => `<div style="${card} min-width:0;">
+    ${r[2]}
+    <div style="padding:10px 10px 12px;"><div style="display:flex; gap:7px; align-items:flex-start;">${num(i)}<div style="min-width:0; color:${N}; font-size:13px; line-height:1.4; padding-top:2px; font-weight:800; letter-spacing:-0.02em; word-break:keep-all;">${r[0]}</div></div><div style="font-size:11.5px; color:#33434F; line-height:1.6; margin-top:6px; word-break:keep-all;">${r[1]}</div></div></div>`;
   const box = "background:#F1FCF8; border:1px solid #D1F6EA; border-radius:12px;";
 
   window.MongolGuide = {
@@ -74,7 +80,7 @@
   <div class="blk" style="margin-top:18px;">${pill("바로 쓰는 몽골어", true)}<div style="font-size:11px; color:#8A9895; margin-top:7px;">${HINT}</div></div>
   <div style="margin-top:10px; ${box} padding:10px; display:grid; grid-template-columns:1fr 1fr; gap:7px;">${WORDS.map(w => word(w, true)).join("")}</div>
   <div class="blk" style="margin-top:20px;">${pill("게르에서 지키는 몽골예의", true)}</div>
-  <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">${RULES.map((r, i) => rule(r, i, true)).join("")}</div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">${RULES.map((r, i) => ruleSmall(r, i)).join("")}</div>
   <div class="blk" style="margin-top:12px; ${box} padding:12px 14px; text-align:center; font-size:12px; line-height:1.6; color:#33434F; word-break:keep-all;">${PHOTO}</div>`,
   };
 })();
