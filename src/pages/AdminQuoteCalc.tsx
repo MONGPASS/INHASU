@@ -17,10 +17,11 @@ import { CalcDetail } from '../components/admin/quoteCalc/CalcDetail';
 import { CalcRules } from '../components/admin/quoteCalc/CalcRules';
 import { CalcFuel } from '../components/admin/quoteCalc/CalcFuel';
 import { CalcUnits } from '../components/admin/quoteCalc/CalcUnits';
+import { CalcMarket } from '../components/admin/quoteCalc/CalcMarket';
 import { CalcChecks } from '../components/admin/quoteCalc/CalcChecks';
 import './AdminQuoteCalc.css';
 
-type View = 'products' | 'rules' | 'units' | 'fuel' | 'checks';
+type View = 'products' | 'rules' | 'units' | 'fuel' | 'market' | 'checks';
 
 /**
  * 견적산출(/admin/quote-desk/calc) — 코스 관리의 모든 상품 견적을 한 규칙(환율·마진율·인건비·지역 단가)으로 계산해 지금 금액과 비교하고, 고른 상품만 코스 관리와 연결한 상품 관리 상품에 함께 반영한다.
@@ -112,7 +113,7 @@ export const AdminQuoteCalc: React.FC = () => {
     return (
         <AdminLayout activePage={quoteDeskPageId('calc')} title="견적산출" eyebrow={null}
             titleAside={ready && data ? <AdminTabs size="lg" label="견적산출 화면" value={view} onChange={(value) => { setView(value); setOpened(null); }} items={[
-                { value: 'rules', label: '계산 규칙' }, { value: 'units', label: '단가표' }, { value: 'products', label: '상품별 견적' }, { value: 'fuel', label: '유류비' }, { value: 'checks', label: '확인할 것', count: checks.length },
+                { value: 'rules', label: '계산 규칙' }, { value: 'units', label: '단가표' }, { value: 'products', label: '상품별 견적' }, { value: 'fuel', label: '유류비' }, { value: 'market', label: '타사 비교' }, { value: 'checks', label: '확인할 것', count: checks.length },
             ]} /> : undefined}
             actions={data && ready ? <>
                 {dirty && <AdminButton variant="weak" onClick={undo}>되돌리기</AdminButton>}
@@ -125,6 +126,7 @@ export const AdminQuoteCalc: React.FC = () => {
                             : view === 'rules' ? <CalcRules data={data} onChange={setData} />
                                 : view === 'units' ? <CalcUnits data={data} saving={saving} onSave={saveData} onChange={(next, message) => { setData(next); adminNotify(message); }} />
                                     : view === 'fuel' ? <CalcFuel data={data} rows={rows} onChange={setData} onOpen={open} />
+                                    : view === 'market' ? <CalcMarket rows={rows} onOpen={open} />
                                     : view === 'checks' ? <CalcChecks data={data} rows={rows} checks={checks} saving={saving} onSave={saveData} onOpen={open} />
                                         : row ? <CalcDetail data={data} row={row} rows={rows} tier={tier} onTier={setTier} pax={pax} onPax={setPax} onBack={() => setOpened(null)} onApply={() => setApplyNames([row.name])}
                                             onSheet={(key, sheet) => setData((current) => setSheet(current!, key, sheet))} onProduct={(patch) => setData((current) => setProduct(current!, row.name, patch))} />
