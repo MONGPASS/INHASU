@@ -9,12 +9,12 @@ import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/q
 const cell = (unit, amt) => ({ unit, base: unit, amt });
 const make = () => ({
     version: 1,
-    rules: { rate: 2, deposit: 50000, round: 'near', soloMax: 3, farDriver: true, margins: [{ id: 'a', label: '가', rate: 0.1 }], bands: [], fuel: { routes: [], rows: [] }, special: [], rooms: [], floor: '', refs: [] },
+    rules: { rate: 2, deposit: 50000, round: 'near', soloMax: 3, farDriver: true, margin: { cap: 0, rows: [{ from: 2, to: 6, rates: [0.1, 0.1, 0.1], capped: false }] }, bands: [], fuel: { routes: [], rows: [] }, special: [], rooms: [], floor: '', refs: [] },
     sheets: { s: { title: '시험', source: '시험', days: 1, lines: [
         { d: 1, place: '갑', region: '테를지', cat: '숙박', name: '방', economy: cell(100000, [100000, 200000, 200000, 300000, 300000]), full: cell(200000, [200000, 400000, 400000, 600000, 600000]) },
         { d: 1, place: '갑', region: '테를지', cat: '식사', name: '밥', economy: cell(10000, [30000, 40000, 60000, 70000, 80000]), full: null },
     ], ops: { solo: [{ name: '겸', unit: 500000, base: 500000, total: 500000 }], pair: [{ name: '따로', unit: 900000, base: 900000, total: 900000 }] } } },
-    products: { 가까운: { sheet: 's', margin: 'a' }, 먼: { sheet: 's', margin: 'a', far: true }, 승인: { sheet: 's', margin: 'a', fullOnly: true, fixed: { full: [990000, null, null, null, null] } }, 빈: { sheet: null, margin: 'a' } },
+    products: { 가까운: { sheet: 's' }, 먼: { sheet: 's', far: true }, 풀: { sheet: 's', fullOnly: true }, 빈: { sheet: null } },
 });
 const course = (balances) => ({ nights: '1박 2일', price: { deposit: 100000, balances, options: [{ label: '추가' }] } });
 
@@ -32,7 +32,7 @@ test('A+B+마진 → 환율 → 인원 → 만원 단위로 계산하고, 인원
     // 4인 겸임은 짧은 일정만: 6일이거나 트레킹이면 기사가 따로, 3인은 그대로 겸한다
     const four = setRules(data, { soloMax: 4 }), long = { ...four, sheets: { s: { ...four.sheets.s, days: 6 } } };
     assert.deepEqual(priceSteps(long, '가까운', 'economy').slice(1, 3).map((s) => s.ops), [500000, 900000]);
-    assert.equal(opsFor(four, { ...four.products.가까운, margin: 'trek' }, four.sheets.s, 4).band, 'pair');
+    assert.equal(opsFor(four, { ...four.products.가까운, trek: true }, four.sheets.s, 4).band, 'pair');
     // 상품에서 정한 인원이 공통 규칙보다 먼저다
     assert.deepEqual(priceSteps(setProduct(data, '가까운', { soloMax: 6 }), '가까운', 'economy').map((s) => s.ops), [500000, 500000, 500000, 500000, 500000]);
     assert.ok(!validQuoteCalc(setProduct(data, '가까운', { soloMax: '6' })));
@@ -42,11 +42,10 @@ test('A+B+마진 → 환율 → 인원 → 만원 단위로 계산하고, 인원
     assert.equal(priceSteps(setProduct(data, '가까운', { marginRate: 0 }), '가까운', 'economy')[0].margin, 0);
 });
 
-test('승인가는 계산보다 먼저, 풀패키지 전용은 실속을 계산하지 않고, 원가가 없으면 비운다', () => {
+test('풀패키지 전용은 실속을 계산하지 않고, 원가가 없으면 비운다', () => {
     const data = make();
-    assert.equal(newPrices(data, '승인', 'full')[0], 990000);
-    assert.notEqual(newPrices(data, '승인', 'full')[1], null);
-    assert.deepEqual(newPrices(data, '승인', 'economy'), [null, null, null, null, null]);
+    assert.notEqual(newPrices(data, '풀', 'full')[1], null);
+    assert.deepEqual(newPrices(data, '풀', 'economy'), [null, null, null, null, null]);
     assert.deepEqual(newPrices(data, '빈', 'full'), [null, null, null, null, null]);
 });
 
@@ -68,15 +67,12 @@ test('코스에는 예약금을 지키고 잔금만 넣으며, 비운 칸과 다
     assert.deepEqual(coursePrices(after, 'full'), [300000, null, 500000, null, null]);
 });
 
-test('상태와 확인할 것: 승인가와 다른 지금 금액, 원가 없는 상품을 알려 준다', () => {
-    const data = make(), rows = calcRows(data, { 승인: course([{ pax: 2, economy: 0, full: 100000 }]), 빈: course([]), 모름: course([]) });
+test('상태와 확인할 것: 차이가 큰 지금 금액, 원가 없는 상품을 알려 준다', () => {
+    const data = make(), rows = calcRows(data, { 풀: course([{ pax: 2, economy: 0, full: 500000 }]), 빈: course([]), 모름: course([]) });
     assert.deepEqual(rows.map((r) => r.state), ['changed', 'nocost', 'missing']);
     const checks = calcChecks(data, rows), ids = checks.map((c) => c.id);
     for (const c of checks) assert.ok(c.description && c.ask && c.guide.length >= 2 && c.guide.every(([when, then]) => when && then), `${c.id} 설명`);
-    // 승인가를 풀면 계산한 금액을 쓴다
-    const released = setProduct(data, '승인', { fixed: { ...data.products.승인.fixed, full: undefined } });
-    assert.ok(validQuoteCalc(released) && !priceSteps(released, '승인', 'full')[0].fixed);
-    assert.ok(ids.includes('fixed') && ids.includes('nocost'));
+    assert.ok(ids.includes('typo') && ids.includes('nocost'));
 });
 
 test('형식이 잘못된 자료는 거절한다', () => {
@@ -113,7 +109,7 @@ test('한 사람 몫만 적힌 숙박을 찾아 인원수를 곱한다', () => {
 test('같은 곳·같은 항목의 단가가 여러 개면 하나로 맞추거나 그대로 둘 수 있다', () => {
     const data = make();
     data.sheets.t = structuredClone(data.sheets.s); data.sheets.t.lines[0].economy = cell(150000, [150000, 300000, 300000, 450000, 450000]);
-    data.products.다른 = { sheet: 't', margin: 'a' };
+    data.products.다른 = { sheet: 't' };
     data.rules.refs = [['테를지', '숙박', '갑 방 (실속)', '1'], ['테를지', '숙박', '갑 방 (풀)', '2'], ['테를지', '식사', '갑 밥', '3']];
     const [mix, ...rest] = unitMixes(data, 'economy');
     assert.equal(rest.length, 0); assert.deepEqual(mix.prices.map((p) => p.unit), [100000, 150000]);
@@ -127,32 +123,32 @@ test('같은 곳·같은 항목의 단가가 여러 개면 하나로 맞추거�
 });
 
 test('확인할 것에 답하면 빠지고, 본 값이 달라지면 다시 묻는다', () => {
-    const data = make(), library = { 승인: course([{ pax: 2, economy: 0, full: 100000 }]), 빈: course([]) };
+    const data = make(), library = { 풀: course([{ pax: 2, economy: 0, full: 500000 }]), 빈: course([]) };
     const asks = (d) => calcAsks(d, calcRows(d, library)), has = (d, key) => asks(d).some((ask) => ask.key === key);
-    const price = asks(data).find((ask) => ask.key === 'price:승인');
+    const price = asks(data).find((ask) => ask.key === 'price:풀');
     assert.ok(price && has(data, 'nocost:빈'));
     const done = answerAsk(data, price);
-    assert.ok(validQuoteCalc(done) && !has(done, 'price:승인'));
-    const again = setProduct(done, '승인', { fixed: { full: [880000, null, null, null, null] } });
-    assert.ok(has(again, 'price:승인'), '새 금액이 달라지면 다시 묻는다');
-    const kept = setProduct(again, '승인', { keepNow: true });
-    assert.ok(!has(kept, 'price:승인')); assert.equal(calcRows(kept, library)[0].state, 'kept');
+    assert.ok(validQuoteCalc(done) && !has(done, 'price:풀'));
+    const again = setProduct(done, '풀', { marginRate: 0.5 });
+    assert.ok(has(again, 'price:풀'), '새 금액이 달라지면 다시 묻는다');
+    const kept = setProduct(again, '풀', { keepNow: true });
+    assert.ok(!has(kept, 'price:풀')); assert.equal(calcRows(kept, library)[0].state, 'kept');
     // 원가를 고칠 때까지 두기로 하면 목록에는 남고 금액은 묻지 않는다
-    const held = answerSheet(setProduct(data, '승인', { note: '원가 확인' }), '승인', false);
-    assert.ok(!has(held, 'sheet:승인') && !has(held, 'price:승인'));
+    const held = answerSheet(setProduct(data, '풀', { note: '원가 확인' }), '풀', false);
+    assert.ok(!has(held, 'sheet:풀') && !has(held, 'price:풀'));
     assert.ok(calcChecks(held, calcRows(held, library)).some((c) => c.id === 'sheet'));
     assert.equal(answerDriver(data, 4).rules.soloMax, 4);
     assert.equal(validQuoteCalc({ ...data, decided: { a: 1 } }), false);
     // 의견만 남기면 지울 때까지 다시 묻지 않는다
-    const noted = leaveFeedback(data, 'price:승인', '승인', ' 다시 봐 주세요 ', true);
-    assert.ok(validQuoteCalc(noted) && noted.feedback['price:승인'].text === '다시 봐 주세요' && !has(noted, 'price:승인'));
-    assert.ok(has(removeFeedback(noted, 'price:승인'), 'price:승인')); assert.equal(leaveFeedback(data, 'a', 'b', ' ', true), data);
+    const noted = leaveFeedback(data, 'price:풀', '풀', ' 다시 봐 주세요 ', true);
+    assert.ok(validQuoteCalc(noted) && noted.feedback['price:풀'].text === '다시 봐 주세요' && !has(noted, 'price:풀'));
+    assert.ok(has(removeFeedback(noted, 'price:풀'), 'price:풀')); assert.equal(leaveFeedback(data, 'a', 'b', ' ', true), data);
 });
 
 test('인건비 규칙은 모든 상품에 쓰고, 상품에서 따로 정한 단가가 먼저다', () => {
     const data = make(), item = (name, unit, total = unit) => ({ name, unit, base: unit, total });
     data.sheets.s.ops = { solo: [item('가이드 겸 기사', 100000, 200000), item('생수', 30000, 10000)], pair: [item('가이드', 70000, 140000), item('기사', 60000, 120000), item('가이드·기사 숙박', 20000, 80000)] };
-    data.products.산 = { sheet: 's', margin: 'trek' };
+    data.products.산 = { sheet: 's', trek: true };
     const total = (d, name, i) => priceSteps(d, name, 'economy')[i].ops;
     assert.equal(total(data, '가까운', 0), 210000); assert.equal(total(data, '먼', 0), 340000);
     const staffed = setRules(data, { staff: { gDrive: 150000, dSmall: 50000, dMid: 90000, gMountain: 200000, sWater: 1000 } });
@@ -201,4 +197,19 @@ test('환율과 기름값에 입력한 날짜는 날짜 모양일 때만 저장�
     assert.equal(validQuoteCalc(setRules(make(), { rateDate: '' })), true);
     assert.equal(validQuoteCalc(setRules(make(), { rateDate: '어제' })), false);
     assert.equal(todayInKorea(new Date('2030-01-01T16:00:00Z')), '2030-01-02');
+});
+
+test('마진율은 인원과 숙박 수로 정하고, 상한을 켠 인원은 한 팀 마진이 상한에서 멈춘다', () => {
+    const data = make();
+    data.rules.margin = { cap: 100000, rows: [{ from: 2, to: 2, rates: [0.1, 0.2, 0.3], capped: false }, { from: 3, to: 5, rates: [0.2, 0.3, 0.4], capped: true }] };
+    assert.ok(validQuoteCalc(data));
+    const at = (days, d = data) => priceSteps({ ...d, sheets: { s: { ...d.sheets.s, days } } }, '가까운', 'economy');
+    assert.deepEqual([2, 3, 4, 5, 6, 9].map((days) => at(days)[0].rate), [0.1, 0.1, 0.2, 0.2, 0.3, 0.3], '1~2박, 3~4박, 5박 이상');
+    const [two, three, , , six] = at(2);
+    assert.equal(Math.round(two.margin), 63000); assert.ok(!two.capped);
+    assert.equal(three.margin, 100000); assert.ok(three.capped); assert.equal(six.margin, 0, '표에 없는 인원');
+    const own = at(2, setProduct(data, '가까운', { marginRate: 0.5 }))[1];
+    assert.ok(own.rate === 0.5 && !own.capped && own.margin > 100000, '상품에서 정한 마진율은 상한을 쓰지 않는다');
+    assert.equal(validQuoteCalc(setRules(data, { margin: { cap: 1, rows: [{ from: 2, to: 2, rates: [0.1, 0.2], capped: true }] } })), false);
+    assert.equal(validQuoteCalc(setRules(data, { margin: undefined })), false);
 });

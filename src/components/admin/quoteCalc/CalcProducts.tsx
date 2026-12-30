@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AdminBadge, AdminButton, AdminCheckbox, AdminChipGroup, AdminEmpty, AdminSearch, AdminSegmented, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconChevronRight } from '../ui';
 import { PriceCell } from './CalcParts';
-import { PAX, TIERS, diffs, marginOf, type CalcRow, type QuoteCalcData, type RowState, type Tier } from './quoteCalc';
+import { PAX, TIERS, diffs, priceSteps, type CalcRow, type QuoteCalcData, type RowState, type Tier } from './quoteCalc';
 
 const STATE: Record<RowState, { label: string; tone: 'info' | 'neutral' | 'warn' }> = {
     changed: { label: '바뀜', tone: 'info' }, same: { label: '그대로', tone: 'neutral' }, hold: { label: '원가 확인', tone: 'warn' }, kept: { label: '지금 금액 유지', tone: 'neutral' }, nocost: { label: '원가 없음', tone: 'warn' }, missing: { label: '원가 없음', tone: 'warn' },
@@ -10,6 +10,13 @@ type Filter = 'all' | 'changed' | 'same' | 'check';
 const inFilter = (row: CalcRow, filter: Filter) => filter === 'all' || (filter === 'check' ? ['hold', 'nocost', 'missing'].includes(row.state) : row.state === filter || (filter === 'same' && row.state === 'kept'));
 /** 지금 보는 등급은 그대로인데 다른 등급만 바뀌는 상품은 그렇게 적는다 */
 const stateLabel = (row: CalcRow, tier: Tier) => (row.state === 'changed' && !diffs(row.now[tier], row.next[tier]).some(Boolean) ? `${tier === 'economy' ? '풀패키지' : '실속'}만 바뀜` : STATE[row.state].label);
+/** 2~6인에 쓴 마진율. 인원마다 다르면 범위로 */
+const rateRange = (data: QuoteCalcData, row: CalcRow, tier: Tier) => {
+    const rates = (priceSteps(data, row.name, tier) ?? []).map((step) => Math.round(step.rate * 1000) / 10);
+    if (!rates.length) return '·';
+    const low = Math.min(...rates), high = Math.max(...rates);
+    return low === high ? `${high}%` : `${low}~${high}%`;
+};
 const canPick = (row: CalcRow) => row.changes > 0;
 
 /** 상품별 견적 — 규칙으로 계산한 1인 금액과 지금 금액의 차이를 한 표에 */
@@ -57,8 +64,8 @@ export const CalcProducts: React.FC<{
                             {shown.map((row) => (
                                 <AdminTr key={row.name} selected={picked.includes(row.name)} className="is-clickable" onClick={(event) => { if (!(event.target as Element).closest('button, a, input, label')) onOpen(row.name); }}>
                                     <AdminTd className="qc-c-check"><AdminCheckbox aria-label={`${row.name} 고르기`} checked={picked.includes(row.name)} disabled={!canPick(row)} onChange={(on) => onPicked(on ? [...picked, row.name] : picked.filter((name) => name !== row.name))} /></AdminTd>
-                                    <AdminTd className="qc-c-name"><b>{row.name}</b><small>{[row.course.destination, row.course.nights].filter(Boolean).join(' · ')}{row.product?.fixed?.[tier] ? ' · 승인가 적용' : ''}</small></AdminTd>
-                                    <AdminTd align="right" className="qc-c-margin">{row.product && row.state !== 'nocost' ? `${Math.round(marginOf(data, row.product) * 100)}%` : '·'}</AdminTd>
+                                    <AdminTd className="qc-c-name"><b>{row.name}</b><small>{[row.course.destination, row.course.nights].filter(Boolean).join(' · ')}</small></AdminTd>
+                                    <AdminTd align="right" nowrap className="qc-c-margin">{rateRange(data, row, tier)}</AdminTd>
                                     {tier === 'economy' && row.product?.fullOnly
                                         ? <AdminTd colSpan={PAX.length} align="center" className="qc-c-only">풀패키지 전용 상품이라 실속은 계산하지 않아요</AdminTd>
                                         : PAX.map((pax, i) => <AdminTd key={pax} align="right"><PriceCell now={row.now[tier][i]} next={row.next[tier][i]} /></AdminTd>)}

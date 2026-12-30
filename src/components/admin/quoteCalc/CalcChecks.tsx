@@ -15,7 +15,7 @@ export const CalcChecks: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; checks
         <h3 className="qc-h3 is-bare">남긴 의견 <AdminBadge>{notes.length}</AdminBadge><small>의견만 남긴 것은 지우면 팝업에서 다시 물어요</small></h3>
         <dl className="qc-facts">{notes.map(([key, note]) => <div key={key}><dt>{note.title}<small>{note.waiting ? '의견만 남김' : '답도 고름'}</small></dt><dd>{note.text} <AdminTextButton size="sm" onClick={() => { void onSave(removeFeedback(data, key)); }}>지우기</AdminTextButton></dd></div>)}</dl>
     </section>;
-    if (!checks.length) return <>{dialog}<AdminEmpty title="확인할 것이 없어요" description="승인가, 지금 금액, 원가를 모두 확인했어요." />{feedback}</>;
+    if (!checks.length) return <>{dialog}<AdminEmpty title="확인할 것이 없어요" description="지금 금액과 원가를 모두 확인했어요." />{feedback}</>;
     return (
         <>
         {dialog}

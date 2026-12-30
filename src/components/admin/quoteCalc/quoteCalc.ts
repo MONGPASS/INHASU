@@ -15,15 +15,19 @@ export interface CostCell { unit: number | null; base: number | null; amt: FiveN
 export interface CostLine { d: number; place: string; region: string; cat: string; name: string; economy: CostCell | null; full: CostCell | null }
 export interface OpsItem { name: string; unit: number | null; base: number | null; total: number; /** 이 상품만 따로 정한 단가 — 인건비 규칙보다 먼저 */ own?: boolean }
 export interface CostSheet { title: string; source: string; days: number; lines: CostLine[]; ops: { solo: OpsItem[]; pair: OpsItem[] } }
-export interface MarginRule { id: string; label: string; rate: number; low?: number; high?: number; note?: string }
+/** 마진율 표의 한 줄(인원). rates는 MARGIN_LENGTHS 순서 */
+export interface MarginRow { from: number; to: number; rates: [number, number, number]; /** 한 팀 마진을 상한까지만 받는가 */ capped: boolean; note?: string }
+/** 마진율 = 인원 × 숙박 수. cap은 한 팀에서 받는 마진의 가장 큰 금액(₮) */
+export interface MarginTable { cap: number; rows: MarginRow[] }
+/** 숙박 수 구분. to까지가 그 칸 */
+export const MARGIN_LENGTHS = [{ label: '단기', note: '1~2박', to: 2 }, { label: '중기', note: '3~4박', to: 4 }, { label: '장기', note: '5박 이상', to: Infinity }] as const;
 export interface CalcProduct {
     /** 원가 시트 key. 없으면 원가 없음 */
     sheet: string | null;
-    margin: string;
-    /** 이 상품만 다른 마진율 */
+    /** 이 상품만 다른 마진율. 있으면 마진율 표와 상한을 쓰지 않는다 */
     marginRate?: number;
-    /** 마진율 표에 없는 유형이라 가까운 것을 붙였다 */
-    marginGuess?: boolean;
+    /** 트레킹 상품 — 산악가이드가 가고, 4인부터 기사가 따로 간다 */
+    trek?: boolean;
     /** 고비·홉스골처럼 적은 인원에도 기사가 따로 가는 상품 */
     far?: boolean;
     fullOnly?: boolean;
@@ -35,8 +39,6 @@ export interface CalcProduct {
     car?: string;
     /** 이 상품에서 가이드가 기사를 겸하는 가장 많은 인원. 있으면 공통 규칙보다 먼저 */
     soloMax?: number;
-    /** 승인된 판매가 — 계산보다 먼저 */
-    fixed?: Partial<Record<Tier, FiveNumbers>>;
     note?: string;
     /** 원가를 다시 확인하기 전에는 한꺼번에 고르지 않는다 */
     hold?: boolean;
@@ -54,7 +56,7 @@ export interface CalcRules {
     staff?: Partial<Record<StaffId, number>>;
     /** 환율을 입력한 날짜(YYYY-MM-DD). 값을 바꾸면 그날로 적히고, 손으로도 고친다 */
     rateDate?: string;
-    margins: MarginRule[];
+    margin: MarginTable;
     bands: Array<{ people: string; vehicle: string; staff: string; costs: string[][] }>;
     fuel: { routes: string[]; rows: Array<Array<string | number>> };
     special: string[][];
@@ -81,7 +83,7 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
     if (!isObject(value) || value.version !== 1 || !isObject(value.rules) || !isObject(value.sheets) || !isObject(value.products)) return false;
     const r = value.rules;
     if (!(r.rate > 0 && r.rate < 100) || !isMoney(r.deposit) || !['near', 'up'].includes(r.round) || !Number.isInteger(r.soloMax) || typeof r.farDriver !== 'boolean') return false;
-    if (!Array.isArray(r.margins) || !r.margins.every((m: any) => typeof m?.id === 'string' && isRate(m.rate))) return false;
+    if (!isMoney(r.margin?.cap) || !Array.isArray(r.margin.rows) || !r.margin.rows.every((m: any) => Number.isInteger(m?.from) && Number.isInteger(m.to) && typeof m.capped === 'boolean' && Array.isArray(m.rates) && m.rates.length === MARGIN_LENGTHS.length && m.rates.every(isRate))) return false;
     if (![r.bands, r.special, r.rooms, r.refs, r.fuel?.rows, r.fuel?.routes].every(Array.isArray)) return false;
     if (r.staff !== undefined && !(isObject(r.staff) && Object.values(r.staff).every(isMoney))) return false;
     if (r.rateDate !== undefined && !isDate(r.rateDate)) return false;
@@ -113,12 +115,16 @@ export function lineAmount(line: CostLine, tier: Tier, index: number): number {
 }
 export const opsTotal = (item: OpsItem) => (item.base && item.unit != null ? item.total * item.unit / item.base : item.total);
 
-export const marginRule = (data: QuoteCalcData, product: CalcProduct) => data.rules.margins.find((m) => m.id === product.margin);
-export const marginOf = (data: QuoteCalcData, product: CalcProduct) => product.marginRate ?? marginRule(data, product)?.rate ?? 0;
+/** 이 인원·일정의 마진율과 상한(₮). 상품에서 따로 정한 마진율이 먼저이고, 그때는 상한이 없다 */
+export function marginOf(data: QuoteCalcData, product: CalcProduct, pax: number, days: number): { rate: number; cap: number | null } {
+    if (product.marginRate !== undefined) return { rate: product.marginRate, cap: null };
+    const { rows, cap } = data.rules.margin, row = rows.find((r) => pax >= r.from && pax <= r.to);
+    return { rate: row?.rates[MARGIN_LENGTHS.findIndex((length) => days - 1 <= length.to)] ?? 0, cap: row?.capped && cap > 0 ? cap : null };
+}
 /** 가이드가 기사를 겸하는가 */
 export const isSolo = (rules: CalcRules, product: CalcProduct, pax: number, days: number) => (product.soloMax !== undefined ? pax <= product.soloMax : pax <= rules.soloMax && !(rules.farDriver && product.far)
     // 4인은 중앙몽골 4박 5일까지만 겸한다. 더 긴 일정과 트레킹은 기사가 따로 간다(2026-12-30 오너 규칙)
-    && (pax < 4 || (days <= 5 && product.margin !== 'trek')));
+    && (pax < 4 || (days <= 5 && !product.trek)));
 
 /* ── 인건비 ── */
 export type StaffId = 'gDrive' | 'gPro' | 'gAssist' | 'gMountain' | 'dSmall' | 'dMid' | 'dLarge' | 'sStay' | 'sWater';
@@ -128,7 +134,7 @@ export const STAFF: Array<{ title: string; items: Array<{ id: StaffId; label: st
     { title: '기타 비용', items: [{ id: 'sStay', label: '직원숙박료', per: '1명 1박' }, { id: 'sWater', label: '팀생수', per: '1병. (투어 인원 + 직원) × 투어 일수' }] },
 ];
 function staffOf(product: CalcProduct, item: OpsItem, pax: number): StaffId | null {
-    if (item.name === '가이드 겸 기사' || item.name === '가이드') return product.margin === 'trek' ? 'gMountain' : item.name === '가이드' ? 'gPro' : 'gDrive';
+    if (item.name === '가이드 겸 기사' || item.name === '가이드') return product.trek ? 'gMountain' : item.name === '가이드' ? 'gPro' : 'gDrive';
     if (item.name === '기사') return pax < 4 ? 'dSmall' : pax <= 10 ? 'dMid' : 'dLarge';
     return item.name === '보조가이드' ? 'gAssist' : item.name === '가이드·기사 숙박' ? 'sStay' : item.name === '생수' ? 'sWater' : null;
 }
@@ -187,14 +193,15 @@ export interface PriceStep {
     travel: number;
     ops: number;
     margin: number;
+    /** 쓴 마진율 */
+    rate: number;
+    /** 마진이 상한에서 멈췄는가 */
+    capped: boolean;
     total: number;
     /** 반올림 전 1인(원) */
     each: number;
-    /** 규칙으로 계산한 1인 판매가(원) */
-    calculated: number;
-    /** 실제로 쓸 1인 판매가: 확정가가 있으면 확정가 */
+    /** 1인 판매가(원) */
     price: number;
-    fixed: boolean;
 }
 const CATS = ['숙박', '식사', '입장', '활동', '이동'];
 
@@ -202,25 +209,25 @@ export function priceSteps(data: QuoteCalcData, name: string, tier: Tier): Price
     const product = data.products[name];
     const sheet = product?.sheet ? data.sheets[product.sheet] : undefined;
     if (!product || !sheet || (tier === 'economy' && product.fullOnly) || !sheet.lines.some((line) => line[tier])) return null;
-    const { rules } = data, rate = marginOf(data, product), unit = 10000;
+    const { rules } = data, unit = 10000;
     return PAX.map((pax, index) => {
         const solo = isSolo(rules, product, pax, sheet.days);
         const parts = CATS.map((cat) => ({ cat, amount: sheet.lines.filter((line) => line.cat === cat).reduce((sum, line) => sum + lineAmount(line, tier, index), 0) }));
         const travel = parts.reduce((sum, part) => sum + part.amount, 0);
         const { items } = opsFor(data, product, sheet, pax);
         const ops = items.reduce((sum, item) => sum + opsTotal(item), 0);
-        const margin = (travel + ops) * rate, total = travel + ops + margin, each = total / rules.rate / pax;
-        const calculated = rules.round === 'up' ? Math.ceil((each - 0.01) / unit) * unit : Math.round(each / unit) * unit;
-        const approved = product.fixed?.[tier]?.[index];
-        return { pax, solo, parts, travel, ops, margin, total, each, calculated, price: approved || calculated, fixed: !!approved };
+        const { rate, cap } = marginOf(data, product, pax, sheet.days), full = (travel + ops) * rate, capped = cap !== null && full > cap;
+        const margin = capped ? cap : full, total = travel + ops + margin, each = total / rules.rate / pax;
+        const price = rules.round === 'up' ? Math.ceil((each - 0.01) / unit) * unit : Math.round(each / unit) * unit;
+        return { pax, solo, parts, travel, ops, margin, rate, capped, total, each, price };
     });
 }
 
-/** 상품의 새 판매가. 원가가 없으면 확정가만, 둘 다 없으면 null. */
+/** 상품의 새 판매가. 원가가 없으면 null */
 export function newPrices(data: QuoteCalcData, name: string, tier: Tier): FiveNumbers {
     const steps = priceSteps(data, name, tier);
     if (steps) return steps.map((step) => step.price || null);
-    return PAX.map((_, index) => data.products[name]?.fixed?.[tier]?.[index] ?? null);
+    return PAX.map(() => null);
 }
 
 /* ── 코스 관리의 금액 ── */
@@ -353,57 +360,42 @@ const tierName = (id: Tier) => TIERS.find((t) => t.id === id)!.label;
 const CHECK_GUIDE: Record<string, Pick<CalcCheck, 'description' | 'ask' | 'guide'>> = {
     typo: { description: '코스 관리의 지금 금액과 새 금액이 30% 넘게 달라요.', ask: '지금 금액이 잘못 적힌 것인지, 일부러 정한 금액인지 봐 주세요.',
         guide: [['잘못 적혔다면', '상품을 열어 ‘코스 관리에 반영’을 누르면 새 금액으로 바뀌어요.'], ['일부러 정했다면', '반영하지 않으면 지금 금액이 그대로 있어요.']] },
-    fixed: { description: '승인한 금액이 코스 관리에 아직 들어가지 않았어요.', ask: '승인가가 지금도 맞는 금액인지 봐 주세요.',
-        guide: [['맞다면', '상품을 열어 ‘코스 관리에 반영’을 누르면 승인가로 바뀌어요.'], ['바뀌었다면', '상품 안에서 ‘승인가 대신 계산한 금액 쓰기’를 누른 뒤 반영해요.']] },
-    fixedcalc: { description: '승인가와 규칙으로 계산한 금액이 3만원 넘게 달라요. 지금은 승인가를 써요.', ask: '승인가와 계산한 금액 중 어느 쪽으로 팔지 정해 주세요.',
-        guide: [['승인가로 판다면', '그대로 두면 돼요.'], ['계산값으로 판다면', '상품 안에서 ‘승인가 대신 계산한 금액 쓰기’를 눌러요.']] },
     cheaper: { description: '코스 관리에 저장된 지금 금액이에요. 보통은 풀패키지가 더 비싸야 해요.', ask: '두 금액 중 어느 쪽이 잘못됐는지 봐 주세요.',
         guide: [['새 금액이 맞다면', '상품을 열어 실속과 풀패키지의 새 금액을 견줘 본 뒤 반영해요.'], ['지금 금액이 맞다면', '반영하지 않으면 그대로 있어요.']] },
     inversion: { description: '가이드와 기사가 따로 가기 시작하는 인원에서 운영비가 늘어 생겨요.', ask: '한 명 더 왔는데 1인 금액이 비싸져도 괜찮은지 봐 주세요.',
-        guide: [['괜찮다면', '그대로 두면 돼요.'], ['어색하다면', '‘계산 규칙’에서 가이드 겸 기사 인원을 바꾸거나, 상품의 마진율을 고쳐요.']] },
+        guide: [['괜찮다면', '그대로 두면 돼요.'], ['어색하다면', '‘계산 규칙’에서 가이드 겸 기사 인원을 바꾸거나, 마진율 표를 고쳐요.']] },
     sheet: { description: '계산은 되지만 상품 일정과 원가가 서로 맞지 않아요.', ask: '상품마다 적힌 내용을 읽고, 원가가 실제 일정과 맞는지 봐 주세요.',
         guide: [['단가만 다르다면', '상품 안 ‘일자별 원가’와 ‘인건비와 기타 비용’에서 고치면 바로 다시 계산돼요.'], ['일정이 다르다면', '맞는 원가가 들어갈 때까지 반영하지 마세요.']] },
     oneperson: { description: '인원이 늘어도 숙박비가 같아서 원가가 낮게 잡혔을 수 있어요.', ask: '적힌 숙박비가 한 사람 값인지, 방 전체 값인지 봐 주세요.',
         guide: [['한 사람 값이라면', '상품 안 그 숙소 줄에서 ‘인원수 곱하기’를 눌러요. 금액이 올라가요.'], ['방 전체 값이라면', '그대로 두면 돼요.']] },
-    rate: { description: '규칙의 마진율 표에 없는 유형이라 가까운 유형의 마진율을 붙였어요.', ask: '상품 옆에 적힌 마진율로 팔아도 되는지 봐 주세요.',
-        guide: [['괜찮다면', '그대로 두면 돼요.'], ['다르게 받는다면', '상품을 열어 오른쪽 ‘마진율’ 숫자를 고쳐요.']] },
     nocost: { description: '원가가 없어 계산하지 못했어요. 지금 금액은 그대로 있어요.', ask: '이 상품을 계속 팔지 봐 주세요.',
         guide: [['계속 판다면', '상품을 열어 비슷한 상품의 원가를 가져온 뒤 단가를 고쳐요.'], ['팔지 않는다면', '그대로 두면 돼요.']] },
 };
 
 /* 확인할 것에 답하기 — 원가를 먼저 정하고 금액은 맨 뒤에 묻는다 */
-export type AskKind = 'oneperson' | 'nocost' | 'sheet' | 'rate' | 'driver' | 'fixedcalc' | 'price';
+export type AskKind = 'oneperson' | 'nocost' | 'sheet' | 'driver' | 'price';
 /** seen: 답할 때 본 값. names: 함께 묻는 상품 */
 export interface CalcAsk { key: string; kind: AskKind; names: string[]; seen: Record<string, string> }
-const PRICE_CHECKS = ['typo', 'fixed', 'cheaper'];
+const PRICE_CHECKS = ['typo', 'cheaper'];
 const askKey = (kind: AskKind, name = '') => `${kind}:${name}`;
 const onePersonLines = (data: QuoteCalcData, row: CalcRow) => (row.product?.sheet ? data.sheets[row.product.sheet].lines : []).map((line, index) => ({ line, index })).filter(({ line }) => isOnePersonOnly(line, 'economy') || isOnePersonOnly(line, 'full'));
 /** 지금 그 상품에서 봐야 하는 값. 답한 뒤 이 값이 달라지면 다시 묻는다 */
 function seenNow(data: QuoteCalcData, row: CalcRow, kind: AskKind): string {
     if (kind === 'price') return JSON.stringify([row.now, row.next]);
-    if (kind === 'fixedcalc') return JSON.stringify(TIERS.map(({ id }) => priceSteps(data, row.name, id)?.map((s) => [s.price, s.calculated])));
     if (kind === 'oneperson') return JSON.stringify(onePersonLines(data, row).map(({ line }) => [line.economy, line.full]));
-    if (kind === 'rate') return String(row.product ? marginOf(data, row.product) : '');
     return row.product?.note ?? '';
 }
 const HOLD = 'hold:';
 const answered = (data: QuoteCalcData, row: CalcRow, kind: AskKind) => data.decided?.[askKey(kind, row.name)] === seenNow(data, row, kind);
 const heldBack = (data: QuoteCalcData, row: CalcRow) => data.decided?.[askKey('sheet', row.name)] === HOLD + seenNow(data, row, 'sheet');
 const driverSeen = (data: QuoteCalcData) => String(data.rules.soloMax);
-/** 승인가와 계산한 금액이 3만원 넘게 다른 인원 */
-export const fixedGaps = (data: QuoteCalcData, name: string, tier: Tier) => (priceSteps(data, name, tier) ?? []).filter((s) => s.fixed && Math.abs(s.price - s.calculated) > 30000);
-
 export function calcAsks(data: QuoteCalcData, rows: CalcRow[]): CalcAsk[] {
     const checks = calcChecks(data, rows);
     const inCheck = (...ids: string[]) => rows.filter((row) => checks.some((check) => ids.includes(check.id) && check.items.some((item) => item.name === row.name)));
     const one = (kind: AskKind, list: CalcRow[]): CalcAsk[] => list.map((row) => ({ key: askKey(kind, row.name), kind, names: [row.name], seen: { [askKey(kind, row.name)]: seenNow(data, row, kind) } }));
-    const rates = new Map<string, CalcRow[]>();
-    inCheck('rate').forEach((row) => rates.set(row.product!.margin, [...(rates.get(row.product!.margin) ?? []), row]));
     return [
         ...one('oneperson', inCheck('oneperson')), ...one('nocost', inCheck('nocost')), ...one('sheet', inCheck('sheet').filter((row) => !heldBack(data, row))),
-        ...[...rates].map(([margin, list]): CalcAsk => ({ key: askKey('rate', margin), kind: 'rate', names: list.map((row) => row.name), seen: {} })),
         ...(checks.some((check) => check.id === 'inversion') ? [{ key: askKey('driver'), kind: 'driver', names: inCheck('inversion').map((row) => row.name), seen: { [askKey('driver')]: driverSeen(data) } } as CalcAsk] : []),
-        ...one('fixedcalc', inCheck('fixedcalc')),
         // 원가를 고칠 때까지 두기로 한 상품은 금액을 묻지 않는다
         ...one('price', inCheck(...PRICE_CHECKS).filter((row) => !row.product?.hold)),
     ].filter((ask) => !data.feedback?.[ask.key]?.waiting);
@@ -423,12 +415,6 @@ export function answerSheet(data: QuoteCalcData, name: string, ok: boolean): Quo
     const note = data.products[name].note ?? '';
     return decide(setProduct(data, name, { hold: !ok }), { [askKey('sheet', name)]: ok ? note : HOLD + note });
 }
-export function answerRates(data: QuoteCalcData, rates: Record<string, number>): QuoteCalcData {
-    return Object.entries(rates).reduce((next, [name, rate]) => {
-        const base = marginRule(next, next.products[name])?.rate;
-        return decide(setProduct(next, name, { marginRate: rate === base ? undefined : rate }), { [askKey('rate', name)]: String(rate) });
-    }, data);
-}
 export const answerDriver = (data: QuoteCalcData, soloMax: number): QuoteCalcData => decide(setRules(data, { soloMax }), { [askKey('driver')]: String(soloMax) });
 /** 한 사람 몫만 적힌 숙박에 모두 인원수를 곱한다 */
 export function multiplyOnePerson(data: QuoteCalcData, name: string): QuoteCalcData {
@@ -436,22 +422,11 @@ export function multiplyOnePerson(data: QuoteCalcData, name: string): QuoteCalcD
     const sheet = data.sheets[key].lines.reduce((now, line, index) => TIERS.reduce((next, { id }) => (isOnePersonOnly(line, id) ? multiplyByPax(next, index, id) : next), now), data.sheets[key]);
     return setSheet(data, key, sheet);
 }
-/** 승인가를 풀고 계산한 금액을 쓴다. 차이가 큰 등급만 */
-export const releaseFixed = (data: QuoteCalcData, name: string): QuoteCalcData => {
-    const fixed = { ...data.products[name].fixed };
-    TIERS.forEach(({ id }) => { if (fixedGaps(data, name, id).length) delete fixed[id]; });
-    return setProduct(data, name, { fixed });
-};
-/** 승인가와 계산값 중 팔 금액을 골랐으면 새 금액으로 바꿀지는 다시 묻지 않는다 */
-export function answerSelling(data: QuoteCalcData, row: CalcRow): QuoteCalcData {
-    const [after] = calcRows(data, { [row.name]: row.course });
-    return decide(data, { [askKey('price', row.name)]: seenNow(data, after, 'price') });
-}
 /** 비슷한 상품의 원가를 가져온다. 일정에 맞게 고치기 전에는 반영하지 않는다 */
 export function borrowSheet(data: QuoteCalcData, name: string, fromName: string): QuoteCalcData {
     const from = data.products[fromName], key = `own_${name}`, own = data.products[name];
     const next = setSheet(data, key, { ...structuredClone(data.sheets[from.sheet!]), title: name });
-    return answerSheet(setProduct(next, name, { sheet: key, margin: own?.margin ?? from.margin, far: own?.far ?? from.far, note: `‘${fromName}’의 원가를 가져왔어요. 이 상품 일정에 맞게 고친 뒤 반영하세요.` }), name, false);
+    return answerSheet(setProduct(next, name, { sheet: key, trek: own?.trek ?? from.trek, far: own?.far ?? from.far, note: `‘${fromName}’의 원가를 가져왔어요. 이 상품 일정에 맞게 고친 뒤 반영하세요.` }), name, false);
 }
 
 export function calcChecks(data: QuoteCalcData, rows: CalcRow[]): CalcCheck[] {
@@ -464,16 +439,6 @@ export function calcChecks(data: QuoteCalcData, rows: CalcRow[]): CalcCheck[] {
             const at = PAX.flatMap((pax, i) => { const now = row.now[id][i], next = row.next[id][i]; return now && next && Math.abs(next - now) / next > 0.3 ? [`${pax}인 지금 ${man(now)}만, 새 금액 ${man(next)}만`] : []; });
             return at.length ? `${tierName(id)} ${at.join(' / ')}` : null;
         })),
-        check('fixed', '승인한 판매가와 지금 금액이 달라요', each(open('price'), (row, id) => {
-            const approved = row.product?.fixed?.[id];
-            const at = approved ? PAX.flatMap((pax, i) => (approved[i] && row.now[id][i] !== approved[i] ? [`${pax}인 지금 ${row.now[id][i] ? `${man(row.now[id][i]!)}만` : '없음'}, 승인가 ${man(approved[i]!)}만`] : [])) : [];
-            return at.length ? `${tierName(id)} ${at.join(' / ')}` : null;
-        })),
-        check('fixedcalc', '승인한 판매가와 계산한 금액이 달라요', each(open('fixedcalc'), (row, id) => {
-            const gap = (s: PriceStep) => Math.abs(s.price - s.calculated);
-            const at = fixedGaps(data, row.name, id).sort((a, b) => gap(b) - gap(a));
-            return at.length ? `${tierName(id)} ${at[0].pax}인 승인가 ${man(at[0].price)}만, 계산 ${man(at[0].calculated)}만${at.length > 1 ? ` 외 ${at.length - 1}칸` : ''}` : null;
-        })),
         check('cheaper', '지금 풀패키지가 실속보다 싸요', open('price').flatMap((row) => {
             const at = PAX.flatMap((pax, i) => { const low = row.now.economy[i], full = row.now.full[i]; return low && full && full < low ? [`${pax}인 풀패키지 ${man(full)}만, 실속 ${man(low)}만`] : []; });
             return at.length ? [{ name: row.name, text: at.join(' / ') }] : [];
@@ -484,7 +449,6 @@ export function calcChecks(data: QuoteCalcData, rows: CalcRow[]): CalcCheck[] {
         })),
         check('sheet', '원가 시트를 손봐야 해요', open('sheet').flatMap((row) => (row.product?.note ? [{ name: row.name, text: row.product.note }] : []))),
         check('oneperson', '숙박비가 한 사람 몫만 들어 있어요', open('oneperson').flatMap((row) => onePersonLines(data, row).map(({ line }) => ({ name: row.name, text: `${line.d}일차 ${line.place} ${line.name}` })))),
-        check('rate', '마진율 표에 없는 유형이에요', open('rate').flatMap((row) => (row.product?.marginGuess ? [{ name: row.name, text: `${marginRule(data, row.product)?.label ?? ''} ${Math.round(marginOf(data, row.product) * 100)}%` }] : []))),
         check('nocost', '원가가 없어요', open('nocost').filter((row) => row.state === 'nocost' || row.state === 'missing').map((row) => ({ name: row.name, text: '원가 필요' }))),
     ].filter((entry) => entry.items.length);
 }

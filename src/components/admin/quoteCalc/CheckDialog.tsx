@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { AdminButton, AdminDialog, AdminEmpty, AdminPickCard, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from '../ui';
-import { FeedbackField, NumberInput, comma } from './CalcParts';
-import { PAX, TIERS, answerAsk, answerDriver, answerRates, answerSelling, answerSheet, borrowSheet, calcAsks, calcChecks, calcRows, isOnePersonOnly, leaveFeedback, man, marginOf, marginRule, multiplyOnePerson, nameWithDays, priceSteps, releaseFixed, setProduct, setRules, type AskKind, type CalcRow, type FiveNumbers, type QuoteCalcData } from './quoteCalc';
+import { FeedbackField, comma } from './CalcParts';
+import { PAX, TIERS, answerAsk, answerDriver, answerSheet, borrowSheet, calcAsks, calcChecks, calcRows, isOnePersonOnly, leaveFeedback, man, multiplyOnePerson, nameWithDays, setProduct, setRules, type AskKind, type CalcRow, type FiveNumbers, type QuoteCalcData } from './quoteCalc';
 
-const KIND: Record<AskKind, string> = { oneperson: '숙박비', nocost: '원가 없음', sheet: '원가 시트', rate: '마진율', driver: '가이드와 기사', fixedcalc: '승인가', price: '판매가' };
+const KIND: Record<AskKind, string> = { oneperson: '숙박비', nocost: '원가 없음', sheet: '원가 시트', driver: '가이드와 기사', price: '판매가' };
 interface Choice { id: string; label: string; hint: string; apply?: () => QuoteCalcData }
 
 /** 1인 금액 견주기(만원). 두 줄의 값이 다른 칸만 진하게 */
@@ -23,11 +23,10 @@ export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; savin
     const [picked, setPicked] = useState('');
     const [source, setSource] = useState('');
     const [text, setText] = useState('');
-    const [rates, setRates] = useState<Record<string, number>>({});
     const asks = calcAsks(data, rows);
     const left = asks.filter((ask) => !skipped.includes(ask.key));
     const ask = left[0], key = ask?.key;
-    useEffect(() => { setPicked(''); setSource(''); setText(''); setRates({}); }, [key]);
+    useEffect(() => { setPicked(''); setSource(''); setText(''); }, [key]);
     const back = past.length > 0 && <AdminButton variant="weak" disabled={saving} onClick={async () => { if (await onSave(past[past.length - 1])) setPast(past.slice(0, -1)); }}>방금 답 되돌리기</AdminButton>;
     if (!ask) {
         const later = asks.length;
@@ -52,10 +51,6 @@ export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; savin
         question = '이 원가로 계산해도 되나요?';
         body = <ul className="qc-ask-why"><li>{product!.note}</li></ul>;
         choices = [{ id: 'ok', label: '이대로 계산해도 돼요', hint: '새 금액을 반영할 수 있게 해요.', apply: () => answerSheet(data, name, true) }, { id: 'hold', label: '원가를 고칠 때까지 반영하지 않기', hint: '확인할 것에 남겨 두고, 지금 금액을 그대로 둬요.', apply: () => answerSheet(data, name, false) }];
-    } else if (ask.kind === 'rate') {
-        title = `${marginRule(data, product!)?.label ?? ''} 마진율`;
-        question = '이 마진율로 팔아도 되나요?';
-        body = <div className="qc-ask-rates">{ask.names.map((each) => <div key={each}><span>{full(each)}</span><NumberInput label={`${each} 마진율`} unit="%" decimal max={99} value={Math.round((rates[each] ?? marginOf(data, data.products[each])) * 1000) / 10} onCommit={(value) => setRates((now) => ({ ...now, [each]: value / 100 }))} /></div>)}</div>;
     } else if (ask.kind === 'driver') {
         title = '4인 여행의 가이드와 기사';
         question = '4인일 때 가이드가 운전도 하나요?';
@@ -65,30 +60,24 @@ export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; savin
             const average = prices.reduce((sum, value) => sum + value, 0) / (prices.length || 1);
             return { id: String(max), label: max === 3 ? '4인은 기사가 따로 가요' : `${max}인까지 가이드가 운전해요`, hint: `4인 1인 금액이 평균 ${man(Math.round(average / 10000) * 10000)}만원이에요.`, apply: () => answerDriver(data, max) };
         });
-    } else if (ask.kind === 'fixedcalc') {
-        question = '승인가와 계산한 금액 중 어느 쪽으로 팔까요?';
-        const lines = TIERS.flatMap(({ id, label }) => { const steps = priceSteps(data, name, id); return steps?.some((s) => s.fixed) ? [{ label, from: steps.map((s) => s.price), to: steps.map((s) => s.calculated) }] : []; });
-        body = <Compare lines={lines} names={['승인가', '계산']} />;
-        choices = [{ id: 'ok', label: '승인가로 팔기', hint: '계산한 금액과 달라도 승인가를 써요.', apply: () => answerSelling(answerAsk(data, ask), row) }, { id: 'calc', label: '계산한 금액으로 팔기', hint: '이 상품의 승인가를 풀어요.', apply: () => answerSelling(releaseFixed(data, name), row) }];
     } else {
         question = '새 금액으로 바꿀까요?';
         const lower = PAX.filter((_, i) => row.next.economy[i] && row.next.full[i] && row.next.full[i]! < row.next.economy[i]!);
-        body = <><ul className="qc-ask-why">{why.filter((check) => ['typo', 'fixed', 'cheaper'].includes(check.id)).map((check) => <li key={check.id}>{check.title}</li>)}{lower.length > 0 && <li>새 금액도 {lower.join(', ')}인은 풀패키지가 실속보다 싸요</li>}</ul>
+        body = <><ul className="qc-ask-why">{why.filter((check) => ['typo', 'cheaper'].includes(check.id)).map((check) => <li key={check.id}>{check.title}</li>)}{lower.length > 0 && <li>새 금액도 {lower.join(', ')}인은 풀패키지가 실속보다 싸요</li>}</ul>
             <Compare names={['지금', '새 금액']} lines={TIERS.filter(({ id }) => row.next[id].some(Boolean)).map(({ id, label }) => ({ label, from: row.now[id], to: row.next[id] }))} /></>;
         choices = [{ id: 'new', label: '새 금액으로 바꾸기', hint: '‘코스 관리에 반영’을 누를 때 바뀌어요.', apply: () => answerAsk(data, ask) }, { id: 'asis', label: '지금 금액 그대로 두기', hint: '계산과 달라도 이 상품은 바꾸지 않아요.', apply: () => setProduct(data, name, { keepNow: true }) }];
     }
-    const apply = ask.kind === 'rate' ? () => answerRates(data, Object.fromEntries(ask.names.map((each) => [each, rates[each] ?? marginOf(data, data.products[each])]))) : choices.find((choice) => choice.id === picked)?.apply;
+    const apply = choices.find((choice) => choice.id === picked)?.apply;
     const label = `${title} (${KIND[ask.kind]})`;
     const keep = async (next: QuoteCalcData) => { const before = data; if (await onSave(next)) setPast((list) => [...list, before]); };
-    // 마진율은 고를 것이 없으니 의견을 적으면 의견만 남기는 버튼을 따로 둔다
-    const onlyText = !!text.trim() && (ask.kind === 'rate' || !apply);
+    const onlyText = !!text.trim() && !apply;
     const done = past.length + asks.length - left.length;
     return (
         <AdminDialog open onClose={onClose} title={title} description={`${KIND[ask.kind]} · ${done + 1}번째 / ${done + left.length}개`}
             footer={<div className="adm-ui-dialog-foot">
                 <div className="adm-ui-dialog-foot-start"><AdminButton variant="weak" disabled={saving} onClick={() => setSkipped([...skipped, ask.key])}>나중에</AdminButton>{back}</div>
                 <div className="adm-ui-dialog-foot-end">{onlyText && <AdminButton variant={apply ? 'secondary' : 'primary'} loading={saving} onClick={() => { void keep(leaveFeedback(data, ask.key, label, text, true)); }}>의견만 남기고 다음</AdminButton>}
-                    {(apply || !onlyText) && <AdminButton variant="primary" disabled={!apply} loading={saving} onClick={() => { void keep(leaveFeedback(apply!(), ask.key, label, text, false)); }}>{ask.kind === 'rate' ? '이 마진율로 정하기' : apply || !picked ? '이렇게 정하기' : '상품을 골라 주세요'}</AdminButton>}</div>
+                    {(apply || !onlyText) && <AdminButton variant="primary" disabled={!apply} loading={saving} onClick={() => { void keep(leaveFeedback(apply!(), ask.key, label, text, false)); }}>{apply || !picked ? '이렇게 정하기' : '상품을 골라 주세요'}</AdminButton>}</div>
             </div>}>
             <p className="qc-dlg-lead"><b>{question}</b></p>
             {body}

@@ -107,15 +107,12 @@
 .qc-date { display: flex; white-space: nowrap; align-items: center; gap: var(--adm-space-2); color: var(--adm-text-3); font-size: var(--adm-fs-caption); }
 .qc-date .adm-ui-input { flex: none; width: 136px; height: var(--adm-control-h-sm); }
 .qc-date .adm-ui-input-el { font-size: var(--adm-fs-small); font-variant-numeric: tabular-nums; }
-.qc-margins { display: flex; flex-direction: column; gap: var(--adm-space-2-5); margin: 0; padding: 0; list-style: none; }
-.qc-margins li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 84px; align-items: center; gap: var(--adm-space-4); }
-.qc-margins b { display: block; font-size: var(--adm-fs-body); }
-.qc-margins small { color: var(--adm-text-3); font-size: var(--adm-fs-caption); }
-.qc-margins svg { width: 100%; height: var(--adm-space-2); }
-.qc-margins .adm-ui-input { height: var(--adm-control-h-sm); padding: 0 var(--adm-space-2-5); }
-.qc-track { fill: var(--adm-gray-100); }
-.qc-range { fill: var(--adm-accent-line); opacity: .5; }
-.qc-value { fill: var(--adm-accent); }
+.qc-margin .qc-num { width: 96px; margin-left: auto; }
+.qc-margin .adm-ui-input { height: var(--adm-control-h-sm); padding: 0 var(--adm-space-2-5); }
+.qc-margin .qc-c-kind { color: var(--adm-text-2); font-size: var(--adm-fs-small); }
+.qc-cap { margin-bottom: var(--adm-space-4); }
+.qc-pad .qc-margin + .qc-help { margin-top: calc(var(--adm-space-5) + var(--adm-space-3)); }
+.qc-steps .adm-ui-td small { display: block; color: var(--adm-text-3); font-size: var(--adm-fs-caption); }
 /* 인건비 — 묶음 셋을 나란히 */
 .qc-staff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--adm-space-6); margin-bottom: var(--adm-space-5); }
 .qc-staff h4 { margin: 0; color: var(--adm-text-3); font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); }
@@ -167,9 +164,6 @@
 .qc-notes dd { font-weight: var(--adm-fw-regular); white-space: pre-line; overflow-wrap: anywhere; }
 .qc-notes + .qc-lead, .qc-mixbar + .qc-lead { margin-top: var(--adm-space-4); }
 .qc-ask-why { margin: 0; padding: 0 0 0 var(--adm-space-4); color: var(--adm-text-2); font-size: var(--adm-fs-small); line-height: var(--adm-lh); word-break: keep-all; }
-.qc-ask-rates { display: grid; gap: var(--adm-space-2); }
-.qc-ask-rates > div { display: flex; align-items: center; justify-content: space-between; gap: var(--adm-space-3); font-size: var(--adm-fs-body); word-break: keep-all; }
-.qc-ask-rates .qc-num { flex: none; width: 112px; }
 .qc-ask-table .adm-ui-td, .qc-ask-table .adm-ui-th { padding: var(--adm-space-2); font-variant-numeric: tabular-nums; }
 .qc-ask-table .is-new { font-weight: var(--adm-fw-bold); }
 .qc-ask-table .is-same { color: var(--adm-text-3); }
@@ -213,8 +207,6 @@
   .qc-line { grid-template-columns: minmax(0, 1fr) 128px; }
   .qc-line > .adm-ui-badge { display: none; }
   .qc-line em { grid-column: 1 / -1; font-size: var(--adm-fs-caption); }
-  .qc-margins li { grid-template-columns: minmax(0, 1fr) 96px; }
-  .qc-margins svg { display: none; }
   .qc-apply p { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qc-apply p > span { grid-column: 1 / -1; }
 }

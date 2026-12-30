@@ -1,22 +1,21 @@
 import React from 'react';
 import { AdminSegmented, AdminSwitch, AdminTable, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from '../ui';
 import { EnteredOn, NumberInput, comma } from './CalcParts';
-import { PAX, STAFF, TIERS, man, setRules, staffInUse, todayInKorea, type CalcRules as Rules, type MarginRule, type QuoteCalcData } from './quoteCalc';
+import { MARGIN_LENGTHS, STAFF, man, setRules, staffInUse, todayInKorea, type CalcRules as Rules, type MarginRow, type QuoteCalcData } from './quoteCalc';
 
 const Section: React.FC<{ title: string; description?: string; wide?: boolean; children: React.ReactNode }> = ({ title, description, wide, children }) => (
     <section className={`qc-card qc-pad${wide ? ' is-wide' : ''}`}><h3 className="qc-h3 is-bare">{title}{description && <small>{description}</small>}</h3>{children}</section>
 );
 const pct = (value: number) => Math.round(value * 1000) / 10;
-const SCALE = 0.35;
+const people = ({ from, to }: MarginRow) => (from === to ? `${from}인` : `${from}~${to}인`);
 
 /** 계산 규칙 — 위는 계산에 바로 쓰는 값, 아래는 원가를 적을 때 보는 기준표 */
 export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCalcData) => void }> = ({ data, onChange }) => {
     const { rules } = data;
     const set = (patch: Partial<Rules>) => onChange(setRules(data, patch));
-    const setMargin = (id: string, patch: Partial<MarginRule>) => set({ margins: rules.margins.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
+    const { margin } = rules;
+    const setRow = (index: number, patch: Partial<MarginRow>) => set({ margin: { ...margin, rows: margin.rows.map((row, i) => (i === index ? { ...row, ...patch } : row)) } });
     const staff = staffInUse(data);
-    const used = (id: string) => Object.values(data.products).filter((p) => p.margin === id).length;
-    const fixed = Object.entries(data.products).flatMap(([name, p]) => TIERS.filter((t) => p.fixed?.[t.id]).map((t) => ({ name, tier: t.label, prices: p.fixed![t.id]! })));
     const rate = ({ id, label, per }: (typeof STAFF)[number]['items'][number]) => {
         const { values, own } = staff[id], value = rules.staff?.[id] ?? (values.length === 1 ? values[0] : 0);
         const note = values.length > 1 ? `지금은 상품마다 ${comma(values[0])}~${comma(values[values.length - 1])}` : id === 'sWater' && !values.length ? '지금은 상품마다 적힌 총액을 써요' : !values.length && !own.length ? '지금 상품에는 쓰지 않아요' : '';
@@ -27,7 +26,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
         <div className="qc-rules">
             <Section title="계산 순서" wide>
                 <ol className="qc-order">
-                    {[['여행 원가', '숙박, 식사, 입장, 체험, 픽업'], ['인건비, 기타 비용 더하기', '가이드, 기사, 직원 숙박, 유류비, 생수'], ['마진 더하기', '원가 전체 × 마진율'], [`환율 ${rules.rate}로 나누기`, '투그릭을 원으로'], ['인원으로 나누기', '1인 금액'], [`만원 단위 ${rules.round === 'up' ? '올림' : '반올림'}`, `예약금 ${man(rules.deposit)}만원, 나머지는 잔금`]]
+                    {[['여행 원가', '숙박, 식사, 입장, 체험, 픽업'], ['인건비, 기타 비용 더하기', '가이드, 기사, 직원 숙박, 유류비, 생수'], ['마진 더하기', '원가 전체 × 인원과 숙박 수에 맞는 마진율'], [`환율 ${rules.rate}로 나누기`, '투그릭을 원으로'], ['인원으로 나누기', '1인 금액'], [`만원 단위 ${rules.round === 'up' ? '올림' : '반올림'}`, `예약금 ${man(rules.deposit)}만원, 나머지는 잔금`]]
                         .map(([title, text], i) => <li key={title}><i>{i + 1}</i><b>{title}</b><span>{text}</span></li>)}
                 </ol>
             </Section>
@@ -40,15 +39,6 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                     <div><dt>고비·홉스골은 기사 따로<small>2인부터 가이드와 기사가 따로 가요</small></dt><dd><AdminSwitch aria-label="고비·홉스골은 기사 따로" checked={rules.farDriver} onChange={(farDriver) => set({ farDriver })} /></dd></div>
                 </dl>
             </Section>
-            <Section title="마진율" description="옅은 막대는 규칙에 적힌 범위예요">
-                <ul className="qc-margins">
-                    {rules.margins.map((m) => <li key={m.id}>
-                        <span><b>{m.label}</b><small>{[m.note, used(m.id) ? `상품 ${used(m.id)}개` : ''].filter(Boolean).join(' · ')}</small></span>
-                        <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect className="qc-track" width="100" height="8" rx="1" />{m.high && <rect className="qc-range" width={m.high / SCALE * 100} height="8" rx="1" />}<rect className="qc-value" width={Math.min(100, m.rate / SCALE * 100)} height="8" rx="1" /></svg>
-                        <NumberInput label={`${m.label} 마진율`} value={pct(m.rate)} unit="%" decimal max={99} onCommit={(value) => setMargin(m.id, { rate: value / 100 })} />
-                    </li>)}
-                </ul>
-            </Section>
             <Section title="인건비" description="투그릭(₮). 차량은 기사와 함께 빌려서 기사 인건비에 들어 있어요" wide>
                 <div className="qc-staff">{STAFF.slice(0, -1).map((group) => <div key={group.title}><h4>{group.title}</h4><dl className="qc-basic">{group.items.map(rate)}
                     {rules.special.filter((row) => row[3] === '인건비').map(([k, v, note]) => (group.title === '기사' ? <div key={k}><dt>{k}<small>{note}</small></dt><dd className="qc-fact">{v}</dd></div> : null))}</dl></div>)}</div>
@@ -56,11 +46,18 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
             </Section>
             <Section title="기타 비용" description="유류비는 ‘유류비’ 탭에서 고쳐요"><dl className="qc-basic">{STAFF[STAFF.length - 1].items.map(rate)}</dl><dl className="qc-facts">{rules.special.filter((row) => row[3] !== '인건비').map(([k, v, note]) => <div key={k}><dt>{k}<small>{note}</small></dt><dd>{v}</dd></div>)}</dl></Section>
             <Section title="인원과 방 세는 법"><dl className="qc-facts">{rules.rooms.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>최소 금액</dt><dd>{rules.floor}</dd></div></dl></Section>
-            <Section title="승인한 판매가" description="1인, 만원. 계산보다 먼저 써요" wide>
-                <AdminTable label="승인한 판매가" cardOff className="qc-plain">
-                    <AdminThead><AdminTr><AdminTh>상품</AdminTh>{PAX.map((n) => <AdminTh key={n} align="right">{n}인</AdminTh>)}</AdminTr></AdminThead>
-                    <AdminTbody>{fixed.map((f) => <AdminTr key={f.name + f.tier}><AdminTd><b>{f.name}</b><small>{f.tier}</small></AdminTd>{f.prices.map((v, i) => <AdminTd key={i} align="right">{v ? man(v) : '·'}</AdminTd>)}</AdminTr>)}</AdminTbody>
+            <Section title="마진율" description="인원과 숙박 수로 정해요. 바꾸면 모든 상품이 다시 계산돼요" wide>
+                <dl className="qc-basic qc-cap"><div><dt>한 팀 마진 상한<small>상한을 켠 인원은 마진이 이 금액에서 멈춰요. 약 {man(Math.round(margin.cap / rules.rate / 10000) * 10000)}만원</small></dt><dd><NumberInput label="한 팀 마진 상한" value={margin.cap} unit="₮" onCommit={(cap) => set({ margin: { ...margin, cap } })} /></dd></div></dl>
+                <AdminTable label="인원과 숙박 수별 마진율" cardOff className="qc-plain qc-margin">
+                    <AdminThead><AdminTr><AdminTh>인원</AdminTh>{MARGIN_LENGTHS.map((length) => <AdminTh key={length.label} align="right">{length.label} {length.note}</AdminTh>)}<AdminTh>상한</AdminTh><AdminTh>구분</AdminTh></AdminTr></AdminThead>
+                    <AdminTbody>{margin.rows.map((row, i) => <AdminTr key={row.from}>
+                        <AdminTd nowrap><b>{people(row)}</b></AdminTd>
+                        {MARGIN_LENGTHS.map((length, k) => <AdminTd key={length.label} align="right"><NumberInput label={`${people(row)} ${length.label} 마진율`} value={pct(row.rates[k])} unit="%" decimal max={99} onCommit={(value) => setRow(i, { rates: row.rates.map((rate, n) => (n === k ? value / 100 : rate)) as MarginRow['rates'] })} /></AdminTd>)}
+                        <AdminTd><AdminSwitch aria-label={`${people(row)} 마진 상한 쓰기`} checked={row.capped} onChange={(capped) => setRow(i, { capped })} /></AdminTd>
+                        <AdminTd className="qc-c-kind">{row.note}</AdminTd>
+                    </AdminTr>)}</AdminTbody>
                 </AdminTable>
+                <p className="qc-help">상품별 견적은 2~6인을 계산해요. 7인부터의 마진율은 기준표로만 두었어요.</p>
             </Section>
         </div>
     );
