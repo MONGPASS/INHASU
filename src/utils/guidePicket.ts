@@ -26,7 +26,8 @@ export function loadGuidePicket(): Promise<GuidePicketApi> {
     if (loading) return loading;
     loading = new Promise<GuidePicketApi>((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = '/guide-picket.js';
+        // 존 설정이 .js를 브라우저에 4시간 캐시하므로, guide-picket.js를 고치면 이 버전도 올린다(안 그러면 예전 피켓이 저장된다).
+        script.src = '/guide-picket.js?v=20261230';
         script.async = true;
         script.onload = () => { const api = (window as any).GuidePicket; api ? resolve(api) : reject(new Error('피켓 도구를 불러오지 못했습니다.')); };
         script.onerror = () => { loading = null; script.remove(); reject(new Error('피켓 도구를 불러오지 못했습니다.')); };
