@@ -30,7 +30,7 @@ export const AdminQuoteCalc: React.FC = () => {
     const [data, setData] = useState<QuoteCalcData | null>(null);
     const [saved, setSaved] = useState<{ data: QuoteCalcData | null; version: string }>({ data: null, version: '' });
     const [saving, setSaving] = useState(false);
-    const [view, setView] = useState<View>('products');
+    const [view, setView] = useState<View>('rules');
     const [tier, setTier] = useState<Tier>('full');
     const [pax, setPax] = useState(4);
     const [opened, setOpened] = useState<string | null>(null);
@@ -91,7 +91,7 @@ export const AdminQuoteCalc: React.FC = () => {
     return (
         <AdminLayout activePage={quoteDeskPageId('calc')} title="견적산출" eyebrow={null}
             titleAside={ready && data ? <AdminTabs size="lg" label="견적산출 화면" value={view} onChange={(value) => { setView(value); setOpened(null); }} items={[
-                { value: 'products', label: '상품별 견적' }, { value: 'rules', label: '계산 규칙' }, { value: 'units', label: '단가표' }, { value: 'fuel', label: '유류비' }, { value: 'checks', label: '확인할 것', count: checks.length },
+                { value: 'rules', label: '계산 규칙' }, { value: 'units', label: '단가표' }, { value: 'products', label: '상품별 견적' }, { value: 'fuel', label: '유류비' }, { value: 'checks', label: '확인할 것', count: checks.length },
             ]} /> : undefined}
             actions={data && ready ? <>
                 {dirty && <AdminButton variant="weak" onClick={undo}>되돌리기</AdminButton>}
