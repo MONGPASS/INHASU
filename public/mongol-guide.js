@@ -24,9 +24,8 @@
   const sheep = (x, y, k = 1, withHat) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-9 13 v9 M-3 14 v9 M6 14 v9 M12 13 v9" ${P} stroke="${N}" stroke-width="3.4"/><g fill="#fff" stroke="${LINE}" stroke-width="1.3"><path d="M-15 10 a8 8 0 0 1 -1 -14 a9 9 0 0 1 12 -9 a10 10 0 0 1 16 1 a9 9 0 0 1 7 14 a8 8 0 0 1 -8 11 a9 9 0 0 1 -13 2 a9 9 0 0 1 -13 -5Z"/></g><ellipse cx="-24" cy="-3" rx="4.5" ry="2.3" fill="${SKIN}" transform="rotate(-20 -24 -3)"/><ellipse cx="-3" cy="-3" rx="4.5" ry="2.3" fill="${SKIN}" transform="rotate(20 -3 -3)"/><ellipse cx="-13.5" cy="0" rx="10.5" ry="10" fill="${SKIN}"/>${withHat ? hat(-13.5, -8, .72) : `<circle cx="-17.5" cy="-9" r="4" fill="#fff"/><circle cx="-12" cy="-10.5" r="4.6" fill="#fff"/><circle cx="-7.5" cy="-8.4" r="3.6" fill="#fff"/>`}${face(-13.5, 1, .8)}</g>`;
   /* 델을 입은 아이 — arms: 앞에 그릴 팔 */
   const kid = (x, y, k, c, arms = "") => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-6 34 v5 M6 34 v5" ${P} stroke="${N}" stroke-width="5"/><path d="M-9 9 Q0 5 9 9 L14 34 Q0 38 -14 34Z" fill="${c}"/><path d="M-11.4 21.5 Q0 24.5 11.4 21.5" ${P} stroke="${STAR}" stroke-width="3.4"/><path d="M0 8 Q7 11 7.5 20" ${P} stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/><circle cx="0" cy="-3" r="12.5" fill="${SKIN}"/>${hat(0, -9, 1, c)}${face(0, -.5, 1)}${arms}</g>`;
-  const ger = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-6 -39 h12 v-4 h-12Z" fill="${D}"/><path d="M-44 -14 Q-20 -36 0 -40 Q20 -36 44 -14Z" fill="#fff"/><path d="M-41 -14 H41 V14 Q0 19 -41 14Z" fill="#F1F3F2"/><path d="M-44 -14 H44" stroke="${M}" stroke-width="4" stroke-linecap="round"/><path d="M-41 3 Q0 8 41 3" ${P} stroke="${LINE}" stroke-width="1.6"/><rect x="-9" y="-10" width="18" height="26" rx="2" fill="${M}"/><path d="M0 -10 v26" stroke="#fff" stroke-opacity=".55"/><circle cx="3.4" cy="4" r="1.3" fill="${STAR}"/></g>`;
   const no = (x, y) => `<g transform="translate(${x} ${y})"><circle r="9" fill="${N}"/><path d="M-3.4 -3.4 L3.4 3.4 M3.4 -3.4 L-3.4 3.4" ${P} stroke="#fff" stroke-width="2.4"/></g>`;
-  const scene = inner => `<svg viewBox="0 4 200 96" width="100%" style="display:block" aria-hidden="true"><path d="M0 88 Q50 80 100 86 T200 84 V104 H0Z" fill="${L}"/>${inner}</svg>`;
+  const scene = inner => `<svg viewBox="0 0 200 100" width="100%" style="display:block" aria-hidden="true"><path d="M0 88 Q50 80 100 86 T200 84 V104 H0Z" fill="${L}"/>${inner}</svg>`;
   const spark = (x, y) => `<path d="M${x} ${y - 6} v-5 M${x - 7} ${y - 3} l-4 -4 M${x + 7} ${y - 3} l4 -4" ${P} stroke="${M}" stroke-width="2.4"/>`;
 
   const RULES = [
@@ -44,56 +43,59 @@
       scene(`${kid(66, 41, 1.18, M, `<path d="M8 15 Q18 23 28 17" ${P} stroke="${D}" stroke-width="6.5"/>`)}<g transform="translate(200 0) scale(-1 1)">${kid(66, 41, 1.18, N, `<path d="M8 15 Q18 23 28 17" ${P} stroke="#23323D" stroke-width="6.5"/>`)}</g><circle cx="99" cy="60" r="5" fill="${SKIN}" stroke="${N}" stroke-opacity=".25"/><circle cx="103" cy="61" r="4.6" fill="${SKIN}" stroke="${N}" stroke-opacity=".25"/>${spark(100, 50)}`)],
   ];
 
-  /* 밤하늘 · 은하수 · 게르 · 별 아이 */
-  const dots = Array.from({ length: 58 }, (_, i) => { const t = (i * 0.618) % 1, x = 300 + t * 488, y = 150 - t * 170 + (((i * 37) % 60) - 30); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.7 + (i % 4) * 0.4).toFixed(1)}" fill="${i % 5 ? "#fff" : STAR}" opacity="${(0.45 + (i % 3) * 0.2).toFixed(2)}"/>`; }).join("");
+  /* 제목 옆에 서 있는 별 아이와 양 */
   const starKid = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 -30 Q4 -30 7 -21 L10 -13 Q11 -11 14 -11 L25 -10 Q32 -8 27 -2 L18 6 Q16 8 17 11 L20 22 Q20 29 13 26 L3 20 Q0 18 -3 20 L-13 26 Q-20 29 -20 22 L-17 11 Q-16 8 -18 6 L-27 -2 Q-32 -8 -25 -10 L-14 -11 Q-11 -11 -10 -13 L-7 -21 Q-4 -30 0 -30Z" fill="${STAR}"/>${hat(0, -16, 1.05)}${face(0, 0, 1.25)}</g>`;
-  const sky = `<rect width="794" height="214" fill="${N}"/><path d="M280 214 Q470 120 620 -20 L794 -20 Q640 130 470 214Z" fill="#fff" opacity=".07"/><path d="M350 214 Q520 120 660 -20 L745 -20 Q600 120 420 214Z" fill="#fff" opacity=".08"/>${dots}<path d="M0 196 Q150 168 330 190 T640 180 T794 186 V214 H0Z" fill="${D}"/><path d="M0 206 Q200 186 420 204 T794 198 V214 H0Z" fill="${M}"/>`;
-  const sceneBig = `${ger(520, 176, 1.15)}${starKid(642, 128, 1.3)}<g>${sheep(738, 178, 1.05, true)}</g>`;
-  const banner = `<svg viewBox="0 24 794 190" width="794" height="190" style="position:absolute;left:0;top:0;display:block" aria-hidden="true">${sky}${sceneBig}</svg>`;
-  const bannerM = `<svg viewBox="440 34 354 180" width="100%" style="display:block;border-radius:14px" aria-hidden="true">${sky}${sceneBig}</svg>`;
+  const friends = w => `<svg viewBox="0 0 150 84" width="${w}" style="display:block; flex:none;" aria-hidden="true">${starKid(42, 51, 1.05)}${sheep(114, 60, 1.05, true)}</svg>`;
 
-  const TITLE = ["은하수가 알려드리는", "몽골어와 몽골예의"];
+  /* 모양은 확정일정표의 다른 장(식사 안내·보험 및 체험·공항 미팅)과 같은 틀을 쓴다:
+     흰 바탕 · 작은 영문 머리 · 30px 제목 · 민트 꼬리표 · 연민트 상자 속 흰 칸 · 번호 동그라미 카드 */
   const HINT = "발음은 한글로 가깝게 적었어요. 천천히 말해 보세요.";
-  const PHOTO = `<b style="color:${D};">사진은 먼저 물어보고 찍어요.</b> 사람이나 게르 안을 찍기 전에 한마디면 충분해요.`;
-  const head = (t, s, m) => `<div style="display:flex; align-items:baseline; gap:10px;"><span style="color:${N}; font-size:${m ? 16 : 18}px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap;">${t}</span>${s ? `<span style="color:#5B6B70; font-size:${m ? 11 : 12}px;">${s}</span>` : ""}</div>`;
-  const word = (w, m) => `<div style="background:#F1FCF8; border-radius:12px; padding:${m ? "10px 12px" : "7px 14px"}; min-width:0; break-inside:avoid;${m && (w === WORDS[0] || w[1].length > 9) ? " grid-column:1 / -1;" : ""}">
-    <div style="color:#5B6B70; font-size:11.5px; line-height:1.3;">${w[0]}</div>
-    <div style="color:${D}; font-size:${!m && w[1].length > 9 ? 13.5 : 17}px; line-height:${!m && w[1].length > 9 ? "22px" : 1.3}; font-weight:800; letter-spacing:-0.02em; margin-top:2px; white-space:nowrap;">${w[1]}</div>
-    <div lang="mn" style="color:${N}; font-size:${!m && w[2].length > 22 ? 11 : 12}px; line-height:16px; letter-spacing:0; margin-top:1px; white-space:nowrap;">${w[2]}</div></div>`;
-  const rule = (r, m) => `<div style="border:1px solid #E3E6E2; border-radius:14px; overflow:hidden; break-inside:avoid;">
-    <div style="background:#F8FBFA; padding:${m ? "8px 0 0" : "10px 0 0"};${m ? " max-height:190px;" : ""}">${r[2]}</div>
-    <div style="padding:${m ? "12px 14px 14px" : "11px 14px 13px"};"><div style="color:${N}; font-size:14px; line-height:1.35; font-weight:800; letter-spacing:-0.02em;">${r[0]}</div><div style="color:#4A5A60; font-size:12px; line-height:1.5; margin-top:4px; word-break:keep-all;">${r[1]}</div></div></div>`;
+  const PHOTO = `📷 사진은 <b style="color:${D};">먼저 물어보고</b> 찍어요. 사람이나 게르 안을 찍기 전에 한마디면 충분해요.`;
+  const pill = (t, m) => `<div style="display:inline-block; flex:none; background:${M}; color:#fff; font-size:${m ? 13 : 15}px; font-weight:800; padding:${m ? "5px 13px" : "6px 16px"}; border-radius:8px;">${t}</div>`;
+  const word = (w, m) => {
+    const long = w[1].length > 9;
+    return `<div style="background:#fff; border-radius:10px; padding:${m ? "9px 6px" : "8px 8px 9px"}; text-align:center; min-width:0; break-inside:avoid;${m && (w === WORDS[0] || long) ? " grid-column:1 / -1;" : ""}">
+    <div style="font-size:11px; line-height:14px; color:#8A9895; font-weight:600;">${w[0]}</div>
+    <div style="color:${D}; font-size:${long ? (m ? 16 : 14) : 18}px; line-height:23px; font-weight:800; margin-top:3px; white-space:nowrap;">${w[1]}</div>
+    <div lang="mn" style="color:#33434F; font-size:11.5px; line-height:15px; letter-spacing:0; margin-top:1px; white-space:nowrap;">${w[2]}</div></div>`;
+  };
+  const rule = (r, i, m) => `<div style="background:#F7FAF9; border:1px solid #EEF0EC; border-radius:12px; overflow:hidden; break-inside:avoid;">
+    ${r[2]}
+    <div style="display:flex; gap:9px; align-items:flex-start; padding:${m ? "12px 14px 14px" : "11px 12px 13px"};"><span style="flex:none; width:22px; height:22px; border-radius:50%; background:${M}; color:#fff; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center;">${i + 1}</span><div style="min-width:0;"><div style="color:${N}; font-size:13px; line-height:22px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap;">${r[0]}</div><div style="font-size:11.5px; color:#33434F; line-height:1.6; margin-top:2px; word-break:keep-all;">${r[1]}</div></div></div></div>`;
+  const box = "background:#F1FCF8; border:1px solid #D1F6EA; border-radius:12px;";
 
   window.MongolGuide = {
     WORDS, RULES,
     /* PC: A4 한 장 */
     page: company => `
-<div class="page" data-mongol-guide style="padding:0 56px;">
-  ${banner}
-  <div style="position:relative; height:190px; padding-top:38px;">
-    <div style="font-size:11px; line-height:14px; font-weight:600; letter-spacing:0.08em; color:#7FE0C6;">MONGOLIAN · MANNERS</div>
-    <div style="color:#fff; font-size:15px; font-weight:600; margin-top:14px;">${TITLE[0]}</div>
-    <div style="color:#fff; font-size:32px; line-height:1.25; font-weight:800; letter-spacing:-0.03em; margin-top:2px;">${TITLE[1]}</div>
+<div class="page" data-mongol-guide style="padding:40px 56px;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+    <div>
+      <div class="eyebrow">MONGOLIAN &amp; MANNERS</div>
+      <div style="color:${N}; font-size:30px; line-height:1.28; font-weight:800; letter-spacing:-0.02em; margin-top:8px;">은하수가 알려드리는<br>몽골어와 몽골예의</div>
+    </div>
+    ${friends(150)}
   </div>
-  <div style="margin-top:24px;">${head("바로 쓰는 몽골어", HINT)}</div>
-  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:12px;">${WORDS.map(w => word(w)).join("")}</div>
-  <div style="margin-top:24px;">${head("게르에서 지키는 몽골예의")}</div>
-  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px;">${RULES.map(r => rule(r)).join("")}</div>
-  <div style="margin-top:12px; color:#4A5A60; font-size:12px; line-height:1.5;">${PHOTO}</div>
+  <div style="display:flex; align-items:center; gap:12px; margin-top:20px;">${pill("바로 쓰는 몽골어")}<div style="font-size:11px; color:#8A9895;">${HINT}</div></div>
+  <div style="margin-top:12px; ${box} padding:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">${WORDS.map(w => word(w)).join("")}</div>
+  <div style="margin-top:20px;">${pill("게르에서 지키는 몽골예의")}</div>
+  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px;">${RULES.map((r, i) => rule(r, i)).join("")}</div>
+  <div style="margin-top:14px; ${box} padding:11px 20px; text-align:center; font-size:12px; line-height:1.6; color:#33434F;">${PHOTO}</div>
   <div class="pfoot"><span>${company} 확정 일정표 · 몽골어와 몽골예의</span><span>10</span></div>
 </div>`,
     /* 휴대폰: 카드 안쪽 */
     mobile: () => `
-  <div class="blk">
-    <div style="color:${D}; font-size:9.5px; font-weight:600; letter-spacing:0.08em;">MONGOLIAN · MANNERS</div>
-    <div style="color:#4A5A60; font-size:13px; font-weight:600; margin-top:6px;">${TITLE[0]}</div>
-    <div style="color:${N}; font-size:23px; font-weight:800; letter-spacing:-0.02em; margin-top:2px;">${TITLE[1]}</div>
-    <div style="margin-top:14px;">${bannerM}</div>
+  <div class="blk" style="display:flex; justify-content:space-between; align-items:flex-end; gap:8px;">
+    <div>
+      <div style="font-family:'Pretendard',sans-serif; color:${D}; font-size:9.5px; font-weight:600; letter-spacing:0.08em;">MONGOLIAN &amp; MANNERS</div>
+      <div style="color:${N}; font-size:23px; font-weight:800; letter-spacing:-0.02em; margin-top:4px; white-space:nowrap;">은하수가 알려드리는<br>몽골어와 몽골예의</div>
+    </div>
+    ${friends(92)}
   </div>
-  <div class="blk" style="margin-top:20px;">${head("바로 쓰는 몽골어", "", true)}<div style="color:#5B6B70; font-size:11.5px; line-height:1.5; margin-top:4px;">${HINT}</div></div>
-  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">${WORDS.map(w => word(w, true)).join("")}</div>
-  <div class="blk" style="margin-top:22px;">${head("게르에서 지키는 몽골예의", "", true)}</div>
-  <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">${RULES.map(r => rule(r, true)).join("")}</div>
-  <div class="blk" style="margin-top:12px; color:#4A5A60; font-size:12px; line-height:1.55; word-break:keep-all;">${PHOTO}</div>`,
+  <div class="blk" style="margin-top:18px;">${pill("바로 쓰는 몽골어", true)}<div style="font-size:11px; color:#8A9895; margin-top:7px;">${HINT}</div></div>
+  <div style="margin-top:10px; ${box} padding:10px; display:grid; grid-template-columns:1fr 1fr; gap:7px;">${WORDS.map(w => word(w, true)).join("")}</div>
+  <div class="blk" style="margin-top:20px;">${pill("게르에서 지키는 몽골예의", true)}</div>
+  <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">${RULES.map((r, i) => rule(r, i, true)).join("")}</div>
+  <div class="blk" style="margin-top:12px; ${box} padding:12px 14px; text-align:center; font-size:12px; line-height:1.6; color:#33434F; word-break:keep-all;">${PHOTO}</div>`,
   };
 })();
