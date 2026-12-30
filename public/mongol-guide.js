@@ -16,8 +16,8 @@
     ["안녕히 계세요", "바야르태", "Баяртай"],
   ];
   const N = "#0A1F2E", M = "#27AB8F", D = "#1C8571";
-  /* 예의 사진(2026-12-30 오너가 보낸 생성 이미지, 실제 고객 아님): 2:1. 옷의 상표가 보이지 않게 잘랐다. */
-  const photo = (name, alt) => `<img src="/img/mongol-guide/${name}.webp" width="800" height="400" alt="${alt}" style="display:block; width:100%; height:auto; aspect-ratio:2 / 1; object-fit:cover;">`;
+  /* 예의 사진(2026-12-30 오너가 보낸 생성 이미지, 실제 고객 아님): 3:2. 머리와 건네는 손 위에 여백을 남긴다(오너 요청). */
+  const photo = (name, alt) => `<img src="/img/mongol-guide/${name}.webp" width="840" height="560" alt="${alt}" style="display:block; width:100%; height:auto; aspect-ratio:3 / 2; object-fit:cover;">`;
 
   const RULES = [
     ["문턱은 밟지 않고 넘어요", "게르에 들어갈 때 문턱을 밟거나 그 위에 서지 않아요.",
@@ -41,7 +41,7 @@
   const pill = (t, m) => `<div style="display:inline-block; flex:none; background:${M}; color:#fff; font-size:${m ? 13 : 15}px; font-weight:800; padding:${m ? "5px 13px" : "6px 16px"}; border-radius:8px;">${t}</div>`;
   const word = (w, m) => {
     const long = w[1].length > 9;
-    return `<div style="background:#fff; border-radius:10px; padding:${m ? "9px 6px" : "8px 8px 9px"}; text-align:center; min-width:0; break-inside:avoid;${m && (w === WORDS[0] || long) ? " grid-column:1 / -1;" : ""}">
+    return `<div style="background:#fff; border-radius:10px; padding:${m ? "9px 6px" : "5px 8px"}; text-align:center; min-width:0; break-inside:avoid;${m && (w === WORDS[0] || long) ? " grid-column:1 / -1;" : ""}">
     <div style="font-size:11px; line-height:14px; color:#8A9895; font-weight:600;">${w[0]}</div>
     <div style="color:${D}; font-size:${long ? (m ? 16 : 14) : 18}px; line-height:23px; font-weight:800; margin-top:3px; white-space:nowrap;">${w[1]}</div>
     <div lang="mn" style="color:#33434F; font-size:11.5px; line-height:15px; letter-spacing:0; margin-top:1px; white-space:nowrap;">${w[2]}</div></div>`;
@@ -57,12 +57,12 @@
     page: company => `
 <div class="page" data-mongol-guide style="padding:40px 56px;">
   <div class="eyebrow">MONGOLIAN &amp; MANNERS</div>
-  <div style="color:${N}; font-size:30px; line-height:1.28; font-weight:800; letter-spacing:-0.02em; margin-top:8px;">은하수가 알려드리는<br>몽골어와 몽골예의</div>
-  <div style="display:flex; align-items:center; gap:12px; margin-top:20px;">${pill("바로 쓰는 몽골어")}<div style="font-size:11px; color:#8A9895;">${HINT}</div></div>
-  <div style="margin-top:12px; ${box} padding:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">${WORDS.map(w => word(w)).join("")}</div>
-  <div style="margin-top:20px;">${pill("게르에서 지키는 몽골예의")}</div>
+  <div style="color:${N}; font-size:30px; line-height:1.28; font-weight:800; letter-spacing:-0.02em; margin-top:8px;">은하수가 알려드리는 몽골어와 몽골예의</div>
+  <div style="display:flex; align-items:center; gap:12px; margin-top:18px;">${pill("바로 쓰는 몽골어")}<div style="font-size:11px; color:#8A9895;">${HINT}</div></div>
+  <div style="margin-top:12px; ${box} padding:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:7px;">${WORDS.map(w => word(w)).join("")}</div>
+  <div style="margin-top:18px;">${pill("게르에서 지키는 몽골예의")}</div>
   <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px;">${RULES.map((r, i) => rule(r, i)).join("")}</div>
-  <div style="margin-top:14px; ${box} padding:11px 20px; text-align:center; font-size:12px; line-height:1.6; color:#33434F;">${PHOTO}</div>
+  <div style="margin-top:12px; ${box} padding:11px 20px; text-align:center; font-size:12px; line-height:1.6; color:#33434F;">${PHOTO}</div>
   <div class="pfoot"><span>${company} 확정 일정표 · 몽골어와 몽골예의</span><span>10</span></div>
 </div>`,
     /* 휴대폰: 카드 안쪽 */

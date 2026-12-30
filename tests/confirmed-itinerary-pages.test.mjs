@@ -33,7 +33,7 @@ test('몽골어와 몽골예의는 PC 마지막 장과 휴대폰 마지막 구�
     for (const [title, body] of RULES) assert.ok(html.includes(title) && html.includes(body), title);
     assert.doesNotMatch(html, /undefined|NaN/);
     // 실물 사진은 파일이 있고, 늦게 떠도 장 높이가 바뀌지 않게 크기를 적는다
-    const photos = [...html.matchAll(/<img src="\/([^"]+)" width="800" height="400" alt="[^"]+"/g)].map(m => m[1]);
+    const photos = [...html.matchAll(/<img src="\/([^"]+)" width="840" height="560" alt="[^"]+"/g)].map(m => m[1]);
     assert.equal(photos.length, 6);
     for (const file of photos) assert.ok(read(file).length > 0, file);
   }
