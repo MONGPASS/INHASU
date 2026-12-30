@@ -7,7 +7,7 @@ import { quoteDeskPageId } from '../components/admin/quoteDesk';
 import { loadFallbackCourses } from '../components/admin/quoteLibrary';
 import { useQuoteLibrary } from '../components/admin/useQuoteLibrary';
 import { readCourses, type CourseLibrary } from '../components/admin/courseLibrary';
-import { TIERS, PAX, applyPrices, calcChecks, calcRows, diffs, man, setFuel, setProduct, setSheet, validQuoteCalc, type QuoteCalcData, type Tier } from '../components/admin/quoteCalc/quoteCalc';
+import { TIERS, PAX, applyPrices, calcChecks, calcRows, diffs, man, setProduct, setSheet, validQuoteCalc, type QuoteCalcData, type Tier } from '../components/admin/quoteCalc/quoteCalc';
 import { readQuoteCalc, saveQuoteCalc } from '../components/admin/quoteCalc/quoteCalcStore';
 import { CalcProducts } from '../components/admin/quoteCalc/CalcProducts';
 import { CalcDetail } from '../components/admin/quoteCalc/CalcDetail';
@@ -103,10 +103,10 @@ export const AdminQuoteCalc: React.FC = () => {
                         : !data ? <section className="qc-card qc-pad"><AdminEmpty title="아직 견적산출 자료가 없어요" description="규칙과 원가가 든 자료 파일을 한 번 불러오면 바로 쓸 수 있어요." action={<AdminFileButton variant="primary" accept="application/json,.json" onFiles={importFile}>자료 파일 불러오기</AdminFileButton>} /></section>
                             : view === 'rules' ? <CalcRules data={data} onChange={setData} />
                                 : view === 'units' ? <CalcUnits data={data} saving={saving} onSave={saveData} onChange={(next, message) => { setData(next); adminNotify(message); }} />
-                                    : view === 'fuel' ? <CalcFuel data={data} onChange={setData} onOpen={open} />
+                                    : view === 'fuel' ? <CalcFuel data={data} rows={rows} onChange={setData} onOpen={open} />
                                     : view === 'checks' ? <CalcChecks data={data} rows={rows} checks={checks} saving={saving} onSave={saveData} onOpen={open} />
                                         : row ? <CalcDetail data={data} row={row} rows={rows} tier={tier} onTier={setTier} pax={pax} onPax={setPax} onBack={() => setOpened(null)} onApply={() => setApplyNames([row.name])}
-                                            onSheet={(key, sheet) => setData((current) => setSheet(current!, key, sheet))} onProduct={(patch) => setData((current) => setProduct(current!, row.name, patch))} onFuel={(patch) => setData((current) => setFuel(current!, patch))} />
+                                            onSheet={(key, sheet) => setData((current) => setSheet(current!, key, sheet))} onProduct={(patch) => setData((current) => setProduct(current!, row.name, patch))} />
                                             : <CalcProducts data={data} rows={rows} tier={tier} onTier={setTier} picked={picked} onPicked={setPicked} onOpen={open} onApply={() => setApplyNames(picked)} onRules={() => setView('rules')} />}
             </div>
             <AdminDialog open={!!applyNames} onClose={() => setApplyNames(null)} size="lg" title="코스 관리 금액 바꾸기" description="1인 금액, 만원이에요. 앞으로 만드는 견적서부터 새 금액이 들어가고, 이미 보낸 견적서와 홈페이지 상품 금액은 그대로예요."

@@ -1,7 +1,7 @@
 import React from 'react';
 import { AdminBadge, AdminButton, AdminEmpty, AdminField, AdminMessage, AdminSegmented, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconChevronLeft } from '../ui';
-import { NumberInput, RouteInput, comma, tugrik } from './CalcParts';
-import { PAX, TIERS, carFor, fuelCost, isFuel, isOnePersonOnly, lineAmount, roomsOf, routeKm, man, marginOf, marginRule, multiplyByPax, opsFor, opsTotal, priceSteps, setLineUnit, setOpsUnit, type CalcRow, type CostSheet, type FuelPlan, type PriceStep, type QuoteCalcData, type Tier } from './quoteCalc';
+import { NumberInput, comma, tugrik } from './CalcParts';
+import { PAX, TIERS, carFor, fuelCost, isFuel, isOnePersonOnly, lineAmount, roomsOf, man, marginOf, marginRule, multiplyByPax, opsFor, opsTotal, priceSteps, setLineUnit, setOpsUnit, type CalcRow, type CostSheet, type PriceStep, type QuoteCalcData, type Tier } from './quoteCalc';
 
 const PART_ORDER = ['숙박', '식사', '입장', '활동', '이동'];
 
@@ -22,8 +22,8 @@ const Composition: React.FC<{ step: PriceStep }> = ({ step }) => {
 /** 상품 하나의 계산 과정과 원가 고치기 */
 export const CalcDetail: React.FC<{
     data: QuoteCalcData; row: CalcRow; rows: CalcRow[]; tier: Tier; onTier: (tier: Tier) => void; pax: number; onPax: (pax: number) => void;
-    onBack: () => void; onSheet: (key: string, sheet: CostSheet) => void; onProduct: (patch: Record<string, unknown>) => void; onApply: () => void; onFuel: (patch: Partial<FuelPlan>) => void;
-}> = ({ data, row, rows, tier, onTier, pax, onPax, onBack, onSheet, onProduct, onApply, onFuel }) => {
+    onBack: () => void; onSheet: (key: string, sheet: CostSheet) => void; onProduct: (patch: Record<string, unknown>) => void; onApply: () => void;
+}> = ({ data, row, rows, tier, onTier, pax, onPax, onBack, onSheet, onProduct, onApply }) => {
     const product = row.product;
     const steps = priceSteps(data, row.name, tier);
     const index = PAX.indexOf(pax as (typeof PAX)[number]);
@@ -59,7 +59,7 @@ export const CalcDetail: React.FC<{
     const now = row.now[tier][index], diff = step.price - (now ?? 0);
     const { band, items: ops } = opsFor(data, product, sheet, pax);
     const lodging = (line: CostSheet['lines'][number]) => { const rooms = roomsOf(line, pax); return !rooms ? '' : /게르/.test(line.name) ? ` · 1인 단가 × ${pax}명, 게르 ${rooms}동` : ` · 방 ${rooms}개`; };
-    const fuel = data.fuel, key = product.sheet!, way = routeKm(fuel, key), car = fuel && carFor(fuel, key, pax), byDistance = fuelCost(fuel, key, car);
+    const fuel = data.fuel, key = product.sheet!, car = fuel && carFor(fuel, product, pax), byDistance = fuelCost(fuel, product, pax);
     const setTotal = (i: number, patch: Partial<CostSheet['ops']['solo'][number]>) => onSheet(key, { ...sheet, ops: { ...sheet.ops, [band]: sheet.ops[band].map((it, k) => (k === i ? { ...it, ...patch } : it)) } });
     const days = [...new Set(sheet.lines.map((line) => line.d))].sort((a, b) => a - b);
     const lines: Array<{ label: string; value: (s: PriceStep) => React.ReactNode; strong?: boolean }> = [
@@ -135,12 +135,10 @@ export const CalcDetail: React.FC<{
                         <p className="qc-total"><span>합계</span><b>{comma(step.ops)}₮</b></p>
                     </section>
                     {fuel && <section className="qc-card qc-pad">
-                        <h3 className="qc-h3 is-bare">이동 경로 <small>{way.missing.length || !way.legs ? '유류비 계산에 써요' : `${comma(way.km)}km`}</small></h3>
-                        <AdminField label="차종">{(id: string) => <AdminSelect id={id} value={fuel.car?.[key] ?? 'auto'} options={[{ value: 'auto', label: '인원에 맞춰 저절로' }, ...fuel.cars.map((c) => ({ value: c.id, label: c.label }))]}
-                            onChange={(value) => { const next = { ...fuel.car }; if (value === 'auto') delete next[key]; else next[key] = value; onFuel({ car: next }); }} />}</AdminField>
-                        <div className="qc-route">{Array.from({ length: sheet.days }, (_, i) => <label key={i}><span>{i + 1}일차</span><RouteInput label={`${i + 1}일차 지나는 곳`} value={fuel.routes[key]?.[i] ?? []}
-                            onCommit={(stops) => onFuel({ routes: { ...fuel.routes, [key]: Array.from({ length: sheet.days }, (__, d) => (d === i ? stops : fuel.routes[key]?.[d] ?? [])) } })} /></label>)}</div>
-                        <p className="qc-help">지나는 순서대로 쉼표로 적어요.{way.missing.length > 0 ? ` 거리를 모르는 구간: ${way.missing.map((leg) => leg.replace('|', ' ↔ ')).join(', ')}` : ''}{!car?.liters && way.legs > 0 ? ` ${car?.label ?? '차종'} 연비도 필요해요.` : ''}</p>
+                        <h3 className="qc-h3 is-bare">이동거리 <small>공항에서 공항까지</small></h3>
+                        <NumberInput label="이동거리" value={product.km ?? 0} unit="km" decimal max={20000} placeholder="거리" onCommit={(km) => onProduct({ km, kmNote: undefined })} />
+                        <AdminField label="차종">{(id: string) => <AdminSelect id={id} value={product.car ?? 'auto'} options={[{ value: 'auto', label: '인원에 맞춰 저절로' }, ...fuel.cars.map((c) => ({ value: c.id, label: c.label }))]} onChange={(value) => onProduct({ car: value === 'auto' ? undefined : value })} />}</AdminField>
+                        <p className="qc-help">{product.kmNote ? `${product.kmNote}. ` : ''}{!product.km ? '거리를 적기 전에는 상품에 적힌 유류비를 써요.' : !car?.liters ? `${car?.label ?? '차종'} 연비도 필요해요.` : `${car.label} 100km에 ${fuel.oils.find((oil) => oil.id === car.oil)?.label ?? '기름'} ${car.liters}L`}</p>
                     </section>}
                     <p className="qc-help">원가 출처: 2027 견적서 {sheet.source}</p>
                 </aside>
