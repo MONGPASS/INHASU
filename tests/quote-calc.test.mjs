@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc } from '../src/components/admin/quoteCalc/quoteCalc.ts';
+import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, answerAsk, answerSheet, answerDriver } from '../src/components/admin/quoteCalc/quoteCalc.ts';
 import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/quoteCalcStore.ts';
 
 // 숫자는 모두 지어낸 값이다(실제 원가를 적지 말 것 — 공개 저장소).
@@ -115,4 +115,23 @@ test('같은 곳·같은 항목의 단가가 여러 개면 하나로 맞추거�
     const kept = keepMix(data, mix);
     assert.ok(validQuoteCalc(kept)); assert.equal(unitMixes(kept, 'economy').length, 0);
     assert.equal(unitMixes(changeUnit(kept, mix.row, 'economy', 150000, 160000), 'economy').length, 1, '단가가 달라지면 다시 나온다');
+});
+
+test('확인할 것에 답하면 빠지고, 본 값이 달라지면 다시 묻는다', () => {
+    const data = make(), library = { 승인: course([{ pax: 2, economy: 0, full: 100000 }]), 빈: course([]) };
+    const asks = (d) => calcAsks(d, calcRows(d, library)), has = (d, key) => asks(d).some((ask) => ask.key === key);
+    const price = asks(data).find((ask) => ask.key === 'price:승인');
+    assert.ok(price && has(data, 'nocost:빈'));
+    const done = answerAsk(data, price);
+    assert.ok(validQuoteCalc(done) && !has(done, 'price:승인'));
+    const again = setProduct(done, '승인', { fixed: { full: [880000, null, null, null, null] } });
+    assert.ok(has(again, 'price:승인'), '새 금액이 달라지면 다시 묻는다');
+    const kept = setProduct(again, '승인', { keepNow: true });
+    assert.ok(!has(kept, 'price:승인')); assert.equal(calcRows(kept, library)[0].state, 'kept');
+    // 원가를 고칠 때까지 두기로 하면 목록에는 남고 금액은 묻지 않는다
+    const held = answerSheet(setProduct(data, '승인', { note: '원가 확인' }), '승인', false);
+    assert.ok(!has(held, 'sheet:승인') && !has(held, 'price:승인'));
+    assert.ok(calcChecks(held, calcRows(held, library)).some((c) => c.id === 'sheet'));
+    assert.equal(answerDriver(data, 4).rules.soloMax, 4);
+    assert.equal(validQuoteCalc({ ...data, decided: { a: 1 } }), false);
 });

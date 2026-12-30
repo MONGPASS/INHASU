@@ -66,7 +66,8 @@ export const CalcDetail: React.FC<{
     return (
         <>
             {head}
-            {product.note && <AdminMessage tone="cautionary" title="원가를 확인해 주세요">{product.note}</AdminMessage>}
+            {product.note && <AdminMessage tone="cautionary" title="원가를 확인해 주세요">{product.note} {product.hold && <AdminTextButton size="sm" onClick={() => onProduct({ hold: false, note: undefined })}>원가를 다 고쳤어요</AdminTextButton>}</AdminMessage>}
+            {product.keepNow && <AdminMessage tone="info">지금 금액을 그대로 두기로 한 상품이에요. <AdminTextButton size="sm" onClick={() => onProduct({ keepNow: undefined })}>새 금액 쓰기</AdminTextButton></AdminMessage>}
             <section className="qc-card qc-formula" aria-label="계산 과정">
                 <div className="qc-flow">
                     <div><span>여행 원가</span><b>{tugrik(step.travel)}</b></div><i>+</i>

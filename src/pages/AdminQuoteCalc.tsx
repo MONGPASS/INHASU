@@ -102,7 +102,7 @@ export const AdminQuoteCalc: React.FC = () => {
                         : !data ? <section className="qc-card qc-pad"><AdminEmpty title="아직 견적산출 자료가 없어요" description="규칙과 원가가 든 자료 파일을 한 번 불러오면 바로 쓸 수 있어요." action={<AdminFileButton variant="primary" accept="application/json,.json" onFiles={importFile}>자료 파일 불러오기</AdminFileButton>} /></section>
                             : view === 'rules' ? <CalcRules data={data} onChange={setData} />
                                 : view === 'units' ? <CalcUnits data={data} saving={saving} onSave={saveData} onChange={(next, message) => { setData(next); adminNotify(message); }} />
-                                    : view === 'checks' ? <CalcChecks checks={checks} onOpen={open} />
+                                    : view === 'checks' ? <CalcChecks data={data} rows={rows} checks={checks} saving={saving} onSave={saveData} onOpen={open} />
                                         : row ? <CalcDetail data={data} row={row} rows={rows} tier={tier} onTier={setTier} pax={pax} onPax={setPax} onBack={() => setOpened(null)} onApply={() => setApplyNames([row.name])}
                                             onSheet={(key, sheet) => setData((current) => setSheet(current!, key, sheet))} onProduct={(patch) => setData((current) => setProduct(current!, row.name, patch))} />
                                             : <CalcProducts data={data} rows={rows} tier={tier} onTier={setTier} picked={picked} onPicked={setPicked} onOpen={open} onApply={() => setApplyNames(picked)} onRules={() => setView('rules')} />}

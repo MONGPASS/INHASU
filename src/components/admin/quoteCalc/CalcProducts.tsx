@@ -4,10 +4,10 @@ import { PriceCell } from './CalcParts';
 import { PAX, TIERS, diffs, marginOf, type CalcRow, type QuoteCalcData, type RowState, type Tier } from './quoteCalc';
 
 const STATE: Record<RowState, { label: string; tone: 'info' | 'neutral' | 'warn' }> = {
-    changed: { label: '바뀜', tone: 'info' }, same: { label: '그대로', tone: 'neutral' }, hold: { label: '원가 확인', tone: 'warn' }, nocost: { label: '원가 없음', tone: 'warn' }, missing: { label: '원가 없음', tone: 'warn' },
+    changed: { label: '바뀜', tone: 'info' }, same: { label: '그대로', tone: 'neutral' }, hold: { label: '원가 확인', tone: 'warn' }, kept: { label: '지금 금액 유지', tone: 'neutral' }, nocost: { label: '원가 없음', tone: 'warn' }, missing: { label: '원가 없음', tone: 'warn' },
 };
 type Filter = 'all' | 'changed' | 'same' | 'check';
-const inFilter = (row: CalcRow, filter: Filter) => filter === 'all' || (filter === 'check' ? ['hold', 'nocost', 'missing'].includes(row.state) : row.state === filter);
+const inFilter = (row: CalcRow, filter: Filter) => filter === 'all' || (filter === 'check' ? ['hold', 'nocost', 'missing'].includes(row.state) : row.state === filter || (filter === 'same' && row.state === 'kept'));
 /** 지금 보는 등급은 그대로인데 다른 등급만 바뀌는 상품은 그렇게 적는다 */
 const stateLabel = (row: CalcRow, tier: Tier) => (row.state === 'changed' && !diffs(row.now[tier], row.next[tier]).some(Boolean) ? `${tier === 'economy' ? '풀패키지' : '실속'}만 바뀜` : STATE[row.state].label);
 const canPick = (row: CalcRow) => row.changes > 0;

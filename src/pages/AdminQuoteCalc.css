@@ -149,6 +149,15 @@
 /* ── 확인할 것 ── */
 .qc-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--adm-space-4); }
 .qc-checks .qc-h3 small { flex-basis: 100%; line-height: var(--adm-lh); word-break: keep-all; }
+/* 하나씩 확인하기 창 */
+.qc-mixbar + .qc-lead { margin-top: var(--adm-space-4); }
+.qc-ask-why { margin: 0; padding: 0 0 0 var(--adm-space-4); color: var(--adm-text-2); font-size: var(--adm-fs-small); line-height: var(--adm-lh); word-break: keep-all; }
+.qc-ask-rates { display: grid; gap: var(--adm-space-2); }
+.qc-ask-rates > div { display: flex; align-items: center; justify-content: space-between; gap: var(--adm-space-3); font-size: var(--adm-fs-body); word-break: keep-all; }
+.qc-ask-rates .qc-num { flex: none; width: 112px; }
+.qc-ask-table .adm-ui-td, .qc-ask-table .adm-ui-th { padding: var(--adm-space-2); font-variant-numeric: tabular-nums; }
+.qc-ask-table .is-new { font-weight: var(--adm-fw-bold); }
+.qc-ask-table .is-same { color: var(--adm-text-3); }
 .qc-lead { margin: 0 0 var(--adm-space-4); color: var(--adm-text-2); font-size: var(--adm-fs-body); line-height: var(--adm-lh); word-break: keep-all; }
 .qc-lead b { color: var(--adm-ink); }
 .qc-guide { margin: 0 var(--adm-space-5) var(--adm-space-4); padding: var(--adm-space-3) var(--adm-space-4); border-radius: var(--adm-radius-md); background: var(--adm-sunken); font-size: var(--adm-fs-small); line-height: var(--adm-lh); word-break: keep-all; }
