@@ -26,7 +26,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
         <div className="qc-rules">
             <Section title="계산 순서" wide>
                 <ol className="qc-order">
-                    {[['여행 원가', '숙박, 식사, 입장, 체험, 픽업'], ['인건비, 기타 비용 더하기', '가이드, 기사, 직원 숙박, 유류비, 생수'], ['마진 더하기', '원가 전체 × 인원과 숙박 수에 맞는 마진율'], [`환율 ${rules.rate}로 나누기`, '투그릭을 원으로'], ['인원으로 나누기', '1인 금액'], [`만원 단위 ${rules.round === 'up' ? '올림' : '반올림'}`, `예약금 ${man(rules.deposit)}만원, 나머지는 잔금`]]
+                    {[['여행 원가', '숙박, 식사, 입장, 체험, 픽업'], ['인건비, 기타 비용 더하기', '가이드, 기사, 직원 숙박, 유류비, 생수'], ['마진 더하기', '원가 전체 × 인원과 숙박 수에 맞는 마진율'], ...(rules.reserve ? [['예비비 더하기', '마진을 붙이지 않는 금액']] : []), [`환율 ${rules.rate}로 나누기`, '투그릭을 원으로'], ['인원으로 나누기', '1인 금액'], [`만원 단위 ${rules.round === 'up' ? '올림' : '반올림'}`, `예약금 ${man(rules.deposit)}만원, 나머지는 잔금`]]
                         .map(([title, text], i) => <li key={title}><i>{i + 1}</i><b>{title}</b><span>{text}</span></li>)}
                 </ol>
             </Section>
@@ -34,6 +34,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                 <div className="qc-base"><dl className="qc-basic">
                     <div className="is-dated"><dt>환율<small>1원에 몇 투그릭</small></dt><dd><NumberInput label="환율" value={rules.rate} unit="₮" decimal min={0.1} max={99} onCommit={(rate) => set({ rate, rateDate: todayInKorea() })} /><EnteredOn label="환율" date={rules.rateDate} onChange={(rateDate) => set({ rateDate })} /></dd></div>
                     <div><dt>예약금<small>1인, 부가세 포함</small></dt><dd><NumberInput label="예약금" value={rules.deposit} unit="원" onCommit={(deposit) => set({ deposit })} /></dd></div>
+                    <div><dt>예비비<small>한 팀, 마진은 붙이지 않아요</small></dt><dd><NumberInput label="예비비" value={rules.reserve ?? 0} unit="₮" onCommit={(reserve) => set({ reserve })} /></dd></div>
                 </dl><dl className="qc-basic">
                     <div><dt>만원 단위</dt><dd><AdminSegmented label="만원 단위 정리" items={[{ value: 'near', label: '반올림' }, { value: 'up', label: '올림' }]} value={rules.round} onChange={(round) => set({ round })} /></dd></div>
                     <div><dt>가이드 겸 기사<small>한 명이 함께 맡는 인원. 4인은 중앙몽골 4박 5일까지만</small></dt><dd><AdminSegmented label="가이드 겸 기사 인원" items={[{ value: '3', label: '2~3인' }, { value: '4', label: '2~4인' }]} value={String(rules.soloMax)} onChange={(value) => set({ soloMax: Number(value) })} /></dd></div>
@@ -57,7 +58,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                         <AdminTd className="qc-c-kind">{row.note}</AdminTd>
                     </AdminTr>)}</AdminTbody>
                 </AdminTable>
-                <p className="qc-help">상품별 견적은 2~6인을 계산해요. 7인부터의 마진율은 기준표로만 두었어요.</p>
+                <p className="qc-help">상품별 견적은 2~6인을 계산해요. 7인부터의 마진율은 기준표로만 두었어요. 상품마다 더하거나 뺀 마진은 ‘타사 비교’의 마진 맞추기에 있어요.</p>
             </Section>
         </div>
     );

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, lineAmount, todayInKorea, setFuel, nameWithDays } from '../src/components/admin/quoteCalc/quoteCalc.ts';
+import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, lineAmount, todayInKorea, setFuel, nameWithDays, marginOf, fitShift, fitLines, levelPrices, PAX } from '../src/components/admin/quoteCalc/quoteCalc.ts';
 import { lowestPrice, rowDiffers, shopOptions, withShop } from '../src/components/admin/quoteCalc/shopPrices.ts';
 import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/quoteCalcStore.ts';
 
@@ -231,4 +231,35 @@ test('연결한 상품에는 예약금을 지키고 2~6인 금액만 넣으며, 
     assert.equal(row.state, 'changed'); assert.ok(rowDiffers(row)); assert.deepEqual(row.shop.map((entry) => [entry.product.id, entry.tier, entry.price]), [['p', 'economy', Math.min(...next)]]);
     const [same] = withShop(data, rows, [product('p', 'value', row.shop[0].options)]);
     assert.equal(same.state, 'same'); assert.ok(!rowDiffers(same));
+});
+test('타사 가격에 맞춘 조정은 정한 끝 안에서만 움직이고, 2인은 표보다 올리지 않으며, 예비비에는 마진을 붙이지 않는다', () => {
+    const base = make(), name = Object.keys(base.products).find((key) => priceSteps(base, key, 'economy'));
+    const fit = { floor: 0.1, ceil: 0.25, near: 0.1, smooth: false };
+    const data = { ...base, rules: { ...base.rules, reserve: 100000, fit, margin: { cap: 0, rows: [{ from: 2, to: 6, rates: [0.2, 0.2, 0.2], capped: false }] } } };
+    const line = fitLines(data, calcRows(data, { [name]: course([{ pax: 4, economy: 100000, full: 100000 }]) }), { [name]: { middle: 10000, range: [10000, 10000], gap: 9 } })[0];
+    assert.deepEqual([line.move, line.costFirst], ['same', true], '마진을 빼도 타사보다 높으면 원가부터 보라고 알린다');
+    assert.ok(validQuoteCalc(data));
+    const rates = (shift) => PAX.map((pax) => marginOf(setProduct(data, name, { shift }), { ...data.products[name], shift }, pax, 5).rate);
+    assert.deepEqual(rates(0.2), [0.2, 0.25, 0.25, 0.25, 0.25]);
+    assert.deepEqual(rates(-0.3), [0.1, 0.1, 0.1, 0.1, 0.1]);
+    const step = priceSteps(data, name, 'economy')[0];
+    assert.equal(step.margin, (step.travel + step.ops) * 0.2);
+    assert.equal(step.total, step.travel + step.ops + step.margin + 100000);
+    const four = newPrices(data, name, 'economy')[2];
+    assert.equal(fitShift(data, name, four), 0, '비슷하면 표대로 둔다');
+    assert.equal(fitShift(data, name, four / 2), -0.1, '끝까지 낮춰도 높으면 가장 낮은 마진율에서 멈춘다');
+    assert.equal(fitShift(data, name, four * 2), 0.05);
+    assert.ok(!validQuoteCalc({ ...data, rules: { ...data.rules, fit: { ...fit, floor: 0.5 } } }));
+});
+test('인원이 늘 때 오르는 1인 금액은 이웃과 나눠 받는 돈의 합을 지킨다', () => {
+    const each = [150, 100, 120, 90, 80], out = levelPrices(each, [0, 0, 0, 0, 0]);
+    assert.ok(out.every((value, i) => !i || value <= out[i - 1] + 1e-9));
+    assert.ok(Math.abs(out[1] * 3 + out[2] * 4 - (100 * 3 + 120 * 4)) < 1e-6);
+    assert.deepEqual([out[0], out[3], out[4]], [150, 90, 80]);
+    assert.equal(levelPrices(each, [0, 0, 118, 0, 0])[2], 118, '최소 금액보다 낮아지지 않는다');
+    assert.ok(levelPrices([100, 90, 130, 140, 60], [0, 0, 0, 0, 0]).every((value, i, all) => !i || value <= all[i - 1] + 1e-9));
+});
+test('빼기로 한 상품은 목록에서 숨긴다', () => {
+    const data = make(), name = Object.keys(data.products)[0], courses = { [name]: { price: { deposit: 0, balances: [] } }, 다른코스: { price: { deposit: 0, balances: [] } } };
+    assert.equal(calcRows(setProduct(data, name, { gone: true }), courses).some((row) => row.name === name), false);
 });

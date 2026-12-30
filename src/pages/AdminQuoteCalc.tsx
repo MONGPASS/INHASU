@@ -108,6 +108,12 @@ export const AdminQuoteCalc: React.FC = () => {
         } finally { setPricing(false); }
     };
 
+    const removeCourse = async (name: string) => {
+        if (!await adminConfirm({ title: '코스 관리에서 지울까요?', message: `${name} 코스를 지워요. 이미 보낸 견적서와 상품 관리는 그대로예요.`, confirmLabel: '지우기' })) return;
+        const { [name]: _removed, ...rest } = courses;
+        if (await persist({ map: rest })) adminNotify('코스 관리에서 지웠어요.');
+    };
+
     const ready = phase === 'ready' && state === 'ready';
     const failed = phase === 'error' || phase === 'unset' || state === 'error';
     return (
@@ -126,7 +132,7 @@ export const AdminQuoteCalc: React.FC = () => {
                             : view === 'rules' ? <CalcRules data={data} onChange={setData} />
                                 : view === 'units' ? <CalcUnits data={data} saving={saving} onSave={saveData} onChange={(next, message) => { setData(next); adminNotify(message); }} />
                                     : view === 'fuel' ? <CalcFuel data={data} rows={rows} onChange={setData} onOpen={open} />
-                                    : view === 'market' ? <CalcMarket rows={rows} onOpen={open} />
+                                    : view === 'market' ? <CalcMarket calc={data} rows={rows} onCalc={setData} onOpen={open} courses={courses} onRemove={removeCourse} />
                                     : view === 'checks' ? <CalcChecks data={data} rows={rows} checks={checks} saving={saving} onSave={saveData} onOpen={open} />
                                         : row ? <CalcDetail data={data} row={row} rows={rows} tier={tier} onTier={setTier} pax={pax} onPax={setPax} onBack={() => setOpened(null)} onApply={() => setApplyNames([row.name])}
                                             onSheet={(key, sheet) => setData((current) => setSheet(current!, key, sheet))} onProduct={(patch) => setData((current) => setProduct(current!, row.name, patch))} />

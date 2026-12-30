@@ -27,6 +27,12 @@ export interface CalcProduct {
     sheet: string | null;
     /** 이 상품만 다른 마진율. 있으면 마진율 표와 상한을 쓰지 않는다 */
     marginRate?: number;
+    /** 타사 가격에 맞춰 마진율 표에 더하거나 뺀 몫(−0.05면 5%p 낮춤) */
+    shift?: number;
+    /** 코스 관리에서 빼기로 한 상품. 목록과 비교에서 숨긴다 */
+    gone?: boolean;
+    /** 비슷한 일정의 단가로 어림한 원가 */
+    guess?: boolean;
     /** 트레킹 상품 — 산악가이드가 가고, 4인부터 기사가 따로 간다 */
     trek?: boolean;
     /** 고비·홉스골처럼 적은 인원에도 기사가 따로 가는 상품 */
@@ -46,6 +52,9 @@ export interface CalcProduct {
     /** 계산과 달라도 지금 금액을 그대로 두기로 한 상품 */
     keepNow?: boolean;
 }
+export interface FitRules { floor: number; ceil: number; near: number; /** 인원이 늘 때 1인 금액이 오르지 않게 고르기 */ smooth: boolean }
+/** 맞춤 기준을 정하기 전에 쓰는 값: 폭만 있고 마진은 표 그대로다 */
+export const NEAR = 0.1;
 export interface CalcRules {
     rate: number;
     deposit: number;
@@ -58,6 +67,10 @@ export interface CalcRules {
     /** 환율을 입력한 날짜(YYYY-MM-DD). 값을 바꾸면 그날로 적히고, 손으로도 고친다 */
     rateDate?: string;
     margin: MarginTable;
+    /** 모든 투어에 더하는 예비비(₮). 마진은 붙이지 않는다 */
+    reserve?: number;
+    /** 타사 가격에 맞추는 기준. floor~ceil은 맞춘 마진율의 아래·위 끝, near는 비슷하다고 보는 폭 */
+    fit?: FitRules;
     bands: Array<{ people: string; vehicle: string; staff: string; costs: string[][] }>;
     fuel: { routes: string[]; rows: Array<Array<string | number>> };
     special: string[][];
@@ -86,6 +99,8 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
     if (!(r.rate > 0 && r.rate < 100) || !isMoney(r.deposit) || !['near', 'up'].includes(r.round) || !Number.isInteger(r.soloMax) || typeof r.farDriver !== 'boolean') return false;
     if (!isMoney(r.margin?.cap) || !Array.isArray(r.margin.rows) || !r.margin.rows.every((m: any) => Number.isInteger(m?.from) && Number.isInteger(m.to) && typeof m.capped === 'boolean' && Array.isArray(m.rates) && m.rates.length === MARGIN_LENGTHS.length && m.rates.every(isRate))) return false;
     if (![r.bands, r.special, r.rooms, r.refs, r.fuel?.rows, r.fuel?.routes].every(Array.isArray)) return false;
+    if (r.reserve !== undefined && !isMoney(r.reserve)) return false;
+    if (r.fit !== undefined && !(isObject(r.fit) && [r.fit.floor, r.fit.ceil, r.fit.near].every(isRate) && r.fit.floor <= r.fit.ceil && typeof r.fit.smooth === 'boolean')) return false;
     if (r.staff !== undefined && !(isObject(r.staff) && Object.values(r.staff).every(isMoney))) return false;
     if (r.rateDate !== undefined && !isDate(r.rateDate)) return false;
     if (value.fuel !== undefined) {
@@ -98,7 +113,7 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
     if (value.feedback !== undefined && !(isObject(value.feedback) && Object.values(value.feedback).every((f) => typeof f?.title === 'string' && typeof f.text === 'string' && typeof f.waiting === 'boolean'))) return false;
     return Object.values(value.sheets).every((s: any) => Array.isArray(s?.lines) && s.lines.every((l: any) => isCell(l.economy) && isCell(l.full))
             && [s.ops?.solo, s.ops?.pair].every((list) => Array.isArray(list) && list.every((i: any) => isMoney(i.total))))
-        && Object.values(value.products).every((p: any) => (p?.sheet === null || !!value.sheets[p?.sheet]) && (p.marginRate === undefined || isRate(p.marginRate)) && (p.km === undefined || isMoney(p.km)) && (p.soloMax === undefined || Number.isInteger(p.soloMax)));
+        && Object.values(value.products).every((p: any) => (p?.sheet === null || !!value.sheets[p?.sheet]) && (p.marginRate === undefined || isRate(p.marginRate)) && (p.shift === undefined || (typeof p.shift === 'number' && Math.abs(p.shift) < 1)) && (p.km === undefined || isMoney(p.km)) && (p.soloMax === undefined || Number.isInteger(p.soloMax)));
 }
 
 /* ── 계산 ── */
@@ -121,7 +136,11 @@ export const opsTotal = (item: OpsItem) => (item.base && item.unit != null ? ite
 export function marginOf(data: QuoteCalcData, product: CalcProduct, pax: number, days: number): { rate: number; cap: number | null } {
     if (product.marginRate !== undefined) return { rate: product.marginRate, cap: null };
     const { rows, cap } = data.rules.margin, row = rows.find((r) => pax >= r.from && pax <= r.to);
-    return { rate: row?.rates[MARGIN_LENGTHS.findIndex((length) => days - 1 <= length.to)] ?? 0, cap: row?.capped && cap > 0 ? cap : null };
+    const table = row?.rates[MARGIN_LENGTHS.findIndex((length) => days - 1 <= length.to)] ?? 0, limit = row?.capped && cap > 0 ? cap : null, fit = data.rules.fit;
+    if (!product.shift || !fit) return { rate: table, cap: limit };
+    // 2인은 표의 마진율이 상한이라 올리지 않는다(2026-12-30 오너 규칙)
+    const rate = product.shift > 0 ? (pax === 2 ? table : Math.max(table, Math.min(fit.ceil, table + product.shift))) : Math.min(table, Math.max(fit.floor, table + product.shift));
+    return { rate: Math.round(rate * 1000) / 1000, cap: limit };
 }
 /** 가이드가 기사를 겸하는가 */
 export const isSolo = (rules: CalcRules, product: CalcProduct, pax: number, days: number) => (product.soloMax !== undefined ? pax <= product.soloMax : pax <= rules.soloMax && !(rules.farDriver && product.far)
@@ -199,6 +218,10 @@ export interface PriceStep {
     rate: number;
     /** 마진이 상한에서 멈췄는가 */
     capped: boolean;
+    /** 마진을 붙이지 않는 예비비(₮) */
+    reserve: number;
+    /** 인원이 늘 때 1인 금액이 오르지 않도록 이웃 인원과 고르게 나눴는가 */
+    leveled: boolean;
     total: number;
     /** 반올림 전 1인(원) */
     each: number;
@@ -211,18 +234,64 @@ export function priceSteps(data: QuoteCalcData, name: string, tier: Tier): Price
     const product = data.products[name];
     const sheet = product?.sheet ? data.sheets[product.sheet] : undefined;
     if (!product || !sheet || (tier === 'economy' && product.fullOnly) || !sheet.lines.some((line) => line[tier])) return null;
-    const { rules } = data, unit = 10000;
-    return PAX.map((pax, index) => {
+    const { rules } = data, unit = 10000, reserve = rules.reserve ?? 0;
+    const round = (each: number) => (rules.round === 'up' ? Math.ceil((each - 0.01) / unit) * unit : Math.round(each / unit) * unit);
+    const steps = PAX.map((pax, index): PriceStep => {
         const solo = isSolo(rules, product, pax, sheet.days);
         const parts = CATS.map((cat) => ({ cat, amount: sheet.lines.filter((line) => line.cat === cat).reduce((sum, line) => sum + lineAmount(line, tier, index), 0) }));
         const travel = parts.reduce((sum, part) => sum + part.amount, 0);
         const { items } = opsFor(data, product, sheet, pax);
         const ops = items.reduce((sum, item) => sum + opsTotal(item), 0);
         const { rate, cap } = marginOf(data, product, pax, sheet.days), full = (travel + ops) * rate, capped = cap !== null && full > cap;
-        const margin = capped ? cap : full, total = travel + ops + margin, each = total / rules.rate / pax;
-        const price = rules.round === 'up' ? Math.ceil((each - 0.01) / unit) * unit : Math.round(each / unit) * unit;
-        return { pax, solo, parts, travel, ops, margin, rate, capped, total, each, price };
+        const margin = capped ? cap : full, total = travel + ops + reserve + margin, each = total / rules.rate / pax;
+        return { pax, solo, parts, travel, ops, reserve, leveled: false, margin, rate, capped, total, each, price: round(each) };
     });
+    if (!rules.fit?.smooth) return steps;
+    const least = steps.map((step) => ((step.travel + step.ops) * (1 + Math.min(step.rate, rules.fit!.floor)) + reserve) / rules.rate / step.pax);
+    return levelPrices(steps.map((step) => step.each), least).map((each, i) => {
+        const step = steps[i];
+        if (Math.abs(each - step.each) < 1) return step;
+        const total = each * rules.rate * step.pax, margin = total - step.travel - step.ops - reserve;
+        return { ...step, leveled: true, capped: false, total, margin, rate: margin / (step.travel + step.ops), each, price: round(each) };
+    });
+}
+/**
+ * 인원이 늘 때 1인 금액이 오르는 구간을 고르게 나눈다. 오르는 이웃끼리 묶어 인원수로 가중한 평균을 쓰므로 받는 돈의 합은 그대로이고,
+ * 평균이 어느 인원의 최소 금액(least)보다 낮으면 그 금액까지 올린다.
+ */
+export function levelPrices(each: number[], least: number[]): number[] {
+    const groups: Array<{ from: number; to: number; value: number }> = [];
+    const valueOf = (from: number, to: number) => {
+        const at = PAX.slice(from, to + 1);
+        return Math.max(at.reduce<number>((sum, pax, i) => sum + pax * each[from + i], 0) / at.reduce<number>((sum, pax) => sum + pax, 0), ...(to > from ? least.slice(from, to + 1) : []));
+    };
+    each.forEach((value, i) => {
+        groups.push({ from: i, to: i, value });
+        while (groups.length > 1 && groups[groups.length - 2].value < groups[groups.length - 1].value) {
+            const last = groups.pop()!, before = groups.pop()!;
+            groups.push({ from: before.from, to: last.to, value: valueOf(before.from, last.to) });
+        }
+    });
+    return groups.flatMap((group) => PAX.slice(group.from, group.to + 1).map(() => group.value));
+}
+
+/** 타사 가운데 금액에서 near 안으로 들어오는 가장 작은 조정 폭(1%p 단위). 이미 비슷하면 0, 끝까지 가도 못 미치면 끝 값 */
+export function fitShift(data: QuoteCalcData, name: string, target: number, pax = 4): number {
+    const product = data.products[name], fit = data.rules.fit, sheet = product?.sheet ? data.sheets[product.sheet] : undefined;
+    if (!product || !fit || !sheet) return 0;
+    const index = PAX.indexOf(pax as (typeof PAX)[number]), tier: Tier = product.fullOnly ? 'full' : 'economy';
+    const at = (shift: number) => { const next = setProduct(data, name, { shift: shift || undefined }); return { price: newPrices(next, name, tier)[index] ?? 0, rate: marginOf(next, next.products[name], pax, sheet.days).rate }; };
+    const start = at(0), high = target * (1 + fit.near), low = target * (1 - fit.near);
+    const way = start.price > high ? -1 : start.price < low ? 1 : 0;
+    if (!way) return 0;
+    let shift = 0, rate = start.rate;
+    for (let step = 1; step <= 60; step += 1) {
+        const next = at(way * step / 100);
+        if (next.rate === rate) break;
+        shift = way * step / 100; rate = next.rate;
+        if (way < 0 ? next.price <= high : next.price >= low) break;
+    }
+    return shift;
 }
 
 /** 상품의 새 판매가. 원가가 없으면 null */
@@ -263,7 +332,7 @@ export function applyPrices(course: CourseRecord, economy: FiveNumbers, full: Fi
 export type RowState = 'same' | 'changed' | 'hold' | 'kept' | 'nocost' | 'missing';
 export interface CalcRow { name: string; course: CourseRecord; product?: CalcProduct; now: Record<Tier, FiveNumbers>; next: Record<Tier, FiveNumbers>; changes: number; state: RowState; /** 연결한 상품 관리의 상품(shopPrices.ts) */ shop?: ShopChange[] }
 export function calcRows(data: QuoteCalcData, courses: CourseLibrary): CalcRow[] {
-    return Object.entries(courses).map(([name, course]) => {
+    return Object.entries(courses).filter(([name]) => !data.products[name]?.gone).map(([name, course]) => {
         const product = data.products[name];
         const now = { economy: coursePrices(course, 'economy'), full: coursePrices(course, 'full') };
         const next = { economy: newPrices(data, name, 'economy'), full: newPrices(data, name, 'full') };
@@ -453,4 +522,37 @@ export function calcChecks(data: QuoteCalcData, rows: CalcRow[]): CalcCheck[] {
         check('oneperson', '숙박비가 한 사람 몫만 들어 있어요', open('oneperson').flatMap((row) => onePersonLines(data, row).map(({ line }) => ({ name: row.name, text: `${line.d}일차 ${line.place} ${line.name}` })))),
         check('nocost', '원가가 없어요', open('nocost').filter((row) => row.state === 'nocost' || row.state === 'missing').map((row) => ({ name: row.name, text: '원가 필요' }))),
     ].filter((entry) => entry.items.length);
+}
+
+/* ── 타사 가격에 맞춘 마진(CalcFit.tsx) ── */
+export interface FitLine {
+    row: CalcRow;
+    /** 타사 4인 금액의 가운데 값과 범위 */
+    middle: number | null; range: [number, number] | null; gap: number | null;
+    /** 마진율 표만 쓴 4인 금액(실속, 풀패키지) */
+    table: [number | null, number | null];
+    /** 4인 마진율: 표, 맞춘 뒤 */
+    rate: [number | null, number | null];
+    /** 견주는 등급의 지금 판매가와, 마진을 빼고 예비비만 더한 1인 금액 */
+    now: number | null; cost: number | null;
+    move: 'down' | 'up' | 'same' | 'none';
+    /** 마진을 모두 빼도 타사와 비슷해지지 않는다 */
+    costFirst: boolean;
+    why: string;
+}
+export function fitLines(data: QuoteCalcData, rows: CalcRow[], theirs: Record<string, { middle: number | null; range: [number, number] | null; gap: number | null }>): FitLine[] {
+    const at = PAX.indexOf(4), near = data.rules.fit?.near ?? NEAR;
+    const plain = setRules(data, { fit: data.rules.fit && { ...data.rules.fit, smooth: false } });
+    return rows.map((row) => {
+        const { middle = null, range = null, gap = null } = theirs[row.name] ?? {}, shift = row.product?.shift ?? 0, bare = row.product ? setProduct(plain, row.name, { shift: undefined }) : plain;
+        const tier: Tier = row.next.economy[at] ? 'economy' : 'full', step = priceSteps(data, row.name, tier)?.[at], before = priceSteps(bare, row.name, tier)?.[at];
+        const cost = step ? (step.travel + step.ops + step.reserve) / data.rules.rate / 4 : null, costFirst = !!middle && cost !== null && cost > middle * (1 + near);
+        const move = !middle ? 'none' : shift < 0 ? 'down' : shift > 0 ? 'up' : 'same';
+        const points = `${Math.round(Math.abs(shift) * 1000) / 10}%p`;
+        const level = step?.leveled ? '. 인원끼리만 고르게 나눴어요' : '';
+        const why = !step ? '원가를 넣으면 계산돼요' : !middle ? `견줄 타사 상품이 없어 표대로 두었어요${level}`
+            : costFirst ? `마진을 모두 빼도 ${man(Math.round(cost! / 10000) * 10000)}만원이라 원가부터 봐야 해요`
+                : move === 'down' ? `타사보다 높아 ${points} 낮췄어요${gap! > near ? '. 가장 낮은 마진율이에요' : ''}` : move === 'up' ? `타사보다 낮아 ${points} 올렸어요${gap! < -near ? '. 가장 높은 마진율이에요' : ''}` : `타사와 비슷해 표대로 두었어요${level}`;
+        return { row, middle, range, gap, table: [newPrices(bare, row.name, 'economy')[at], newPrices(bare, row.name, 'full')[at]], rate: [before?.rate ?? null, step?.rate ?? null], now: row.now[tier][at], cost, move, costFirst, why };
+    });
 }

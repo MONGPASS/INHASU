@@ -82,7 +82,7 @@
 import { requireCustomerDocumentView as requireCustomerView, requireAdminDocumentAccess, customerDocumentFetch } from "/customer-access.js";
 import { escapeDocumentText as escapeQuoteDocumentText, sanitizeDocumentHTML, documentUrl, documentImageAttribute, documentTextWithoutBreaks } from "/document-safe.js";
 import { loadQuoteVehicles, quoteVehicleCards } from "/quote-vehicles.js";
-import { quoteInclusions, quoteExclusions } from "/quote-inclusions.js";
+import { quoteInclusions, quoteExclusions, priceScope, priceScopeTitle } from "/quote-inclusions.js";
 /* ── 견적 출처: ?t=<token>이면 서버(고객 매직링크), 아니면 localStorage(편집기)/data.js 샘플 ── */
 const params = new URLSearchParams(location.search);
 const _token = params.get("t");
@@ -281,6 +281,12 @@ const secQuote = card(`
   <div style="margin-top:12px; display:flex; flex-direction:column; gap:8px;">
     ${balCard("#27AB8F", "#FFFFFF", "🏨 풀패키지 · 울란바타르 4성급호텔+고급게르", "full")}
     ${balCard("#0A1F2E", "#D1F6EA", "⛺ 실속형 · 3성급호텔+일반게르", "economy")}
+  </div>
+  <div class="blk" style="margin-top:12px; background:#F7FAF9; border-radius:12px; padding:14px 16px;">
+    <div style="color:#0A1F2E; font-size:13px; font-weight:800;">${priceScopeTitle}</div>
+    <div style="margin-top:8px; display:flex; flex-direction:column; gap:7px; font-size:11px; line-height:1.55;">
+      ${priceScope.map(([, title, text]) => `<div><b style="color:#1C8571;">✓</b> <b style="color:#0A1F2E;">${title}</b><br><span style="color:#33434F;">${text}</span></div>`).join("")}
+    </div>
   </div>
   <div class="blk" style="margin-top:14px; font-size:10px; color:#8A9895; line-height:1.7;">견적서 내 금액은 모두 1인 기준이며, 해당 견적은 ${esc(Q.price.validUntil)}까지 유효합니다.<br><b style="color:#1C8571;">[결제]</b> ${esc(Q.price.payment)} <span style="color:#8A9895;">${esc(Q.price.paymentNote)}</span><br><b style="color:#1C8571;">[입금]</b> ${esc(B.account)}${Q.remark && Q.remark !== "-" ? `<br><b style="color:#1C8571;">[비고]</b> ${esc(Q.remark)}` : ""}</div>`);
 

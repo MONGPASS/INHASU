@@ -8,6 +8,7 @@ import type { DesktopReview } from '../../reviews-desktop/reviewsData';
 import { likeIconSrc } from '../../reviews-seed/reviewSeed';
 import { SD } from '../../site-seed/seed';
 import { activeTier, averageRating, designLines, sortReviews, useNoticeValues, type ReviewSort, type TourPricing } from './productDetailData';
+import { PriceScope } from './PriceScope';
 import { ReviewList } from './TourDetailSections';
 
 /**
@@ -109,6 +110,7 @@ export function TourPriceTable({ pricing, compact = false }: { pricing: TourPric
                     </div>
                 ))}
             </dl>
+            <PriceScope tiers={options.length} compact={compact} />
         </>
     );
 }

@@ -2,7 +2,7 @@
  * 타사 비교 — 다른 여행사의 비슷한 상품 금액을 모아 우리 금액과 견준다. 화면은 CalcMarket.tsx.
  * 자료는 kv의 quote_market 한 칸(functions/api/admin-quote-market.ts, 관리자 세션 전용)이고, 원가 자료(quote_calc)와 따로 둔다.
  */
-import type { CalcRow, Tier } from './quoteCalc.ts';
+import { NEAR, type CalcRow, type Tier } from './quoteCalc.ts';
 
 export const MARKET_PAX = [2, 3, 4, 5, 6] as const;
 /** 인원마다의 금액. any는 ‘몇 명일 때’가 적혀 있지 않은 금액 */
@@ -123,12 +123,12 @@ export function offerIssue(offer: MarketOffer, data: MarketData, today: string):
 
 /* ── 견주기 ── */
 export interface MarketLine { offer: MarketOffer; /** 고른 인원의 1인 금액(원). 그 인원이 없으면 null */ price: number | null; /** 우리 금액에서 뺀 차이. 양수면 우리가 비싸다 */ diff: number | null; /** 지난번 금액과의 차이 */ moved: number | null }
-export interface MarketGroup { row: CalcRow; ours: Record<Tier, number | null>; lines: MarketLine[]; /** 견준 금액의 평균보다 우리가 얼마나 비싼가(0.1이면 10%) */ gap: number | null; stance: 'high' | 'near' | 'low' | null }
-/** 이만큼까지는 비슷한 금액으로 본다 */
-export const NEAR = 0.05;
+export interface MarketGroup { row: CalcRow; ours: Record<Tier, number | null>; lines: MarketLine[]; /** 견준 금액의 가운데 값과 범위. 견줄 금액이 없으면 null */ middle: number | null; range: [number, number] | null; /** 가운데 값보다 우리가 얼마나 비싼가(0.1이면 10%) */ gap: number | null; stance: 'high' | 'near' | 'low' | null }
+/** 가운데 값. 짝수 개면 가운데 두 금액의 평균 */
+export const middleOf = (values: number[]) => { const list = [...values].sort((a, b) => a - b), half = list.length / 2; return list.length % 2 ? list[Math.floor(half)] : (list[half - 1] + list[half]) / 2; };
 const won = (offer: MarketOffer, data: MarketData, value?: number) => (value === undefined ? null : offer.money === 'USD' ? (data.usd ? Math.round(value * data.usd / 1000) * 1000 : null) : value);
 /** 견줄 금액이 있는 상품이 먼저, 그 안에서는 코스 순서 그대로 */
-export function marketGroups(data: MarketData, rows: CalcRow[], pax: number): MarketGroup[] {
+export function marketGroups(data: MarketData, rows: CalcRow[], pax: number, near = NEAR): MarketGroup[] {
     const key = String(pax) as PriceKey, at = pax - 2;
     return rows.flatMap((row) => {
         const offers = data.offers.filter((offer) => offer.course === row.name);
@@ -140,9 +140,10 @@ export function marketGroups(data: MarketData, rows: CalcRow[], pax: number): Ma
             return { offer, price, diff: price !== null && mine ? mine - price : null, moved: before !== null && now !== null && before !== now ? now - before : null };
         }).sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
         const known = lines.filter((line) => line.diff !== null);
-        const theirs = known.reduce((sum, line) => sum + line.price!, 0);
-        const gap = known.length ? known.reduce((sum, line) => sum + line.diff!, 0) / theirs : null;
-        return [{ row, ours, lines, gap, stance: gap === null ? null : gap > NEAR ? 'high' : gap < -NEAR ? 'low' : 'near' }];
+        // 실속끼리 견준 금액이 있으면 그것으로, 없으면 풀패키지로 정한다
+        const level: Tier = known.some((line) => line.offer.tier === 'economy') && ours.economy ? 'economy' : 'full', prices = known.filter((line) => line.offer.tier === level || !ours.economy).map((line) => line.price!);
+        const middle = prices.length ? middleOf(prices) : null, mine = ours[level] ?? ours.full, gap = middle && mine ? mine / middle - 1 : null;
+        return [{ row, ours, lines, middle, range: prices.length ? [Math.min(...prices), Math.max(...prices)] : null, gap, stance: gap === null ? null : gap > near ? 'high' : gap < -near ? 'low' : 'near' }];
     }).sort((a, b) => Number(a.gap === null) - Number(b.gap === null));
 }
 export const wonOf = won;

@@ -65,19 +65,20 @@ export const CalcDetail: React.FC<{
     const setTotal = (i: number, patch: Partial<CostSheet['ops']['solo'][number]>) => onSheet(key, { ...sheet, ops: { ...sheet.ops, [band]: sheet.ops[band].map((it, k) => (k === i ? { ...it, ...patch } : it)) } });
     const days = [...new Set(sheet.lines.map((line) => line.d))].sort((a, b) => a - b);
     const lines: Array<{ label: string; value: (s: PriceStep) => React.ReactNode; strong?: boolean }> = [
-        { label: '여행 원가', value: (s) => tugrik(s.travel) }, { label: '인건비, 기타 비용', value: (s) => tugrik(s.ops) }, { label: '마진율', value: (s) => `${pct(s.rate)}%` }, { label: '마진', value: (s) => <>{tugrik(s.margin)}{s.capped && <small>상한</small>}</> },
+        { label: '여행 원가', value: (s) => tugrik(s.travel) }, { label: '인건비, 기타 비용', value: (s) => tugrik(s.ops) }, { label: '마진율', value: (s) => `${pct(s.rate)}%` }, { label: '마진', value: (s) => <>{tugrik(s.margin)}{s.capped && <small>상한</small>}{s.leveled && <small>인원 고르게</small>}</> }, ...(data.rules.reserve ? [{ label: '예비비', value: (s: PriceStep) => tugrik(s.reserve) }] : []),
         { label: '총액', value: (s) => tugrik(s.total) }, { label: '1인 계산', value: (s) => `${comma(s.each)}원` }, { label: '새 판매가', value: (s) => `${man(s.price)}만원`, strong: true },
     ];
     return (
         <>
             {head}
             {product.note && <AdminMessage tone="cautionary" title="원가를 확인해 주세요">{product.note} {product.hold && <AdminTextButton size="sm" onClick={() => onProduct({ hold: false, note: undefined })}>원가를 다 고쳤어요</AdminTextButton>}</AdminMessage>}
+            {product.guess && <AdminMessage tone="cautionary" title="원가를 어림한 상품이에요">{sheet.source}. 실제 견적서 원가로 고치면 다시 계산돼요. <AdminTextButton size="sm" onClick={() => onProduct({ guess: undefined })}>원가를 다 고쳤어요</AdminTextButton></AdminMessage>}
             {product.keepNow && <AdminMessage tone="info">지금 금액을 그대로 두기로 한 상품이에요. <AdminTextButton size="sm" onClick={() => onProduct({ keepNow: undefined })}>새 금액 쓰기</AdminTextButton></AdminMessage>}
             <section className="qc-card qc-formula" aria-label="계산 과정">
                 <div className="qc-flow">
                     <div><span>여행 원가</span><b>{tugrik(step.travel)}</b></div><i>+</i>
                     <div><span>인건비, 기타 비용 <small>{step.solo ? '가이드 겸 기사' : '가이드, 기사 따로'}</small></span><b>{tugrik(step.ops)}</b></div><i>+</i>
-                    <div><span>마진 {pct(step.rate)}% {step.capped && <small>상한 적용</small>}</span><b>{tugrik(step.margin)}</b></div><i>÷</i>
+                    <div><span>마진 {pct(step.rate)}% {step.capped ? <small>상한 적용</small> : step.leveled && <small>인원 고르게</small>}</span><b>{tugrik(step.margin)}</b></div>{step.reserve > 0 && <><i>+</i><div><span>예비비</span><b>{tugrik(step.reserve)}</b></div></>}<i>÷</i>
                     <div><span>환율</span><b>{data.rules.rate}</b></div><i>÷</i>
                     <div><span>인원</span><b>{pax}명</b></div><i>=</i>
                     <div className="is-result"><span>1인 판매가</span><b>{man(step.price)}<em>만원</em></b>
@@ -118,7 +119,7 @@ export const CalcDetail: React.FC<{
                     <section className="qc-card qc-pad">
                         <h3 className="qc-h3 is-bare">마진율</h3>
                         <NumberInput label="이 상품의 마진율" value={pct(step.rate)} unit="%" decimal max={99} changed={product.marginRate !== undefined} onCommit={(value) => onProduct({ marginRate: value / 100 })} />
-                        <p className="qc-help">{product.marginRate !== undefined ? '이 상품만 따로 정한 마진율이에요. 모든 인원에 쓰고 상한은 쓰지 않아요.' : `표에서 ${pax}인, ${length.label}(${length.note}) 마진율이에요.${step.capped ? ` 마진이 상한 ${tugrik(data.rules.margin.cap)}에서 멈췄어요.` : ''} 여기서 고치면 이 상품은 모든 인원에 같은 마진율을 써요.`}</p>
+                        <p className="qc-help">{step.leveled && '인원이 늘 때 1인 금액이 오르지 않도록 이웃 인원과 나눈 마진율이에요. '}{product.marginRate !== undefined ? '이 상품만 따로 정한 마진율이에요. 모든 인원에 쓰고 상한은 쓰지 않아요.' : `표에서 ${pax}인, ${length.label}(${length.note}) 마진율${product.shift ? `에 타사 가격에 맞춘 ${product.shift > 0 ? '+' : '−'}${pct(Math.abs(product.shift))}%p를 넣은 값` : ''}이에요.${step.capped ? ` 마진이 상한 ${tugrik(data.rules.margin.cap)}에서 멈췄어요.` : ''} 여기서 고치면 이 상품은 모든 인원에 같은 마진율을 써요.`}</p>
                         {product.marginRate !== undefined && <AdminTextButton size="sm" onClick={() => onProduct({ marginRate: undefined })}>마진율 표대로 되돌리기</AdminTextButton>}
                     </section>
                     <section className="qc-card qc-pad">
@@ -144,7 +145,7 @@ export const CalcDetail: React.FC<{
                         <AdminField label="차종">{(id: string) => <AdminSelect id={id} value={product.car ?? 'auto'} options={[{ value: 'auto', label: '인원에 맞춰 저절로' }, ...fuel.cars.map((c) => ({ value: c.id, label: c.label }))]} onChange={(value) => onProduct({ car: value === 'auto' ? undefined : value })} />}</AdminField>
                         <p className="qc-help">{product.kmNote ? `${product.kmNote}. ` : ''}{!product.km ? '거리를 적기 전에는 상품에 적힌 유류비를 써요.' : !car?.liters ? `${car?.label ?? '차종'} 연비도 필요해요.` : `${car.label} 100km에 ${fuel.oils.find((oil) => oil.id === car.oil)?.label ?? '기름'} ${car.liters}L`}</p>
                     </section>}
-                    <p className="qc-help">원가 출처: 2027 견적서 {sheet.source}</p>
+                    <p className="qc-help">원가 출처: {product.guess ? '' : '2027 견적서 '}{sheet.source}</p>
                 </aside>
             </div>
         </>

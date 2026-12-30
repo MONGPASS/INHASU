@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AdminBadge, AdminButton, AdminChipGroup, AdminEmpty, AdminError, AdminIconButton, AdminLoading, AdminMessage, AdminSegmented, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, IconPencil, IconPlus, IconRefresh } from '../ui';
+import { AdminBadge, AdminButton, AdminChipGroup, AdminEmpty, AdminError, AdminIconButton, AdminLoading, AdminMessage, AdminSegmented, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconPencil, IconPlus, IconRefresh } from '../ui';
 import { adminNotify } from '../ui/adminFeedback';
+import type { CourseLibrary } from '../courseLibrary';
 import { EnteredOn, NumberInput } from './CalcParts';
+import { CalcFit } from './CalcFit';
 import { MarketOfferDialog } from './MarketOfferDialog';
 import { EVERY, MARKET_PAX, PRICE_KEYS, dueOffers, isAuto, marketGroups, offerIssue, removeOffer, saveOffer, wonOf, type MarketData, type MarketGroup, type MarketOffer } from './market';
 import { readMarket, refreshMarket, saveMarket } from './marketStore';
-import { TIERS, man, nameWithDays, todayInKorea, type CalcRow } from './quoteCalc';
+import { NEAR, TIERS, man, nameWithDays, todayInKorea, type CalcRow, type QuoteCalcData } from './quoteCalc';
 
 type Filter = 'all' | 'high' | 'near' | 'low' | 'look';
 const KIND = { private: '단독투어', join: '조인투어', unknown: '단독 여부 확인 안 됨' } as const;
@@ -16,12 +18,14 @@ const otherPrices = (offer: MarketOffer, data: MarketData) => PRICE_KEYS.filter(
 const newOffer = (course: string): MarketOffer => ({ id: `m${Date.now().toString(36)}`, seller: '', title: '', url: '', course, tier: 'economy', kind: 'private', money: 'KRW', prices: {}, checkedAt: todayInKorea() });
 
 /** 타사 비교 — 다른 여행사의 비슷한 상품 금액을 우리 금액과 견주고, 정한 날마다 다시 읽는다 */
-export const CalcMarket: React.FC<{ rows: CalcRow[]; onOpen: (name: string) => void }> = ({ rows, onOpen }) => {
+export const CalcMarket: React.FC<{ calc: QuoteCalcData; rows: CalcRow[]; onCalc: (data: QuoteCalcData) => void; onOpen: (name: string) => void; courses: CourseLibrary; onRemove: (name: string) => void }> = ({ calc, rows, onCalc, onOpen, courses, onRemove }) => {
     const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
     const [record, setRecord] = useState<{ data: MarketData; version: string } | null>(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState<'' | 'save' | 'refresh'>('');
-    const [pax, setPax] = useState('6');
+    const [mode, setMode] = useState<'fit' | 'offers'>('fit');
+    const [unfolded, setUnfolded] = useState<string[]>([]);
+    const [pax, setPax] = useState('4');
     const [filter, setFilter] = useState<Filter>('all');
     const [editing, setEditing] = useState<MarketOffer | null>(null);
     const asked = useRef(false);
@@ -57,7 +61,7 @@ export const CalcMarket: React.FC<{ rows: CalcRow[]; onOpen: (name: string) => v
     };
 
     const data = record?.data;
-    const groups = useMemo(() => (data ? marketGroups(data, rows, Number(pax)) : []), [data, rows, pax]);
+    const groups = useMemo(() => (data ? marketGroups(data, rows, Number(pax), calc.rules.fit?.near) : []), [data, rows, pax, calc.rules.fit?.near]);
     if (state === 'error') return <AdminError reason={error} onRetry={() => { void load(); }} />;
     if (state === 'loading' || !data) return <AdminLoading label="타사 금액을 불러오는 중…" />;
 
@@ -69,8 +73,12 @@ export const CalcMarket: React.FC<{ rows: CalcRow[]; onOpen: (name: string) => v
     const sellers = new Set(data.offers.map((offer) => offer.seller)).size, auto = data.offers.filter(isAuto).length;
     const orphans = data.offers.filter((offer) => !rows.some((row) => row.name === offer.course));
     const dollars = data.offers.some((offer) => offer.money === 'USD');
+    const near = Math.round((calc.rules.fit?.near ?? NEAR) * 100);
+    const tabs = <AdminSegmented label="타사 비교 보기" size="md" value={mode} onChange={setMode} items={[{ value: 'fit', label: '마진 맞추기' }, { value: 'offers', label: '타사 금액' }]} />;
+    if (mode === 'fit') return <><div className="qc-mode">{tabs}</div><CalcFit calc={calc} market={data} rows={rows} onCalc={onCalc} onOpen={onOpen} courses={courses} onRemove={onRemove} /></>;
     return (
         <>
+            <div className="qc-mode">{tabs}</div>
             <div className="qc-basis">
                 <span>여행사 <b>{sellers}곳</b></span><span>상품 <b>{data.offers.length}개</b></span>
                 <span>자동으로 다시 읽기 <b>{auto}개</b></span>
@@ -92,14 +100,15 @@ export const CalcMarket: React.FC<{ rows: CalcRow[]; onOpen: (name: string) => v
                 </div>
                 {shown.length ? <AdminTable label="타사 비교" className="qc-list qc-market" cardOff>
                     <AdminThead><AdminTr><AdminTh>상품</AdminTh><AdminTh align="right">{pax}인 1인 금액</AdminTh><AdminTh align="right">우리와 차이</AdminTh><AdminTh>확인한 날</AdminTh><AdminTh><span className="adm-ui-sr">고치기</span></AdminTh></AdminTr></AdminThead>
-                    {shown.map(({ row, ours, lines, gap, stance }) => <AdminTbody key={row.name}>
+                    {shown.map(({ row, ours, lines, middle, range, gap, stance }) => { const open = unfolded.includes(row.name); return <AdminTbody key={row.name}>
                         <AdminTr className="qc-mine is-clickable" onClick={() => onOpen(row.name)}>
-                            <AdminTd className="qc-c-name"><b>{nameWithDays(row.name, row.course)}</b><small>우리 상품{row.course.destination ? ` · ${row.course.destination}` : ''}</small></AdminTd>
+                            <AdminTd className="qc-c-name"><b>{nameWithDays(row.name, row.course)}</b><small>우리 상품{row.course.destination ? ` · ${row.course.destination}` : ''}{middle && range ? ` · 타사 가운데 값 ${man(middle)}, ${man(range[0])}~${man(range[1])}` : ''}</small></AdminTd>
                             <AdminTd align="right" nowrap>{TIERS.map(({ id, label }) => (ours[id] ? <span key={id} className="qc-ours"><small>{label}</small><b>{man(ours[id]!)}</b></span> : null))}</AdminTd>
                             <AdminTd align="right" nowrap>{gap === null ? null : <span className="qc-price"><b>{gap > 0 ? '+' : gap < 0 ? '−' : ''}{Math.abs(Math.round(gap * 100))}%</b></span>}</AdminTd>
-                            <AdminTd colSpan={2}>{stance ? <AdminBadge tone={STANCE[stance].tone}>{STANCE[stance].label}</AdminBadge> : <AdminBadge>{pax}인 금액 없음</AdminBadge>}</AdminTd>
+                            <AdminTd nowrap>{stance ? <AdminBadge tone={STANCE[stance].tone}>{STANCE[stance].label}</AdminBadge> : <AdminBadge>{pax}인 금액 없음</AdminBadge>}</AdminTd>
+                            <AdminTd align="right" nowrap><AdminTextButton size="sm" aria-expanded={open} onClick={(event) => { event.stopPropagation(); setUnfolded(open ? unfolded.filter((name) => name !== row.name) : [...unfolded, row.name]); }}>{open ? '접기' : `타사 ${lines.length}개 보기`}</AdminTextButton></AdminTd>
                         </AdminTr>
-                        {lines.map(({ offer, price, diff, moved }) => {
+                        {open && lines.map(({ offer, price, diff, moved }) => {
                             const issue = offerIssue(offer, data, today);
                             return <AdminTr key={offer.id}>
                                 <AdminTd className="qc-theirs"><span>{offer.seller}</span>{offer.url ? <a href={offer.url} target="_blank" rel="noopener noreferrer">{offer.title}</a> : offer.title}<small>{[KIND[offer.kind], offer.tier === 'full' ? '풀패키지와 비교' : '실속과 비교', offer.note].filter(Boolean).join(' · ')}</small></AdminTd>
@@ -109,9 +118,9 @@ export const CalcMarket: React.FC<{ rows: CalcRow[]; onOpen: (name: string) => v
                                 <AdminTd align="right"><AdminIconButton size="sm" label={`${offer.seller} ${offer.title} 고치기`} icon={<IconPencil />} disabled={!!busy} onClick={() => setEditing(offer)} /></AdminTd>
                             </AdminTr>;
                         })}
-                    </AdminTbody>)}
+                    </AdminTbody>; })}
                 </AdminTable> : <AdminEmpty title={data.offers.length ? '맞는 상품이 없어요' : '아직 넣은 타사 상품이 없어요'} description={data.offers.length ? '다른 인원이나 결과로 찾아 보세요.' : '비슷한 상품의 주소와 금액을 넣으면 우리 금액과 바로 견줄 수 있어요.'} />}
-                <p className="qc-note">1인 금액, 만원 단위이고 항공권은 뺀 금액이에요. 우리 금액은 새로 계산한 견적이에요. +는 우리가 더 비싼 금액이고, 5% 안이면 비슷함으로 봐요.</p>
+                <p className="qc-note">1인 금액, 만원 단위이고 항공권은 뺀 금액이에요. 우리 금액은 새로 계산한 견적이에요. +는 우리가 더 비싼 금액이고, 가운데 값에서 {near}% 안이면 비슷함으로 봐요.</p>
             </section>
             {missing.length > 0 && <section className="qc-card qc-pad">
                 <h3 className="qc-h3 is-bare">아직 견줄 상품이 없는 우리 상품<small>{missing.length}개. 누르면 타사 상품을 넣을 수 있어요</small></h3>

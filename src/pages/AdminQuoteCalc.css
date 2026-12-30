@@ -226,6 +226,16 @@
 .qc-form-prices dt { color: var(--adm-text-2); font-size: var(--adm-fs-small); }
 .qc-form-prices dd { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--adm-space-2); margin: 0; }
 
+.qc-mode { display: flex; }
+.qc-fit-rules { display: flex; flex-wrap: wrap; align-items: center; gap: var(--adm-space-3) var(--adm-space-5); color: var(--adm-text-2); font-size: var(--adm-fs-small); }
+.qc-fit-rules > span { display: inline-flex; align-items: center; gap: var(--adm-space-2); }
+.qc-fit-rules .qc-num { width: 96px; height: var(--adm-control-h-sm); }
+.qc-fit-rules > .adm-ui-btn { margin-left: auto; }
+.qc-soft, .qc-price small.qc-soft { color: var(--adm-text-3); }
+.qc-fit .adm-ui-td { font-variant-numeric: tabular-nums; }
+.qc-shift { display: inline-flex; align-items: center; gap: var(--adm-space-2); }
+.qc-shift b { min-width: 56px; font-size: var(--adm-fs-small); font-weight: var(--adm-fw-regular); text-align: center; }
+
 @media (max-width: 1180px) {
   .qc-two { grid-template-columns: minmax(0, 1fr); }
   .qc-order { grid-template-columns: repeat(3, minmax(0, 1fr)); }

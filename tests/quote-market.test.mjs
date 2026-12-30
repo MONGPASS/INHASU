@@ -45,7 +45,7 @@ test('같은 인원끼리만 견주고, 인원 표시가 없는 금액은 비교
     const data = market(offer(), offer({ id: 'u', money: 'USD', prices: { 4: 500 }, marks: undefined }), offer({ id: 'x', prices: { any: 100000 }, marks: undefined }));
     const [group] = marketGroups(data, [row], 4);
     assert.deepEqual(group.lines.map((line) => [line.offer.id, line.price, line.diff]), [['u', 500000, 200000], ['a', 700000, 0], ['x', null, null]]);
-    assert.equal(group.stance, 'high');
+    assert.deepEqual([group.stance, group.middle, group.range], ['high', 600000, [500000, 700000]], '가운데 값과 견준다');
     assert.equal(marketGroups(data, [row], 3)[0].gap, null);
     assert.equal(marketGroups(market(offer({ tier: 'full' })), [row], 4)[0].lines[0].diff, 200000);
 });
