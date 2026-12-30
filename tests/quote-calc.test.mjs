@@ -250,6 +250,12 @@ test('타사 가격에 맞춘 조정은 정한 끝 안에서만 움직이고, 2�
     assert.deepEqual(caps(-0.05), [1000, 1000, 1000, 1000, 1000]);
     assert.ok(!validQuoteCalc({ ...data, rules: { ...data.rules, fit: { ...fit, floor: 0.5 } } }));
 });
+test('이웃 인원과 나눈 뒤에도 가장 높은 마진율은 넘지 않는다', () => {
+    const out = levelPrices([150, 100, 120, 90, 80], [0, 0, 0, 0, 0], [150, 105, 130, 100, 90]);
+    assert.deepEqual(out.slice(0, 3), [150, 105, 105]);
+    // 최소 금액과 부딪히면 최대 금액이 먼저다
+    assert.deepEqual(levelPrices([150, 100, 120, 90, 80], [0, 0, 112, 0, 0], [150, 105, 130, 100, 90]).slice(0, 3), [150, 105, 112]);
+});
 test('인원이 늘 때 오르는 1인 금액은 이웃과 나눠 받는 돈의 합을 지킨다', () => {
     const each = [150, 100, 120, 90, 80], out = levelPrices(each, [0, 0, 0, 0, 0]);
     assert.ok(out.every((value, i) => !i || value <= out[i - 1] + 1e-9));

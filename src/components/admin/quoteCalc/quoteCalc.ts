@@ -140,7 +140,7 @@ export function marginOf(data: QuoteCalcData, product: CalcProduct, pax: number,
     if (!product.shift || !fit) return { rate: table, cap: limit };
     // 2인은 표의 마진율이 상한이라 올리지 않는다(2026-12-30 오너 규칙)
     const rate = product.shift > 0 ? (pax === 2 ? table : Math.max(table, Math.min(fit.ceil, table + product.shift))) : Math.min(table, Math.max(fit.floor, table + product.shift));
-    // 타사 금액까지 올린 인원은 한 팀 마진 상한에서 멈추지 않는다(2026-12-31 오너 요청)
+    // 표보다 올린 인원은 가장 높은 마진율(ceil)까지 올리고, 한 팀 마진 상한은 쓰지 않는다(2026-12-31 오너 요청)
     return { rate: Math.round(rate * 1000) / 1000, cap: rate > table ? null : limit };
 }
 /** 가이드가 기사를 겸하는가 */
@@ -249,7 +249,9 @@ export function priceSteps(data: QuoteCalcData, name: string, tier: Tier): Price
     });
     if (!rules.fit?.smooth) return steps;
     const least = steps.map((step) => ((step.travel + step.ops) * (1 + Math.min(step.rate, rules.fit!.floor)) + reserve) / rules.rate / step.pax);
-    return levelPrices(steps.map((step) => step.each), least).map((each, i) => {
+    // 이웃 인원과 나누어도 가장 높은 마진율(ceil)은 넘지 않는다
+    const most = steps.map((step) => ((step.travel + step.ops) * (1 + Math.max(step.rate, rules.fit!.ceil)) + reserve) / rules.rate / step.pax);
+    return levelPrices(steps.map((step) => step.each), least, most).map((each, i) => {
         const step = steps[i];
         if (Math.abs(each - step.each) < 1) return step;
         const total = each * rules.rate * step.pax, margin = total - step.travel - step.ops - reserve;
@@ -258,13 +260,15 @@ export function priceSteps(data: QuoteCalcData, name: string, tier: Tier): Price
 }
 /**
  * 인원이 늘 때 1인 금액이 오르는 구간을 고르게 나눈다. 오르는 이웃끼리 묶어 인원수로 가중한 평균을 쓰므로 받는 돈의 합은 그대로이고,
- * 평균이 어느 인원의 최소 금액(least)보다 낮으면 그 금액까지 올린다.
+ * 평균이 어느 인원의 최대 금액(most)보다 높으면 그 금액까지 내리고, 최소 금액(least)보다 낮으면 그 금액까지 올린다.
+ * 둘 다 지킬 수 없으면 최대 금액이 먼저라, 그 인원에서만 금액이 조금 오른다(2026-12-31 오너 요청).
  */
-export function levelPrices(each: number[], least: number[]): number[] {
+export function levelPrices(each: number[], least: number[], most: number[] = []): number[] {
     const groups: Array<{ from: number; to: number; value: number }> = [];
     const valueOf = (from: number, to: number) => {
         const at = PAX.slice(from, to + 1);
-        return Math.max(at.reduce<number>((sum, pax, i) => sum + pax * each[from + i], 0) / at.reduce<number>((sum, pax) => sum + pax, 0), ...(to > from ? least.slice(from, to + 1) : []));
+        const mean = at.reduce<number>((sum, pax, i) => sum + pax * each[from + i], 0) / at.reduce<number>((sum, pax) => sum + pax, 0);
+        return to > from ? Math.max(Math.min(mean, ...most.slice(from, to + 1)), ...least.slice(from, to + 1)) : mean;
     };
     each.forEach((value, i) => {
         groups.push({ from: i, to: i, value });
@@ -273,7 +277,7 @@ export function levelPrices(each: number[], least: number[]): number[] {
             groups.push({ from: before.from, to: last.to, value: valueOf(before.from, last.to) });
         }
     });
-    return groups.flatMap((group) => PAX.slice(group.from, group.to + 1).map(() => group.value));
+    return groups.flatMap((group) => PAX.slice(group.from, group.to + 1).map((_, i) => Math.min(group.value, most[group.from + i] ?? Infinity)));
 }
 
 /** 상품의 새 판매가. 원가가 없으면 null */
