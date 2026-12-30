@@ -53,7 +53,23 @@ export interface CalcRules {
     /** [지역, 구분, 항목, 단가] */
     refs: string[][];
 }
-export interface QuoteCalcData { version: 1; rules: CalcRules; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string>; /** 팝업에서 남긴 의견. waiting이면 답을 고르지 않고 의견만 남긴 것이라 다시 묻지 않는다 */ feedback?: Record<string, Feedback> }
+/** 차종. from~to는 저절로 고르는 인원이고, 없으면 상품에서 직접 고를 때만 쓴다. liters는 100km에 드는 기름(L), 0이면 아직 모름 */
+export interface FuelCar { id: string; label: string; from?: number; to?: number; liters: number }
+/** 유류비 = 이동거리 × (1 + 여유) × 100km당 기름 ÷ 100 × 기름값 */
+export interface FuelPlan {
+    /** 1L 값(₮) */
+    price: number;
+    /** 길을 돌아가거나 근처를 다니는 몫(0.1 = 10%) */
+    extra: number;
+    cars: FuelCar[];
+    /** 두 곳 사이 거리(km). 열쇠는 legKey */
+    legs: Record<string, number>;
+    /** 원가 시트 key → 일차마다 지나는 곳 */
+    routes: Record<string, string[][]>;
+    /** 원가 시트 key → 인원과 관계없이 쓸 차종 */
+    car?: Record<string, string>;
+}
+export interface QuoteCalcData { version: 1; rules: CalcRules; fuel?: FuelPlan; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string>; /** 팝업에서 남긴 의견. waiting이면 답을 고르지 않고 의견만 남긴 것이라 다시 묻지 않는다 */ feedback?: Record<string, Feedback> }
 export interface Feedback { title: string; text: string; waiting: boolean }
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -69,6 +85,11 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
     if (!Array.isArray(r.margins) || !r.margins.every((m: any) => typeof m?.id === 'string' && isRate(m.rate))) return false;
     if (![r.bands, r.special, r.rooms, r.refs, r.fuel?.rows, r.fuel?.routes].every(Array.isArray)) return false;
     if (r.staff !== undefined && !(isObject(r.staff) && Object.values(r.staff).every(isMoney))) return false;
+    if (value.fuel !== undefined) {
+        const f = value.fuel;
+        if (!isObject(f) || !isMoney(f.price) || !isRate(f.extra) || !Array.isArray(f.cars) || !f.cars.every((c: any) => typeof c?.id === 'string' && isMoney(c.liters)) || !isObject(f.legs) || !Object.values(f.legs).every(isMoney)
+            || !isObject(f.routes) || !Object.values(f.routes).every((days) => Array.isArray(days) && days.every((stops) => Array.isArray(stops) && stops.every((stop) => typeof stop === 'string')))) return false;
+    }
     if (value.kept !== undefined && !(Array.isArray(value.kept) && value.kept.every((k) => typeof k === 'string'))) return false;
     if (value.decided !== undefined && !(isObject(value.decided) && Object.values(value.decided).every((k) => typeof k === 'string'))) return false;
     if (value.feedback !== undefined && !(isObject(value.feedback) && Object.values(value.feedback).every((f) => typeof f?.title === 'string' && typeof f.text === 'string' && typeof f.waiting === 'boolean'))) return false;
@@ -83,6 +104,14 @@ export const cellAmount = (cell: CostCell | null, index: number): number => {
     if (!cell || amount == null) return 0;
     return cell.base && cell.unit != null ? amount * cell.unit / cell.base : amount;
 };
+/** 묵는 줄의 방 수: 호텔은 2인 1실, 게르는 4인 1실 */
+export const roomsOf = (line: Pick<CostLine, 'cat' | 'name'>, pax: number) => (line.cat !== '숙박' ? 0 : /게르/.test(line.name) ? Math.ceil(pax / 4) : /호텔/.test(line.name) ? Math.ceil(pax / 2) : 0);
+/** 원가 한 줄의 금액. 게르는 1인 단가 × 인원, 호텔은 방 단가 × 방 수(3인은 2실)이고, 나머지는 원가 시트의 인원 배수를 따른다(2026-12-30 오너 규칙) */
+export function lineAmount(line: CostLine, tier: Tier, index: number): number {
+    const cell = line[tier], pax = PAX[index], rooms = roomsOf(line, pax);
+    if (!cell || cell.unit == null || !rooms) return cellAmount(cell, index);
+    return cell.unit * (/게르/.test(line.name) ? pax : rooms);
+}
 export const opsTotal = (item: OpsItem) => (item.base && item.unit != null ? item.total * item.unit / item.base : item.total);
 
 export const marginRule = (data: QuoteCalcData, product: CalcProduct) => data.rules.margins.find((m) => m.id === product.margin);
@@ -93,21 +122,54 @@ export const isSolo = (rules: CalcRules, product: CalcProduct, pax: number) => p
 /* ── 인건비 ── */
 export type StaffId = 'gDrive' | 'gPro' | 'gAssist' | 'gMountain' | 'dSmall' | 'dMid' | 'dLarge' | 'sStay' | 'sWater';
 export const STAFF: Array<{ title: string; items: Array<{ id: StaffId; label: string; per: string }> }> = [
-    { title: '가이드', items: [{ id: 'gDrive', label: '가이딩드라이브', per: '1일, 가이드가 운전까지' }, { id: 'gPro', label: '전문가이드', per: '1일' }, { id: 'gAssist', label: '보조가이드', per: '1일' }, { id: 'gMountain', label: '산악가이드', per: '1일, 트레킹 상품' }] },
+    { title: '가이드', items: [{ id: 'gDrive', label: '가이딩드라이브', per: '1일, 가이드가 운전까지' }, { id: 'gPro', label: '전문가이드', per: '1일' }, { id: 'gAssist', label: '보조가이드', per: '1일, 트레킹은 박 + 1일' }, { id: 'gMountain', label: '산악가이드', per: '1일, 트레킹 상품' }] },
     { title: '기사', items: [{ id: 'dSmall', label: '소형기사', per: '1일, 2~3인' }, { id: 'dMid', label: '중형기사', per: '1일, 4~10인' }, { id: 'dLarge', label: '대형기사', per: '1일, 10~45인' }] },
-    { title: '숙박과 생수', items: [{ id: 'sStay', label: '직원숙박료', per: '1명 1박' }, { id: 'sWater', label: '팀생수', per: '1병. (투어 인원 + 직원) × 투어 일수' }] },
+    { title: '직원 숙박', items: [{ id: 'sStay', label: '직원숙박료', per: '1명 1박' }] },
+    { title: '기타 비용', items: [{ id: 'sWater', label: '팀생수', per: '1병. (투어 인원 + 직원) × 투어 일수' }] },
 ];
 function staffOf(product: CalcProduct, item: OpsItem, pax: number): StaffId | null {
     if (item.name === '가이드 겸 기사' || item.name === '가이드') return product.margin === 'trek' ? 'gMountain' : item.name === '가이드' ? 'gPro' : 'gDrive';
     if (item.name === '기사') return pax < 4 ? 'dSmall' : pax <= 10 ? 'dMid' : 'dLarge';
     return item.name === '보조가이드' ? 'gAssist' : item.name === '가이드·기사 숙박' ? 'sStay' : item.name === '생수' ? 'sWater' : null;
 }
+
+/* ── 유류비 ── */
+export const legKey = (a: string, b: string) => [a, b].sort().join('|');
+/** 일정 순서대로 이어지는 두 곳. 머무는 날(같은 곳)은 뺀다 */
+export function routeLegs(route: string[][] | undefined): string[] {
+    const stops = (route ?? []).flat().filter((stop, i, all) => stop && stop !== all[i - 1]);
+    return stops.slice(1).map((stop, i) => legKey(stops[i], stop));
+}
+/** 투어의 이동거리. 거리를 모르는 구간이 있으면 missing에 담는다 */
+export function routeKm(plan: FuelPlan | undefined, key: string): { km: number; missing: string[]; legs: number } {
+    const legs = routeLegs(plan?.routes[key]);
+    return { km: legs.reduce((sum, leg) => sum + (plan?.legs[leg] ?? 0), 0), missing: [...new Set(legs.filter((leg) => !plan?.legs[leg]))], legs: legs.length };
+}
+export const carFor = (plan: FuelPlan, key: string, pax: number) => plan.cars.find((car) => car.id === plan.car?.[key]) ?? plan.cars.find((car) => car.from != null && pax >= car.from && pax <= (car.to ?? Infinity));
+/** 거리·연비·기름값이 모두 있을 때만 유류비를 돌려준다. 하나라도 없으면 null이고 상품에 적힌 유류비를 그대로 쓴다 */
+export function fuelCost(plan: FuelPlan | undefined, key: string, car: FuelCar | undefined): number | null {
+    const { km, missing, legs } = routeKm(plan, key);
+    return !plan?.price || !car?.liters || !legs || missing.length ? null : Math.round(km * (1 + plan.extra) * car.liters / 100 * plan.price);
+}
+export const isFuel = (item: OpsItem) => item.name === '유류비';
+/** 모든 투어에서 한 번이라도 지나는 구간과, 그 구간을 지나는 상품 수 */
+export function fuelLegs(data: QuoteCalcData): Array<{ key: string; products: number }> {
+    const count = new Map<string, number>();
+    Object.values(data.products).forEach((product) => new Set(routeLegs(product.sheet ? data.fuel?.routes[product.sheet] : undefined)).forEach((leg) => count.set(leg, (count.get(leg) ?? 0) + 1)));
+    return [...count].map(([key, products]) => ({ key, products })).sort((a, b) => b.products - a.products || a.key.localeCompare(b.key, 'ko'));
+}
+export const setFuel = (data: QuoteCalcData, patch: Partial<FuelPlan>): QuoteCalcData => (data.fuel ? { ...data, fuel: { ...data.fuel, ...patch } } : data);
+
 /** 함께 가는 직원 수: 인건비 줄 하나가 한 명 */
 const crewOf = (items: OpsItem[]) => items.filter((item) => ['가이드 겸 기사', '가이드', '기사', '보조가이드'].includes(item.name)).length;
 /** 그 인원에 드는 운영비 줄. 한쪽 구간만 적힌 시트는 있는 쪽을 쓰고, 인건비 규칙이 있으면 그 단가로 바꾼다 */
 export function opsFor(data: QuoteCalcData, product: CalcProduct, sheet: CostSheet, pax: number): { band: 'solo' | 'pair'; items: OpsItem[] } {
     const first = isSolo(data.rules, product, pax) ? 'solo' : 'pair', band = sheet.ops[first].length ? first : first === 'solo' ? 'pair' : 'solo';
     return { band, items: sheet.ops[band].map((item) => {
+        if (isFuel(item) && !item.own && product.sheet && data.fuel) {
+            const total = fuelCost(data.fuel, product.sheet, carFor(data.fuel, product.sheet, pax));
+            return total == null ? item : { ...item, unit: null, base: null, total };
+        }
         const id = staffOf(product, item, pax), unit = id && data.rules.staff?.[id];
         if (id === 'sWater') {
             // 생수는 1인 하루 1병: 1병 값 × (투어 인원 + 직원) × 투어 일수
@@ -156,7 +218,7 @@ export function priceSteps(data: QuoteCalcData, name: string, tier: Tier): Price
     const { rules } = data, rate = marginOf(data, product), unit = 10000;
     return PAX.map((pax, index) => {
         const solo = isSolo(rules, product, pax);
-        const parts = CATS.map((cat) => ({ cat, amount: sheet.lines.filter((line) => line.cat === cat).reduce((sum, line) => sum + cellAmount(line[tier], index), 0) }));
+        const parts = CATS.map((cat) => ({ cat, amount: sheet.lines.filter((line) => line.cat === cat).reduce((sum, line) => sum + lineAmount(line, tier, index), 0) }));
         const travel = parts.reduce((sum, part) => sum + part.amount, 0);
         const { items } = opsFor(data, product, sheet, pax);
         const ops = items.reduce((sum, item) => sum + opsTotal(item), 0);
@@ -224,7 +286,7 @@ const set = (sheet: CostSheet, index: number, tier: Tier, change: (cell: CostCel
 });
 export const setLineUnit = (sheet: CostSheet, index: number, tier: Tier, unit: number): CostSheet => set(sheet, index, tier, (cell) => ({ ...cell, unit }));
 /** 숙박을 한 사람 몫만 적은 줄(인원이 늘어도 금액이 같음) — 1인 단가인데 인원을 곱하지 않은 것 */
-export const isOnePersonOnly = (line: CostLine, tier: Tier) => line.cat === '숙박' && !!line[tier]?.unit && line[tier]!.amt.slice(1).filter((amount) => amount === line[tier]!.base).length > 1;
+export const isOnePersonOnly = (line: CostLine, tier: Tier) => line.cat === '숙박' && !roomsOf(line, 2) && !!line[tier]?.unit && line[tier]!.amt.slice(1).filter((amount) => amount === line[tier]!.base).length > 1;
 export const multiplyByPax = (sheet: CostSheet, index: number, tier: Tier): CostSheet =>
     set(sheet, index, tier, (cell) => ({ ...cell, amt: PAX.map((pax) => pax * cell.base!) }));
 /** 이 상품만 다른 운영비 단가. shown은 지금 화면에 보이는(규칙이 적용된) 줄 */
@@ -396,7 +458,8 @@ export function answerSelling(data: QuoteCalcData, row: CalcRow): QuoteCalcData 
 /** 비슷한 상품의 원가를 가져온다. 일정에 맞게 고치기 전에는 반영하지 않는다 */
 export function borrowSheet(data: QuoteCalcData, name: string, fromName: string): QuoteCalcData {
     const from = data.products[fromName], key = `own_${name}`, own = data.products[name];
-    const next = setSheet(data, key, { ...structuredClone(data.sheets[from.sheet!]), title: name });
+    const route = data.fuel?.routes[from.sheet!], routed = data.fuel && route ? setFuel(data, { routes: { ...data.fuel.routes, [key]: route } }) : data;
+    const next = setSheet(routed, key, { ...structuredClone(data.sheets[from.sheet!]), title: name });
     return answerSheet(setProduct(next, name, { sheet: key, margin: own?.margin ?? from.margin, far: own?.far ?? from.far, note: `‘${fromName}’의 원가를 가져왔어요. 이 상품 일정에 맞게 고친 뒤 반영하세요.` }), name, false);
 }
 

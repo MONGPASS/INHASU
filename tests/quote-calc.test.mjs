@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver } from '../src/components/admin/quoteCalc/quoteCalc.ts';
+import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, fuelLegs, routeKm, carFor, lineAmount, setFuel } from '../src/components/admin/quoteCalc/quoteCalc.ts';
 import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/quoteCalcStore.ts';
 
 // 숫자는 모두 지어낸 값이다(실제 원가를 적지 말 것 — 공개 저장소).
@@ -158,4 +158,32 @@ test('인건비 규칙은 모든 상품에 쓰고, 상품에서 따로 정한 �
     assert.equal(total(own, '가까운', 0), 223000);
     assert.deepEqual(staffInUse(staffed).dMid.values, [90000]); assert.ok(staffInUse(own).gDrive.own.includes('가까운'));
     assert.equal(validQuoteCalc(setRules(data, { staff: { gPro: 'x' } })), false);
+});
+
+test('숙박은 게르면 1인 단가 × 인원, 호텔이면 2인 1실(3인은 2실)로 센다', () => {
+    const odd = cell(1000, [1, 2, 3, 4, null]), line = (name) => ({ d: 1, place: '갑', region: '테를지', cat: '숙박', name, economy: odd, full: null });
+    const all = (name) => [0, 1, 2, 3, 4].map((i) => lineAmount(line(name), 'economy', i));
+    assert.deepEqual(all('게르 캠프'), [2000, 3000, 4000, 5000, 6000]);
+    assert.deepEqual(all('호텔 (2인 1실)'), [1000, 2000, 2000, 3000, 3000]);
+    assert.deepEqual(all('롯지'), [1, 2, 3, 4, 0], '다른 숙소는 원가 시트대로');
+});
+
+test('유류비는 거리·연비·기름값이 모두 있을 때만 계산하고, 기름값을 바꾸면 모든 투어가 바뀐다', () => {
+    const data = make();
+    data.sheets.s.ops.solo.push({ name: '유류비', unit: null, base: null, total: 7000 });
+    data.fuel = { price: 1000, extra: 0.1, cars: [{ id: 'van', label: '밴', from: 2, to: 8, liters: 10 }, { id: 'bus', label: '버스', from: 9, to: 40, liters: 30 }], legs: { [['갑', '을'].sort().join('|')]: 100 }, routes: { s: [['갑', '을'], ['을'], ['병']] } };
+    const fuelOf = (d) => opsFor(d, d.products.가까운, d.sheets.s, 2).items.find((item) => item.name === '유류비').total;
+    assert.ok(validQuoteCalc(data));
+    assert.equal(routeKm(data.fuel, 's').missing.length, 1);
+    assert.equal(fuelOf(data), 7000, '모르는 구간이 있으면 적힌 유류비');
+    assert.equal(fuelLegs(data)[0].products, 3);
+    const known = setFuel(data, { legs: { ...data.fuel.legs, [['을', '병'].sort().join('|')]: 200 } });
+    assert.equal(fuelOf(known), 33000, '300km × 1.1 × 10L/100km × 1000');
+    assert.equal(fuelOf(setFuel(known, { price: 2000 })), 66000);
+    assert.equal(fuelOf(setFuel(known, { car: { s: 'bus' } })), 99000);
+    assert.equal(carFor(known.fuel, 's', 12).id, 'bus');
+    assert.equal(fuelCost(known.fuel, '없는 상품', known.fuel.cars[0]), null);
+    known.sheets.s.ops.solo.find((item) => item.name === '유류비').own = true;
+    assert.equal(fuelOf(known), 7000, '상품에서 직접 정한 값이 먼저');
+    assert.equal(validQuoteCalc(setFuel(data, { price: '비쌈' })), false);
 });

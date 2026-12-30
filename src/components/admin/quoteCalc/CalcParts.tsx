@@ -27,6 +27,15 @@ export const NumberInput: React.FC<NumberInputProps> = ({ value, onCommit, label
     );
 };
 
+/** 하루에 지나는 곳 — 쉼표로 나눠 적고 칸을 나가면 반영한다 */
+export const RouteInput: React.FC<{ label: string; value: string[]; onCommit: (stops: string[]) => void }> = ({ label, value, onCommit }) => {
+    const shown = value.join(', ');
+    const [text, setText] = useState(shown);
+    useEffect(() => setText(shown), [shown]);
+    const commit = () => { const stops = text.split(/[,>→|]/).map((stop) => stop.trim()).filter(Boolean); if (stops.join(', ') !== shown) onCommit(stops); else setText(shown); };
+    return <AdminTextInput aria-label={label} value={text} placeholder="머무는 날" onChange={(event) => setText(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />;
+};
+
 /** 팝업에서 남기는 의견 */
 export const FeedbackField: React.FC<{ value: string; onChange: (text: string) => void }> = ({ value, onChange }) => (
     <AdminField label="의견" hint="위에서 고르고 함께 적어도 되고, 의견만 남겨도 돼요.">

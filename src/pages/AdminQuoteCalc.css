@@ -127,6 +127,17 @@
 .qc-plain .adm-ui-td, .qc-plain .adm-ui-th { padding-block: var(--adm-space-2-5); }
 .qc-pad .qc-plain { margin: 0 calc(var(--adm-space-5) * -1) calc(var(--adm-space-5) * -1); }
 
+.qc-fact { font-size: var(--adm-fs-body); font-weight: var(--adm-fw-bold); text-align: right; font-variant-numeric: tabular-nums; }
+.qc-stack .qc-basic + .qc-facts { border-top: var(--adm-border-width) solid var(--adm-line-subtle); }
+
+/* ── 유류비 ── */
+.qc-legs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--adm-space-8); }
+.qc-legs > div:nth-child(-n + 3) { border-top: 0; }
+.qc-legs .qc-num { width: 112px; }
+.qc-route { display: grid; gap: var(--adm-space-2); margin-top: var(--adm-space-4); }
+.qc-route label { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: var(--adm-space-2); color: var(--adm-text-2); font-size: var(--adm-fs-small); }
+.qc-op .adm-ui-text-btn { grid-column: 1 / -1; justify-self: start; }
+
 /* ── 단가표 ── */
 .qc-unit-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
 .qc-units { display: flex; flex-wrap: wrap; gap: var(--adm-space-1-5); }
@@ -192,11 +203,11 @@
 @media (max-width: 1180px) {
   .qc-two, .qc-unit-grid { grid-template-columns: minmax(0, 1fr); }
   .qc-order { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .qc-staff, .qc-bands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qc-staff, .qc-bands, .qc-legs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .qc-rules, .qc-checks { grid-template-columns: minmax(0, 1fr); }
-  .qc-order, .qc-staff, .qc-bands { grid-template-columns: minmax(0, 1fr); }
+  .qc-order, .qc-staff, .qc-bands, .qc-legs { grid-template-columns: minmax(0, 1fr); }
   .qc-search.adm-ui-search { width: 100%; max-width: none; }
   .qc-flow { flex-direction: column; align-items: stretch; }
   .qc-flow > i { display: none; }

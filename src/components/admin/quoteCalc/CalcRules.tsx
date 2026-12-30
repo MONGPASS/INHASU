@@ -17,6 +17,12 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
     const staff = staffInUse(data);
     const used = (id: string) => Object.values(data.products).filter((p) => p.margin === id).length;
     const fixed = Object.entries(data.products).flatMap(([name, p]) => TIERS.filter((t) => p.fixed?.[t.id]).map((t) => ({ name, tier: t.label, prices: p.fixed![t.id]! })));
+    const rate = ({ id, label, per }: (typeof STAFF)[number]['items'][number]) => {
+        const { values, own } = staff[id], value = rules.staff?.[id] ?? (values.length === 1 ? values[0] : 0);
+        const note = values.length > 1 ? `지금은 상품마다 ${comma(values[0])}~${comma(values[values.length - 1])}` : id === 'sWater' && !values.length ? '지금은 상품마다 적힌 총액을 써요' : !values.length && !own.length ? '지금 상품에는 쓰지 않아요' : '';
+        return <div key={id}><dt>{label}<small>{per}</small>{note && <small>{note}</small>}{own.length > 0 && <small>상품 {own.length}개는 따로 정했어요</small>}</dt>
+            <dd><NumberInput label={label} value={value} unit="₮" min={1} placeholder={values.length > 1 ? '하나로 맞추기' : '금액'} onCommit={(next) => set({ staff: { ...rules.staff, [id]: next } })} /></dd></div>;
+    };
     return (
         <div className="qc-rules">
             <Section title="계산 순서" wide>
@@ -43,20 +49,10 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                     </li>)}
                 </ul>
             </Section>
-            <Section title="인원별 차량과 인건비" description="투그릭(₮). 고치면 모든 상품이 다시 계산돼요" wide>
-                <div className="qc-staff">{STAFF.map((group) => <div key={group.title}><h4>{group.title}</h4><dl className="qc-basic">{group.items.map(({ id, label, per }) => {
-                    const { values, own } = staff[id], value = rules.staff?.[id] ?? (values.length === 1 ? values[0] : 0);
-                    const note = values.length > 1 ? `지금은 상품마다 ${comma(values[0])}~${comma(values[values.length - 1])}` : id === 'sWater' && !values.length ? '지금은 상품마다 적힌 총액을 써요' : !values.length && !own.length ? '지금 상품에는 쓰지 않아요' : '';
-                    return <div key={id}><dt>{label}<small>{per}</small>{note && <small>{note}</small>}{own.length > 0 && <small>상품 {own.length}개는 따로 정했어요</small>}</dt>
-                        <dd><NumberInput label={label} value={value} unit="₮" min={1} placeholder={values.length > 1 ? '하나로 맞추기' : '금액'} onCommit={(next) => set({ staff: { ...rules.staff, [id]: next } })} /></dd></div>;
-                })}</dl></div>)}</div>
+            <Section title="인건비" description="투그릭(₮). 고치면 모든 상품이 다시 계산돼요" wide>
+                <div className="qc-staff">{STAFF.slice(0, -1).map((group) => <div key={group.title}><h4>{group.title}</h4><dl className="qc-basic">{group.items.map(rate)}
+                    {rules.special.filter((row) => row[3] === '인건비').map(([k, v, note]) => (group.title === '기사' ? <div key={k}><dt>{k}<small>{note}</small></dt><dd className="qc-fact">{v}</dd></div> : null))}</dl></div>)}</div>
                 <div className="qc-bands">{rules.bands.map((b) => <article key={b.people}><h4>{b.people}</h4><p><b>{b.vehicle}</b>{b.staff}</p></article>)}</div>
-            </Section>
-            <Section title="유류비" description="투그릭(₮), 여행 전체" wide>
-                <AdminTable label="유류비" cardOff className="qc-plain">
-                    <AdminThead><AdminTr><AdminTh>인원</AdminTh>{rules.fuel.routes.map((r) => <AdminTh key={r} align="right">{r}</AdminTh>)}</AdminTr></AdminThead>
-                    <AdminTbody>{rules.fuel.rows.map(([label, ...values]) => <AdminTr key={label}><AdminTd nowrap><b>{label}</b></AdminTd>{values.map((v, i) => <AdminTd key={i} align="right" nowrap>{comma(Number(v))}</AdminTd>)}</AdminTr>)}</AdminTbody>
-                </AdminTable>
             </Section>
             <Section title="승인한 판매가" description="1인, 만원. 계산보다 먼저 써요">
                 <AdminTable label="승인한 판매가" cardOff className="qc-plain">
@@ -65,7 +61,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                 </AdminTable>
             </Section>
             <div className="qc-stack">
-                <Section title="특수 차량과 기타 비용"><dl className="qc-facts">{rules.special.map(([k, v, note]) => <div key={k}><dt>{k}<small>{note}</small></dt><dd>{v}</dd></div>)}</dl></Section>
+                <Section title="차량과 기타 비용"><dl className="qc-basic">{STAFF[STAFF.length - 1].items.map(rate)}</dl><dl className="qc-facts">{rules.special.filter((row) => row[3] !== '인건비').map(([k, v, note]) => <div key={k}><dt>{k}<small>{note}</small></dt><dd>{v}</dd></div>)}</dl></Section>
                 <Section title="인원과 방 세는 법"><dl className="qc-facts">{rules.rooms.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>최소 금액</dt><dd>{rules.floor}</dd></div></dl></Section>
             </div>
         </div>
