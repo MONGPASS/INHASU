@@ -26,6 +26,7 @@
 <script src="/site-chrome.js" defer></script>
 <script src="data.js"></script>
 <script src="/lodging.755848889485.js"></script>
+<script src="/mongol-guide.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: var(--mw-font, 'Pretendard', sans-serif); -webkit-font-smoothing: antialiased;
@@ -937,6 +938,9 @@ const pgArrival = `
   <div class="pfoot"><span>${esc(B.companyFull)} 확정 일정표 · 공항 가이드 미팅</span><span>09</span></div>
 </div>`;
 
+/* ── 은하수가 알려드리는 몽골어와 몽골예의 — 마지막 장 (문구·그림: mongol-guide.js) ── */
+const pgGuide = MongolGuide.page(esc(B.companyFull));
+
 /* ── 확정 배정 정보: 차량·숙소 정보를 고객에게 안내 ── */
 const pgBookingAssign = bookingAssign ? (() => {
   const g = bookingAssign.guide || {};
@@ -1050,8 +1054,8 @@ const pgBookingAssign = bookingAssign ? (() => {
    ※ 견적 단계에선 안전정보/위험고지/약관(pgSafety·pgRisk·pgTerms) 제외 — 계약 단계에서 별도 안내 */
 const productSections = Q.source === "product" ? productDocumentSections(Q) : null;
 document.getElementById("root").innerHTML = productSections
-  ? pgCover + pgQuote + pgBookingAssign + productSections.inclusions + pgSchedule + pgSpots + productSections.details + pgArrival
-  : pgCover + pgQuote + pgBookingAssign + pgInclusions + pgSchedule + pgSpots + pgLodge + pgMeals + pgInsurance + pgArrival;
+  ? pgCover + pgQuote + pgBookingAssign + productSections.inclusions + pgSchedule + pgSpots + productSections.details + pgArrival + pgGuide
+  : pgCover + pgQuote + pgBookingAssign + pgInclusions + pgSchedule + pgSpots + pgLodge + pgMeals + pgInsurance + pgArrival + pgGuide;
 const waitForScheduleImages = () => Promise.all([...document.querySelectorAll("#root img")].map(img => img.complete
   ? Promise.resolve()
   : new Promise(resolve => {
