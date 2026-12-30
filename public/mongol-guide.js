@@ -43,10 +43,6 @@
       scene(`${kid(66, 41, 1.18, M, `<path d="M8 15 Q18 23 28 17" ${P} stroke="${D}" stroke-width="6.5"/>`)}<g transform="translate(200 0) scale(-1 1)">${kid(66, 41, 1.18, N, `<path d="M8 15 Q18 23 28 17" ${P} stroke="#23323D" stroke-width="6.5"/>`)}</g><circle cx="99" cy="60" r="5" fill="${SKIN}" stroke="${N}" stroke-opacity=".25"/><circle cx="103" cy="61" r="4.6" fill="${SKIN}" stroke="${N}" stroke-opacity=".25"/>${spark(100, 50)}`)],
   ];
 
-  /* 제목 옆에 서 있는 별 아이와 양 */
-  const starKid = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 -30 Q4 -30 7 -21 L10 -13 Q11 -11 14 -11 L25 -10 Q32 -8 27 -2 L18 6 Q16 8 17 11 L20 22 Q20 29 13 26 L3 20 Q0 18 -3 20 L-13 26 Q-20 29 -20 22 L-17 11 Q-16 8 -18 6 L-27 -2 Q-32 -8 -25 -10 L-14 -11 Q-11 -11 -10 -13 L-7 -21 Q-4 -30 0 -30Z" fill="${STAR}"/>${hat(0, -16, 1.05)}${face(0, 0, 1.25)}</g>`;
-  const friends = w => `<svg viewBox="0 0 150 84" width="${w}" style="display:block; flex:none;" aria-hidden="true">${starKid(42, 51, 1.05)}${sheep(114, 60, 1.05, true)}</svg>`;
-
   /* 모양은 확정일정표의 다른 장(식사 안내·보험 및 체험·공항 미팅)과 같은 틀을 쓴다:
      흰 바탕 · 작은 영문 머리 · 30px 제목 · 민트 꼬리표 · 연민트 상자 속 흰 칸 · 번호 동그라미 카드 */
   const HINT = "발음은 한글로 가깝게 적었어요. 천천히 말해 보세요.";
@@ -69,13 +65,8 @@
     /* PC: A4 한 장 */
     page: company => `
 <div class="page" data-mongol-guide style="padding:40px 56px;">
-  <div style="display:flex; justify-content:space-between; align-items:flex-end;">
-    <div>
-      <div class="eyebrow">MONGOLIAN &amp; MANNERS</div>
-      <div style="color:${N}; font-size:30px; line-height:1.28; font-weight:800; letter-spacing:-0.02em; margin-top:8px;">은하수가 알려드리는<br>몽골어와 몽골예의</div>
-    </div>
-    ${friends(150)}
-  </div>
+  <div class="eyebrow">MONGOLIAN &amp; MANNERS</div>
+  <div style="color:${N}; font-size:30px; line-height:1.28; font-weight:800; letter-spacing:-0.02em; margin-top:8px;">은하수가 알려드리는<br>몽골어와 몽골예의</div>
   <div style="display:flex; align-items:center; gap:12px; margin-top:20px;">${pill("바로 쓰는 몽골어")}<div style="font-size:11px; color:#8A9895;">${HINT}</div></div>
   <div style="margin-top:12px; ${box} padding:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">${WORDS.map(w => word(w)).join("")}</div>
   <div style="margin-top:20px;">${pill("게르에서 지키는 몽골예의")}</div>
@@ -85,12 +76,9 @@
 </div>`,
     /* 휴대폰: 카드 안쪽 */
     mobile: () => `
-  <div class="blk" style="display:flex; justify-content:space-between; align-items:flex-end; gap:8px;">
-    <div>
-      <div style="font-family:'Pretendard',sans-serif; color:${D}; font-size:9.5px; font-weight:600; letter-spacing:0.08em;">MONGOLIAN &amp; MANNERS</div>
-      <div style="color:${N}; font-size:23px; font-weight:800; letter-spacing:-0.02em; margin-top:4px; white-space:nowrap;">은하수가 알려드리는<br>몽골어와 몽골예의</div>
-    </div>
-    ${friends(92)}
+  <div class="blk">
+    <div style="font-family:'Pretendard',sans-serif; color:${D}; font-size:9.5px; font-weight:600; letter-spacing:0.08em;">MONGOLIAN &amp; MANNERS</div>
+    <div style="color:${N}; font-size:23px; font-weight:800; letter-spacing:-0.02em; margin-top:4px; white-space:nowrap;">은하수가 알려드리는<br>몽골어와 몽골예의</div>
   </div>
   <div class="blk" style="margin-top:18px;">${pill("바로 쓰는 몽골어", true)}<div style="font-size:11px; color:#8A9895; margin-top:7px;">${HINT}</div></div>
   <div style="margin-top:10px; ${box} padding:10px; display:grid; grid-template-columns:1fr 1fr; gap:7px;">${WORDS.map(w => word(w, true)).join("")}</div>
