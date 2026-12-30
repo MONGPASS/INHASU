@@ -1,7 +1,7 @@
 import React from 'react';
 import { AdminSegmented, AdminSwitch, AdminTable, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from '../ui';
-import { NumberInput, comma } from './CalcParts';
-import { PAX, STAFF, TIERS, man, setRules, staffInUse, type CalcRules as Rules, type MarginRule, type QuoteCalcData } from './quoteCalc';
+import { EnteredOn, NumberInput, comma } from './CalcParts';
+import { PAX, STAFF, TIERS, man, setBasic, setRules, staffInUse, type BasicKey, type CalcRules as Rules, type MarginRule, type QuoteCalcData } from './quoteCalc';
 
 const Section: React.FC<{ title: string; description?: string; wide?: boolean; children: React.ReactNode }> = ({ title, description, wide, children }) => (
     <section className={`qc-card qc-pad${wide ? ' is-wide' : ''}`}><h3 className="qc-h3 is-bare">{title}{description && <small>{description}</small>}</h3>{children}</section>
@@ -13,6 +13,8 @@ const SCALE = 0.35;
 export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCalcData) => void }> = ({ data, onChange }) => {
     const { rules } = data;
     const set = (patch: Partial<Rules>) => onChange(setRules(data, patch));
+    const basic = <K extends BasicKey>(key: K, value: Rules[K]) => onChange(setBasic(data, key, value));
+    const entered = (key: BasicKey, label: string) => <EnteredOn label={label} date={rules.dates?.[key]} onChange={(date) => set({ dates: { ...rules.dates, [key]: date } })} />;
     const setMargin = (id: string, patch: Partial<MarginRule>) => set({ margins: rules.margins.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
     const staff = staffInUse(data);
     const used = (id: string) => Object.values(data.products).filter((p) => p.margin === id).length;
@@ -32,12 +34,12 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                 </ol>
             </Section>
             <Section title="기본값" description="바꾸면 모든 상품이 다시 계산돼요">
-                <dl className="qc-basic">
-                    <div><dt>환율<small>1원에 몇 투그릭</small></dt><dd><NumberInput label="환율" value={rules.rate} unit="₮" decimal min={0.1} max={99} onCommit={(rate) => set({ rate })} /></dd></div>
-                    <div><dt>예약금<small>1인, 부가세 포함</small></dt><dd><NumberInput label="예약금" value={rules.deposit} unit="원" onCommit={(deposit) => set({ deposit })} /></dd></div>
-                    <div><dt>만원 단위</dt><dd><AdminSegmented label="만원 단위 정리" items={[{ value: 'near', label: '반올림' }, { value: 'up', label: '올림' }]} value={rules.round} onChange={(round) => set({ round })} /></dd></div>
-                    <div><dt>가이드 겸 기사<small>한 명이 함께 맡는 인원. 4인은 중앙몽골 4박 5일까지만</small></dt><dd><AdminSegmented label="가이드 겸 기사 인원" items={[{ value: '3', label: '2~3인' }, { value: '4', label: '2~4인' }]} value={String(rules.soloMax)} onChange={(value) => set({ soloMax: Number(value) })} /></dd></div>
-                    <div><dt>고비·홉스골은 기사 따로<small>2인부터 가이드와 기사가 따로 가요</small></dt><dd><AdminSwitch aria-label="고비·홉스골은 기사 따로" checked={rules.farDriver} onChange={(farDriver) => set({ farDriver })} /></dd></div>
+                <dl className="qc-basic is-dated">
+                    <div><dt>환율<small>1원에 몇 투그릭</small></dt><dd><NumberInput label="환율" value={rules.rate} unit="₮" decimal min={0.1} max={99} onCommit={(rate) => basic('rate', rate)} />{entered('rate', '환율')}</dd></div>
+                    <div><dt>예약금<small>1인, 부가세 포함</small></dt><dd><NumberInput label="예약금" value={rules.deposit} unit="원" onCommit={(deposit) => basic('deposit', deposit)} />{entered('deposit', '예약금')}</dd></div>
+                    <div><dt>만원 단위</dt><dd><AdminSegmented label="만원 단위 정리" items={[{ value: 'near', label: '반올림' }, { value: 'up', label: '올림' }]} value={rules.round} onChange={(round) => basic('round', round)} />{entered('round', '만원 단위')}</dd></div>
+                    <div><dt>가이드 겸 기사<small>한 명이 함께 맡는 인원. 4인은 중앙몽골 4박 5일까지만</small></dt><dd><AdminSegmented label="가이드 겸 기사 인원" items={[{ value: '3', label: '2~3인' }, { value: '4', label: '2~4인' }]} value={String(rules.soloMax)} onChange={(value) => basic('soloMax', Number(value))} />{entered('soloMax', '가이드 겸 기사')}</dd></div>
+                    <div><dt>고비·홉스골은 기사 따로<small>2인부터 가이드와 기사가 따로 가요</small></dt><dd><AdminSwitch aria-label="고비·홉스골은 기사 따로" checked={rules.farDriver} onChange={(farDriver) => basic('farDriver', farDriver)} />{entered('farDriver', '고비·홉스골은 기사 따로')}</dd></div>
                 </dl>
             </Section>
             <Section title="마진율" description="옅은 막대는 규칙에 적힌 범위예요">

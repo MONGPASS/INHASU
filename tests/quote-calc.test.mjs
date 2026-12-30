@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, lineAmount, setFuel, nameWithDays } from '../src/components/admin/quoteCalc/quoteCalc.ts';
+import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, lineAmount, setBasic, todayInKorea, setFuel, nameWithDays } from '../src/components/admin/quoteCalc/quoteCalc.ts';
 import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/quoteCalcStore.ts';
 
 // 숫자는 모두 지어낸 값이다(실제 원가를 적지 말 것 — 공개 저장소).
@@ -194,4 +194,14 @@ test('유류비는 상품 거리·연비·기름값이 모두 있을 때만 인�
     assert.equal(fuelOf(known), 7000, '상품에서 직접 정한 값이 먼저');
     assert.equal(validQuoteCalc(setFuel(data, { oils: [{ id: 'd', price: '비쌈' }] })), false);
     assert.equal(validQuoteCalc(setProduct(data, '가까운', { km: '300' })), false);
+});
+
+test('기본값을 바꾸면 입력한 날짜를 함께 적고, 날짜 모양이 아니면 저장하지 않는다', () => {
+    const data = make(), next = setBasic(data, 'rate', 2.5, '2030-01-02');
+    assert.equal(next.rules.rate, 2.5);
+    assert.deepEqual(next.rules.dates, { rate: '2030-01-02' });
+    assert.deepEqual(setBasic(next, 'deposit', 1, '2030-01-03').rules.dates, { rate: '2030-01-02', deposit: '2030-01-03' });
+    assert.equal(validQuoteCalc(next), true);
+    assert.equal(validQuoteCalc(setRules(data, { dates: { rate: '어제' } })), false);
+    assert.equal(todayInKorea(new Date('2030-01-01T16:00:00Z')), '2030-01-02');
 });

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AdminEmpty, AdminSegmented, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr } from '../ui';
-import { NumberInput, comma } from './CalcParts';
-import { PAX, carFor, fuelCost, isFuel, nameWithDays, opsFor, setFuel, setProduct, type CalcRow, type FuelPlan, type QuoteCalcData } from './quoteCalc';
+import { EnteredOn, NumberInput, comma } from './CalcParts';
+import { PAX, carFor, fuelCost, isFuel, nameWithDays, opsFor, setFuel, setProduct, todayInKorea, type CalcRow, type FuelPlan, type QuoteCalcData } from './quoteCalc';
 
 const people = (car: FuelPlan['cars'][number]) => (car.from == null ? '상품에서 직접 고를 때' : `${car.from}~${car.to}인`);
 
@@ -12,6 +12,7 @@ export const CalcFuel: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; onChange
     const plan = data.fuel;
     if (!plan) return <section className="qc-card qc-pad"><AdminEmpty title="유류비 자료가 없어요" description="상품에 적힌 유류비로 계산하고 있어요." /></section>;
     const set = (patch: Partial<FuelPlan>) => onChange(setFuel(data, patch));
+    const setOil = (id: string, patch: Partial<FuelPlan['oils'][number]>) => set({ oils: plan.oils.map((oil) => (oil.id === id ? { ...oil, ...patch } : oil)) });
     const columns: number[] = [...PAX, group];
     const tours = rows.flatMap(({ name, course, product }) => {
         if (!product?.sheet) return [];
@@ -27,9 +28,9 @@ export const CalcFuel: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; onChange
         <div className="qc-rules">
             <section className="qc-card qc-pad">
                 <h3 className="qc-h3 is-bare">기름값<small>바꾸면 모든 투어의 유류비가 다시 계산돼요</small></h3>
-                <dl className="qc-basic">
+                <dl className="qc-basic is-dated">
                     {plan.oils.map((oil) => <div key={oil.id}><dt>{oil.label}<small>1L · {plan.cars.filter((car) => car.oil === oil.id).map((car) => car.label).join(', ') || '쓰는 차 없음'}</small></dt>
-                        <dd><NumberInput label={`${oil.label} 1L 값`} value={oil.price} unit="₮" min={1} placeholder="금액" onCommit={(price) => set({ oils: plan.oils.map((o) => (o.id === oil.id ? { ...o, price } : o)) })} /></dd></div>)}
+                        <dd><NumberInput label={`${oil.label} 1L 값`} value={oil.price} unit="₮" min={1} placeholder="금액" onCommit={(price) => setOil(oil.id, { price, date: todayInKorea() })} /><EnteredOn label={oil.label} date={oil.date} onChange={(date) => setOil(oil.id, { date })} /></dd></div>)}
                 </dl>
                 <p className="qc-help">유류비 = 이동거리 × 100km당 기름 × 기름값. 이동거리에는 현지 이동과 여유 거리가 이미 들어 있어요.</p>
             </section>

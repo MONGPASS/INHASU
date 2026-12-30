@@ -43,6 +43,7 @@ export interface CalcProduct {
     /** 계산과 달라도 지금 금액을 그대로 두기로 한 상품 */
     keepNow?: boolean;
 }
+export type BasicKey = 'rate' | 'deposit' | 'round' | 'soloMax' | 'farDriver';
 export interface CalcRules {
     rate: number;
     deposit: number;
@@ -52,6 +53,8 @@ export interface CalcRules {
     farDriver: boolean;
     /** 인건비 규칙(₮). 정한 항목만 모든 상품에 쓰고, 없는 항목은 상품 원가에 적힌 값을 쓴다 */
     staff?: Partial<Record<StaffId, number>>;
+    /** 기본값을 입력한 날짜(YYYY-MM-DD). 값을 바꾸면 그날로 적히고, 손으로도 고친다 */
+    dates?: Partial<Record<BasicKey, string>>;
     margins: MarginRule[];
     bands: Array<{ people: string; vehicle: string; staff: string; costs: string[][] }>;
     fuel: { routes: string[]; rows: Array<Array<string | number>> };
@@ -64,12 +67,13 @@ export interface CalcRules {
 /** 차종. from~to는 저절로 고르는 인원이고, 없으면 상품에서 직접 고를 때만 쓴다. liters는 100km에 드는 기름(L), 0이면 아직 모름 */
 export interface FuelCar { id: string; label: string; from?: number; to?: number; liters: number; /** 쓰는 기름(FuelPlan.oils의 id) */ oil: string; /** 연비표에 적힌 범위 등 짧은 설명 */ note?: string }
 /** 유류비 = 상품의 이동거리(여유·현지 이동이 이미 든 값) × 100km당 기름 ÷ 100 × 기름값 */
-export interface FuelPlan { /** 기름 종류와 1L 값(₮) */ oils: Array<{ id: string; label: string; price: number }>; cars: FuelCar[] }
+export interface FuelPlan { /** 기름 종류와 1L 값(₮) */ oils: Array<{ id: string; label: string; price: number; /** 값을 입력한 날짜 */ date?: string }>; cars: FuelCar[] }
 export interface QuoteCalcData { version: 1; rules: CalcRules; fuel?: FuelPlan; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string>; /** 팝업에서 남긴 의견. waiting이면 답을 고르지 않고 의견만 남긴 것이라 다시 묻지 않는다 */ feedback?: Record<string, Feedback> }
 export interface Feedback { title: string; text: string; waiting: boolean }
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isRate = (v: unknown) => typeof v === 'number' && v >= 0 && v < 1;
+const isDate = (v: unknown) => typeof v === 'string' && /^(\d{4}-\d{2}-\d{2})?$/.test(v);
 const isMoney = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const isCell = (v: unknown) => v === null || (isObject(v) && Array.isArray(v.amt) && v.amt.length === PAX.length && v.amt.every((n) => n === null || isMoney(n)) && (v.unit === null || isMoney(v.unit)));
 
@@ -81,9 +85,10 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
     if (!Array.isArray(r.margins) || !r.margins.every((m: any) => typeof m?.id === 'string' && isRate(m.rate))) return false;
     if (![r.bands, r.special, r.rooms, r.refs, r.fuel?.rows, r.fuel?.routes].every(Array.isArray)) return false;
     if (r.staff !== undefined && !(isObject(r.staff) && Object.values(r.staff).every(isMoney))) return false;
+    if (r.dates !== undefined && !(isObject(r.dates) && Object.values(r.dates).every(isDate))) return false;
     if (value.fuel !== undefined) {
         const f = value.fuel;
-        if (!isObject(f) || !Array.isArray(f.oils) || !f.oils.every((oil: any) => typeof oil?.id === 'string' && isMoney(oil.price)) || !Array.isArray(f.cars) || !f.cars.every((c: any) => typeof c?.id === 'string' && isMoney(c.liters))) return false;
+        if (!isObject(f) || !Array.isArray(f.oils) || !f.oils.every((oil: any) => typeof oil?.id === 'string' && isMoney(oil.price) && (oil.date === undefined || isDate(oil.date))) || !Array.isArray(f.cars) || !f.cars.every((c: any) => typeof c?.id === 'string' && isMoney(c.liters))) return false;
     }
     if (value.kept !== undefined && !(Array.isArray(value.kept) && value.kept.every((k) => typeof k === 'string'))) return false;
     if (value.decided !== undefined && !(isObject(value.decided) && Object.values(value.decided).every((k) => typeof k === 'string'))) return false;
@@ -266,6 +271,10 @@ export const nameWithDays = (name: string, course: CourseRecord | undefined) => 
 
 /* ── 고치기(원본을 바꾸지 않고 새 자료를 돌려준다) ── */
 export const setRules = (data: QuoteCalcData, patch: Partial<CalcRules>): QuoteCalcData => ({ ...data, rules: { ...data.rules, ...patch } });
+/** 한국 시간 오늘(YYYY-MM-DD) */
+export const todayInKorea = (now = new Date()) => new Date(now.getTime() + 9 * 3600000).toISOString().slice(0, 10);
+/** 기본값 하나를 바꾸고 입력한 날짜를 함께 적는다 */
+export const setBasic = <K extends BasicKey>(data: QuoteCalcData, key: K, value: CalcRules[K], date = todayInKorea()): QuoteCalcData => setRules(data, { [key]: value, dates: { ...data.rules.dates, [key]: date } });
 export const setProduct = (data: QuoteCalcData, name: string, patch: Partial<CalcProduct>): QuoteCalcData => ({ ...data, products: { ...data.products, [name]: { ...data.products[name], ...patch } } });
 export const setSheet = (data: QuoteCalcData, key: string, sheet: CostSheet): QuoteCalcData => ({ ...data, sheets: { ...data.sheets, [key]: sheet } });
 const set = (sheet: CostSheet, index: number, tier: Tier, change: (cell: CostCell) => CostCell): CostSheet => ({

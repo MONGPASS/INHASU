@@ -27,6 +27,11 @@ export const NumberInput: React.FC<NumberInputProps> = ({ value, onCommit, label
     );
 };
 
+/** 값을 입력한 날짜. 값을 바꾸면 그날로 적히고 여기서 직접 고칠 수도 있다 */
+export const EnteredOn: React.FC<{ label: string; date?: string; onChange: (date: string) => void }> = ({ label, date, onChange }) => (
+    <div className="qc-date"><span>입력한 날짜</span><AdminTextInput type="date" aria-label={`${label} 입력한 날짜`} value={date ?? ''} onChange={(event) => onChange(event.target.value)} /></div>
+);
+
 /** 팝업에서 남기는 의견 */
 export const FeedbackField: React.FC<{ value: string; onChange: (text: string) => void }> = ({ value, onChange }) => (
     <AdminField label="의견" hint="위에서 고르고 함께 적어도 되고, 의견만 남겨도 돼요.">
