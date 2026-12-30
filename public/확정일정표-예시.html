@@ -939,7 +939,7 @@ const pgArrival = `
 </div>`;
 
 /* ── 은하수가 알려드리는 몽골어와 몽골예의 — 마지막 장 (문구·그림: mongol-guide.js) ── */
-const pgGuide = MongolGuide.page(esc(B.companyFull));
+const pgGuide = window.MongolGuide ? MongolGuide.page(esc(B.companyFull)) : "";
 
 /* ── 확정 배정 정보: 차량·숙소 정보를 고객에게 안내 ── */
 const pgBookingAssign = bookingAssign ? (() => {

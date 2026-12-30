@@ -652,7 +652,7 @@ const secArrival = card(`
   </div>`);
 
 /* ══════════ 11) 은하수가 알려드리는 몽골어와 몽골예의 (문구·그림: mongol-guide.js) ══════════ */
-const secGuide = card(MongolGuide.mobile());
+const secGuide = window.MongolGuide ? card(MongolGuide.mobile()) : "";
 
 /* ══════════ 확정 배정 정보 ══════════ */
 const secBookingAssign = bookingAssign ? (() => {
