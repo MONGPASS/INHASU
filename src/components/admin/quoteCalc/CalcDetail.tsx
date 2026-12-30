@@ -120,7 +120,7 @@ export const CalcDetail: React.FC<{
                     <section className="qc-card qc-pad">
                         <h3 className="qc-h3 is-bare">운영비 <small>{band === 'solo' ? '가이드 겸 기사' : '가이드, 기사 따로'}</small></h3>
                         <div className="qc-ops">
-                            {ops.map((item, i) => <div key={i} className="qc-op"><span>{item.name}<em>{comma(opsTotal(item))}₮</em></span>
+                            {ops.map((item, i) => <div key={i} className="qc-op"><span>{item.name}{item.name === '생수' && item.unit && data.rules.staff?.sWater != null ? ` ${Math.round(item.total / item.base!)}병` : ''}<em>{comma(opsTotal(item))}₮</em></span>
                                 {item.unit ? <NumberInput label={`${item.name} 단가`} value={item.unit} unit="₮" changed={item.own} onCommit={(unit) => onSheet(product.sheet!, setOpsUnit(sheet, band, i, item, unit))} />
                                     : <NumberInput label={`${item.name} 금액`} value={item.total} unit="₮" onCommit={(total) => onSheet(product.sheet!, { ...sheet, ops: { ...sheet.ops, [band]: sheet.ops[band].map((it, k) => (k === i ? { ...it, total } : it)) } })} />}</div>)}
                         </div>

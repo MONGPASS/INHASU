@@ -46,7 +46,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
             <Section title="인원별 차량과 인건비" description="투그릭(₮). 고치면 모든 상품이 다시 계산돼요" wide>
                 <div className="qc-staff">{STAFF.map((group) => <div key={group.title}><h4>{group.title}</h4><dl className="qc-basic">{group.items.map(({ id, label, per }) => {
                     const { values, own } = staff[id], value = rules.staff?.[id] ?? (values.length === 1 ? values[0] : 0);
-                    const note = values.length > 1 ? `지금은 상품마다 ${comma(values[0])}~${comma(values[values.length - 1])}` : !values.length && !own.length ? '지금 상품에는 쓰지 않아요' : '';
+                    const note = values.length > 1 ? `지금은 상품마다 ${comma(values[0])}~${comma(values[values.length - 1])}` : id === 'sWater' && !values.length ? '지금은 상품마다 적힌 총액을 써요' : !values.length && !own.length ? '지금 상품에는 쓰지 않아요' : '';
                     return <div key={id}><dt>{label}<small>{per}</small>{note && <small>{note}</small>}{own.length > 0 && <small>상품 {own.length}개는 따로 정했어요</small>}</dt>
                         <dd><NumberInput label={label} value={value} unit="₮" min={1} placeholder={values.length > 1 ? '하나로 맞추기' : '금액'} onCommit={(next) => set({ staff: { ...rules.staff, [id]: next } })} /></dd></div>;
                 })}</dl></div>)}</div>

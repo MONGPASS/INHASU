@@ -95,21 +95,26 @@ export type StaffId = 'gDrive' | 'gPro' | 'gAssist' | 'gMountain' | 'dSmall' | '
 export const STAFF: Array<{ title: string; items: Array<{ id: StaffId; label: string; per: string }> }> = [
     { title: '가이드', items: [{ id: 'gDrive', label: '가이딩드라이브', per: '1일, 가이드가 운전까지' }, { id: 'gPro', label: '전문가이드', per: '1일' }, { id: 'gAssist', label: '보조가이드', per: '1일' }, { id: 'gMountain', label: '산악가이드', per: '1일, 트레킹 상품' }] },
     { title: '기사', items: [{ id: 'dSmall', label: '소형기사', per: '1일, 2~3인' }, { id: 'dMid', label: '중형기사', per: '1일, 4~10인' }, { id: 'dLarge', label: '대형기사', per: '1일, 10~45인' }] },
-    { title: '숙박과 생수', items: [{ id: 'sStay', label: '직원숙박료', per: '1명 1박' }, { id: 'sWater', label: '팀생수', per: '1팀, 여행 전체' }] },
+    { title: '숙박과 생수', items: [{ id: 'sStay', label: '직원숙박료', per: '1명 1박' }, { id: 'sWater', label: '팀생수', per: '1병. (투어 인원 + 직원) × 투어 일수' }] },
 ];
 function staffOf(product: CalcProduct, item: OpsItem, pax: number): StaffId | null {
     if (item.name === '가이드 겸 기사' || item.name === '가이드') return product.margin === 'trek' ? 'gMountain' : item.name === '가이드' ? 'gPro' : 'gDrive';
     if (item.name === '기사') return pax < 4 ? 'dSmall' : pax <= 10 ? 'dMid' : 'dLarge';
     return item.name === '보조가이드' ? 'gAssist' : item.name === '가이드·기사 숙박' ? 'sStay' : item.name === '생수' ? 'sWater' : null;
 }
+/** 함께 가는 직원 수: 인건비 줄 하나가 한 명 */
+const crewOf = (items: OpsItem[]) => items.filter((item) => ['가이드 겸 기사', '가이드', '기사', '보조가이드'].includes(item.name)).length;
 /** 그 인원에 드는 운영비 줄. 한쪽 구간만 적힌 시트는 있는 쪽을 쓰고, 인건비 규칙이 있으면 그 단가로 바꾼다 */
 export function opsFor(data: QuoteCalcData, product: CalcProduct, sheet: CostSheet, pax: number): { band: 'solo' | 'pair'; items: OpsItem[] } {
     const first = isSolo(data.rules, product, pax) ? 'solo' : 'pair', band = sheet.ops[first].length ? first : first === 'solo' ? 'pair' : 'solo';
     return { band, items: sheet.ops[band].map((item) => {
         const id = staffOf(product, item, pax), unit = id && data.rules.staff?.[id];
-        if (unit == null || item.own) return item;
-        // 생수는 일수를 곱하지 않고 한 팀 값 그대로
-        return id === 'sWater' ? { ...item, unit, base: unit, total: unit } : item.base ? { ...item, unit } : item;
+        if (id === 'sWater') {
+            // 생수는 1인 하루 1병: 1병 값 × (투어 인원 + 직원) × 투어 일수
+            const bottle = item.own ? item.unit : unit;
+            return bottle == null ? item : { ...item, unit: bottle, base: bottle, total: bottle * (pax + crewOf(sheet.ops[band])) * sheet.days };
+        }
+        return unit == null || item.own || !item.base ? item : { ...item, unit };
     }) };
 }
 /** 지금 계산에 쓰는 인건비 값들. 여러 개면 상품마다 다르다는 뜻이다 */
@@ -117,7 +122,8 @@ export function staffInUse(data: QuoteCalcData): Record<StaffId, { values: numbe
     const out = Object.fromEntries(STAFF.flatMap((group) => group.items.map(({ id }) => [id, { values: [], own: [] }]))) as unknown as Record<StaffId, { values: number[]; own: string[] }>;
     Object.entries(data.products).forEach(([name, product]) => { const sheet = product.sheet && data.sheets[product.sheet]; if (sheet) PAX.forEach((pax) => opsFor(data, product, sheet, pax).items.forEach((item) => {
         const id = staffOf(product, item, pax); if (!id) return;
-        const value = id === 'sWater' ? opsTotal(item) : item.unit, use = out[id];
+        // 1병 값을 정하기 전에는 상품에 총액만 적혀 있어 견줄 단가가 없다
+        const value = id === 'sWater' && data.rules.staff?.sWater == null ? null : item.unit, use = out[id];
         if (item.own) { if (!use.own.includes(name)) use.own.push(name); } else if (value != null && !use.values.includes(value)) use.values.push(value);
     })); });
     Object.values(out).forEach((use) => use.values.sort((a, b) => a - b));
