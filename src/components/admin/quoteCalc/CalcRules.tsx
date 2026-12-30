@@ -27,7 +27,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
         <div className="qc-rules">
             <Section title="계산 순서" wide>
                 <ol className="qc-order">
-                    {[['여행 원가', '숙박, 식사, 입장, 체험, 픽업'], ['인건비, 기타 비용 더하기', '가이드, 기사, 유류비, 생수'], ['마진 더하기', '원가 전체 × 마진율'], [`환율 ${rules.rate}로 나누기`, '투그릭을 원으로'], ['인원으로 나누기', '1인 금액'], [`만원 단위 ${rules.round === 'up' ? '올림' : '반올림'}`, `예약금 ${man(rules.deposit)}만원, 나머지는 잔금`]]
+                    {[['여행 원가', '숙박, 식사, 입장, 체험, 픽업'], ['인건비, 기타 비용 더하기', '가이드, 기사, 직원 숙박, 유류비, 생수'], ['마진 더하기', '원가 전체 × 마진율'], [`환율 ${rules.rate}로 나누기`, '투그릭을 원으로'], ['인원으로 나누기', '1인 금액'], [`만원 단위 ${rules.round === 'up' ? '올림' : '반올림'}`, `예약금 ${man(rules.deposit)}만원, 나머지는 잔금`]]
                         .map(([title, text], i) => <li key={title}><i>{i + 1}</i><b>{title}</b><span>{text}</span></li>)}
                 </ol>
             </Section>

@@ -125,8 +125,7 @@ export type StaffId = 'gDrive' | 'gPro' | 'gAssist' | 'gMountain' | 'dSmall' | '
 export const STAFF: Array<{ title: string; items: Array<{ id: StaffId; label: string; per: string }> }> = [
     { title: '가이드', items: [{ id: 'gDrive', label: '가이딩드라이브', per: '1일, 가이드가 운전까지' }, { id: 'gPro', label: '전문가이드', per: '1일' }, { id: 'gAssist', label: '보조가이드', per: '1일, 트레킹은 박 + 1일' }, { id: 'gMountain', label: '산악가이드', per: '1일, 트레킹 상품' }] },
     { title: '기사', items: [{ id: 'dSmall', label: '소형기사', per: '1일, 2~3인' }, { id: 'dMid', label: '중형기사', per: '1일, 4~10인' }, { id: 'dLarge', label: '대형기사', per: '1일, 10~45인' }] },
-    { title: '직원 숙박', items: [{ id: 'sStay', label: '직원숙박료', per: '1명 1박' }] },
-    { title: '기타 비용', items: [{ id: 'sWater', label: '팀생수', per: '1병. (투어 인원 + 직원) × 투어 일수' }] },
+    { title: '기타 비용', items: [{ id: 'sStay', label: '직원숙박료', per: '1명 1박' }, { id: 'sWater', label: '팀생수', per: '1병. (투어 인원 + 직원) × 투어 일수' }] },
 ];
 function staffOf(product: CalcProduct, item: OpsItem, pax: number): StaffId | null {
     if (item.name === '가이드 겸 기사' || item.name === '가이드') return product.margin === 'trek' ? 'gMountain' : item.name === '가이드' ? 'gPro' : 'gDrive';
@@ -145,7 +144,7 @@ export function fuelCost(plan: FuelPlan | undefined, product: CalcProduct, pax: 
 }
 export const isFuel = (item: OpsItem) => item.name === '유류비';
 /** 인건비가 아닌 운영비. 차량은 기사와 함께 빌려 기사 인건비에 들어 있으므로 차량 비용 줄은 따로 두지 않는다(2026-12-30 오너 규칙) */
-export const isExtra = (item: OpsItem) => isFuel(item) || item.name === '생수';
+export const isExtra = (item: OpsItem) => isFuel(item) || ['생수', '가이드·기사 숙박'].includes(item.name);
 export const setFuel = (data: QuoteCalcData, patch: Partial<FuelPlan>): QuoteCalcData => (data.fuel ? { ...data, fuel: { ...data.fuel, ...patch } } : data);
 
 /** 함께 가는 직원 수: 인건비 줄 하나가 한 명 */

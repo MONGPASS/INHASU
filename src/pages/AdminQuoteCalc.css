@@ -117,7 +117,7 @@
 .qc-range { fill: var(--adm-accent-line); opacity: .5; }
 .qc-value { fill: var(--adm-accent); }
 /* 인건비 — 묶음 셋을 나란히 */
-.qc-staff { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: var(--adm-space-6); margin-bottom: var(--adm-space-5); }
+.qc-staff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--adm-space-6); margin-bottom: var(--adm-space-5); }
 .qc-staff h4 { margin: 0; color: var(--adm-text-3); font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); }
 .qc-staff .qc-basic .qc-num { width: 100%; }
 .qc-staff .qc-basic > div { display: grid; grid-template-columns: minmax(0, 1fr) 144px; padding: var(--adm-space-2) 0; }
@@ -204,7 +204,7 @@
 @media (max-width: 1180px) {
   .qc-two, .qc-unit-grid { grid-template-columns: minmax(0, 1fr); }
   .qc-order { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .qc-staff, .qc-bands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qc-bands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .qc-rules, .qc-checks { grid-template-columns: minmax(0, 1fr); }
