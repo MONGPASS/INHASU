@@ -105,8 +105,8 @@
 .qc-basic.is-dated > div { padding: var(--adm-space-3) 0; }
 .qc-basic.is-dated dd { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: var(--adm-space-2); }
 .qc-basic.is-dated .qc-num { width: 144px; }
-.qc-date { display: flex; align-items: center; gap: var(--adm-space-2); color: var(--adm-text-3); font-size: var(--adm-fs-caption); }
-.qc-date .adm-ui-input { width: 144px; height: var(--adm-control-h-sm); }
+.qc-date { display: flex; white-space: nowrap; align-items: center; gap: var(--adm-space-2); color: var(--adm-text-3); font-size: var(--adm-fs-caption); }
+.qc-date .adm-ui-input { flex: none; width: 144px; height: var(--adm-control-h-sm); }
 .qc-date .adm-ui-input-el { font-size: var(--adm-fs-small); font-variant-numeric: tabular-nums; }
 .qc-margins { display: flex; flex-direction: column; gap: var(--adm-space-2-5); margin: 0; padding: 0; list-style: none; }
 .qc-margins li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 84px; align-items: center; gap: var(--adm-space-4); }
