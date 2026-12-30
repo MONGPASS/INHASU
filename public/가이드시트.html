@@ -11,13 +11,11 @@
 /* ══════════ 가이드 시트 — 담당 가이드 전달용 A4 인쇄 문서 ══════════
    디자인 정본: Claude Design ‘몽골리아 은하수 문서 리디자인’ (가이드 일정표 1 · 개요 / 2 · 일자별 / 현금영수증 2부, Montage 토큰)
    1페이지: 공항 픽업·샌딩 · 숙소 정보 · 고객 명단 · 현지 수배 · 결제·잔금
-   2페이지: 일자별 일정 / 잔금이 있으면 현금영수증 2부 / 마지막: 가이드 피켓(기존 그대로) */
+   2페이지: 일자별 일정 / 잔금이 있으면 현금영수증 2부 */
 :root{
   --mint:#0CEFD3; --mint-bg:#E7FDFB; --mint-soft:#CEFCF6; --teal:#067365; --teal-dark:#045148; --teal-dot:#079483;
   --ink:#222222; --sub:#46474C; --mute:#6B6E75; --line:#E1E2E4; --line-soft:#ECEDEF; --fill:#F6F6F6; --paper:#F7F8F8;
   --gray-bg:#F2F3F6; --gray-ink:#595A60; --red:#D42A3B; --red-bg:#FEF6F7; --cut:#B9BCC2;
-  /* 기존 가이드 피켓 페이지 색 */
-  --brand:#06C4A0; --picket-line:#E3F0EB; --picket-mute:#8CA39D;
 }
 *{ margin:0; padding:0; box-sizing:border-box; }
 html,body{ background:#E9ECEF; }
@@ -225,16 +223,6 @@ td.pp{ font-weight:600; }
 .cut i{ flex-grow:1; border-left:1.5px dashed var(--mute); }
 .cut span{ writing-mode:vertical-rl; font-size:11px; font-weight:700; letter-spacing:.2em; color:var(--mute); }
 
-/* 마지막 페이지: 가이드 피켓(A4 가로) — 기존 그대로 유지 */
-.sheet.picket-sheet{ width:860px; min-height:0; padding:34px 38px 30px; border-radius:14px; display:block; overflow:visible; }
-.picket-bar{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
-.picket-bar b{ font-size:15px; font-weight:800; }
-.picket-bar small{ margin-left:6px; color:var(--picket-mute); font-size:12px; font-weight:600; }
-.picket-bar button{ flex:none; background:var(--brand); color:#fff; border:0; border-radius:9px; padding:8px 16px; font:inherit; font-size:13px; font-weight:800; cursor:pointer; }
-.picket-bar button:disabled{ opacity:.45; cursor:default; }
-.picket-frame{ aspect-ratio:297/210; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:8px; box-shadow:0 0 0 1px var(--picket-line); color:var(--picket-mute); font-size:13px; font-weight:600; }
-.picket-frame img{ display:block; width:100%; height:100%; }
-
 @media print{
   html,body{ background:#fff; }
   .hint{ display:none !important; }
@@ -242,11 +230,7 @@ td.pp{ font-weight:600; }
   .sheet + .sheet, .sheet + .cash-page{ page-break-before:always; break-before:page; }
   .cash-page{ width:210mm; height:296mm; margin:0; box-shadow:none; overflow:hidden; page-break-before:always; }
   @page{ size:A4; margin:0; }
-  .picket-sheet{ page:picket; width:auto; margin:0; padding:0 !important; page-break-before:always; break-before:page; }
-  .picket-bar{ display:none !important; }
-  .picket-frame{ width:297mm; height:209.5mm; aspect-ratio:auto; border-radius:0; box-shadow:none; }
 }
-@page picket{ size:A4 landscape; margin:0; }
 </style>
 </head>
 <body>
@@ -257,7 +241,6 @@ td.pp{ font-weight:600; }
 <div id="root"></div>
 
 <script src="booking.js"></script>
-<script src="guide-picket.js"></script>
 <script type="module">
 /* ══════════ 데이터 로드 ══════════
    출처 1) 예약관리 "📋 가이드 시트" 버튼 → 인쇄 창의 sessionStorage + ?adminPrint=1&id=예약ID
@@ -628,24 +611,14 @@ const cashPage = Number(cash.amount) > 0 ? `<div class="cash-page"><div class="t
   <div class="cash-pair">${cashCopy(false)}<div class="cut"><i></i><span>절취선 · CUT HERE</span><i></i></div>${cashCopy(true)}</div>
 </div>` : "";
 
-/* ══════════ 마지막 페이지: 가이드 피켓 (기존 그대로) ══════════ */
-const picketPage = `<div class="sheet picket-sheet"><div class="picket-bar"><b>가이드 피켓<small>A4 가로 · 공항 미팅용</small></b><button type="button" id="picketSave" disabled>🖼 PNG 저장</button></div><div class="picket-frame" id="picketFrame">피켓을 만드는 중…</div></div>`;
-root.innerHTML = page1 + page2 + cashPage + picketPage;
-/* 가이드 피켓 — 고객 이름·여행 날짜·담당 가이드. 그림은 guide-picket.js(React 화면과 같은 렌더러) */
-const picketInput = { customerName: noBr(REC.name || travelers[0]?.name || ""), startDate: fmtFull(departDate), endDate: fmtFull(returnDate || departDate), guideName: noBr(guide.name), guidePhone: noBr(guide.phone) };
-const picketReady = (window.GuidePicket ? window.GuidePicket.toDataUrl(picketInput) : Promise.reject(new Error("피켓 도구를 불러오지 못했습니다"))).then(url => {
-  const frame = document.getElementById("picketFrame"), img = new Image();
-  img.alt = "가이드 피켓"; img.src = url; frame.textContent = ""; frame.appendChild(img);
-  const btn = document.getElementById("picketSave"); btn.disabled = false;
-  btn.addEventListener("click", () => window.GuidePicket.download(picketInput).catch(e => alert(e.message || "PNG를 만들지 못했습니다")));
-}, e => { document.getElementById("picketFrame").textContent = e.message || "피켓을 만들지 못했습니다"; });
+root.innerHTML = page1 + page2 + cashPage;
 document.title = `가이드시트_${(REC.name || "예약").replace(/\s+/g, "")}_${fmtFull(departDate) || ""}`;
 
 if (_autoPrint) {
-  const imagesReady = picketReady.then(() => Promise.all([...document.images].map(img => img.complete ? Promise.resolve() : new Promise(resolve => {
+  const imagesReady = Promise.all([...document.images].map(img => img.complete ? Promise.resolve() : new Promise(resolve => {
     img.addEventListener("load", resolve, { once:true });
     img.addEventListener("error", resolve, { once:true });
-  }))));
+  })));
   imagesReady.then(() => setTimeout(() => window.print(), 150));
 }
 }
