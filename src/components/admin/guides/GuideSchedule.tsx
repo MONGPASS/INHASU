@@ -81,7 +81,8 @@ export function GuideSchedule({ accountId }: { accountId: string }) {
     const [toast, setToast] = useState('');
     const [savingKey, setSavingKey] = useState('');
     const [month, setMonth] = useState(() => todayKey().slice(0, 7));
-    const [view, setView] = useState<ViewKey>('cal');
+    // 들어올 때마다 ‘가이드 배정하기’ 목록부터 보여 준다(지난번 보기를 기억하지 않는다).
+    const [view, setView] = useState<ViewKey>('tbl');
     const [sub, setSub] = useState<'month' | 'line'>('month');
     const [range, setRange] = useState<TimelineRange>('w2');
     const [rangeStart, setRangeStart] = useState<number | null>(null);

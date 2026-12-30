@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '../components/admin/AdminLayout';
 import { GuideSchedule } from '../components/admin/guides/GuideSchedule';
 import {
@@ -80,6 +80,7 @@ const COMFORT_ITEMS = [{ value: '', label: '표시 안 함' }, ...['1', '2', '3'
  */
 export const AdminResourceManage: React.FC = () => {
     const [params, setParams] = useSearchParams();
+    const { key: visitKey } = useLocation();
     const { user } = useUser();
     const accountId = user?.role === 'admin' ? user.id : '';
     const schedule = resourceScheduleView(params);
@@ -96,7 +97,8 @@ export const AdminResourceManage: React.FC = () => {
                 items={[{ value: 'registry', label: '등록 정보' }, { value: 'schedule', label: '가이드 배정 현황' }]} />}
         >
             {schedule
-                ? <div className="rs-schedule">{accountId && <GuideSchedule accountId={accountId} />}</div>
+                ? <div className="rs-schedule">{/* 이 화면에서 메뉴를 다시 눌러도 ‘가이드 배정하기’부터 열리게 방문마다 새로 그린다 */}
+                    {accountId && <GuideSchedule key={visitKey} accountId={accountId} />}</div>
                 : <ResourceRegistry initialKind={kindParam(params.get('resourceType'))} onKindChange={(kind) => { const next = new URLSearchParams(params); next.set('resourceType', kind); next.set('view', 'registry'); setParams(next, { replace: true }); }} />}
         </AdminLayout>
     );

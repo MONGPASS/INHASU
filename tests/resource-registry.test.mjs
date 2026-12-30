@@ -116,7 +116,7 @@ test('가이드·숙소·차량 메뉴는 React 화면(등록 정보 + 가이드
     assert.ok(own > 0 && own < app.indexOf('path="/admin/quote-desk/:tool?"'), '견적 도구 iframe보다 앞에서 잡는다');
     const page = readFileSync('src/pages/AdminResourceManage.tsx', 'utf8');
     for (const key of ["mapKey: 'guides'", "mapKey: 'lodges'", "catsKey: 'lodge_cats'", "mapKey: 'vehicles'"]) assert.ok(page.includes(key), key);
-    assert.match(page, /<GuideSchedule accountId=/, '가이드 배정 현황은 기존 화면 그대로');
+    assert.match(page, /<GuideSchedule key=\{visitKey\} accountId=/, '가이드 배정 현황은 기존 화면 그대로');
     assert.match(page, /resourceScheduleView\(params\)/, '?view·?resourceType 규칙은 예전과 같다');
     assert.match(page, /'leaders_resource_view'/, '카드·목록 보기 값도 옛 도구와 같은 키');
     assert.match(page, /uploadQuoteImage\(file, libs\[editor\.kind\]\.token\(\), 1200, 0\.82\)/, '사진은 옛 도구와 같은 크기·화질로 /api/upload?folder=images');
