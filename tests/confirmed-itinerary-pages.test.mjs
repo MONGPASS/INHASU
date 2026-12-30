@@ -18,3 +18,19 @@ test('첫 장·배정·숙소·일정·명소를 실제 높이로 재서 나눈 
   assert.equal((quote.match(/data-quote-tail/g) || []).length, 4);
   assert.match(quote.slice(quote.lastIndexOf('data-quote-tail')), /\[환불규정\]/);
 });
+
+test('몽골어와 몽골예의는 PC 마지막 장과 휴대폰 마지막 구역에 같은 문구로 들어간다', () => {
+  assert.equal((pc.match(/ \+ pgArrival \+ pgGuide/g) || []).length, 2);
+  assert.equal((mobile.match(/ \+ secArrival \+ secGuide/g) || []).length, 2);
+  for (const html of [pc, mobile]) assert.match(html, /<script src="\/mongol-guide\.js"><\/script>/);
+  const window = {};
+  new Function('window', read('mongol-guide.js'))(window);
+  const { WORDS, RULES, page, mobile: phone } = window.MongolGuide;
+  assert.equal(WORDS.length, 12);
+  assert.equal(RULES.length, 6);
+  for (const html of [page('여행사'), phone()]) {
+    for (const [ko, sound, mn] of WORDS) for (const text of [ko, sound, mn]) assert.ok(html.includes(text), text);
+    for (const [title, body] of RULES) assert.ok(html.includes(title) && html.includes(body), title);
+    assert.doesNotMatch(html, /undefined|NaN/);
+  }
+});
