@@ -15,33 +15,23 @@
     ["도와주세요", "토슬라래", "Туслаарай"],
     ["안녕히 계세요", "바야르태", "Баяртай"],
   ];
-  const N = "#0A1F2E", M = "#27AB8F", D = "#1C8571", L = "#D1F6EA", SKIN = "#FCE6D3", STAR = "#FFE29A", LINE = "#C9D3D0";
-  const P = `fill="none" stroke-linecap="round" stroke-linejoin="round"`;
-  /* 얼굴: 눈 둘 · 볼 · 웃는 입 */
-  const face = (x, y, k = 1, c = N) => `<g transform="translate(${x} ${y}) scale(${k})"><circle cx="-5" cy="0" r="1.5" fill="${c}"/><circle cx="5" cy="0" r="1.5" fill="${c}"/><ellipse cx="-8.6" cy="3.6" rx="2.3" ry="1.5" fill="#F7B8A4" opacity=".75"/><ellipse cx="8.6" cy="3.6" rx="2.3" ry="1.5" fill="#F7B8A4" opacity=".75"/><path d="M-2.4 3 Q0 5.6 2.4 3" ${P} stroke="${c}" stroke-width="1.4"/></g>`;
-  /* 몽골 모자 */
-  const hat = (x, y, k = 1, c = M) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-10 0 Q-8 -9 0 -14 Q8 -9 10 0Z" fill="${c}"/><circle cx="0" cy="-15" r="2.4" fill="${STAR}"/><rect x="-13" y="-3" width="26" height="6.5" rx="3.2" fill="#fff" stroke="${N}" stroke-opacity=".14"/></g>`;
-  /* 델을 입은 아이 — arms: 앞에 그릴 팔 */
-  const kid = (x, y, k, c, arms = "") => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-6 34 v5 M6 34 v5" ${P} stroke="${N}" stroke-width="5"/><path d="M-9 9 Q0 5 9 9 L14 34 Q0 38 -14 34Z" fill="${c}"/><path d="M-11.4 21.5 Q0 24.5 11.4 21.5" ${P} stroke="${STAR}" stroke-width="3.4"/><path d="M0 8 Q7 11 7.5 20" ${P} stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/><circle cx="0" cy="-3" r="12.5" fill="${SKIN}"/>${hat(0, -9, 1, c)}${face(0, -.5, 1)}${arms}</g>`;
-  const scene = inner => `<svg viewBox="0 0 200 100" width="100%" style="display:block" aria-hidden="true"><path d="M0 88 Q50 80 100 86 T200 84 V104 H0Z" fill="${L}"/>${inner}</svg>`;
-  const spark = (x, y) => `<path d="M${x} ${y - 6} v-5 M${x - 7} ${y - 3} l-4 -4 M${x + 7} ${y - 3} l4 -4" ${P} stroke="${M}" stroke-width="2.4"/>`;
-
-  /* 실물 사진(여행사 드라이브): 2:1, 얼굴이 나오지 않는 것만. 맞는 사진이 없는 두 가지(오른손·악수)는 그림을 쓴다. */
+  const N = "#0A1F2E", M = "#27AB8F", D = "#1C8571";
+  /* 예의 사진(2026-12-30 오너가 보낸 생성 이미지, 실제 고객 아님): 2:1. 옷의 상표가 보이지 않게 잘랐다. */
   const photo = (name, alt) => `<img src="/img/mongol-guide/${name}.webp" width="800" height="400" alt="${alt}" style="display:block; width:100%; height:auto; aspect-ratio:2 / 1; object-fit:cover;">`;
 
   const RULES = [
     ["문턱은 밟지 않고 넘어요", "게르에 들어갈 때 문턱을 밟거나 그 위에 서지 않아요.",
-      photo("ger-doorway", "나무 문이 열린 게르 입구")],
+      photo("manner-threshold", "게르 문턱을 넘어 들어오는 발")],
     ["오른손으로 받아요", "왼손으로 오른쪽 팔꿈치를 받치거나, 두 손으로 받아요.",
-      scene(`${kid(80, 40, 1.22, M, `<path d="M8 15 Q18 23 32 15" ${P} stroke="${D}" stroke-width="6.5"/><path d="M-8 15 Q2 31 17 23" ${P} stroke="${D}" stroke-width="6.5"/><circle cx="18.5" cy="22.4" r="3.4" fill="${SKIN}"/><circle cx="34" cy="14" r="3.6" fill="${SKIN}"/>`)}<path d="M114 48 h26 q-1 13 -13 13 t-13 -13Z" fill="#fff" stroke="${N}" stroke-width="1.8"/><path d="M116 53 h22" stroke="${M}" stroke-width="2.4"/><path d="M122 41 q-3 -4 0 -8 t0 -8 M132 41 q-3 -4 0 -8 t0 -8" ${P} stroke="${LINE}" stroke-width="2"/>`)],
+      photo("manner-receive", "왼손으로 오른팔을 받치고 그릇을 받는 손")],
     ["한 입은 맛봐요", "내어 준 차와 음식은 조금이라도 맛보는 것이 예의예요.",
-      photo("khorkhog-table", "감자와 양파를 곁들인 허르헉")],
+      photo("manner-taste", "차를 마시고 간식을 맛보는 두 사람")],
     ["두 기둥 사이로 지나가지 않아요", "게르 가운데 기둥에 기대지도 않아요.",
-      photo("ger-pillars", "게르 가운데의 두 기둥")],
+      photo("manner-pillars", "게르 가운데 두 기둥의 바깥쪽으로 걷는 사람")],
     ["화로를 소중히 여겨요", "물이나 쓰레기를 버리지 않고, 발을 화로 쪽으로 뻗지 않아요.",
-      photo("ger-stove", "게르 안의 화로")],
+      photo("manner-stove", "게르 화로 앞에 앉은 두 사람")],
     ["발이 닿으면 바로 악수해요", "실수로 다른 사람의 발을 건드렸을 때 나누는 인사예요.",
-      scene(`${kid(66, 41, 1.18, M, `<path d="M8 15 Q18 23 28 17" ${P} stroke="${D}" stroke-width="6.5"/>`)}<g transform="translate(200 0) scale(-1 1)">${kid(66, 41, 1.18, N, `<path d="M8 15 Q18 23 28 17" ${P} stroke="#23323D" stroke-width="6.5"/>`)}</g><circle cx="99" cy="60" r="5" fill="${SKIN}" stroke="${N}" stroke-opacity=".25"/><circle cx="103" cy="61" r="4.6" fill="${SKIN}" stroke="${N}" stroke-opacity=".25"/>${spark(100, 50)}`)],
+      photo("manner-handshake", "발이 닿아 악수하는 두 사람")],
   ];
 
   /* 모양은 확정일정표의 다른 장(식사 안내·보험 및 체험·공항 미팅)과 같은 틀을 쓴다:
