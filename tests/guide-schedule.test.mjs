@@ -158,3 +158,9 @@ test('가이드 상세의 배정 내역과 가이드 일정표에 차종·기사
     assert.match(sheet, /fetch\("\/api\/data\/vehicles", \{ cache:"no-store", headers:adminHeaders \}\)/);
     assert.match(sheet, /if \(!\(vehicle\.driver \|\| vehicle\.driverName\)\) vehicle\.driver = vehicleLib\.driver/);
 });
+
+test('가이드 배정 현황은 메뉴를 누를 때마다 ‘가이드 배정하기’ 보기로 연다', () => {
+    const read = p => fs.readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8');
+    assert.match(read('src/components/admin/guides/GuideSchedule.tsx'), /useState<ViewKey>\('tbl'\)/);
+    assert.match(read('src/pages/AdminResourceManage.tsx'), /<GuideSchedule key=\{visitKey\}/, '같은 화면에서 메뉴를 다시 눌러도 처음 보기로 돌아온다');
+});
