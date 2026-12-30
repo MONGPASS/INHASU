@@ -1,7 +1,7 @@
 import React from 'react';
 import { AdminBadge, AdminButton, AdminEmpty, AdminMessage, AdminSegmented, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconChevronLeft } from '../ui';
 import { NumberInput, comma, tugrik } from './CalcParts';
-import { PAX, TIERS, cellAmount, isOnePersonOnly, man, marginOf, marginRule, multiplyByPax, opsTotal, priceSteps, setLineUnit, setOpsUnit, type CalcRow, type CostSheet, type PriceStep, type QuoteCalcData, type Tier } from './quoteCalc';
+import { PAX, TIERS, cellAmount, isOnePersonOnly, man, marginOf, marginRule, multiplyByPax, opsFor, opsTotal, priceSteps, setLineUnit, setOpsUnit, type CalcRow, type CostSheet, type PriceStep, type QuoteCalcData, type Tier } from './quoteCalc';
 
 const PART_ORDER = ['숙박', '식사', '입장', '활동', '이동'];
 
@@ -57,7 +57,7 @@ export const CalcDetail: React.FC<{
 
     const rate = marginOf(data, product), rule = marginRule(data, product);
     const now = row.now[tier][index], diff = step.price - (now ?? 0);
-    const band = step.solo && sheet.ops.solo.length ? 'solo' : sheet.ops.pair.length ? 'pair' : 'solo';
+    const { band, items: ops } = opsFor(data, product, sheet, pax);
     const days = [...new Set(sheet.lines.map((line) => line.d))].sort((a, b) => a - b);
     const lines: Array<{ label: string; value: (s: PriceStep) => React.ReactNode; strong?: boolean }> = [
         { label: '여행 원가', value: (s) => tugrik(s.travel) }, { label: '운영비', value: (s) => tugrik(s.ops) }, { label: `마진 ${Math.round(rate * 1000) / 10}%`, value: (s) => tugrik(s.margin) },
@@ -120,10 +120,11 @@ export const CalcDetail: React.FC<{
                     <section className="qc-card qc-pad">
                         <h3 className="qc-h3 is-bare">운영비 <small>{band === 'solo' ? '가이드 겸 기사' : '가이드, 기사 따로'}</small></h3>
                         <div className="qc-ops">
-                            {sheet.ops[band].map((item, i) => <div key={i} className="qc-op"><span>{item.name}<em>{comma(opsTotal(item))}₮</em></span>
-                                {item.unit ? <NumberInput label={`${item.name} 단가`} value={item.unit} unit="₮" changed={item.unit !== item.base} onCommit={(unit) => onSheet(product.sheet!, setOpsUnit(sheet, band, i, unit))} />
+                            {ops.map((item, i) => <div key={i} className="qc-op"><span>{item.name}<em>{comma(opsTotal(item))}₮</em></span>
+                                {item.unit ? <NumberInput label={`${item.name} 단가`} value={item.unit} unit="₮" changed={item.own} onCommit={(unit) => onSheet(product.sheet!, setOpsUnit(sheet, band, i, item, unit))} />
                                     : <NumberInput label={`${item.name} 금액`} value={item.total} unit="₮" onCommit={(total) => onSheet(product.sheet!, { ...sheet, ops: { ...sheet.ops, [band]: sheet.ops[band].map((it, k) => (k === i ? { ...it, total } : it)) } })} />}</div>)}
                         </div>
+                        <p className="qc-help">여기서 고치면 이 원가를 쓰는 상품만 바뀌어요. 모든 상품은 ‘계산 규칙’의 인건비에서 고쳐요.</p>
                         <p className="qc-total"><span>합계</span><b>{comma(step.ops)}₮</b></p>
                     </section>
                     <p className="qc-help">원가 출처: 2027 견적서 {sheet.source}</p>

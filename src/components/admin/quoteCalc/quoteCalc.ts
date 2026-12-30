@@ -13,7 +13,7 @@ export type FiveNumbers = Array<number | null>;
 /** 단가 한 칸. 금액 = 원래 금액(amt) × 지금 단가(unit) ÷ 원래 단가(base) — 원가 시트의 인원 배수를 그대로 지킨다. */
 export interface CostCell { unit: number | null; base: number | null; amt: FiveNumbers }
 export interface CostLine { d: number; place: string; region: string; cat: string; name: string; economy: CostCell | null; full: CostCell | null }
-export interface OpsItem { name: string; unit: number | null; base: number | null; total: number }
+export interface OpsItem { name: string; unit: number | null; base: number | null; total: number; /** 이 상품만 따로 정한 단가 — 인건비 규칙보다 먼저 */ own?: boolean }
 export interface CostSheet { title: string; source: string; days: number; lines: CostLine[]; ops: { solo: OpsItem[]; pair: OpsItem[] } }
 export interface MarginRule { id: string; label: string; rate: number; low?: number; high?: number; note?: string }
 export interface CalcProduct {
@@ -42,6 +42,8 @@ export interface CalcRules {
     /** 가이드가 기사를 겸하는 가장 많은 인원 */
     soloMax: number;
     farDriver: boolean;
+    /** 인건비 규칙(₮). 정한 항목만 모든 상품에 쓰고, 없는 항목은 상품 원가에 적힌 값을 쓴다 */
+    staff?: Partial<Record<StaffId, number>>;
     margins: MarginRule[];
     bands: Array<{ people: string; vehicle: string; staff: string; costs: string[][] }>;
     fuel: { routes: string[]; rows: Array<Array<string | number>> };
@@ -51,7 +53,8 @@ export interface CalcRules {
     /** [지역, 구분, 항목, 단가] */
     refs: string[][];
 }
-export interface QuoteCalcData { version: 1; rules: CalcRules; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string> }
+export interface QuoteCalcData { version: 1; rules: CalcRules; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string>; /** 팝업에서 남긴 의견. waiting이면 답을 고르지 않고 의견만 남긴 것이라 다시 묻지 않는다 */ feedback?: Record<string, Feedback> }
+export interface Feedback { title: string; text: string; waiting: boolean }
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isRate = (v: unknown) => typeof v === 'number' && v >= 0 && v < 1;
@@ -65,8 +68,10 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
     if (!(r.rate > 0 && r.rate < 100) || !isMoney(r.deposit) || !['near', 'up'].includes(r.round) || !Number.isInteger(r.soloMax) || typeof r.farDriver !== 'boolean') return false;
     if (!Array.isArray(r.margins) || !r.margins.every((m: any) => typeof m?.id === 'string' && isRate(m.rate))) return false;
     if (![r.bands, r.special, r.rooms, r.refs, r.fuel?.rows, r.fuel?.routes].every(Array.isArray)) return false;
+    if (r.staff !== undefined && !(isObject(r.staff) && Object.values(r.staff).every(isMoney))) return false;
     if (value.kept !== undefined && !(Array.isArray(value.kept) && value.kept.every((k) => typeof k === 'string'))) return false;
     if (value.decided !== undefined && !(isObject(value.decided) && Object.values(value.decided).every((k) => typeof k === 'string'))) return false;
+    if (value.feedback !== undefined && !(isObject(value.feedback) && Object.values(value.feedback).every((f) => typeof f?.title === 'string' && typeof f.text === 'string' && typeof f.waiting === 'boolean'))) return false;
     return Object.values(value.sheets).every((s: any) => Array.isArray(s?.lines) && s.lines.every((l: any) => isCell(l.economy) && isCell(l.full))
             && [s.ops?.solo, s.ops?.pair].every((list) => Array.isArray(list) && list.every((i: any) => isMoney(i.total))))
         && Object.values(value.products).every((p: any) => (p?.sheet === null || !!value.sheets[p?.sheet]) && (p.marginRate === undefined || isRate(p.marginRate)));
@@ -84,6 +89,40 @@ export const marginRule = (data: QuoteCalcData, product: CalcProduct) => data.ru
 export const marginOf = (data: QuoteCalcData, product: CalcProduct) => product.marginRate ?? marginRule(data, product)?.rate ?? 0;
 /** 가이드가 기사를 겸하는가 */
 export const isSolo = (rules: CalcRules, product: CalcProduct, pax: number) => pax <= rules.soloMax && !(rules.farDriver && product.far);
+
+/* ── 인건비 ── */
+export type StaffId = 'gDrive' | 'gPro' | 'gAssist' | 'gMountain' | 'dSmall' | 'dMid' | 'dLarge' | 'sStay' | 'sWater';
+export const STAFF: Array<{ title: string; items: Array<{ id: StaffId; label: string; per: string }> }> = [
+    { title: '가이드', items: [{ id: 'gDrive', label: '가이딩드라이브', per: '1일, 가이드가 운전까지' }, { id: 'gPro', label: '전문가이드', per: '1일' }, { id: 'gAssist', label: '보조가이드', per: '1일' }, { id: 'gMountain', label: '산악가이드', per: '1일, 트레킹 상품' }] },
+    { title: '기사', items: [{ id: 'dSmall', label: '소형기사', per: '1일, 2~3인' }, { id: 'dMid', label: '중형기사', per: '1일, 4~10인' }, { id: 'dLarge', label: '대형기사', per: '1일, 10~45인' }] },
+    { title: '숙박과 생수', items: [{ id: 'sStay', label: '직원숙박료', per: '1명 1박' }, { id: 'sWater', label: '팀생수', per: '1팀, 여행 전체' }] },
+];
+function staffOf(product: CalcProduct, item: OpsItem, pax: number): StaffId | null {
+    if (item.name === '가이드 겸 기사' || item.name === '가이드') return product.margin === 'trek' ? 'gMountain' : item.name === '가이드' ? 'gPro' : 'gDrive';
+    if (item.name === '기사') return pax < 4 ? 'dSmall' : pax <= 10 ? 'dMid' : 'dLarge';
+    return item.name === '보조가이드' ? 'gAssist' : item.name === '가이드·기사 숙박' ? 'sStay' : item.name === '생수' ? 'sWater' : null;
+}
+/** 그 인원에 드는 운영비 줄. 한쪽 구간만 적힌 시트는 있는 쪽을 쓰고, 인건비 규칙이 있으면 그 단가로 바꾼다 */
+export function opsFor(data: QuoteCalcData, product: CalcProduct, sheet: CostSheet, pax: number): { band: 'solo' | 'pair'; items: OpsItem[] } {
+    const first = isSolo(data.rules, product, pax) ? 'solo' : 'pair', band = sheet.ops[first].length ? first : first === 'solo' ? 'pair' : 'solo';
+    return { band, items: sheet.ops[band].map((item) => {
+        const id = staffOf(product, item, pax), unit = id && data.rules.staff?.[id];
+        if (unit == null || item.own) return item;
+        // 생수는 일수를 곱하지 않고 한 팀 값 그대로
+        return id === 'sWater' ? { ...item, unit, base: unit, total: unit } : item.base ? { ...item, unit } : item;
+    }) };
+}
+/** 지금 계산에 쓰는 인건비 값들. 여러 개면 상품마다 다르다는 뜻이다 */
+export function staffInUse(data: QuoteCalcData): Record<StaffId, { values: number[]; own: string[] }> {
+    const out = Object.fromEntries(STAFF.flatMap((group) => group.items.map(({ id }) => [id, { values: [], own: [] }]))) as unknown as Record<StaffId, { values: number[]; own: string[] }>;
+    Object.entries(data.products).forEach(([name, product]) => { const sheet = product.sheet && data.sheets[product.sheet]; if (sheet) PAX.forEach((pax) => opsFor(data, product, sheet, pax).items.forEach((item) => {
+        const id = staffOf(product, item, pax); if (!id) return;
+        const value = id === 'sWater' ? opsTotal(item) : item.unit, use = out[id];
+        if (item.own) { if (!use.own.includes(name)) use.own.push(name); } else if (value != null && !use.values.includes(value)) use.values.push(value);
+    })); });
+    Object.values(out).forEach((use) => use.values.sort((a, b) => a - b));
+    return out;
+}
 
 export interface PriceStep {
     pax: number;
@@ -113,8 +152,7 @@ export function priceSteps(data: QuoteCalcData, name: string, tier: Tier): Price
         const solo = isSolo(rules, product, pax);
         const parts = CATS.map((cat) => ({ cat, amount: sheet.lines.filter((line) => line.cat === cat).reduce((sum, line) => sum + cellAmount(line[tier], index), 0) }));
         const travel = parts.reduce((sum, part) => sum + part.amount, 0);
-        // 한쪽 구간의 운영비만 적힌 시트는 있는 쪽을 쓴다
-        const items = solo ? (sheet.ops.solo.length ? sheet.ops.solo : sheet.ops.pair) : (sheet.ops.pair.length ? sheet.ops.pair : sheet.ops.solo);
+        const { items } = opsFor(data, product, sheet, pax);
         const ops = items.reduce((sum, item) => sum + opsTotal(item), 0);
         const margin = (travel + ops) * rate, total = travel + ops + margin, each = total / rules.rate / pax;
         const calculated = rules.round === 'up' ? Math.ceil((each - 0.01) / unit) * unit : Math.round(each / unit) * unit;
@@ -183,8 +221,9 @@ export const setLineUnit = (sheet: CostSheet, index: number, tier: Tier, unit: n
 export const isOnePersonOnly = (line: CostLine, tier: Tier) => line.cat === '숙박' && !!line[tier]?.unit && line[tier]!.amt.slice(1).filter((amount) => amount === line[tier]!.base).length > 1;
 export const multiplyByPax = (sheet: CostSheet, index: number, tier: Tier): CostSheet =>
     set(sheet, index, tier, (cell) => ({ ...cell, amt: PAX.map((pax) => pax * cell.base!) }));
-export const setOpsUnit = (sheet: CostSheet, band: 'solo' | 'pair', index: number, unit: number): CostSheet => ({
-    ...sheet, ops: { ...sheet.ops, [band]: sheet.ops[band].map((item, i) => (i === index ? { ...item, unit } : item)) },
+/** 이 상품만 다른 운영비 단가. shown은 지금 화면에 보이는(규칙이 적용된) 줄 */
+export const setOpsUnit = (sheet: CostSheet, band: 'solo' | 'pair', index: number, shown: OpsItem, unit: number): CostSheet => ({
+    ...sheet, ops: { ...sheet.ops, [band]: sheet.ops[band].map((item, i) => (i === index ? { ...shown, unit, own: true } : item)) },
 });
 
 /* ── 단가표: 상품 원가에 들어 있는 같은 단가를 한 줄로 ── */
@@ -223,6 +262,7 @@ export interface UnitMix { key: string; row: UnitRow; prices: UnitPrice[] }
 const REGION_ORDER = ['테를지', '울란바타르', '중앙몽골', '남고비', '홉스골'];
 const CAT_ORDER = ['숙박', '식사', '입장', '활동', '이동'];
 /** 하나씩 맞출 목록. ‘그대로 두기’로 정한 것은 단가가 달라질 때만 다시 나온다. */
+export const mixFeedbackKey = (tier: Tier, key: string) => `mix:${tier}:${key}`;
 export function unitMixes(data: QuoteCalcData, tier: Tier): UnitMix[] {
     return unitRows(data).map((row) => {
         const prices = row.prices.filter((price) => price.tier === tier);
@@ -306,9 +346,16 @@ export function calcAsks(data: QuoteCalcData, rows: CalcRow[]): CalcAsk[] {
         ...one('fixedcalc', inCheck('fixedcalc')),
         // 원가를 고칠 때까지 두기로 한 상품은 금액을 묻지 않는다
         ...one('price', inCheck(...PRICE_CHECKS).filter((row) => !row.product?.hold)),
-    ];
+    ].filter((ask) => !data.feedback?.[ask.key]?.waiting);
 }
 const decide = (data: QuoteCalcData, seen: Record<string, string>): QuoteCalcData => ({ ...data, decided: { ...data.decided, ...seen } });
+/** 의견을 남긴다. 빈 글이면 그대로 */
+export const leaveFeedback = (data: QuoteCalcData, key: string, title: string, text: string, waiting: boolean): QuoteCalcData =>
+    (text.trim() ? { ...data, feedback: { ...data.feedback, [key]: { title, text: text.trim(), waiting } } } : data);
+export function removeFeedback(data: QuoteCalcData, key: string): QuoteCalcData {
+    const feedback = { ...data.feedback }; delete feedback[key];
+    return { ...data, feedback };
+}
 /** 지금 값이 맞다고 답한다 */
 export const answerAsk = (data: QuoteCalcData, ask: CalcAsk): QuoteCalcData => decide(data, ask.seen);
 /** 원가가 맞다(true) / 고칠 때까지 반영하지 않는다(false) */

@@ -1,7 +1,7 @@
 import React from 'react';
 import { AdminSegmented, AdminSwitch, AdminTable, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from '../ui';
 import { NumberInput, comma } from './CalcParts';
-import { PAX, TIERS, man, setRules, type CalcRules as Rules, type MarginRule, type QuoteCalcData } from './quoteCalc';
+import { PAX, STAFF, TIERS, man, setRules, staffInUse, type CalcRules as Rules, type MarginRule, type QuoteCalcData } from './quoteCalc';
 
 const Section: React.FC<{ title: string; description?: string; wide?: boolean; children: React.ReactNode }> = ({ title, description, wide, children }) => (
     <section className={`qc-card qc-pad${wide ? ' is-wide' : ''}`}><h3 className="qc-h3 is-bare">{title}{description && <small>{description}</small>}</h3>{children}</section>
@@ -14,6 +14,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
     const { rules } = data;
     const set = (patch: Partial<Rules>) => onChange(setRules(data, patch));
     const setMargin = (id: string, patch: Partial<MarginRule>) => set({ margins: rules.margins.map((m) => (m.id === id ? { ...m, ...patch } : m)) });
+    const staff = staffInUse(data);
     const used = (id: string) => Object.values(data.products).filter((p) => p.margin === id).length;
     const fixed = Object.entries(data.products).flatMap(([name, p]) => TIERS.filter((t) => p.fixed?.[t.id]).map((t) => ({ name, tier: t.label, prices: p.fixed![t.id]! })));
     return (
@@ -42,8 +43,14 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                     </li>)}
                 </ul>
             </Section>
-            <Section title="인원별 차량과 인건비" description="투그릭(₮)" wide>
-                <div className="qc-bands">{rules.bands.map((b) => <article key={b.people}><h4>{b.people}</h4><p><b>{b.vehicle}</b>{b.staff}</p><dl>{b.costs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></article>)}</div>
+            <Section title="인원별 차량과 인건비" description="투그릭(₮). 고치면 모든 상품이 다시 계산돼요" wide>
+                <div className="qc-staff">{STAFF.map((group) => <div key={group.title}><h4>{group.title}</h4><dl className="qc-basic">{group.items.map(({ id, label, per }) => {
+                    const { values, own } = staff[id], value = rules.staff?.[id] ?? (values.length === 1 ? values[0] : 0);
+                    const note = values.length > 1 ? `지금은 상품마다 ${comma(values[0])}~${comma(values[values.length - 1])}` : !values.length && !own.length ? '지금 상품에는 쓰지 않아요' : '';
+                    return <div key={id}><dt>{label}<small>{per}</small>{note && <small>{note}</small>}{own.length > 0 && <small>상품 {own.length}개는 따로 정했어요</small>}</dt>
+                        <dd><NumberInput label={label} value={value} unit="₮" min={1} placeholder={values.length > 1 ? '하나로 맞추기' : '금액'} onCommit={(next) => set({ staff: { ...rules.staff, [id]: next } })} /></dd></div>;
+                })}</dl></div>)}</div>
+                <div className="qc-bands">{rules.bands.map((b) => <article key={b.people}><h4>{b.people}</h4><p><b>{b.vehicle}</b>{b.staff}</p></article>)}</div>
             </Section>
             <Section title="유류비" description="투그릭(₮), 여행 전체" wide>
                 <AdminTable label="유류비" cardOff className="qc-plain">

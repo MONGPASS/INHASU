@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, answerAsk, answerSheet, answerDriver } from '../src/components/admin/quoteCalc/quoteCalc.ts';
+import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver } from '../src/components/admin/quoteCalc/quoteCalc.ts';
 import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/quoteCalcStore.ts';
 
 // 숫자는 모두 지어낸 값이다(실제 원가를 적지 말 것 — 공개 저장소).
@@ -134,4 +134,26 @@ test('확인할 것에 답하면 빠지고, 본 값이 달라지면 다시 묻�
     assert.ok(calcChecks(held, calcRows(held, library)).some((c) => c.id === 'sheet'));
     assert.equal(answerDriver(data, 4).rules.soloMax, 4);
     assert.equal(validQuoteCalc({ ...data, decided: { a: 1 } }), false);
+    // 의견만 남기면 지울 때까지 다시 묻지 않는다
+    const noted = leaveFeedback(data, 'price:승인', '승인', ' 다시 봐 주세요 ', true);
+    assert.ok(validQuoteCalc(noted) && noted.feedback['price:승인'].text === '다시 봐 주세요' && !has(noted, 'price:승인'));
+    assert.ok(has(removeFeedback(noted, 'price:승인'), 'price:승인')); assert.equal(leaveFeedback(data, 'a', 'b', ' ', true), data);
+});
+
+test('인건비 규칙은 모든 상품에 쓰고, 상품에서 따로 정한 단가가 먼저다', () => {
+    const data = make(), item = (name, unit, total = unit) => ({ name, unit, base: unit, total });
+    data.sheets.s.ops = { solo: [item('가이드 겸 기사', 100000, 200000), item('생수', 30000, 10000)], pair: [item('가이드', 70000, 140000), item('기사', 60000, 120000), item('가이드·기사 숙박', 20000, 80000)] };
+    data.products.산 = { sheet: 's', margin: 'trek' };
+    const total = (d, name, i) => priceSteps(d, name, 'economy')[i].ops;
+    assert.equal(total(data, '가까운', 0), 210000); assert.equal(total(data, '먼', 0), 340000);
+    const staffed = setRules(data, { staff: { gDrive: 150000, dSmall: 50000, dMid: 90000, gMountain: 200000, sWater: 25000 } });
+    assert.ok(validQuoteCalc(staffed));
+    assert.equal(total(staffed, '가까운', 0), 325000, '가이딩드라이브 × 일수 + 팀생수 한 번');
+    assert.equal(total(staffed, '먼', 0), 320000, '2인은 소형기사'); assert.equal(total(staffed, '먼', 2), 400000, '4인은 중형기사');
+    assert.equal(total(staffed, '산', 0), 425000, '트레킹은 산악가이드');
+    const { band, items } = opsFor(staffed, staffed.products.가까운, staffed.sheets.s, 2);
+    const own = { ...staffed, sheets: { s: setOpsUnit(staffed.sheets.s, band, 0, items[0], 110000) } };
+    assert.equal(total(own, '가까운', 0), 245000);
+    assert.deepEqual(staffInUse(staffed).dMid.values, [90000]); assert.ok(staffInUse(own).gDrive.own.includes('가까운'));
+    assert.equal(validQuoteCalc(setRules(data, { staff: { gPro: 'x' } })), false);
 });

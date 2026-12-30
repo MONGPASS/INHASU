@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AdminButton, AdminDialog, AdminEmpty, AdminPickCard, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from '../ui';
-import { NumberInput, comma } from './CalcParts';
-import { PAX, TIERS, answerAsk, answerDriver, answerRates, answerSelling, answerSheet, borrowSheet, calcAsks, calcChecks, calcRows, isOnePersonOnly, man, marginOf, marginRule, multiplyOnePerson, priceSteps, releaseFixed, setProduct, setRules, type AskKind, type CalcRow, type FiveNumbers, type QuoteCalcData } from './quoteCalc';
+import { FeedbackField, NumberInput, comma } from './CalcParts';
+import { PAX, TIERS, answerAsk, answerDriver, answerRates, answerSelling, answerSheet, borrowSheet, calcAsks, calcChecks, calcRows, isOnePersonOnly, leaveFeedback, man, marginOf, marginRule, multiplyOnePerson, priceSteps, releaseFixed, setProduct, setRules, type AskKind, type CalcRow, type FiveNumbers, type QuoteCalcData } from './quoteCalc';
 
 const KIND: Record<AskKind, string> = { oneperson: '숙박비', nocost: '원가 없음', sheet: '원가 시트', rate: '마진율', driver: '가이드와 기사', fixedcalc: '승인가', price: '판매가' };
 interface Choice { id: string; label: string; hint: string; apply?: () => QuoteCalcData }
@@ -22,11 +22,12 @@ export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; savin
     const [past, setPast] = useState<QuoteCalcData[]>([]);
     const [picked, setPicked] = useState('');
     const [source, setSource] = useState('');
+    const [text, setText] = useState('');
     const [rates, setRates] = useState<Record<string, number>>({});
     const asks = calcAsks(data, rows);
     const left = asks.filter((ask) => !skipped.includes(ask.key));
     const ask = left[0], key = ask?.key;
-    useEffect(() => { setPicked(''); setSource(''); setRates({}); }, [key]);
+    useEffect(() => { setPicked(''); setSource(''); setText(''); setRates({}); }, [key]);
     const back = past.length > 0 && <AdminButton variant="weak" disabled={saving} onClick={async () => { if (await onSave(past[past.length - 1])) setPast(past.slice(0, -1)); }}>방금 답 되돌리기</AdminButton>;
     if (!ask) {
         const later = asks.length;
@@ -76,13 +77,17 @@ export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; savin
         choices = [{ id: 'new', label: '새 금액으로 바꾸기', hint: '‘코스 관리에 반영’을 누를 때 바뀌어요.', apply: () => answerAsk(data, ask) }, { id: 'asis', label: '지금 금액 그대로 두기', hint: '계산과 달라도 이 상품은 바꾸지 않아요.', apply: () => setProduct(data, name, { keepNow: true }) }];
     }
     const apply = ask.kind === 'rate' ? () => answerRates(data, Object.fromEntries(ask.names.map((each) => [each, rates[each] ?? marginOf(data, data.products[each])]))) : choices.find((choice) => choice.id === picked)?.apply;
-    const submit = async () => { const before = data; if (apply && await onSave(apply())) setPast((list) => [...list, before]); };
+    const label = `${title} (${KIND[ask.kind]})`;
+    const keep = async (next: QuoteCalcData) => { const before = data; if (await onSave(next)) setPast((list) => [...list, before]); };
+    // 마진율은 고를 것이 없으니 의견을 적으면 의견만 남기는 버튼을 따로 둔다
+    const onlyText = !!text.trim() && (ask.kind === 'rate' || !apply);
     const done = past.length + asks.length - left.length;
     return (
         <AdminDialog open onClose={onClose} title={title} description={`${KIND[ask.kind]} · ${done + 1}번째 / ${done + left.length}개`}
             footer={<div className="adm-ui-dialog-foot">
                 <div className="adm-ui-dialog-foot-start"><AdminButton variant="weak" disabled={saving} onClick={() => setSkipped([...skipped, ask.key])}>나중에</AdminButton>{back}</div>
-                <div className="adm-ui-dialog-foot-end"><AdminButton variant="primary" disabled={!apply} loading={saving} onClick={submit}>{ask.kind === 'rate' ? '이 마진율로 정하기' : apply || !picked ? '이렇게 정하기' : '상품을 골라 주세요'}</AdminButton></div>
+                <div className="adm-ui-dialog-foot-end">{onlyText && <AdminButton variant={apply ? 'secondary' : 'primary'} loading={saving} onClick={() => { void keep(leaveFeedback(data, ask.key, label, text, true)); }}>의견만 남기고 다음</AdminButton>}
+                    {(apply || !onlyText) && <AdminButton variant="primary" disabled={!apply} loading={saving} onClick={() => { void keep(leaveFeedback(apply!(), ask.key, label, text, false)); }}>{ask.kind === 'rate' ? '이 마진율로 정하기' : apply || !picked ? '이렇게 정하기' : '상품을 골라 주세요'}</AdminButton>}</div>
             </div>}>
             <p className="qc-dlg-lead"><b>{question}</b></p>
             {body}
@@ -91,6 +96,7 @@ export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; savin
             </div>}
             {picked === 'borrow' && <AdminSelect className="qc-copy" aria-label="원가를 가져올 상품" value={source} placeholder="원가를 가져올 상품" onChange={setSource}
                 options={rows.filter((other) => other.product?.sheet && other.name !== name).map((other) => ({ value: other.name, label: other.name }))} />}
+            <FeedbackField value={text} onChange={setText} />
         </AdminDialog>
     );
 };
