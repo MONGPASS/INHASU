@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, lineAmount, todayInKorea, setFuel, nameWithDays } from '../src/components/admin/quoteCalc/quoteCalc.ts';
+import { lowestPrice, rowDiffers, shopOptions, withShop } from '../src/components/admin/quoteCalc/shopPrices.ts';
 import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/quoteCalcStore.ts';
 
 // 숫자는 모두 지어낸 값이다(실제 원가를 적지 말 것 — 공개 저장소).
@@ -212,4 +213,22 @@ test('마진율은 인원과 숙박 수로 정하고, 상한을 켠 인원은 �
     assert.ok(own.rate === 0.5 && !own.capped && own.margin > 100000, '상품에서 정한 마진율은 상한을 쓰지 않는다');
     assert.equal(validQuoteCalc(setRules(data, { margin: { cap: 1, rows: [{ from: 2, to: 2, rates: [0.1, 0.2], capped: true }] } })), false);
     assert.equal(validQuoteCalc(setRules(data, { margin: undefined })), false);
+});
+
+test('연결한 상품에는 예약금을 지키고 2~6인 금액만 넣으며, 코스가 같아도 상품이 다르면 바뀜으로 본다', () => {
+    const tierRow = (people, total, deposit = 30000) => ({ people, pricePerPerson: total, depositPerPerson: deposit, localPaymentPerPerson: total - deposit });
+    const { options, changes } = shopOptions([tierRow(2, 100000), tierRow(3, 90000), tierRow(8, 50000)], [200000, 90000, 70000, null, null], 10000);
+    assert.equal(changes, 2);
+    assert.deepEqual(options, [tierRow(2, 200000), tierRow(3, 90000), tierRow(4, 70000), tierRow(8, 50000)]);
+    assert.equal(lowestPrice(options, 0), 50000); assert.equal(lowestPrice([], 7), 7);
+    assert.deepEqual(shopOptions([], [80000, null, null, null, null], 10000).options, [tierRow(2, 80000, 10000)]);
+    const data = { ...make(), links: { p: '가까운', q: '가까운' } };
+    assert.ok(validQuoteCalc(data)); assert.equal(validQuoteCalc({ ...data, links: { p: 1 } }), false);
+    const next = newPrices(data, '가까운', 'economy'), done = applyPrices(course([]), next, newPrices(data, '가까운', 'full'));
+    const rows = calcRows(data, { 가까운: done }), product = (id, packageType, pricingOptions) => ({ id, name: id, packageType, price: 1, pricingOptions });
+    assert.equal(rows[0].state, 'same');
+    const [row] = withShop(data, rows, [product('p', 'value', []), product('q', null, []), product('r', 'full', [])]);
+    assert.equal(row.state, 'changed'); assert.ok(rowDiffers(row)); assert.deepEqual(row.shop.map((entry) => [entry.product.id, entry.tier, entry.price]), [['p', 'economy', Math.min(...next)]]);
+    const [same] = withShop(data, rows, [product('p', 'value', row.shop[0].options)]);
+    assert.equal(same.state, 'same'); assert.ok(!rowDiffers(same));
 });

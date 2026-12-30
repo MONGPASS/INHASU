@@ -113,6 +113,8 @@
 .qc-cap { margin-bottom: var(--adm-space-4); }
 .qc-pad .qc-margin + .qc-help { margin-top: calc(var(--adm-space-5) + var(--adm-space-3)); }
 .qc-steps .adm-ui-td small { display: block; color: var(--adm-text-3); font-size: var(--adm-fs-caption); }
+/* 기본값 — 두 칸으로 나란히 */
+.qc-base { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0 var(--adm-space-8); }
 /* 인건비 — 묶음 셋을 나란히 */
 .qc-staff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--adm-space-6); margin-bottom: var(--adm-space-5); }
 .qc-staff h4 { margin: 0; color: var(--adm-text-3); font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); }
@@ -191,6 +193,10 @@
 .qc-apply em { color: var(--adm-text-3); font-style: normal; font-variant-numeric: tabular-nums; }
 .qc-apply strong { color: var(--adm-ink); font-size: var(--adm-fs-body); }
 
+.qc-apply p.is-shop { grid-template-columns: 72px minmax(0, 1fr); }
+.qc-links .adm-ui-td small { display: block; margin-top: var(--adm-space-0-5); color: var(--adm-text-3); font-size: var(--adm-fs-caption); }
+.qc-links .adm-ui-td b { font-size: var(--adm-fs-body); }
+
 @media (max-width: 1180px) {
   .qc-two { grid-template-columns: minmax(0, 1fr); }
   .qc-order { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -198,7 +204,7 @@
 }
 @media (max-width: 760px) {
   .qc-rules, .qc-checks { grid-template-columns: minmax(0, 1fr); }
-  .qc-order, .qc-staff, .qc-bands { grid-template-columns: minmax(0, 1fr); }
+  .qc-order, .qc-staff, .qc-bands, .qc-base { grid-template-columns: minmax(0, 1fr); }
   .qc-search.adm-ui-search { width: 100%; max-width: none; }
   .qc-flow { flex-direction: column; align-items: stretch; }
   .qc-flow > i { display: none; }

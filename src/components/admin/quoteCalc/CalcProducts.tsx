@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AdminBadge, AdminButton, AdminCheckbox, AdminChipGroup, AdminEmpty, AdminSearch, AdminSegmented, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconChevronRight } from '../ui';
 import { PriceCell } from './CalcParts';
+import { rowDiffers } from './shopPrices';
 import { PAX, TIERS, diffs, priceSteps, type CalcRow, type QuoteCalcData, type RowState, type Tier } from './quoteCalc';
 
 const STATE: Record<RowState, { label: string; tone: 'info' | 'neutral' | 'warn' }> = {
@@ -9,7 +10,7 @@ const STATE: Record<RowState, { label: string; tone: 'info' | 'neutral' | 'warn'
 type Filter = 'all' | 'changed' | 'same' | 'check';
 const inFilter = (row: CalcRow, filter: Filter) => filter === 'all' || (filter === 'check' ? ['hold', 'nocost', 'missing'].includes(row.state) : row.state === filter || (filter === 'same' && row.state === 'kept'));
 /** 지금 보는 등급은 그대로인데 다른 등급만 바뀌는 상품은 그렇게 적는다 */
-const stateLabel = (row: CalcRow, tier: Tier) => (row.state === 'changed' && !diffs(row.now[tier], row.next[tier]).some(Boolean) ? `${tier === 'economy' ? '풀패키지' : '실속'}만 바뀜` : STATE[row.state].label);
+const stateLabel = (row: CalcRow, tier: Tier) => (row.state === 'changed' && !row.changes ? '상품만 바뀜' : row.state === 'changed' && !diffs(row.now[tier], row.next[tier]).some(Boolean) ? `${tier === 'economy' ? '풀패키지' : '실속'}만 바뀜` : STATE[row.state].label);
 /** 2~6인에 쓴 마진율. 인원마다 다르면 범위로 */
 const rateRange = (data: QuoteCalcData, row: CalcRow, tier: Tier) => {
     const rates = (priceSteps(data, row.name, tier) ?? []).map((step) => Math.round(step.rate * 1000) / 10);
@@ -17,13 +18,13 @@ const rateRange = (data: QuoteCalcData, row: CalcRow, tier: Tier) => {
     const low = Math.min(...rates), high = Math.max(...rates);
     return low === high ? `${high}%` : `${low}~${high}%`;
 };
-const canPick = (row: CalcRow) => row.changes > 0;
+const canPick = rowDiffers;
 
 /** 상품별 견적 — 규칙으로 계산한 1인 금액과 지금 금액의 차이를 한 표에 */
 export const CalcProducts: React.FC<{
     data: QuoteCalcData; rows: CalcRow[]; tier: Tier; onTier: (tier: Tier) => void;
-    picked: string[]; onPicked: (names: string[]) => void; onOpen: (name: string) => void; onApply: () => void; onRules: () => void;
-}> = ({ data, rows, tier, onTier, picked, onPicked, onOpen, onApply, onRules }) => {
+    picked: string[]; onPicked: (names: string[]) => void; onOpen: (name: string) => void; onApply: () => void; onRules: () => void; /** 상품 관리 상품 수와 그중 연결한 수 */ linked: [number, number]; onLinks: () => void;
+}> = ({ data, rows, tier, onTier, picked, onPicked, onOpen, onApply, onRules, linked, onLinks }) => {
     const [filter, setFilter] = useState<Filter>('all');
     const [query, setQuery] = useState('');
     const shown = useMemo(() => rows.filter((row) => inFilter(row, filter) && `${row.name} ${row.course.destination ?? ''}`.replace(/\s/g, '').includes(query.replace(/\s/g, ''))), [rows, filter, query]);
@@ -42,6 +43,8 @@ export const CalcProducts: React.FC<{
                 <span>가이드 겸 기사 <b>2~{rules.soloMax}인</b></span>
                 <span>고비·홉스골 <b>{rules.farDriver ? '기사 따로' : '다른 곳과 같게'}</b></span>
                 <AdminTextButton size="sm" onClick={onRules}>기준 바꾸기</AdminTextButton>
+                <span className="qc-linked">상품 관리 <b>{linked[0]}개 중 {linked[1]}개 연결</b></span>
+                <AdminTextButton size="sm" onClick={onLinks}>연결 바꾸기</AdminTextButton>
             </div>
             <section className="qc-card">
                 <div className="qc-tools">
@@ -64,7 +67,7 @@ export const CalcProducts: React.FC<{
                             {shown.map((row) => (
                                 <AdminTr key={row.name} selected={picked.includes(row.name)} className="is-clickable" onClick={(event) => { if (!(event.target as Element).closest('button, a, input, label')) onOpen(row.name); }}>
                                     <AdminTd className="qc-c-check"><AdminCheckbox aria-label={`${row.name} 고르기`} checked={picked.includes(row.name)} disabled={!canPick(row)} onChange={(on) => onPicked(on ? [...picked, row.name] : picked.filter((name) => name !== row.name))} /></AdminTd>
-                                    <AdminTd className="qc-c-name"><b>{row.name}</b><small>{[row.course.destination, row.course.nights].filter(Boolean).join(' · ')}</small></AdminTd>
+                                    <AdminTd className="qc-c-name"><b>{row.name}</b><small>{[row.course.destination, row.course.nights].filter(Boolean).join(' · ')}{row.shop?.length ? ` · 상품 관리 ${row.shop.length}개` : ''}</small></AdminTd>
                                     <AdminTd align="right" nowrap className="qc-c-margin">{rateRange(data, row, tier)}</AdminTd>
                                     {tier === 'economy' && row.product?.fullOnly
                                         ? <AdminTd colSpan={PAX.length} align="center" className="qc-c-only">풀패키지 전용 상품이라 실속은 계산하지 않아요</AdminTd>
@@ -80,7 +83,7 @@ export const CalcProducts: React.FC<{
             </section>
             {pickedRows.length > 0 && (
                 <div className="qc-bar" role="region" aria-label="고른 상품">
-                    <span><b>{pickedRows.length}개 상품</b> 바뀌는 금액 {pickedRows.reduce((sum, row) => sum + row.changes, 0)}칸</span>
+                    <span><b>{pickedRows.length}개 상품</b> 상품 관리 {pickedRows.reduce((sum, row) => sum + (row.shop?.filter((entry) => entry.changes > 0).length ?? 0), 0)}개도 함께 바뀌어요</span>
                     <AdminButton variant="weak" onClick={() => onPicked([])}>고르기 취소</AdminButton>
                     <AdminButton variant="primary" onClick={onApply}>바뀌는 금액 보기</AdminButton>
                 </div>

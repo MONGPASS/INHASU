@@ -30,21 +30,21 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                         .map(([title, text], i) => <li key={title}><i>{i + 1}</i><b>{title}</b><span>{text}</span></li>)}
                 </ol>
             </Section>
-            <Section title="기본값" description="바꾸면 모든 상품이 다시 계산돼요">
-                <dl className="qc-basic">
+            <Section title="기본값" description="바꾸면 모든 상품이 다시 계산돼요" wide>
+                <div className="qc-base"><dl className="qc-basic">
                     <div className="is-dated"><dt>환율<small>1원에 몇 투그릭</small></dt><dd><NumberInput label="환율" value={rules.rate} unit="₮" decimal min={0.1} max={99} onCommit={(rate) => set({ rate, rateDate: todayInKorea() })} /><EnteredOn label="환율" date={rules.rateDate} onChange={(rateDate) => set({ rateDate })} /></dd></div>
                     <div><dt>예약금<small>1인, 부가세 포함</small></dt><dd><NumberInput label="예약금" value={rules.deposit} unit="원" onCommit={(deposit) => set({ deposit })} /></dd></div>
+                </dl><dl className="qc-basic">
                     <div><dt>만원 단위</dt><dd><AdminSegmented label="만원 단위 정리" items={[{ value: 'near', label: '반올림' }, { value: 'up', label: '올림' }]} value={rules.round} onChange={(round) => set({ round })} /></dd></div>
                     <div><dt>가이드 겸 기사<small>한 명이 함께 맡는 인원. 4인은 중앙몽골 4박 5일까지만</small></dt><dd><AdminSegmented label="가이드 겸 기사 인원" items={[{ value: '3', label: '2~3인' }, { value: '4', label: '2~4인' }]} value={String(rules.soloMax)} onChange={(value) => set({ soloMax: Number(value) })} /></dd></div>
                     <div><dt>고비·홉스골은 기사 따로<small>2인부터 가이드와 기사가 따로 가요</small></dt><dd><AdminSwitch aria-label="고비·홉스골은 기사 따로" checked={rules.farDriver} onChange={(farDriver) => set({ farDriver })} /></dd></div>
-                </dl>
+                </dl></div>
             </Section>
             <Section title="인건비" description="투그릭(₮). 차량은 기사와 함께 빌려서 기사 인건비에 들어 있어요" wide>
-                <div className="qc-staff">{STAFF.slice(0, -1).map((group) => <div key={group.title}><h4>{group.title}</h4><dl className="qc-basic">{group.items.map(rate)}
-                    {rules.special.filter((row) => row[3] === '인건비').map(([k, v, note]) => (group.title === '기사' ? <div key={k}><dt>{k}<small>{note}</small></dt><dd className="qc-fact">{v}</dd></div> : null))}</dl></div>)}</div>
+                <div className="qc-staff">{STAFF.slice(0, -1).map((group) => <div key={group.title}><h4>{group.title}</h4><dl className="qc-basic">{group.items.map(rate)}</dl></div>)}</div>
                 <div className="qc-bands">{rules.bands.map((b) => <article key={b.people}><h4>{b.people}</h4><p><b>{b.vehicle}</b>{b.staff}</p></article>)}</div>
             </Section>
-            <Section title="기타 비용" description="유류비는 ‘유류비’ 탭에서 고쳐요"><dl className="qc-basic">{STAFF[STAFF.length - 1].items.map(rate)}</dl><dl className="qc-facts">{rules.special.filter((row) => row[3] !== '인건비').map(([k, v, note]) => <div key={k}><dt>{k}<small>{note}</small></dt><dd>{v}</dd></div>)}</dl></Section>
+            <Section title="기타 비용" description="유류비는 ‘유류비’ 탭에서 고쳐요"><dl className="qc-basic">{STAFF[STAFF.length - 1].items.map(rate)}</dl><dl className="qc-facts">{rules.special.map(([k, v, note]) => <div key={k}><dt>{k}<small>{note}</small></dt><dd>{v}</dd></div>)}</dl></Section>
             <Section title="인원과 방 세는 법"><dl className="qc-facts">{rules.rooms.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>최소 금액</dt><dd>{rules.floor}</dd></div></dl></Section>
             <Section title="마진율" description="인원과 숙박 수로 정해요. 바꾸면 모든 상품이 다시 계산돼요" wide>
                 <dl className="qc-basic qc-cap"><div><dt>한 팀 마진 상한<small>상한을 켠 인원은 마진이 이 금액에서 멈춰요. 약 {man(Math.round(margin.cap / rules.rate / 10000) * 10000)}만원</small></dt><dd><NumberInput label="한 팀 마진 상한" value={margin.cap} unit="₮" onCommit={(cap) => set({ margin: { ...margin, cap } })} /></dd></div></dl>

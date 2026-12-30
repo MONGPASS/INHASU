@@ -15,7 +15,7 @@ const Compare: React.FC<{ lines: Array<{ label: string; from: FiveNumbers; to: F
     </AdminTable>
 );
 
-/** 확인할 것을 하나씩 띄워 답을 고르게 한다. 고를 때마다 저장하고, 판매가는 ‘코스 관리에 반영’을 눌러야 바뀐다. */
+/** 확인할 것을 하나씩 띄워 답을 고르게 한다. 고를 때마다 저장하고, 판매가는 ‘견적 반영하기’를 눌러야 바뀐다. */
 export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; saving: boolean; onSave: (data: QuoteCalcData) => Promise<boolean>; onClose: () => void }> = ({ data, rows, saving, onSave, onClose }) => {
     const [skipped, setSkipped] = useState<string[]>([]);
     /** 답하기 전 자료 — ‘이전’으로 돌아갈 때 쓴다 */
@@ -32,7 +32,7 @@ export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; savin
         const later = asks.length;
         return <AdminDialog open onClose={onClose} title="하나씩 확인하기" size="sm" footer={<div className="adm-ui-dialog-foot"><div className="adm-ui-dialog-foot-start">{back}</div><div className="adm-ui-dialog-foot-end">
             {later > 0 && <AdminButton variant="secondary" onClick={() => setSkipped([])}>넘긴 {later}개 다시 보기</AdminButton>}<AdminButton variant="primary" onClick={onClose}>마치기</AdminButton></div></div>}>
-            <AdminEmpty title={later ? `나중에 보려고 넘긴 것이 ${later}개 있어요` : '모두 확인했어요'} description="답은 저장돼 있어요. 판매가는 코스 관리에 반영할 때 바뀌어요." />
+            <AdminEmpty title={later ? `나중에 보려고 넘긴 것이 ${later}개 있어요` : '모두 확인했어요'} description="답은 저장돼 있어요. 판매가는 견적을 반영할 때 바뀌어요." />
         </AdminDialog>;
     }
     const name = ask.names[0], row = rows.find((entry) => entry.name === name)!, product = row.product;
@@ -65,7 +65,7 @@ export const CheckDialog: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; savin
         const lower = PAX.filter((_, i) => row.next.economy[i] && row.next.full[i] && row.next.full[i]! < row.next.economy[i]!);
         body = <><ul className="qc-ask-why">{why.filter((check) => ['typo', 'cheaper'].includes(check.id)).map((check) => <li key={check.id}>{check.title}</li>)}{lower.length > 0 && <li>새 금액도 {lower.join(', ')}인은 풀패키지가 실속보다 싸요</li>}</ul>
             <Compare names={['지금', '새 금액']} lines={TIERS.filter(({ id }) => row.next[id].some(Boolean)).map(({ id, label }) => ({ label, from: row.now[id], to: row.next[id] }))} /></>;
-        choices = [{ id: 'new', label: '새 금액으로 바꾸기', hint: '‘코스 관리에 반영’을 누를 때 바뀌어요.', apply: () => answerAsk(data, ask) }, { id: 'asis', label: '지금 금액 그대로 두기', hint: '계산과 달라도 이 상품은 바꾸지 않아요.', apply: () => setProduct(data, name, { keepNow: true }) }];
+        choices = [{ id: 'new', label: '새 금액으로 바꾸기', hint: '‘견적 반영하기’를 누를 때 바뀌어요.', apply: () => answerAsk(data, ask) }, { id: 'asis', label: '지금 금액 그대로 두기', hint: '계산과 달라도 이 상품은 바꾸지 않아요.', apply: () => setProduct(data, name, { keepNow: true }) }];
     }
     const apply = choices.find((choice) => choice.id === picked)?.apply;
     const label = `${title} (${KIND[ask.kind]})`;

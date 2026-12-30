@@ -18,7 +18,7 @@ export const UnitMixDialog: React.FC<{ data: QuoteCalcData; tier: Tier; saving: 
     if (!mix) {
         return <AdminDialog open onClose={onClose} title={`${label} 단가 바로잡기`} size="sm" footer={<div className="adm-ui-dialog-foot"><div className="adm-ui-dialog-foot-end">
             {skipped.length > 0 && <AdminButton variant="secondary" onClick={() => setSkipped([])}>넘긴 {skipped.length}개 다시 보기</AdminButton>}<AdminButton variant="primary" onClick={onClose}>마치기</AdminButton></div></div>}>
-            <AdminEmpty title={skipped.length ? `나중에 보려고 넘긴 항목이 ${skipped.length}개 있어요` : '모두 확인했어요'} description="고른 단가는 저장돼 있어요. 판매가는 코스 관리에 반영할 때 바뀌어요." />
+            <AdminEmpty title={skipped.length ? `나중에 보려고 넘긴 항목이 ${skipped.length}개 있어요` : '모두 확인했어요'} description="고른 단가는 저장돼 있어요. 판매가는 견적을 반영할 때 바뀌어요." />
         </AdminDialog>;
     }
     const most = Math.max(...mix.prices.map((price) => price.products.length));

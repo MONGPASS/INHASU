@@ -9,6 +9,9 @@ import { useQuoteLibrary } from '../components/admin/useQuoteLibrary';
 import { readCourses, type CourseLibrary } from '../components/admin/courseLibrary';
 import { TIERS, PAX, applyPrices, calcChecks, calcRows, diffs, man, setProduct, setSheet, validQuoteCalc, type QuoteCalcData, type Tier } from '../components/admin/quoteCalc/quoteCalc';
 import { readQuoteCalc, saveQuoteCalc } from '../components/admin/quoteCalc/quoteCalcStore';
+import { readShop, readShopProduct, saveShopPrice } from '../components/admin/quoteCalc/shopStore';
+import { lowestPrice, shopOptions, withShop, type ShopChange, type ShopProduct } from '../components/admin/quoteCalc/shopPrices';
+import { ShopLinkDialog } from '../components/admin/quoteCalc/ShopLinkDialog';
 import { CalcProducts } from '../components/admin/quoteCalc/CalcProducts';
 import { CalcDetail } from '../components/admin/quoteCalc/CalcDetail';
 import { CalcRules } from '../components/admin/quoteCalc/CalcRules';
@@ -20,8 +23,8 @@ import './AdminQuoteCalc.css';
 type View = 'products' | 'rules' | 'units' | 'fuel' | 'checks';
 
 /**
- * 견적산출(/admin/quote-desk/calc) — 코스 관리의 모든 상품 견적을 한 규칙(환율·마진율·인건비·지역 단가)으로 계산해 지금 금액과 비교하고, 고른 상품만 코스 관리에 반영한다.
- * 원가 자료는 관리자 세션으로만 읽는다(/api/admin/quote-calc). ‘저장’은 규칙·원가만, 판매가는 ‘코스 관리에 반영’을 눌러야 바뀐다. 이미 보낸 견적서는 바뀌지 않는다.
+ * 견적산출(/admin/quote-desk/calc) — 코스 관리의 모든 상품 견적을 한 규칙(환율·마진율·인건비·지역 단가)으로 계산해 지금 금액과 비교하고, 고른 상품만 코스 관리와 연결한 상품 관리 상품에 함께 반영한다.
+ * 원가 자료는 관리자 세션으로만 읽는다(/api/admin/quote-calc). ‘저장’은 규칙·원가만, 판매가는 ‘견적 반영하기’를 눌러야 바뀐다. 이미 보낸 견적서는 바뀌지 않는다.
  */
 export const AdminQuoteCalc: React.FC = () => {
     const { phase, loadError, map: courses, saving: applying, load, persist } = useQuoteLibrary<CourseLibrary>({ mapKey: 'courses', readMap: readCourses, fallback: loadFallbackCourses });
@@ -36,11 +39,14 @@ export const AdminQuoteCalc: React.FC = () => {
     const [opened, setOpened] = useState<string | null>(null);
     const [picked, setPicked] = useState<string[]>([]);
     const [applyNames, setApplyNames] = useState<string[] | null>(null);
+    const [shop, setShop] = useState<ShopProduct[]>([]);
+    const [linking, setLinking] = useState(false);
+    const [pricing, setPricing] = useState(false);
     const dirty = data !== saved.data;
 
     const read = useCallback(async () => {
         setState('loading');
-        try { const record = await readQuoteCalc(); setSaved(record); setData(record.data); setState('ready'); }
+        try { const [record, products] = await Promise.all([readQuoteCalc(), readShop()]); setShop(products); setSaved(record); setData(record.data); setState('ready'); }
         catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); setState('error'); }
     }, []);
     useEffect(() => { void read(); }, [read]);
@@ -54,7 +60,7 @@ export const AdminQuoteCalc: React.FC = () => {
         return () => window.removeEventListener('beforeunload', stop);
     }, [dirty]);
 
-    const rows = useMemo(() => (data ? calcRows(data, courses) : []), [data, courses]);
+    const rows = useMemo(() => (data ? withShop(data, calcRows(data, courses), shop) : []), [data, courses, shop]);
     const checks = useMemo(() => (data ? calcChecks(data, rows) : []), [data, rows]);
     const row = opened ? rows.find((entry) => entry.name === opened) : undefined;
 
@@ -78,12 +84,27 @@ export const AdminQuoteCalc: React.FC = () => {
     const open = (name: string) => { setOpened(name); setView('products'); window.scrollTo({ top: 0 }); };
     const applyRows = (applyNames ?? []).map((name) => rows.find((entry) => entry.name === name)!).filter(Boolean);
     const apply = async () => {
-        const next = { ...courses };
+        if (!data || pricing) return;
+        const next = { ...courses }, names = applyRows.map((entry) => entry.name);
+        const targets = applyRows.flatMap((entry) => (entry.shop ?? []).filter((change) => change.changes > 0).map((change): [ShopChange, typeof entry] => [change, entry]));
         applyRows.forEach((entry) => { next[entry.name] = applyPrices(entry.course, entry.next.economy, entry.next.full); });
-        if (!await persist({ map: next })) return;
-        setPicked((names) => names.filter((name) => !applyNames?.includes(name)));
-        setApplyNames(null);
-        adminNotify(`상품 ${applyRows.length}개의 금액을 코스 관리에 반영했어요.`);
+        setPricing(true);
+        try {
+            if (applyRows.some((entry) => entry.changes > 0) && !await persist({ map: next })) return;
+            // 상품은 하나씩, 저장 직전에 다시 읽은 가격에 넣는다. 실패한 상품은 ‘바뀜’으로 남아 다시 반영할 수 있다
+            const failed: string[] = [];
+            for (const [{ product, tier: level }, entry] of targets) {
+                try {
+                    const fresh = await readShopProduct(product.id), { options } = shopOptions(fresh.pricingOptions ?? [], entry.next[level], data.rules.deposit);
+                    await saveShopPrice(product.id, { pricingOptions: options, price: lowestPrice(options, fresh.price) });
+                } catch { failed.push(product.name.trim()); }
+            }
+            if (targets.length) setShop(await readShop().catch(() => shop));
+            setPicked((list) => list.filter((name) => !names.includes(name)));
+            setApplyNames(null);
+            if (failed.length) adminNotify(`코스 관리는 바꿨지만 상품 관리 ${failed.length}개는 바꾸지 못했어요: ${failed.join(', ')}. 다시 골라 반영해 주세요.`, 'error');
+            else adminNotify(`코스 ${applyRows.length}개와 상품 관리 ${targets.length}개의 금액을 바꿨어요.`);
+        } finally { setPricing(false); }
     };
 
     const ready = phase === 'ready' && state === 'ready';
@@ -107,10 +128,11 @@ export const AdminQuoteCalc: React.FC = () => {
                                     : view === 'checks' ? <CalcChecks data={data} rows={rows} checks={checks} saving={saving} onSave={saveData} onOpen={open} />
                                         : row ? <CalcDetail data={data} row={row} rows={rows} tier={tier} onTier={setTier} pax={pax} onPax={setPax} onBack={() => setOpened(null)} onApply={() => setApplyNames([row.name])}
                                             onSheet={(key, sheet) => setData((current) => setSheet(current!, key, sheet))} onProduct={(patch) => setData((current) => setProduct(current!, row.name, patch))} />
-                                            : <CalcProducts data={data} rows={rows} tier={tier} onTier={setTier} picked={picked} onPicked={setPicked} onOpen={open} onApply={() => setApplyNames(picked)} onRules={() => setView('rules')} />}
+                                            : <CalcProducts data={data} rows={rows} tier={tier} onTier={setTier} picked={picked} onPicked={setPicked} onOpen={open} onApply={() => setApplyNames(picked)} onRules={() => setView('rules')}
+                                                linked={[shop.length, shop.filter((product) => rows.some((entry) => entry.name === data.links?.[product.id])).length]} onLinks={() => setLinking(true)} />}
             </div>
-            <AdminDialog open={!!applyNames} onClose={() => setApplyNames(null)} size="lg" title="코스 관리 금액 바꾸기" description="1인 금액, 만원이에요. 앞으로 만드는 견적서부터 새 금액이 들어가고, 이미 보낸 견적서와 홈페이지 상품 금액은 그대로예요."
-                submitLabel={`상품 ${applyRows.length}개 반영하기`} submitting={applying} onSubmit={apply}>
+            <AdminDialog open={!!applyNames} onClose={() => setApplyNames(null)} size="lg" title="견적 반영하기" description="1인 금액, 만원이에요. 코스 관리와 연결한 상품 관리 금액이 함께 바뀌고, 홈페이지에도 바로 보여요. 이미 보낸 견적서는 그대로예요."
+                submitLabel={`${applyRows.length}개 견적 반영하기`} submitting={applying || pricing} onSubmit={apply}>
                 {applyRows.some((entry) => entry.product?.hold) && <AdminMessage tone="cautionary" title="원가를 확인해야 하는 상품이 들어 있어요">{applyRows.filter((entry) => entry.product?.hold).map((entry) => entry.name).join(', ')}</AdminMessage>}
                 <div className="qc-apply">
                     {applyRows.map((entry) => <div key={entry.name}><b>{entry.name}</b>
@@ -118,9 +140,12 @@ export const AdminQuoteCalc: React.FC = () => {
                             const changes = diffs(entry.now[id], entry.next[id]);
                             if (!changes.some(Boolean)) return null;
                             return <p key={id}><span>{label}</span>{PAX.map((n, i) => (changes[i] ? <em key={n}>{n}인 <s>{entry.now[id][i] ? man(entry.now[id][i]!) : '없음'}</s> <strong>{man(entry.next[id][i]!)}</strong></em> : null))}</p>;
-                        })}</div>)}
+                        })}
+                        {(entry.shop ?? []).filter((change) => change.changes > 0).map(({ product, tier: level, price }) => <p key={product.id} className="is-shop"><span>상품 관리</span><em>{product.name.trim()} · {level === 'full' ? '풀패키지' : '실속'}, 최저 {product.price === price ? <strong>{man(price)}</strong> : <><s>{man(product.price)}</s> <strong>{man(price)}</strong></>}</em></p>)}
+                        {!entry.shop?.length && <p className="is-shop"><span>상품 관리</span><em>연결한 상품이 없어 코스만 바뀌어요</em></p>}</div>)}
                 </div>
             </AdminDialog>
+            {linking && data && <ShopLinkDialog data={data} rows={rows} products={shop} saving={saving} onSave={saveData} onClose={() => setLinking(false)} />}
         </AdminLayout>
     );
 };

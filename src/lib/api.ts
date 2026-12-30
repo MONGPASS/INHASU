@@ -157,6 +157,8 @@ export const api = {
         summary: async () => request(`${API_BASE}/products?summary=1`),
         /** 카드·검색·관련 상품용 목록: summary + 소개 글·예약 수·지도 경유지. 일정·상세 내용(전체 약 1.3MB)은 없다. */
         tours: async () => request(`${API_BASE}/products?summary=tour`),
+        /** 관리자 견적산출용: 이름·기간·여행 타입·인원별 가격만 */
+        prices: async () => request(`${API_BASE}/products?summary=price`, { cache: 'no-store' }),
         get: async (id: string) => request(`${API_BASE}/products/${id}`),
         create: async (data: any) => request(`${API_BASE}/products`, {
             method: 'POST',

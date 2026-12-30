@@ -1,5 +1,6 @@
 import React from 'react';
 import { AdminBadge, AdminButton, AdminEmpty, AdminField, AdminMessage, AdminSegmented, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconChevronLeft } from '../ui';
+import { rowDiffers } from './shopPrices';
 import { NumberInput, comma, tugrik } from './CalcParts';
 import { MARGIN_LENGTHS, PAX, TIERS, carFor, fuelCost, isExtra, isFuel, isOnePersonOnly, lineAmount, roomsOf, man, multiplyByPax, opsFor, opsTotal, priceSteps, setLineUnit, setOpsUnit, type CalcRow, type CostSheet, type PriceStep, type QuoteCalcData, type Tier } from './quoteCalc';
 
@@ -34,11 +35,11 @@ export const CalcDetail: React.FC<{
         <header className="qc-dhead">
             <AdminTextButton tone="assistive" size="sm" leading={<IconChevronLeft />} onClick={onBack}>상품별 견적</AdminTextButton>
             <div className="qc-dhead-row">
-                <div><h2>{row.name}</h2><p>{[row.course.destination, row.course.nights].filter(Boolean).join(' · ')}</p></div>
+                <div><h2>{row.name}</h2><p>{[row.course.destination, row.course.nights, row.shop?.length ? `상품 관리 ${row.shop.length}개 연결` : '상품 관리 연결 없음'].filter(Boolean).join(' · ')}</p></div>
                 <div className="qc-dhead-tools">
                     <AdminSegmented label="등급" size="md" items={TIERS.map((t) => ({ value: t.id, label: t.label }))} value={tier} onChange={onTier} />
                     <AdminSegmented label="인원" size="md" items={PAX.map((n) => ({ value: String(n), label: `${n}인` }))} value={String(pax)} onChange={(value) => onPax(Number(value))} />
-                    <AdminButton variant="primary" disabled={!row.changes} onClick={onApply}>코스 관리에 반영</AdminButton>
+                    <AdminButton variant="primary" disabled={!rowDiffers(row)} onClick={onApply}>견적 반영하기</AdminButton>
                 </div>
             </div>
         </header>

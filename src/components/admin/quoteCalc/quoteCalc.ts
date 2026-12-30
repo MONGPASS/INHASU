@@ -3,6 +3,7 @@
  * 원가·마진율·단가는 관리자만 읽는 자료(kv의 quote_calc, functions/api/admin-quote-calc.ts)에만 둔다.
  * 이 저장소는 공개라 실제 숫자를 코드·테스트·문서에 적지 말 것.
  */
+import type { ShopChange } from './shopPrices';
 import type { CourseLibrary, CourseRecord } from '../courseLibrary';
 
 export const PAX = [2, 3, 4, 5, 6] as const;
@@ -69,7 +70,7 @@ export interface CalcRules {
 export interface FuelCar { id: string; label: string; from?: number; to?: number; liters: number; /** 쓰는 기름(FuelPlan.oils의 id) */ oil: string; /** 연비표에 적힌 범위 등 짧은 설명 */ note?: string }
 /** 유류비 = 상품의 이동거리(여유·현지 이동이 이미 든 값) × 100km당 기름 ÷ 100 × 기름값 */
 export interface FuelPlan { /** 기름 종류와 1L 값(₮) */ oils: Array<{ id: string; label: string; price: number; /** 값을 입력한 날짜 */ date?: string }>; cars: FuelCar[] }
-export interface QuoteCalcData { version: 1; rules: CalcRules; fuel?: FuelPlan; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string>; /** 팝업에서 남긴 의견. waiting이면 답을 고르지 않고 의견만 남긴 것이라 다시 묻지 않는다 */ feedback?: Record<string, Feedback> }
+export interface QuoteCalcData { version: 1; rules: CalcRules; fuel?: FuelPlan; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 상품 관리의 상품 id → 견적을 가져올 코스 이름 */ links?: Record<string, string>; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string>; /** 팝업에서 남긴 의견. waiting이면 답을 고르지 않고 의견만 남긴 것이라 다시 묻지 않는다 */ feedback?: Record<string, Feedback> }
 export interface Feedback { title: string; text: string; waiting: boolean }
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -92,6 +93,7 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
         if (!isObject(f) || !Array.isArray(f.oils) || !f.oils.every((oil: any) => typeof oil?.id === 'string' && isMoney(oil.price) && (oil.date === undefined || isDate(oil.date))) || !Array.isArray(f.cars) || !f.cars.every((c: any) => typeof c?.id === 'string' && isMoney(c.liters))) return false;
     }
     if (value.kept !== undefined && !(Array.isArray(value.kept) && value.kept.every((k) => typeof k === 'string'))) return false;
+    if (value.links !== undefined && !(isObject(value.links) && Object.values(value.links).every((k) => typeof k === 'string'))) return false;
     if (value.decided !== undefined && !(isObject(value.decided) && Object.values(value.decided).every((k) => typeof k === 'string'))) return false;
     if (value.feedback !== undefined && !(isObject(value.feedback) && Object.values(value.feedback).every((f) => typeof f?.title === 'string' && typeof f.text === 'string' && typeof f.waiting === 'boolean'))) return false;
     return Object.values(value.sheets).every((s: any) => Array.isArray(s?.lines) && s.lines.every((l: any) => isCell(l.economy) && isCell(l.full))
@@ -127,10 +129,10 @@ export const isSolo = (rules: CalcRules, product: CalcProduct, pax: number, days
     && (pax < 4 || (days <= 5 && !product.trek)));
 
 /* ── 인건비 ── */
-export type StaffId = 'gDrive' | 'gPro' | 'gAssist' | 'gMountain' | 'dSmall' | 'dMid' | 'dLarge' | 'sStay' | 'sWater';
+export type StaffId = 'gDrive' | 'gPro' | 'gAssist' | 'gMountain' | 'dSmall' | 'dMid' | 'dLarge' | 'dLuggage' | 'dCruiser' | 'sStay' | 'sWater';
 export const STAFF: Array<{ title: string; items: Array<{ id: StaffId; label: string; per: string }> }> = [
     { title: '가이드', items: [{ id: 'gDrive', label: '가이딩드라이브', per: '1일, 가이드가 운전까지' }, { id: 'gPro', label: '전문가이드', per: '1일' }, { id: 'gAssist', label: '보조가이드', per: '1일, 트레킹은 박 + 1일' }, { id: 'gMountain', label: '산악가이드', per: '1일, 트레킹 상품' }] },
-    { title: '기사', items: [{ id: 'dSmall', label: '소형기사', per: '1일, 2~3인' }, { id: 'dMid', label: '중형기사', per: '1일, 4~10인' }, { id: 'dLarge', label: '대형기사', per: '1일, 10~45인' }] },
+    { title: '기사', items: [{ id: 'dSmall', label: '소형기사', per: '1일, 2~3인' }, { id: 'dMid', label: '중형기사', per: '1일, 4~10인' }, { id: 'dLarge', label: '대형기사', per: '1일, 10~45인' }, { id: 'dLuggage', label: '짐용 스타렉스 기사', per: '1일, 단체 20인 기준' }, { id: 'dCruiser', label: '랜드크루저 기사', per: '1일, 고급 단독' }] },
     { title: '기타 비용', items: [{ id: 'sStay', label: '직원숙박료', per: '1명 1박' }, { id: 'sWater', label: '팀생수', per: '1병. (투어 인원 + 직원) × 투어 일수' }] },
 ];
 function staffOf(product: CalcProduct, item: OpsItem, pax: number): StaffId | null {
@@ -259,7 +261,7 @@ export function applyPrices(course: CourseRecord, economy: FiveNumbers, full: Fi
 }
 
 export type RowState = 'same' | 'changed' | 'hold' | 'kept' | 'nocost' | 'missing';
-export interface CalcRow { name: string; course: CourseRecord; product?: CalcProduct; now: Record<Tier, FiveNumbers>; next: Record<Tier, FiveNumbers>; changes: number; state: RowState }
+export interface CalcRow { name: string; course: CourseRecord; product?: CalcProduct; now: Record<Tier, FiveNumbers>; next: Record<Tier, FiveNumbers>; changes: number; state: RowState; /** 연결한 상품 관리의 상품(shopPrices.ts) */ shop?: ShopChange[] }
 export function calcRows(data: QuoteCalcData, courses: CourseLibrary): CalcRow[] {
     return Object.entries(courses).map(([name, course]) => {
         const product = data.products[name];
@@ -359,7 +361,7 @@ const tierName = (id: Tier) => TIERS.find((t) => t.id === id)!.label;
 
 const CHECK_GUIDE: Record<string, Pick<CalcCheck, 'description' | 'ask' | 'guide'>> = {
     typo: { description: '코스 관리의 지금 금액과 새 금액이 30% 넘게 달라요.', ask: '지금 금액이 잘못 적힌 것인지, 일부러 정한 금액인지 봐 주세요.',
-        guide: [['잘못 적혔다면', '상품을 열어 ‘코스 관리에 반영’을 누르면 새 금액으로 바뀌어요.'], ['일부러 정했다면', '반영하지 않으면 지금 금액이 그대로 있어요.']] },
+        guide: [['잘못 적혔다면', '상품을 열어 ‘견적 반영하기’를 누르면 새 금액으로 바뀌어요.'], ['일부러 정했다면', '반영하지 않으면 지금 금액이 그대로 있어요.']] },
     cheaper: { description: '코스 관리에 저장된 지금 금액이에요. 보통은 풀패키지가 더 비싸야 해요.', ask: '두 금액 중 어느 쪽이 잘못됐는지 봐 주세요.',
         guide: [['새 금액이 맞다면', '상품을 열어 실속과 풀패키지의 새 금액을 견줘 본 뒤 반영해요.'], ['지금 금액이 맞다면', '반영하지 않으면 그대로 있어요.']] },
     inversion: { description: '가이드와 기사가 따로 가기 시작하는 인원에서 운영비가 늘어 생겨요.', ask: '한 명 더 왔는데 1인 금액이 비싸져도 괜찮은지 봐 주세요.',
