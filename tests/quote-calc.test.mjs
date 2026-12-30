@@ -243,6 +243,11 @@ test('타사 가격에 맞춘 조정은 정한 끝 안에서만 움직이고, 2�
     const step = priceSteps(data, name, 'economy')[0];
     assert.equal(step.margin, (step.travel + step.ops) * 0.2);
     assert.equal(step.total, step.travel + step.ops + step.margin + 100000);
+    // 타사 금액까지 올린 인원만 한 팀 마진 상한에서 풀린다(2인은 올리지 않으므로 그대로)
+    const limited = { ...data, rules: { ...data.rules, margin: { cap: 1000, rows: [{ from: 2, to: 6, rates: [0.2, 0.2, 0.2], capped: true }] } } };
+    const caps = (shift) => PAX.map((pax) => marginOf(limited, { ...data.products[name], shift }, pax, 5).cap);
+    assert.deepEqual(caps(0.05), [1000, null, null, null, null]);
+    assert.deepEqual(caps(-0.05), [1000, 1000, 1000, 1000, 1000]);
     assert.ok(!validQuoteCalc({ ...data, rules: { ...data.rules, fit: { ...fit, floor: 0.5 } } }));
 });
 test('인원이 늘 때 오르는 1인 금액은 이웃과 나눠 받는 돈의 합을 지킨다', () => {

@@ -140,7 +140,8 @@ export function marginOf(data: QuoteCalcData, product: CalcProduct, pax: number,
     if (!product.shift || !fit) return { rate: table, cap: limit };
     // 2인은 표의 마진율이 상한이라 올리지 않는다(2026-12-30 오너 규칙)
     const rate = product.shift > 0 ? (pax === 2 ? table : Math.max(table, Math.min(fit.ceil, table + product.shift))) : Math.min(table, Math.max(fit.floor, table + product.shift));
-    return { rate: Math.round(rate * 1000) / 1000, cap: limit };
+    // 타사 금액까지 올린 인원은 한 팀 마진 상한에서 멈추지 않는다(2026-12-31 오너 요청)
+    return { rate: Math.round(rate * 1000) / 1000, cap: rate > table ? null : limit };
 }
 /** 가이드가 기사를 겸하는가 */
 export const isSolo = (rules: CalcRules, product: CalcProduct, pax: number, days: number) => (product.soloMax !== undefined ? pax <= product.soloMax : pax <= rules.soloMax && !(rules.farDriver && product.far)
