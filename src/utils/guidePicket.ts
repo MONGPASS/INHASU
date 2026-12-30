@@ -10,13 +10,13 @@ export interface GuidePicketInput {
 }
 export interface GuidePicketApi {
     toDataUrl(input: GuidePicketInput): Promise<string>;
-    download(input: GuidePicketInput): Promise<void>;
+    download(input: GuidePicketInput, type?: 'png' | 'pdf'): Promise<void>;
     print(input: GuidePicketInput): Promise<void>;
-    fileName(input: GuidePicketInput): string;
+    fileName(input: GuidePicketInput, ext?: 'png' | 'pdf'): string;
 }
 
 /**
- * 피켓 그리기는 public/guide-picket.js 한 곳에 있다(견적 가이드 시트의 정적 페이지도 같은 파일을 쓴다).
+ * 피켓 그리기는 public/guide-picket.js 한 곳에 있다.
  * React 화면은 처음 필요할 때 한 번만 불러온다.
  */
 let loading: Promise<GuidePicketApi> | null = null;
@@ -53,4 +53,6 @@ export function useGuidePicketImage(input: GuidePicketInput | null) {
 }
 
 export const saveGuidePicket = (input: GuidePicketInput) => loadGuidePicket().then(api => api.download(input));
+/** A4 가로 한 장짜리 PDF로 저장 */
+export const saveGuidePicketPdf = (input: GuidePicketInput) => loadGuidePicket().then(api => api.download(input, 'pdf'));
 export const printGuidePicket = (input: GuidePicketInput) => loadGuidePicket().then(api => api.print(input));
