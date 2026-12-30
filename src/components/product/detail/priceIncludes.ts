@@ -24,6 +24,9 @@ const GROUPS: [string, RegExp][] = [
 
 const words = (list?: string[]) => (list ?? []).map((v) => v?.trim()).filter(Boolean);
 
+/** 「휴대폰 유심비」처럼 짧은 항목은 줄 끝에서 둘로 나뉘지 않게 한다 */
+const keep = (item: string) => (item.length <= 12 ? item.replace(/ /g, '\u00a0') : item);
+
 export function priceIncludes(product: Pick<TourProduct, 'included' | 'excluded' | 'itineraryBlocks' | 'packageType' | 'pricingOptions'>): PriceIncludes {
     const included = words(product.included);
     const excluded = words(product.excluded);
@@ -40,7 +43,7 @@ export function priceIncludes(product: Pick<TourProduct, 'included' | 'excluded'
     const rows: PriceIncludeRow[] = [];
     if (all.length) rows.push({ title: '여행에 필요한 것을 모두 담았어요', text: `${all.join(', ')}까지 들어 있어요.` });
     if (stay) rows.push({ title: '숙소 등급을 미리 알려 드려요', text: stay });
-    if (excluded.length) rows.push({ title: '따로 드는 돈도 미리 알려 드려요', text: `${excluded.map((v) => v.replace(/\s*비용$/, '')).join(', ')}만 따로예요.` });
+    if (excluded.length) rows.push({ title: '따로 드는 돈도 미리 알려 드려요', text: `${excluded.map((v) => keep(v.replace(/\s*비용$/, ''))).join(', ')}만 따로예요.` });
     rows.push({ title: '현지 여행사가 직접 운영해요', text: '예약부터 현지 일정까지 저희가 맡아요.' });
     if (people.length > 1) rows.push({ title: '인원별 금액을 모두 보여 드려요', text: `${people[0]}명부터 ${people[people.length - 1]}명까지 1인 금액을 미리 비교할 수 있어요.` });
     return { summary: main.length ? `${main.join(', ')} 포함` : '', rows };
