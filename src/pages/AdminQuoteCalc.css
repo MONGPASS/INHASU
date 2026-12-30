@@ -81,6 +81,7 @@
 .qc-line .qc-nounit { text-align: right; }
 .qc-line .adm-ui-input, .qc-op .adm-ui-input { height: var(--adm-control-h-sm); }
 .qc-ops { display: flex; flex-direction: column; gap: var(--adm-space-3); }
+.qc-ops h4 { display: flex; justify-content: space-between; margin: var(--adm-space-2) 0 0; color: var(--adm-text-3); font-size: var(--adm-fs-small); font-weight: var(--adm-fw-bold); font-variant-numeric: tabular-nums; }
 .qc-op { display: grid; grid-template-columns: minmax(0, 1fr) 124px; align-items: center; gap: var(--adm-space-3); font-size: var(--adm-fs-body); }
 .qc-op em { display: block; color: var(--adm-text-3); font-size: var(--adm-fs-caption); font-variant-numeric: tabular-nums; }
 .qc-total { display: flex; justify-content: space-between; margin: var(--adm-space-4) 0 0; padding-top: var(--adm-space-3); border-top: var(--adm-border-width) solid var(--adm-line); font-size: var(--adm-fs-body); }
@@ -128,7 +129,7 @@
 .qc-pad .qc-plain { margin: 0 calc(var(--adm-space-5) * -1) calc(var(--adm-space-5) * -1); }
 
 .qc-fact { font-size: var(--adm-fs-body); font-weight: var(--adm-fw-bold); text-align: right; font-variant-numeric: tabular-nums; }
-.qc-stack .qc-basic + .qc-facts { border-top: var(--adm-border-width) solid var(--adm-line-subtle); }
+.qc-rules .qc-basic + .qc-facts { border-top: var(--adm-border-width) solid var(--adm-line-subtle); }
 
 /* ── 유류비 ── */
 .qc-op .adm-ui-text-btn { grid-column: 1 / -1; justify-self: start; }

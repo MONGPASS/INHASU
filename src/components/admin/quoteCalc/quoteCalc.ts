@@ -62,7 +62,7 @@ export interface CalcRules {
     refs: string[][];
 }
 /** 차종. from~to는 저절로 고르는 인원이고, 없으면 상품에서 직접 고를 때만 쓴다. liters는 100km에 드는 기름(L), 0이면 아직 모름 */
-export interface FuelCar { id: string; label: string; from?: number; to?: number; liters: number; /** 쓰는 기름(FuelPlan.oils의 id) */ oil: string }
+export interface FuelCar { id: string; label: string; from?: number; to?: number; liters: number; /** 쓰는 기름(FuelPlan.oils의 id) */ oil: string; /** 연비표에 적힌 범위 등 짧은 설명 */ note?: string }
 /** 유류비 = 상품의 이동거리(여유·현지 이동이 이미 든 값) × 100km당 기름 ÷ 100 × 기름값 */
 export interface FuelPlan { /** 기름 종류와 1L 값(₮) */ oils: Array<{ id: string; label: string; price: number }>; cars: FuelCar[] }
 export interface QuoteCalcData { version: 1; rules: CalcRules; fuel?: FuelPlan; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string>; /** 팝업에서 남긴 의견. waiting이면 답을 고르지 않고 의견만 남긴 것이라 다시 묻지 않는다 */ feedback?: Record<string, Feedback> }
@@ -140,6 +140,8 @@ export function fuelCost(plan: FuelPlan | undefined, product: CalcProduct, pax: 
     return !price || !car?.liters || !product.km ? null : Math.round(product.km * car.liters / 100 * price);
 }
 export const isFuel = (item: OpsItem) => item.name === '유류비';
+/** 인건비가 아닌 운영비. 차량은 기사와 함께 빌려 기사 인건비에 들어 있으므로 차량 비용 줄은 따로 두지 않는다(2026-12-30 오너 규칙) */
+export const isExtra = (item: OpsItem) => isFuel(item) || item.name === '생수';
 export const setFuel = (data: QuoteCalcData, patch: Partial<FuelPlan>): QuoteCalcData => (data.fuel ? { ...data, fuel: { ...data.fuel, ...patch } } : data);
 
 /** 함께 가는 직원 수: 인건비 줄 하나가 한 명 */
@@ -355,7 +357,7 @@ const CHECK_GUIDE: Record<string, Pick<CalcCheck, 'description' | 'ask' | 'guide
     inversion: { description: '가이드와 기사가 따로 가기 시작하는 인원에서 운영비가 늘어 생겨요.', ask: '한 명 더 왔는데 1인 금액이 비싸져도 괜찮은지 봐 주세요.',
         guide: [['괜찮다면', '그대로 두면 돼요.'], ['어색하다면', '‘계산 규칙’에서 가이드 겸 기사 인원을 바꾸거나, 상품의 마진율을 고쳐요.']] },
     sheet: { description: '계산은 되지만 상품 일정과 원가가 서로 맞지 않아요.', ask: '상품마다 적힌 내용을 읽고, 원가가 실제 일정과 맞는지 봐 주세요.',
-        guide: [['단가만 다르다면', '상품 안 ‘일자별 원가’와 ‘운영비’에서 고치면 바로 다시 계산돼요.'], ['일정이 다르다면', '맞는 원가가 들어갈 때까지 반영하지 마세요.']] },
+        guide: [['단가만 다르다면', '상품 안 ‘일자별 원가’와 ‘인건비와 기타 비용’에서 고치면 바로 다시 계산돼요.'], ['일정이 다르다면', '맞는 원가가 들어갈 때까지 반영하지 마세요.']] },
     oneperson: { description: '인원이 늘어도 숙박비가 같아서 원가가 낮게 잡혔을 수 있어요.', ask: '적힌 숙박비가 한 사람 값인지, 방 전체 값인지 봐 주세요.',
         guide: [['한 사람 값이라면', '상품 안 그 숙소 줄에서 ‘인원수 곱하기’를 눌러요. 금액이 올라가요.'], ['방 전체 값이라면', '그대로 두면 돼요.']] },
     rate: { description: '규칙의 마진율 표에 없는 유형이라 가까운 유형의 마진율을 붙였어요.', ask: '상품 옆에 적힌 마진율로 팔아도 되는지 봐 주세요.',

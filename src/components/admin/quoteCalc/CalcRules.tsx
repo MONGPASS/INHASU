@@ -27,7 +27,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
         <div className="qc-rules">
             <Section title="계산 순서" wide>
                 <ol className="qc-order">
-                    {[['여행 원가', '숙박, 식사, 입장, 체험, 픽업'], ['운영비 더하기', '가이드, 기사, 유류비, 생수'], ['마진 더하기', '원가 전체 × 마진율'], [`환율 ${rules.rate}로 나누기`, '투그릭을 원으로'], ['인원으로 나누기', '1인 금액'], [`만원 단위 ${rules.round === 'up' ? '올림' : '반올림'}`, `예약금 ${man(rules.deposit)}만원, 나머지는 잔금`]]
+                    {[['여행 원가', '숙박, 식사, 입장, 체험, 픽업'], ['인건비, 기타 비용 더하기', '가이드, 기사, 유류비, 생수'], ['마진 더하기', '원가 전체 × 마진율'], [`환율 ${rules.rate}로 나누기`, '투그릭을 원으로'], ['인원으로 나누기', '1인 금액'], [`만원 단위 ${rules.round === 'up' ? '올림' : '반올림'}`, `예약금 ${man(rules.deposit)}만원, 나머지는 잔금`]]
                         .map(([title, text], i) => <li key={title}><i>{i + 1}</i><b>{title}</b><span>{text}</span></li>)}
                 </ol>
             </Section>
@@ -49,21 +49,19 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                     </li>)}
                 </ul>
             </Section>
-            <Section title="인건비" description="투그릭(₮). 고치면 모든 상품이 다시 계산돼요" wide>
+            <Section title="인건비" description="투그릭(₮). 차량은 기사와 함께 빌려서 기사 인건비에 들어 있어요" wide>
                 <div className="qc-staff">{STAFF.slice(0, -1).map((group) => <div key={group.title}><h4>{group.title}</h4><dl className="qc-basic">{group.items.map(rate)}
                     {rules.special.filter((row) => row[3] === '인건비').map(([k, v, note]) => (group.title === '기사' ? <div key={k}><dt>{k}<small>{note}</small></dt><dd className="qc-fact">{v}</dd></div> : null))}</dl></div>)}</div>
                 <div className="qc-bands">{rules.bands.map((b) => <article key={b.people}><h4>{b.people}</h4><p><b>{b.vehicle}</b>{b.staff}</p></article>)}</div>
             </Section>
-            <Section title="승인한 판매가" description="1인, 만원. 계산보다 먼저 써요">
+            <Section title="기타 비용" description="유류비는 ‘유류비’ 탭에서 고쳐요"><dl className="qc-basic">{STAFF[STAFF.length - 1].items.map(rate)}</dl><dl className="qc-facts">{rules.special.filter((row) => row[3] !== '인건비').map(([k, v, note]) => <div key={k}><dt>{k}<small>{note}</small></dt><dd>{v}</dd></div>)}</dl></Section>
+            <Section title="인원과 방 세는 법"><dl className="qc-facts">{rules.rooms.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>최소 금액</dt><dd>{rules.floor}</dd></div></dl></Section>
+            <Section title="승인한 판매가" description="1인, 만원. 계산보다 먼저 써요" wide>
                 <AdminTable label="승인한 판매가" cardOff className="qc-plain">
                     <AdminThead><AdminTr><AdminTh>상품</AdminTh>{PAX.map((n) => <AdminTh key={n} align="right">{n}인</AdminTh>)}</AdminTr></AdminThead>
                     <AdminTbody>{fixed.map((f) => <AdminTr key={f.name + f.tier}><AdminTd><b>{f.name}</b><small>{f.tier}</small></AdminTd>{f.prices.map((v, i) => <AdminTd key={i} align="right">{v ? man(v) : '·'}</AdminTd>)}</AdminTr>)}</AdminTbody>
                 </AdminTable>
             </Section>
-            <div className="qc-stack">
-                <Section title="차량과 기타 비용"><dl className="qc-basic">{STAFF[STAFF.length - 1].items.map(rate)}</dl><dl className="qc-facts">{rules.special.filter((row) => row[3] !== '인건비').map(([k, v, note]) => <div key={k}><dt>{k}<small>{note}</small></dt><dd>{v}</dd></div>)}</dl></Section>
-                <Section title="인원과 방 세는 법"><dl className="qc-facts">{rules.rooms.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>최소 금액</dt><dd>{rules.floor}</dd></div></dl></Section>
-            </div>
         </div>
     );
 };

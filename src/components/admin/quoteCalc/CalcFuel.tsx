@@ -35,7 +35,7 @@ export const CalcFuel: React.FC<{ data: QuoteCalcData; rows: CalcRow[]; onChange
             </section>
             <section className="qc-card qc-pad">
                 <h3 className="qc-h3 is-bare">차종별 기름과 연비<small>100km를 달릴 때 드는 기름</small></h3>
-                <dl className="qc-basic qc-cars">{plan.cars.map((car) => <div key={car.id}><dt>{car.label}<small>{people(car)}{car.liters ? ` · 1L로 ${(100 / car.liters).toFixed(1)}km` : ''}</small></dt>
+                <dl className="qc-basic qc-cars">{plan.cars.map((car) => <div key={car.id}><dt>{car.label}<small>{people(car)}{car.note ? ` · ${car.note}` : ''}{car.liters ? ` · 1L로 ${(100 / car.liters).toFixed(1)}km` : ''}</small></dt>
                     <dd><AdminSelect aria-label={`${car.label} 기름 종류`} value={car.oil} options={plan.oils.map((oil) => ({ value: oil.id, label: oil.label }))} onChange={(oil) => set({ cars: plan.cars.map((c) => (c.id === car.id ? { ...c, oil } : c)) })} />
                         <NumberInput label={`${car.label} 연비`} value={car.liters} unit="L" decimal max={200} placeholder="연비" onCommit={(liters) => set({ cars: plan.cars.map((c) => (c.id === car.id ? { ...c, liters } : c)) })} /></dd></div>)}</dl>
             </section>

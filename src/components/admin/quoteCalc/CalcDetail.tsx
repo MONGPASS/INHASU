@@ -1,13 +1,13 @@
 import React from 'react';
 import { AdminBadge, AdminButton, AdminEmpty, AdminField, AdminMessage, AdminSegmented, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconChevronLeft } from '../ui';
 import { NumberInput, comma, tugrik } from './CalcParts';
-import { PAX, TIERS, carFor, fuelCost, isFuel, isOnePersonOnly, lineAmount, roomsOf, man, marginOf, marginRule, multiplyByPax, opsFor, opsTotal, priceSteps, setLineUnit, setOpsUnit, type CalcRow, type CostSheet, type PriceStep, type QuoteCalcData, type Tier } from './quoteCalc';
+import { PAX, TIERS, carFor, fuelCost, isExtra, isFuel, isOnePersonOnly, lineAmount, roomsOf, man, marginOf, marginRule, multiplyByPax, opsFor, opsTotal, priceSteps, setLineUnit, setOpsUnit, type CalcRow, type CostSheet, type PriceStep, type QuoteCalcData, type Tier } from './quoteCalc';
 
 const PART_ORDER = ['숙박', '식사', '입장', '활동', '이동'];
 
 /** 총액이 무엇으로 이루어지는지 한 줄 막대로 */
 const Composition: React.FC<{ step: PriceStep }> = ({ step }) => {
-    const parts = [...PART_ORDER.map((cat) => ({ label: cat, value: step.parts.find((p) => p.cat === cat)?.amount ?? 0 })), { label: '운영비', value: step.ops }, { label: '마진', value: step.margin }].filter((p) => p.value > 0);
+    const parts = [...PART_ORDER.map((cat) => ({ label: cat, value: step.parts.find((p) => p.cat === cat)?.amount ?? 0 })), { label: '인건비, 기타 비용', value: step.ops }, { label: '마진', value: step.margin }].filter((p) => p.value > 0);
     const starts = parts.map((_, i) => parts.slice(0, i).reduce((sum, p) => sum + p.value, 0));
     return (
         <div className="qc-comp">
@@ -63,7 +63,7 @@ export const CalcDetail: React.FC<{
     const setTotal = (i: number, patch: Partial<CostSheet['ops']['solo'][number]>) => onSheet(key, { ...sheet, ops: { ...sheet.ops, [band]: sheet.ops[band].map((it, k) => (k === i ? { ...it, ...patch } : it)) } });
     const days = [...new Set(sheet.lines.map((line) => line.d))].sort((a, b) => a - b);
     const lines: Array<{ label: string; value: (s: PriceStep) => React.ReactNode; strong?: boolean }> = [
-        { label: '여행 원가', value: (s) => tugrik(s.travel) }, { label: '운영비', value: (s) => tugrik(s.ops) }, { label: `마진 ${Math.round(rate * 1000) / 10}%`, value: (s) => tugrik(s.margin) },
+        { label: '여행 원가', value: (s) => tugrik(s.travel) }, { label: '인건비, 기타 비용', value: (s) => tugrik(s.ops) }, { label: `마진 ${Math.round(rate * 1000) / 10}%`, value: (s) => tugrik(s.margin) },
         { label: '총액', value: (s) => tugrik(s.total) }, { label: '1인 계산', value: (s) => `${comma(s.each)}원` }, { label: '새 판매가', value: (s) => `${man(s.price)}만원`, strong: true },
     ];
     return (
@@ -74,7 +74,7 @@ export const CalcDetail: React.FC<{
             <section className="qc-card qc-formula" aria-label="계산 과정">
                 <div className="qc-flow">
                     <div><span>여행 원가</span><b>{tugrik(step.travel)}</b></div><i>+</i>
-                    <div><span>운영비 <small>{step.solo ? '가이드 겸 기사' : '가이드, 기사 따로'}</small></span><b>{tugrik(step.ops)}</b></div><i>+</i>
+                    <div><span>인건비, 기타 비용 <small>{step.solo ? '가이드 겸 기사' : '가이드, 기사 따로'}</small></span><b>{tugrik(step.ops)}</b></div><i>+</i>
                     <div><span>마진 {Math.round(rate * 1000) / 10}%</span><b>{tugrik(step.margin)}</b></div><i>÷</i>
                     <div><span>환율</span><b>{data.rules.rate}</b></div><i>÷</i>
                     <div><span>인원</span><b>{pax}명</b></div><i>=</i>
@@ -121,15 +121,18 @@ export const CalcDetail: React.FC<{
                         {product.marginRate !== undefined && <AdminTextButton size="sm" onClick={() => onProduct({ marginRate: undefined })}>기준대로 되돌리기</AdminTextButton>}
                     </section>
                     <section className="qc-card qc-pad">
-                        <h3 className="qc-h3 is-bare">운영비 <small>{band === 'solo' ? '가이드 겸 기사' : '가이드, 기사 따로'}</small></h3>
+                        <h3 className="qc-h3 is-bare">인건비와 기타 비용 <small>{band === 'solo' ? '가이드 겸 기사' : '가이드, 기사 따로'}</small></h3>
                         <AdminSelect aria-label="가이드가 운전까지 하는 인원" value={product.soloMax === undefined ? '' : String(product.soloMax)} placeholder="기사: 계산 규칙대로" options={[{ value: '1', label: '기사: 늘 따로' }, ...PAX.slice(1).map((n) => ({ value: String(n), label: `기사: ${n}인까지 가이드가 겸함` }))]}
                             onChange={(value) => onProduct({ soloMax: value ? Number(value) : undefined })} />
                         {product.soloMax !== undefined && <AdminTextButton size="sm" onClick={() => onProduct({ soloMax: undefined })}>계산 규칙대로 되돌리기</AdminTextButton>}
                         <div className="qc-ops">
-                            {ops.map((item, i) => <div key={i} className="qc-op"><span>{item.name}{item.name === '생수' && item.unit && data.rules.staff?.sWater != null ? ` ${Math.round(item.total / item.base!)}병` : ''}<em>{comma(opsTotal(item))}₮</em></span>
+                            {[{ title: '인건비', extra: false }, { title: '기타 비용', extra: true }].map(({ title, extra }) => <React.Fragment key={title}>
+                                <h4>{title}<b>{comma(ops.filter((item) => isExtra(item) === extra).reduce((sum, item) => sum + opsTotal(item), 0))}₮</b></h4>
+                                {ops.map((item, i) => isExtra(item) === extra && <div key={i} className="qc-op"><span>{item.name}{item.name === '생수' && item.unit && data.rules.staff?.sWater != null ? ` ${Math.round(item.total / item.base!)}병` : ''}<em>{comma(opsTotal(item))}₮</em></span>
                                 {item.unit ? <NumberInput label={`${item.name} 단가`} value={item.unit} unit="₮" changed={item.own} onCommit={(unit) => onSheet(product.sheet!, setOpsUnit(sheet, band, i, item, unit))} />
                                     : <NumberInput label={`${item.name} 금액`} value={item.total} unit="₮" changed={item.own} onCommit={(total) => setTotal(i, isFuel(item) ? { total, own: true } : { total })} />}
                                 {isFuel(item) && item.own && byDistance != null && <AdminTextButton size="sm" onClick={() => setTotal(i, { own: undefined })}>거리로 계산한 {comma(byDistance)}₮ 쓰기</AdminTextButton>}</div>)}
+                            </React.Fragment>)}
                         </div>
                         <p className="qc-help">여기서 고치면 이 원가를 쓰는 상품만 바뀌어요. 모든 상품은 ‘계산 규칙’과 ‘유류비’에서 고쳐요.</p>
                         <p className="qc-total"><span>합계</span><b>{comma(step.ops)}₮</b></p>
