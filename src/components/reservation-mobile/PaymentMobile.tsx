@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DEPOSIT_PAYMENT_METHOD, DEPOSIT_POLICY, KAKAO_CHANNEL_CHAT_URL } from '../../constants/company';
-import { PRIVACY_NOTICE } from '../../constants/privacyNotice';
+import { BookingConsents } from '../reservation-shared/BookingConsents';
 import { won } from '../desktop-primitives/mwTokens';
 import { MobileShell } from '../mobile/MobileShell';
 import { SD, SIcon } from '../site-seed/seed';
@@ -15,7 +15,7 @@ import { AccountCardMobile, CloseButton, MSection, PayBar, StepBars } from './Bo
  */
 export function PaymentMobile({
     product, isQuote, selectedStartDate, endDate, nights, days, totalPeople, baseOption, priceBreakdown,
-    customerInfo, setCustomerInfo, memo, setMemo, agreeToTerms, setAgreeToTerms, isProcessing, fieldError, onFieldEdit, onSubmit, onBack,
+    customerInfo, setCustomerInfo, memo, setMemo, agreeToTerms, setAgreeToTerms, agreeToPrivacy, setAgreeToPrivacy, isProcessing, fieldError, onFieldEdit, onSubmit, onBack,
 }: PaymentStepProps) {
     const navigate = useNavigate();
     const general = fieldError && (fieldError.field === 'form' || fieldError.field === 'date') ? fieldError : null;
@@ -36,7 +36,8 @@ export function PaymentMobile({
         color: SD.gray900, background: SD.white, outline: 'none',
     });
     const close = () => navigate(!isQuote && product.id ? `/products/${product.id}` : '/');
-    const label = !agreeToTerms ? '약관 동의 필요' : isProcessing ? '처리 중…' : '예약 신청하기';
+    const agreed = agreeToTerms && agreeToPrivacy;
+    const label = !agreed ? '약관 동의 필요' : isProcessing ? '처리 중…' : '예약 신청하기';
     const barError = fieldError && fieldError.field !== 'terms' && !general ? fieldError.msg : '';
 
     return (
@@ -48,7 +49,7 @@ export function PaymentMobile({
                     amount={won(priceBreakdown.deposit)}
                     label={label}
                     width={170}
-                    disabled={!agreeToTerms || isProcessing}
+                    disabled={!agreed || isProcessing}
                     onAction={() => { if (!isProcessing) onSubmit(); }}
                     hint={barError ? <span role="alert" style={{ fontSize: 12, fontWeight: 700, color: SD.red }}>{barError}</span> : undefined}
                 />
@@ -139,7 +140,7 @@ export function PaymentMobile({
                     </a>
                 </MSection>
 
-                <MSection no={5} title="취소 규정" last dataField="terms">
+                <MSection no={5} title="취소 규정" last>
                     <div style={{ padding: '14px 16px', borderRadius: 12, border: `1px solid ${SD.gray200}`, borderLeft: `4px solid ${SD.gray900}` }}>
                         <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 700, color: SD.gray900 }}>예약금은 환불되지 않아요</p>
                         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.7, color: SD.gray700 }}>{DEPOSIT_POLICY}</p>
@@ -147,22 +148,7 @@ export function PaymentMobile({
                     <ul style={{ margin: '12px 0 0', padding: '0 0 0 18px', fontSize: 12, lineHeight: 1.8, color: SD.gray600 }}>
                         {BK_CANCEL_NOTES.map((t) => <li key={t}>{t}</li>)}
                     </ul>
-                    <style>{'.bkm-agree:focus-within{outline:2px solid #12B28C;outline-offset:2px}'}</style>
-                    <label className="bkm-agree"
-                        style={{ position: 'relative', marginTop: 18, padding: 14, border: `1px solid ${agreeToTerms ? SD.gray900 : fieldError?.field === 'terms' ? SD.red : SD.gray200}`, borderRadius: 12, display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer' }}>
-                        <input type="checkbox" checked={agreeToTerms} onChange={() => { setAgreeToTerms(!agreeToTerms); onFieldEdit('terms'); }}
-                            style={{ position: 'absolute', width: 1, height: 1, margin: 0, opacity: 0, pointerEvents: 'none' }} />
-                        <span aria-hidden="true" style={{ flex: 'none', width: 22, height: 22, borderRadius: 7, boxSizing: 'border-box', border: agreeToTerms ? 'none' : `1.5px solid ${SD.gray300}`, background: agreeToTerms ? SD.gray900 : SD.white,
-                            color: SD.white, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            {agreeToTerms && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>}
-                        </span>
-                        <span style={{ fontSize: 13, lineHeight: 1.6, color: SD.gray700 }}>
-                            <strong style={{ color: SD.gray900 }}>[필수] 예약 내용과 입금 안내를 확인했으며, 취소 규정과 개인정보 수집·이용에 동의합니다.</strong>{' '}
-                            <a href="/terms-of-service" target="_blank" rel="noreferrer" style={{ color: SD.gray700 }}>이용약관</a>·<a href="/privacy-policy" target="_blank" rel="noreferrer" style={{ color: SD.gray700 }}>개인정보처리방침</a>
-                        </span>
-                    </label>
-                    <p style={{ margin: '10px 0 0', fontSize: 12, lineHeight: 1.8, color: SD.gray600 }}>예약 확인과 현지 연락을 위해 이름·전화번호·이메일을 받아요. {PRIVACY_NOTICE.contact} 여권번호는 받지 않으니 요청·특이 사항에 적지 말아 주세요.</p>
-                    {fieldError?.field === 'terms' && <p role="alert" style={{ margin: '8px 0 0', fontSize: 12, fontWeight: 700, color: SD.red }}>{fieldError.msg}</p>}
+                    <BookingConsents compact agreeToTerms={agreeToTerms} setAgreeToTerms={setAgreeToTerms} agreeToPrivacy={agreeToPrivacy} setAgreeToPrivacy={setAgreeToPrivacy} fieldError={fieldError} onFieldEdit={onFieldEdit} />
                 </MSection>
             </div>
         </MobileShell>

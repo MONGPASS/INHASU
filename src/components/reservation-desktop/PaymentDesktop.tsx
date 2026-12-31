@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { DEPOSIT_PAYMENT_METHOD, DEPOSIT_POLICY, KAKAO_CHANNEL_CHAT_URL } from '../../constants/company';
-import { PRIVACY_NOTICE } from '../../constants/privacyNotice';
+import { BookingConsents } from '../reservation-shared/BookingConsents';
 import { MW_STICKY_TOP, won } from '../desktop-primitives/mwTokens';
 import { SD, SIcon } from '../site-seed/seed';
 import { BK_CANCEL_NOTES, BK_PAY_NOTES, durationLabel, findOption, priceLines, type CustomerInfo, type PaymentStepProps } from '../reservation-shared/bookingShared';
@@ -15,7 +15,7 @@ import { ReservationShell } from './ReservationShell';
  */
 export function PaymentDesktop({
     product, isQuote, selectedStartDate, endDate, nights, days, totalPeople, baseOption, priceBreakdown, selectedAccomId, selectedVehicleId,
-    customerInfo, setCustomerInfo, memo, setMemo, agreeToTerms, setAgreeToTerms, isProcessing, fieldError, onFieldEdit, onSubmit, onBack,
+    customerInfo, setCustomerInfo, memo, setMemo, agreeToTerms, setAgreeToTerms, agreeToPrivacy, setAgreeToPrivacy, isProcessing, fieldError, onFieldEdit, onSubmit, onBack,
 }: PaymentStepProps) {
     const general = fieldError && (fieldError.field === 'form' || fieldError.field === 'date') ? fieldError : null;
     const durationText = durationLabel(nights, days, product.duration);
@@ -37,7 +37,8 @@ export function PaymentDesktop({
         width: '100%', height: 52, boxSizing: 'border-box', padding: '0 16px', border: `1px solid ${errOf(field) ? SD.red : SD.gray200}`, borderRadius: 12, fontFamily: 'inherit', fontSize: 15,
         color: SD.gray900, background: SD.white, outline: 'none',
     });
-    const cta = !agreeToTerms ? '약관에 동의해 주세요' : isProcessing ? '처리 중…' : '예약 신청하기';
+    const agreed = agreeToTerms && agreeToPrivacy;
+    const cta = !agreed ? '약관에 동의해 주세요' : isProcessing ? '처리 중…' : '예약 신청하기';
 
     return (
         <ReservationShell step={2} productName={product.name} productId={isQuote ? undefined : product.id} back={{ label: '이전 단계', onClick: onBack }}>
@@ -151,23 +152,7 @@ export function PaymentDesktop({
                         </ul>
                     </StepSection>
 
-                    <section data-payment-field="terms" style={{ background: SD.white, border: `1px solid ${agreeToTerms ? SD.gray900 : fieldError?.field === 'terms' ? SD.red : SD.gray200}`, borderRadius: 16, padding: '22px 32px' }}>
-                        <style>{'.bk2-agree:focus-within{outline:2px solid #12B28C;outline-offset:4px;border-radius:8px}'}</style>
-                        <label className="bk2-agree" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14, cursor: 'pointer' }}>
-                            <input type="checkbox" checked={agreeToTerms} onChange={() => { setAgreeToTerms(!agreeToTerms); onFieldEdit('terms'); }}
-                                style={{ position: 'absolute', width: 1, height: 1, margin: 0, opacity: 0, pointerEvents: 'none' }} />
-                            <span aria-hidden="true" style={{ flex: 'none', width: 24, height: 24, borderRadius: 6, boxSizing: 'border-box', border: agreeToTerms ? 'none' : `1.5px solid ${SD.gray300}`, background: agreeToTerms ? SD.gray900 : SD.white,
-                                color: SD.white, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                {agreeToTerms && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>}
-                            </span>
-                            <span style={{ fontSize: 14, lineHeight: 1.7, color: SD.gray700 }}>
-                                <strong style={{ color: SD.gray900 }}>[필수] 예약 내용과 예약금 입금 안내를 확인했으며, 취소 규정과 개인정보 수집·이용에 동의합니다.</strong>{' '}
-                                <a href="/terms-of-service" target="_blank" rel="noreferrer" style={{ color: SD.gray700 }}>이용약관</a>·<a href="/privacy-policy" target="_blank" rel="noreferrer" style={{ color: SD.gray700 }}>개인정보처리방침</a>
-                            </span>
-                        </label>
-                        <p style={{ margin: '8px 0 0 38px', fontSize: 12, lineHeight: 1.8, color: SD.gray600 }}>예약 확인과 현지 연락을 위해 이름·전화번호·이메일을 받아요. {PRIVACY_NOTICE.contact} 여권번호는 받지 않으니 요청·특이 사항에 적지 말아 주세요.</p>
-                        {fieldError?.field === 'terms' && <p role="alert" style={{ margin: '8px 0 0 38px', fontSize: 12, fontWeight: 700, color: SD.red }}>{fieldError.msg}</p>}
-                    </section>
+                    <BookingConsents agreeToTerms={agreeToTerms} setAgreeToTerms={setAgreeToTerms} agreeToPrivacy={agreeToPrivacy} setAgreeToPrivacy={setAgreeToPrivacy} fieldError={fieldError} onFieldEdit={onFieldEdit} />
                 </div>
 
                 <BookingSummaryAside
@@ -179,7 +164,7 @@ export function PaymentDesktop({
                     perText={per !== undefined ? won(per) : undefined}
                     money={money}
                     stickyTop={MW_STICKY_TOP + 24}
-                    cta={{ label: cta, onClick: () => { if (!isProcessing) onSubmit(); }, disabled: !agreeToTerms || isProcessing }}
+                    cta={{ label: cta, onClick: () => { if (!isProcessing) onSubmit(); }, disabled: !agreed || isProcessing }}
                     note={fieldError && !general && fieldError.field !== 'terms'
                         ? <span role="alert" style={{ color: SD.red, fontWeight: 700 }}>{fieldError.msg}</span>
                         : '신청 후 예약금 입금 계좌를 안내해 드려요.'}

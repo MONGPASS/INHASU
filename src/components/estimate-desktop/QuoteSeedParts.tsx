@@ -95,6 +95,7 @@ export function QCheckRow({ on, onToggle, title, sub, dashed, gray }: { on: bool
 export function QPrivacyNotes() {
     return (
         <ul style={{ margin: '12px 0 0', paddingLeft: 18, fontSize: 12, lineHeight: 1.8, color: SD.gray600, wordBreak: 'keep-all' }}>
+            <li>{PRIVACY_NOTICE.retention}</li>
             <li>{PRIVACY_NOTICE.contact}</li>
             <li>{PRIVACY_NOTICE.passport}</li>
             <li>동의하지 않으셔도 되지만, 그러면 견적을 보내 드릴 수 없어요. <a href="/privacy-policy" target="_blank" rel="noreferrer" style={{ color: SD.gray700 }}>개인정보처리방침</a></li>

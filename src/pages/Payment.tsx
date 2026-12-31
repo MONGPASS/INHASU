@@ -28,6 +28,7 @@ export const Payment: React.FC = () => {
         email: ''
     });
     const [agreeToTerms, setAgreeToTerms] = useState(false);
+    const [agreeToPrivacy, setAgreeToPrivacy] = useState(false);
     // Free-form memo (optional textarea on both layouts). Forwarded with the
     // customer info so it lands on the reservation record when filled in.
     const [memo, setMemo] = useState('');
@@ -161,7 +162,11 @@ export const Payment: React.FC = () => {
             return;
         }
         if (!agreeToTerms) {
-            setFieldError({ field: 'terms', msg: '이용약관과 개인정보처리방침에 동의해 주세요.' });
+            setFieldError({ field: 'terms', msg: '취소 규정에 동의해 주세요.' });
+            return;
+        }
+        if (!agreeToPrivacy) {
+            setFieldError({ field: 'privacy', msg: '개인정보 수집·이용에 동의해 주세요.' });
             return;
         }
 
@@ -301,6 +306,8 @@ export const Payment: React.FC = () => {
         setMemo,
         agreeToTerms,
         setAgreeToTerms,
+        agreeToPrivacy,
+        setAgreeToPrivacy,
         isProcessing,
         fieldError,
         onFieldEdit: (field) => setFieldError((prev) => (prev?.field === field ? null : prev)),

@@ -325,7 +325,7 @@ app.post('/contract/:reservationId/customer', async (c) => {
     const now = new Date().toISOString();
     if (body.agreement !== undefined) {
         if (!body.agreement || body.agreement.agreed !== true || !cleanText(body.agreement.name, 100)) return c.json({ error: '계약 내용 동의와 성명을 확인해 주세요.' }, 400);
-        contractData.agreement = { agreed: true, name: cleanText(body.agreement.name, 100), agreedAt: now };
+        contractData.agreement = { agreed: true, ...(body.agreement.privacyAgreed === true ? { privacyAgreed: true } : {}), name: cleanText(body.agreement.name, 100), agreedAt: now };
     }
     if (body.signature !== undefined) {
         if (productSignatureRecord(original)) return c.json({ error: '이미 저장된 서명 원본은 다시 제출하여 변경할 수 없습니다. 새로고침 후 확인해 주세요.' }, 409);

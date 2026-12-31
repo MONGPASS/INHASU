@@ -82,6 +82,8 @@ export interface PaymentStepProps {
     setMemo: (s: string) => void;
     agreeToTerms: boolean;
     setAgreeToTerms: (b: boolean) => void;
+    agreeToPrivacy: boolean;
+    setAgreeToPrivacy: (b: boolean) => void;
     isProcessing: boolean;
     fieldError: FieldError | null;
     /** Clears the error once the customer edits the field it points at. */

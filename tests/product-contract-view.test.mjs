@@ -106,7 +106,7 @@ const submitCode = (await transform(submitSource + '\nglobalThis.submit = handle
 function submitHarness(saveCustomer) {
     const events = [], data = base();
     const context = vm.createContext({ data, reservationId: data.reservation.id, identityRef: { current: data.reservation.id }, lifecycle: { current: 1 }, submitPending: { current: false }, saving: false,
-        agreed: true, signerName: '  합성 동의자  ', formTravelers: data.contract.travelers, arrival: data.contract.arrival, departure: data.contract.departure,
+        agreed: true, privacyAgreed: true, signerName: '  합성 동의자  ', formTravelers: data.contract.travelers, arrival: data.contract.arrival, departure: data.contract.departure,
         api: { documents: { contract: { saveCustomer } } }, alert: message => events.push(['alert', message]), productSignatureStatus, signatureDraftRef: { current: drawnSignature },
         setSignatureReady: value => events.push(['signature-ready', value]),
         setSaving: value => events.push(['saving', value]), setSaved: value => events.push(['saved', value]),
@@ -120,7 +120,7 @@ test('실제 계약 제출은 현재 예약에 입력 snapshot을 한 번만 보
     const { context, events } = submitHarness(async (...args) => { payloads.push(args); await pending; });
     const first = context.submit(); await context.submit();
     assert.equal(payloads.length, 1); assert.equal(payloads[0][0], 'local-product-contract');
-    const payload = payloads[0][1]; assert.equal(payload.agreement.agreed, true); assert.equal(payload.agreement.name, '합성 동의자'); assert.ok(Date.parse(payload.agreement.agreedAt));
+    const payload = payloads[0][1]; assert.equal(payload.agreement.agreed, true); assert.equal(payload.agreement.privacyAgreed, true); assert.equal(payload.agreement.name, '합성 동의자'); assert.ok(Date.parse(payload.agreement.agreedAt));
     assert.equal(payload.signature.signImg, drawnSignature); assert.equal(payload.signature.expectedRevision, context.data.signatureRevision); assert.equal(payload.signature.agree, true);
     assert.deepEqual(JSON.parse(JSON.stringify(payload.travelers)), context.formTravelers);
     assert.deepEqual(JSON.parse(JSON.stringify(payload.arrival)), context.arrival); assert.deepEqual(JSON.parse(JSON.stringify(payload.departure)), context.departure);
@@ -137,7 +137,8 @@ test('제출 실패·동의 미선택·공백 성명은 입력과 이전 동의�
     await context.submit(); assert.equal(saves, 1); assert.equal(context.data, initial); assert.equal(context.formTravelers, initial.contract.travelers);
     assert.equal(context.signatureDraftRef.current, drawnSignature);
     assert.ok(!events.some(event => event[0] === 'saved' || event[0] === 'data')); assert.ok(events.some(event => event[0] === 'alert' && event[1].includes('제출에 실패')));
-    context.agreed = false; await context.submit(); context.agreed = true; context.signerName = '  '; await context.submit(); assert.equal(saves, 1);
+    context.agreed = false; await context.submit(); context.agreed = true;
+    context.privacyAgreed = false; await context.submit(); context.privacyAgreed = true; context.signerName = '  '; await context.submit(); assert.equal(saves, 1);
     let resolve; const late = new Promise(done => { resolve = done; });
     const other = submitHarness(async () => late); const request = other.context.submit();
     other.context.identityRef.current = 'another-reservation'; other.context.lifecycle.current++;
