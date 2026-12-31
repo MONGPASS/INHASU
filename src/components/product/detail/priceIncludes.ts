@@ -56,7 +56,7 @@ export function priceIncludes(product: Pick<TourProduct, 'included' | 'excluded'
     const rows: PriceIncludeRow[] = [];
     if (all.length) rows.push({ title: '여행에 필요한 것을 모두 담았어요', text: `${all.join(', ')}까지 들어 있어요.` });
     if (stay) rows.push({ title: '숙소 등급을 미리 알려 드려요', text: stay });
-    if (noExtraOnSite(has, excluded, days)) rows.push({ title: '현지에서 드는 추가 요금이 하나도 없어요', text: '일정에 있는 식사, 입장료, 체험은 현지에서 더 내는 돈이 없어요.' });
+    if (noExtraOnSite(has, excluded, days)) rows.push({ title: '현지에서 드는 추가 요금이 하나도 없어요', text: '가이드, 기사 팁을 받지 않아요. 일정에 있는 식사, 입장료, 체험도 더 내지 않아요.' });
     if (excluded.length) rows.push({ title: '따로 드는 돈도 미리 알려 드려요', text: `${excluded.map((v) => keep(v.replace(/\s*비용$/, ''))).join(', ')}만 따로예요.` });
     rows.push({ title: '현지 여행사가 직접 운영해요', text: '예약부터 현지 일정까지 저희가 맡아요.' });
     rows.push({ title: '불편함 없는 프리미엄 여행사예요', text: '숙소부터 식사, 이동까지 하나하나 세심하게 챙겨요.' });
