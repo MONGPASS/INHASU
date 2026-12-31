@@ -25,6 +25,9 @@ export function performanceSum(year: PerformanceYear | undefined, metric: Perfor
     const values = (year?.months || []).slice(0, until + 1).map(m => m[metric]).filter((v): v is number => v !== null);
     return values.length ? values.reduce((a, b) => a + b, 0) : null;
 }
+/** 한 해 합계. 인원은 달마다 적지 않은 해가 있어 그해 전체 인원을 먼저 쓴다. */
+export const performanceTotal = (year: PerformanceYear | undefined, metric: PerformanceMetric): number | null =>
+    metric === 'people' ? year?.people ?? performanceSum(year, metric) : performanceSum(year, metric);
 /** 전년 대비 %. 전년이 없거나 0이면 비교하지 않는다. */
 export const performanceChange = (now: number | null, before: number | null): number | null =>
     now === null || !before ? null : Math.round((now - before) / before * 100);
@@ -48,5 +51,6 @@ const count = (v: unknown): v is number | null => v === null || (typeof v === 'n
 const row = (v: unknown): v is (number | null)[] => Array.isArray(v) && v.length === 12 && v.every(count);
 export function validPerformanceRecord(value: any): value is PerformanceRecord {
     return !!value && typeof value === 'object' && count(value.people) && row(value.inquiries) && row(value.bookings) && row(value.sales)
-        && (value.travelers === undefined || row(value.travelers));
+        && (value.travelers === undefined || row(value.travelers))
+        && (value.none === undefined || (Array.isArray(value.none) && value.none.length <= 48 && value.none.every((cell: unknown) => /^(inquiries|bookings|travelers|sales)-(\d|1[01])$/.test(String(cell)))));
 }

@@ -1,5 +1,5 @@
 /*
- * 관리자 사이드바 — Claude Design ‘관리자 사이드바 개선’(PC 펼침·메뉴 찾기·접힌 메뉴·휴대폰 서랍).
+ * 관리자 사이드바 — 2026-12-31 오너 디자인 ‘한국 대시보드’의 메뉴(PC 펼침·메뉴 찾기·접힌 메뉴)와 휴대폰 서랍.
  * 자리(고정 위치·폭·서랍 열기)는 공통 틀 CSS(admin-shell-v3·admin-montage·admin-mobile)의 `.side`가 정하고,
  * 이 파일은 안쪽 모양만 정한다. 값은 --adm-* 변수만 쓴다(크기는 4px 단위 = var(--adm-space-1)의 배수).
  * 옛 사이드바 규칙(.nav-item·.side-nav…)과 겹치지 않게 클래스는 adm-side-*만 쓴다.
@@ -13,20 +13,20 @@
 .adm-side-head { display: flex; align-items: center; gap: var(--adm-space-2); padding: var(--adm-space-4) var(--adm-space-4) var(--adm-space-3); }
 .adm-side-brand { display: flex; flex: 1; align-items: center; gap: calc(var(--adm-space-1) * 2.5); min-width: 0; border-radius: var(--adm-radius-sm); color: var(--adm-ink); text-decoration: none; }
 .adm-side-brand:focus-visible { outline: 0; box-shadow: var(--adm-ring); }
-.adm-side-mark { display: grid; place-items: center; flex: none; width: var(--adm-space-8); height: var(--adm-space-8); border-radius: var(--adm-radius-sm); background: var(--adm-accent); color: var(--adm-on-primary); font-size: var(--adm-fs-base); font-weight: var(--adm-fw-bold); }
+.adm-side-mark { display: grid; place-items: center; flex: none; width: 42px; aspect-ratio: 1; border-radius: var(--adm-radius-sm); background: var(--adm-accent); color: var(--adm-on-primary); font-size: var(--adm-fs-base); font-weight: var(--adm-fw-bold); }
 /* 로고 그림을 넣은 마크: 민트 바탕 대신 그림만(사용자 사이트 상단과 같은 로고) */
 .adm-side-mark.has-logo { overflow: hidden; background: transparent; }
 .adm-side-mark.has-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .adm-side-brand-text { display: flex; flex-direction: column; min-width: 0; }
-.adm-side-brand-text b { font-size: var(--adm-fs-base); font-weight: var(--adm-fw-bold); line-height: calc(var(--adm-space-1) * 5); white-space: nowrap; }
+.adm-side-brand-text b { font-size: var(--adm-fs-large); font-weight: var(--adm-fw-bold); line-height: calc(var(--adm-space-1) * 5); white-space: nowrap; }
 .adm-side-brand-text small { color: var(--adm-text-2); font-size: var(--adm-fs-caption); line-height: var(--adm-space-4); }
 
 /* 메뉴 찾기 버튼 */
 .adm-side-find { padding: var(--adm-space-1) var(--adm-space-3) var(--adm-space-2); }
 .adm-side-find-btn {
-  display: flex; align-items: center; gap: var(--adm-space-2); width: 100%; height: var(--adm-control-h); box-sizing: border-box;
-  padding: 0 calc(var(--adm-space-1) * 2.5) 0 var(--adm-space-3); border: 0; border-radius: var(--adm-radius-sm);
-  background: var(--adm-neutral-soft); color: var(--adm-text-2); font: inherit; font-size: var(--adm-fs-body); cursor: pointer;
+  display: flex; align-items: center; gap: var(--adm-space-2); width: 100%; height: var(--adm-h-40); box-sizing: border-box;
+  padding: 0 calc(var(--adm-space-1) * 2.5) 0 var(--adm-space-3); border: 0; border-radius: var(--adm-radius-md);
+  background: var(--adm-gray-100); color: var(--adm-text-2); font: inherit; font-size: var(--adm-fs-body); cursor: pointer;
 }
 .adm-side-find-btn > svg { flex: none; font-size: calc(var(--adm-space-1) * 4.5); }
 .adm-side-find-btn:hover { color: var(--adm-ink); }
@@ -41,15 +41,14 @@
 .adm-side-nav { display: flex; flex: 1; flex-direction: column; gap: var(--adm-space-1); min-height: 0; overflow-y: auto; padding: var(--adm-space-1) var(--adm-space-3) var(--adm-space-3); scrollbar-width: thin; }
 .adm-side-group, .adm-side-items { display: flex; flex-direction: column; gap: calc(var(--adm-space-1) / 2); }
 .adm-side-item, .adm-side-result {
-  display: flex; align-items: center; gap: calc(var(--adm-space-1) * 2.5); flex: none; box-sizing: border-box;
-  padding: 0 calc(var(--adm-space-1) * 2.5); border-radius: var(--adm-radius-sm); color: var(--adm-text); text-decoration: none;
+  display: flex; align-items: center; gap: var(--adm-space-3); flex: none; box-sizing: border-box;
+  padding: 0 var(--adm-space-3); border-radius: var(--adm-radius-item); color: var(--adm-text); text-decoration: none;
 }
-.adm-side-item { height: var(--adm-control-h); font-size: var(--adm-fs-base); font-weight: var(--adm-fw-medium); }
+.adm-side-item { height: calc(var(--adm-h-40) + var(--adm-space-0-5)); font-size: var(--adm-fs-base); font-weight: var(--adm-fw-medium); }
 .adm-side-item:hover, .adm-side-result.is-cursor { background: var(--adm-neutral-soft); color: var(--adm-ink); }
-.adm-side-item.is-active { background: var(--adm-accent-soft); color: var(--adm-accent-strong); font-weight: var(--adm-fw-semibold); }
+.adm-side-item.is-active { background: var(--seed-scale-color-carrot-50); color: var(--adm-accent-deep); font-weight: var(--adm-fw-semibold); }
 .adm-side-item:focus-visible, .adm-side-result:focus-visible, .adm-side-group-btn:focus-visible, .adm-side-rail-item:focus-visible, .adm-side-rail-find:focus-visible, .adm-side-site:focus-visible { outline: 0; box-shadow: var(--adm-ring); }
-.adm-side-icon { display: flex; flex: none; color: var(--adm-text-2); font-size: var(--adm-space-5); }
-.adm-side-item.is-active .adm-side-icon { color: var(--adm-accent-strong); }
+.adm-side-icon { display: flex; flex: none; color: inherit; font-size: var(--adm-space-5); }
 .adm-side-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 처리할 일 숫자 */
@@ -58,12 +57,12 @@
   min-width: var(--adm-space-5); height: var(--adm-space-5); padding: 0 calc(var(--adm-space-1) * 1.5); border-radius: var(--adm-radius-pill);
   font-size: var(--adm-fs-caption); font-weight: var(--adm-fw-semibold); font-variant-numeric: tabular-nums; line-height: 1;
 }
-.adm-side-badge.is-alert { background: var(--adm-danger-soft); color: var(--adm-danger); }
-.adm-side-badge.is-new { background: var(--adm-accent-soft); color: var(--adm-accent-strong); }
+/* 처리 필요·새 문의 모두 회색 알약(이름은 화면 읽기 라벨로 구분) */
+.adm-side-badge { background: var(--adm-gray-200); color: var(--adm-ink); font-family: var(--adm-font-num); }
 
 /* 묶음 제목(접고 펼침) */
 .adm-side-group-btn {
-  display: flex; align-items: center; gap: calc(var(--adm-space-1) * 1.5); height: var(--adm-space-8); padding: 0 calc(var(--adm-space-1) * 2.5);
+  display: flex; align-items: center; gap: calc(var(--adm-space-1) * 1.5); height: calc(var(--adm-h-36) + var(--adm-space-0-5)); padding: 0 var(--adm-space-3);
   border: 0; border-radius: var(--adm-radius-sm); background: transparent; font: inherit; text-align: left; cursor: pointer;
 }
 .adm-side-group-btn:hover { background: var(--adm-fill-subtle); }
@@ -73,7 +72,7 @@
 .adm-side-chevron.is-closed { transform: rotate(-90deg); }
 
 /* 계정 · 접기 · 로그아웃 */
-.adm-side-foot { display: flex; align-items: center; gap: calc(var(--adm-space-1) * 2.5); padding: var(--adm-space-3) var(--adm-space-3) calc(var(--adm-space-1) * 3.5); border-top: 1px solid var(--adm-line-subtle); }
+.adm-side-foot { display: flex; align-items: center; gap: var(--adm-space-2); padding: var(--adm-space-3) var(--adm-space-3) calc(var(--adm-space-1) * 3.5); border-top: 1px solid var(--adm-line-subtle); }
 .adm-side-avatar { display: grid; place-items: center; flex: none; width: var(--adm-space-8); height: var(--adm-space-8); border-radius: var(--adm-radius-pill); background: var(--adm-neutral-soft); color: var(--adm-text-2); font-size: calc(var(--adm-space-1) * 4.5); }
 .adm-side-who { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .adm-side-who b { font-size: var(--adm-fs-body); font-weight: var(--adm-fw-semibold); line-height: var(--adm-space-5); }
@@ -112,11 +111,11 @@
 .adm-side-rail-item:hover { background: var(--adm-neutral-soft); color: var(--adm-ink); }
 .adm-side-rail-item.is-active { background: var(--adm-accent-soft); color: var(--adm-accent-strong); }
 .adm-side-dot { position: absolute; top: var(--adm-space-2); right: calc(var(--adm-space-1) * 2.25); width: var(--adm-space-2); height: var(--adm-space-2); box-sizing: border-box; border: 2px solid var(--adm-surface); border-radius: var(--adm-radius-pill); }
-.adm-side-dot.is-alert { background: var(--adm-danger); }
-.adm-side-dot.is-new { background: var(--adm-accent-strong); }
+.adm-side-dot { background: var(--adm-accent); }
 .adm-side-divider { flex: none; width: var(--adm-space-6); height: 1px; margin: calc(var(--adm-space-1) * 1.5) 0; background: var(--adm-line-subtle); }
 .adm-side-rail-toggle { flex: none; }
-.adm-side-avatar.is-rail { margin: var(--adm-space-2) 0 var(--adm-space-4); }
+.adm-side-avatar.is-rail { margin: var(--adm-space-2) 0 var(--adm-space-1); }
+.adm-side-logout.is-rail { flex: none; margin-bottom: var(--adm-space-3); }
 
 /* ── 휴대폰 서랍 ── */
 .adm-side.is-drawer .adm-side-head { padding: var(--adm-space-4) var(--adm-space-3) var(--adm-space-3) var(--adm-space-5); }

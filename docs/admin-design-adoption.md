@@ -6,12 +6,12 @@
 - **직접 지정**: 인라인 `style={{}}` 수, 숫자로 적은 크기(px), 직접 적은 색(hex), `!important`, CSS에 숫자로 적은 크기(글자·모서리·높이·여백).
 - 이 수치는 `scripts/admin-design-baseline.json`의 상한보다 늘어나면 `tests/admin-design-budget.test.mjs`가 실패한다(PR마다 CI에서 검사). 줄였으면 `--write-baseline`으로 상한을 낮춘다.
 
-전체: 공통 부품 1858개 / 생 HTML 부품 66개 → **전환율 97%** · 인라인 style 991 · 숫자 크기 2103 · 직접 색 264 · !important 260
+전체: 공통 부품 2033개 / 생 HTML 부품 66개 → **전환율 97%** · 인라인 style 989 · 숫자 크기 2103 · 직접 색 264 · !important 260
 
 | 화면 | 파일 | 부품 전환율 | 공통 부품 | 생 HTML 부품 | 인라인 style | 숫자 크기(TSX/CSS) | 직접 색 | !important | 기본 확인창 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 공통 틀·부품 | 27 | 100% | 174 | 0 | 1 | 0 / 271 | 0 | 93 | 0 |
-| 대시보드 | 12 | 100% | 44 | 0 | 3 | 0 / 0 | 0 | 0 | 0 |
+| 공통 틀·부품 | 29 | 100% | 176 | 0 | 1 | 0 / 271 | 0 | 93 | 0 |
+| 대시보드 | 11 | 100% | 73 | 0 | 1 | 0 / 0 | 0 | 0 | 0 |
 | 통합 예약 목록 | 3 | 100% | 142 | 0 | 0 | 0 / 52 | 0 | 0 | 0 |
 | 고객 예약 상세(상품·이전 견적) | 23 | 100% | 113 | 0 | 3 | 0 / 79 | 4 | 2 | 1 |
 | 고객 통합 작업(견적)·견적 도구 틀 | 6 | 100% | 91 | 0 | 0 | 0 / 1 | 0 | 0 | 0 |
@@ -19,7 +19,7 @@
 | 이전 견적 고객 상세 | 1 | 0% | 0 | 41 | 84 | 88 / 0 | 0 | 0 | 0 |
 | 숙소 배정 · 배정 보드(새 디자인) | 4 | 100% | 71 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
 | 숙소 배정·현지 운영 | 5 | 100% | 32 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
-| 가이드 배정 현황 | 5 | 100% | 39 | 0 | 10 | 0 / 0 | 0 | 0 | 0 |
+| 가이드 배정 현황 | 5 | 100% | 40 | 0 | 10 | 0 / 0 | 0 | 0 | 0 |
 | 상품 목록·추가·수정 | 23 | 100% | 200 | 0 | 2 | 5 / 24 | 0 | 138 | 1 |
 | 상품 카테고리 | 2 | 100% | 42 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
 | 문서 템플릿 | 2 | 68% | 43 | 20 | 40 | 0 / 0 | 49 | 0 | 1 |
@@ -36,7 +36,7 @@
 | 견적 예약 목록(React 전환) | 2 | 100% | 34 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
 | 견적서 만들기(React 전환) | 2 | 100% | 19 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
 | 코스 관리(React 전환) | 2 | 100% | 26 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
-| 견적산출 | 8 | 100% | 102 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
+| 견적산출 | 14 | 100% | 245 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
 | 가이드·숙소·차량 등록 정보(React 전환) | 2 | 100% | 87 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
 | 일정 관리(React 전환) | 2 | 100% | 19 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
 | 여행지 관리(React 전환) | 2 | 100% | 26 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
@@ -68,12 +68,12 @@
 | `src/components/admin/Admin3DIcon.tsx` | 공통 틀·부품 | 0 | 1 | 0 | 0 |
 | `src/components/admin/ReservationWorkflow.tsx` | 고객 예약 상세(상품·이전 견적) | 0 | 1 | 0 | 0 |
 | `src/components/admin/dashboard/DashboardIcon.tsx` | 대시보드 | 0 | 1 | 0 | 0 |
-| `src/components/admin/dashboard/TrafficSources.tsx` | 대시보드 | 0 | 1 | 0 | 0 |
 | `src/components/admin/designEditor/PopoverShell.tsx` | 상품 목록·추가·수정 | 0 | 1 | 0 | 0 |
 | `src/components/admin/designEditor/SectionToolbar.tsx` | 상품 목록·추가·수정 | 0 | 1 | 0 | 0 |
 | `src/components/admin/v7/ReservationDetailV7.tsx` | 고객 예약 상세(상품·이전 견적) | 0 | 1 | 0 | 0 |
 | `src/components/admin/v7/v7Ui.tsx` | 고객 예약 상세(상품·이전 견적) | 0 | 1 | 0 | 0 |
-| `src/pages/AdminDashboard.tsx` | 대시보드 | 0 | 1 | 0 | 0 |
 | `src/components/admin/AdminDeliveryHistory.tsx` | 고객 예약 상세(상품·이전 견적) | 0 | 0 | 0 | 0 |
 | `src/components/admin/AdminLayout.tsx` | 공통 틀·부품 | 0 | 0 | 0 | 0 |
 | `src/components/admin/AdminSidebar.tsx` | 공통 틀·부품 | 0 | 0 | 0 | 0 |
+| `src/components/admin/AdminToolbar.tsx` | 공통 틀·부품 | 0 | 0 | 0 | 0 |
+| `src/components/admin/AdminWorkspaceContext.tsx` | 공통 틀·부품 | 0 | 0 | 0 | 0 |

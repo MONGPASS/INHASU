@@ -25,6 +25,8 @@ interface AdminLayoutProps {
     isDarkMode?: boolean;
     toggleTheme?: () => void;
     actions?: React.ReactNode;
+    /** 상단 바 도구(검색·알림·사이트 보기) 오른쪽에 이어 두는 버튼. 대시보드의 새로고침·견적서 작성. */
+    barActions?: React.ReactNode;
     /** 제목 바로 옆(같은 줄)에 두는 화면 안 이동 탭. 주면 제목 줄 아래에 구분선을 긋는다. */
     titleAside?: React.ReactNode;
     /**
@@ -49,7 +51,7 @@ const EYEBROW: Record<string, string> = {
 };
 
 export const AdminLayout: React.FC<AdminLayoutProps> = ({
-    activePage, title, description, eyebrow, showSearch = true, actions, titleAside, flush = false, hideHeading = false, headingInBody = false, children,
+    activePage, title, description, eyebrow, showSearch = true, actions, barActions, titleAside, flush = false, hideHeading = false, headingInBody = false, children,
 }) => {
     const eb = eyebrow === null ? null : eyebrow || EYEBROW[activePage] || '관리자 콘솔';
     const location = useLocation();
@@ -130,7 +132,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 <header className={`header${hideHeading ? ' is-heading-hidden' : ''}`}>
                     <div className="header-in">
                         <AdminIconButton ref={menuButtonRef} className="admin-customer-menu-toggle" label="관리자 메뉴 열기" aria-expanded={menuShown} aria-controls={menuId} onClick={() => { setMobileActionsOpen(false); setMobileMenuOpen(true); }}><IconMenu /></AdminIconButton>
-                        {!hideHeading && <nav className="admin-breadcrumb" aria-label="현재 위치"><span>{adminSectionLabel(activePage)}</span><span aria-hidden="true">/</span><b aria-current="page">{title}</b></nav>}
+                        {!hideHeading && <nav className="admin-breadcrumb" aria-label="현재 위치">{activePage !== 'dashboard' && <><span>{adminSectionLabel(activePage)}</span><span aria-hidden="true">/</span></>}<b aria-current="page">{title}</b></nav>}
                         {!hideHeading && !headingInBody && <div className={`admin-layout-heading${titleAside ? ' has-aside' : ''}`}>
                             {eb && <div className="eyebrow"><span className="dot" />{eb}</div>}
                             <div className="page-title">{title}</div>
@@ -141,7 +143,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                         </div>}
                         <div className="header-spacer" />
                         <div className="header-tools">
-                            <AdminToolbar showSearch={showSearch} />
+                            <AdminToolbar showSearch={showSearch}>{barActions}</AdminToolbar>
                             {hideHeading ? null : customerLayout && actions ? <>
                                 <AdminIconButton ref={actionButtonRef} className="admin-customer-actions-toggle" label="고객 관리 추가 작업" aria-expanded={mobileActionsOpen} aria-controls={actionsId} onClick={() => setMobileActionsOpen(value => !value)}><IconMoreHorizontal /></AdminIconButton>
                                 <div ref={actionPanelRef} id={actionsId} className={`admin-customer-header-actions${mobileActionsOpen ? ' is-open' : ''}`} onClick={event => { if ((event.target as Element).closest('button,a[href]')) setMobileActionsOpen(false); }}>{actions}</div>
