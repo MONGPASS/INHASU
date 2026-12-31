@@ -548,7 +548,34 @@
   "hex": 0,
   "nativeDialog": 0
  },
+ "src/components/admin/quoteCalc/CalcCustom.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
  "src/components/admin/quoteCalc/CalcDetail.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/quoteCalc/CalcFuel.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/quoteCalc/CalcMarket.tsx": {
   "rawButton": 0,
   "rawField": 0,
   "rawTable": 0,
@@ -585,6 +612,42 @@
   "nativeDialog": 0
  },
  "src/components/admin/quoteCalc/CalcUnits.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/quoteCalc/CheckDialog.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/quoteCalc/MarketOfferDialog.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/quoteCalc/ShopLinkDialog.tsx": {
+  "rawButton": 0,
+  "rawField": 0,
+  "rawTable": 0,
+  "inlineStyle": 0,
+  "px": 0,
+  "hex": 0,
+  "nativeDialog": 0
+ },
+ "src/components/admin/quoteCalc/UnitMixDialog.tsx": {
   "rawButton": 0,
   "rawField": 0,
   "rawTable": 0,

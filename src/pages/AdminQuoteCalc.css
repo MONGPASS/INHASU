@@ -87,6 +87,39 @@
 .qc-total { display: flex; justify-content: space-between; margin: var(--adm-space-4) 0 0; padding-top: var(--adm-space-3); border-top: var(--adm-border-width) solid var(--adm-line); font-size: var(--adm-fs-body); }
 .qc-copy.adm-ui-select { width: 320px; max-width: 100%; }
 
+/* ── 맞춤 견적 ── */
+.qc-tools .qc-lead { margin: 0; }
+.qc-starts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--adm-space-3); padding: 0 var(--adm-space-5) var(--adm-space-5); }
+.qc-starts .adm-ui-pick { display: flex; flex-direction: column; align-items: flex-start; gap: var(--adm-space-1); height: auto; padding: var(--adm-space-4); white-space: normal; text-align: left; word-break: keep-all; }
+.qc-starts b { font-size: var(--adm-fs-base); }
+.qc-starts small { color: var(--adm-text-3); font-size: var(--adm-fs-small); }
+.qc-starts span { margin-top: auto; padding-top: var(--adm-space-2); color: var(--adm-text-2); font-size: var(--adm-fs-body); font-variant-numeric: tabular-nums; }
+.qc-cname { flex: 1 1 320px; max-width: 480px; }
+.qc-term { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: var(--adm-space-4); }
+.qc-length { display: flex; align-items: center; gap: var(--adm-space-2); }
+.qc-length b { min-width: 76px; font-size: var(--adm-fs-large); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.qc-ends { display: flex; flex-wrap: wrap; gap: var(--adm-space-2) var(--adm-space-6); margin-top: var(--adm-space-4); }
+.qc-cday > header { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto auto; align-items: center; gap: var(--adm-space-4); padding: var(--adm-space-3) var(--adm-space-3) var(--adm-space-3) var(--adm-space-5); }
+.qc-cday small { display: block; margin-top: var(--adm-space-0-5); color: var(--adm-text-3); font-size: var(--adm-fs-small); line-height: var(--adm-lh); word-break: keep-all; }
+.qc-cday-no b, .qc-cday-title b { font-size: var(--adm-fs-large); }
+.qc-cday-no small { white-space: nowrap; }
+.qc-cday-title > span { display: flex; flex-wrap: wrap; gap: var(--adm-space-1); margin-top: var(--adm-space-1-5); }
+.qc-cday em { color: var(--adm-text-2); font-size: var(--adm-fs-body); font-variant-numeric: tabular-nums; }
+.qc-cday-do { display: flex; align-items: center; }
+.qc-cday-body { display: flex; flex-direction: column; gap: var(--adm-space-4); padding: var(--adm-space-4) var(--adm-space-5) var(--adm-space-5); border-top: var(--adm-border-width) solid var(--adm-line-subtle); }
+.qc-cday-body ul { display: grid; gap: var(--adm-space-2); margin: 0; padding: 0; list-style: none; }
+.qc-cday-body li { display: flex; align-items: center; justify-content: space-between; gap: var(--adm-space-3); }
+.qc-side { position: sticky; top: var(--adm-space-4); }
+.qc-side-head { padding: var(--adm-space-5) var(--adm-space-5) 0; }
+.qc-paxes { display: grid; gap: var(--adm-space-1); padding: var(--adm-space-3); }
+.qc-paxes .adm-ui-pick { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: var(--adm-space-2); width: 100%; height: auto; min-height: var(--adm-h-48); padding: var(--adm-space-2) var(--adm-space-3); text-align: left; }
+.qc-paxes .adm-ui-pick.is-selected { background: var(--adm-accent-soft); }
+.qc-paxes small { color: var(--adm-text-3); font-size: var(--adm-fs-small); font-variant-numeric: tabular-nums; }
+.qc-paxes .qc-price small { color: var(--adm-accent-strong); }
+.qc-daypick { display: grid; margin-top: var(--adm-space-4); }
+.qc-daypick .adm-ui-pick { height: auto; padding: var(--adm-space-3); white-space: normal; text-align: left; }
+.qc-daypick small { display: block; margin-top: var(--adm-space-0-5); color: var(--adm-text-3); font-size: var(--adm-fs-small); word-break: keep-all; }
+
 /* ── 계산 규칙 ── */
 .qc-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--adm-space-4); }
 .qc-rules .is-wide { grid-column: 1 / -1; }
@@ -228,6 +261,7 @@
 
 
 @media (max-width: 1180px) {
+  .qc-side { position: static; order: -1; }
   .qc-two { grid-template-columns: minmax(0, 1fr); }
   .qc-order { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .qc-bands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -240,6 +274,9 @@
   .qc-form-row, .qc-form-prices { grid-template-columns: minmax(0, 1fr); }
   .qc-market-do { width: 100%; margin-left: 0; }
   .qc-flow { flex-direction: column; align-items: stretch; }
+  .qc-term { grid-template-columns: minmax(0, 1fr); }
+  .qc-cday > header { grid-template-columns: minmax(0, 1fr) auto; }
+  .qc-cday-title { grid-column: 1 / -1; order: 3; }
   .qc-flow > i { display: none; }
   .qc-flow > div { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
   .qc-flow .is-result > small { flex-basis: 100%; }

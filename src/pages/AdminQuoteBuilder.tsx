@@ -57,19 +57,21 @@ async function loadLibrary(token: string): Promise<Library> {
     };
 }
 
-/** 다른 화면에서 넘겨준 값(한 번만 읽고 지운다): 코스 관리의 공유 견적, 옛 견적 문의의 견적 작성 */
-function takeHandoffs(params: URLSearchParams): { shareCourse: string; anonymous: boolean; prefillId: string } {
-    let shareCourse = params.get('course') || '', anonymous = params.get('share') === '1', prefillId = '';
+/** 견적산출의 맞춤 견적(components/admin/quoteCalc/customQuote.ts의 customCourse) */
+interface CustomHandoff { course: Json; depart: string; return_: string; pax: number }
+/** 다른 화면에서 넘겨준 값(한 번만 읽고 지운다): 코스 관리의 공유 견적, 견적산출의 맞춤 견적, 옛 견적 문의의 견적 작성 */
+function takeHandoffs(params: URLSearchParams): { shareCourse: string; anonymous: boolean; prefillId: string; custom?: CustomHandoff } {
+    let shareCourse = params.get('course') || '', anonymous = params.get('share') === '1', prefillId = '', custom: CustomHandoff | undefined;
     try {
         const share = JSON.parse(sessionStorage.getItem('leaders_course_share') || 'null');
-        if (share && share.course) { shareCourse = share.course; anonymous = !!share.anonymous; }
+        if (share && share.course) { shareCourse = share.course; anonymous = !!share.anonymous; if (isMap(share.custom)) custom = { course: share.custom, depart: String(share.depart || ''), return_: String(share.return_ || ''), pax: Number(share.pax) || 0 }; }
         sessionStorage.removeItem('leaders_course_share');
     } catch { /* 저장소를 쓸 수 없는 창 */ }
     try {
         const pre = JSON.parse(localStorage.getItem('leaders_prefill') || 'null');
         if (pre) { prefillId = String(pre.id || ''); localStorage.removeItem('leaders_prefill'); }
     } catch { /* 저장소를 쓸 수 없는 창 */ }
-    return { shareCourse, anonymous, prefillId };
+    return { shareCourse, anonymous, prefillId, custom };
 }
 
 export interface QuoteBuilderState { busy: boolean; dirty: boolean; error: string }
@@ -144,7 +146,7 @@ export const QuoteBuilderEditor = forwardRef<QuoteBuilderHandle, EditorProps>(fu
             token.current = value;
             setPhase('loading');
             handoff.current ??= embedded ? { shareCourse: '', anonymous: false, prefillId: '' } : takeHandoffs(paramsRef.current);
-            const { shareCourse, anonymous, prefillId } = handoff.current;
+            const { shareCourse, anonymous, prefillId, custom } = handoff.current;
             const [quoteBase, library] = await Promise.all([loadQuoteBase(), loadLibrary(value)]);
             if (run !== boot.current) return;
             let s = emptyQuoteState(quoteBase), c: RequestContext = { ...emptyContext(), anonymousShare: anonymous };
@@ -169,6 +171,11 @@ export const QuoteBuilderEditor = forwardRef<QuoteBuilderHandle, EditorProps>(fu
                 const matched = matchCourse(s.destination, library.courses);
                 if (matched) { s = applyCourse(s, library.courses[matched], { keepCustomer: true, reqSpots: c.reqSpots, spotLib: library.spots }); picked = matched; }
                 else s = { ...s, spots: c.reqSpots.filter(name => library.spots[name]) };
+            } else if (custom) {
+                // 견적산출의 맞춤 견적: 고친 일정과 금액을 채우고 고객 정보는 새로 적는다
+                s = applyCourse({ ...s, customer: '', depart: custom.depart, return_: custom.return_, pax: custom.pax || s.pax }, custom.course);
+                s = { ...s, days: syncDayDates(s.days, custom.depart) };
+                message = `“${shareCourse}” 맞춤 견적을 채웠어요. 일정 글을 확인하고 고객 정보를 적어 주세요`;
             } else if (shareCourse && library.courses[shareCourse]) {
                 c = { ...c, anonymousShare: true };
                 s = applyCourse({ ...s, customer: '' }, library.courses[shareCourse]); picked = shareCourse;

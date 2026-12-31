@@ -89,7 +89,22 @@ export interface CalcRules {
 export interface FuelCar { id: string; label: string; from?: number; to?: number; liters: number; /** 쓰는 기름(FuelPlan.oils의 id) */ oil: string; /** 연비표에 적힌 범위 등 짧은 설명 */ note?: string }
 /** 유류비 = 상품의 이동거리(여유·현지 이동이 이미 든 값) × 100km당 기름 ÷ 100 × 기름값 */
 export interface FuelPlan { /** 기름 종류와 1L 값(₮) */ oils: Array<{ id: string; label: string; price: number; /** 값을 입력한 날짜 */ date?: string }>; cars: FuelCar[] }
-export interface QuoteCalcData { version: 1; rules: CalcRules; fuel?: FuelPlan; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 상품 관리의 상품 id → 견적을 가져올 코스 이름 */ links?: Record<string, string>; /** 코스와 금액이 달랐던 상품의 바꾸기 전 1인 금액(상품 id → 2~6인) */ shopBefore?: Record<string, FiveNumbers>; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string>; /** 팝업에서 남긴 의견. waiting이면 답을 고르지 않고 의견만 남긴 것이라 다시 묻지 않는다 */ feedback?: Record<string, Feedback> }
+export interface QuoteCalcData { version: 1; rules: CalcRules; fuel?: FuelPlan; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 상품 관리의 상품 id → 견적을 가져올 코스 이름 */ links?: Record<string, string>; /** 코스와 금액이 달랐던 상품의 바꾸기 전 1인 금액(상품 id → 2~6인) */ shopBefore?: Record<string, FiveNumbers>; /** 저장한 맞춤 견적 */ customs?: CustomQuote[]; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string>; /** 팝업에서 남긴 의견. waiting이면 답을 고르지 않고 의견만 남긴 것이라 다시 묻지 않는다 */ feedback?: Record<string, Feedback> }
+/** 맞춤 견적의 하루: 어느 상품의 며칠째 일정과 원가를 쓰는가 */
+export interface CustomDay {
+    id: string;
+    course: string;
+    d: number;
+    /** 하루 더 묵는 날 — 그날의 숙박과 식사만 쓴다 */
+    rest?: boolean;
+    /** 바꾼 숙소(customQuote.ts의 itemKey) */
+    stay?: string;
+    /** 뺀 항목 */
+    off?: string[];
+    /** 더한 항목 */
+    add?: string[];
+}
+export interface CustomQuote { id: string; title: string; /** 기준 상품(코스 이름) */ course: string; /** 시작일(YYYY-MM-DD) */ start?: string; days: CustomDay[]; /** 직접 적은 이동거리. 없으면 하루 평균으로 어림한다 */ km?: number; noPickup?: boolean; noDropoff?: boolean; /** 저장한 날 */ savedOn?: string }
 export interface Feedback { title: string; text: string; waiting: boolean }
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -98,6 +113,10 @@ const isDate = (v: unknown) => typeof v === 'string' && /^(\d{4}-\d{2}-\d{2})?$/
 const isMoney = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const isFive = (v: unknown) => Array.isArray(v) && v.length === PAX.length && v.every((n) => n === null || isMoney(n));
 const isCell = (v: unknown) => v === null || (isObject(v) && Array.isArray(v.amt) && v.amt.length === PAX.length && v.amt.every((n) => n === null || isMoney(n)) && (v.unit === null || isMoney(v.unit)));
+
+const isTexts = (v: unknown) => v === undefined || (Array.isArray(v) && v.every((text) => typeof text === 'string'));
+const isCustom = (v: unknown) => isObject(v) && [v.id, v.title, v.course].every((text) => typeof text === 'string') && (v.start === undefined || isDate(v.start)) && (v.km === undefined || isMoney(v.km))
+    && Array.isArray(v.days) && v.days.length > 0 && v.days.every((day: any) => typeof day?.id === 'string' && typeof day.course === 'string' && Number.isInteger(day.d) && (day.stay === undefined || typeof day.stay === 'string') && isTexts(day.off) && isTexts(day.add));
 
 /** 저장·불러오기 전에 형식을 확인한다. 숫자가 아닌 값이 섞이면 거절한다. */
 export function validQuoteCalc(value: unknown): value is QuoteCalcData {
@@ -118,6 +137,7 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
     }
     if (value.kept !== undefined && !(Array.isArray(value.kept) && value.kept.every((k) => typeof k === 'string'))) return false;
     if (value.links !== undefined && !(isObject(value.links) && Object.values(value.links).every((k) => typeof k === 'string'))) return false;
+    if (value.customs !== undefined && !(Array.isArray(value.customs) && value.customs.every(isCustom))) return false;
     if (value.decided !== undefined && !(isObject(value.decided) && Object.values(value.decided).every((k) => typeof k === 'string'))) return false;
     if (value.feedback !== undefined && !(isObject(value.feedback) && Object.values(value.feedback).every((f) => typeof f?.title === 'string' && typeof f.text === 'string' && typeof f.waiting === 'boolean'))) return false;
     return Object.values(value.sheets).every((s: any) => Array.isArray(s?.lines) && s.lines.every((l: any) => isCell(l.economy) && isCell(l.full))

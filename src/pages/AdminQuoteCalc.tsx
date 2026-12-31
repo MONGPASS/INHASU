@@ -1,19 +1,21 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useBlocker } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useBlocker, useNavigate } from 'react-router-dom';
 import { AdminLayout } from '../components/admin/AdminLayout';
 import { AdminButton, AdminDialog, AdminEmpty, AdminError, AdminFileButton, AdminLoading, AdminMessage, AdminTabs, adminConfirmLeave } from '../components/admin/ui';
 import { adminConfirm, adminNotify } from '../components/admin/ui/adminFeedback';
-import { quoteDeskPageId } from '../components/admin/quoteDesk';
+import { quoteDeskHref, quoteDeskPageId } from '../components/admin/quoteDesk';
 import { loadFallbackCourses } from '../components/admin/quoteLibrary';
 import { useQuoteLibrary } from '../components/admin/useQuoteLibrary';
 import { readCourses, type CourseLibrary } from '../components/admin/courseLibrary';
-import { TIERS, PAX, applyPrices, calcChecks, calcRows, diffs, man, nameWithDays, setProduct, setSheet, validQuoteCalc, type QuoteCalcData, type Tier } from '../components/admin/quoteCalc/quoteCalc';
+import { TIERS, PAX, applyPrices, calcChecks, calcRows, diffs, man, nameWithDays, setProduct, setSheet, validQuoteCalc, type CustomQuote, type QuoteCalcData, type Tier } from '../components/admin/quoteCalc/quoteCalc';
 import { readQuoteCalc, saveQuoteCalc } from '../components/admin/quoteCalc/quoteCalcStore';
 import { readShop, readShopProduct, saveShopPrice } from '../components/admin/quoteCalc/shopStore';
 import { lowestPrice, shopOptions, withShop, type ShopProduct } from '../components/admin/quoteCalc/shopPrices';
 import { ShopLinkDialog } from '../components/admin/quoteCalc/ShopLinkDialog';
 import { CalcProducts } from '../components/admin/quoteCalc/CalcProducts';
 import { CalcDetail } from '../components/admin/quoteCalc/CalcDetail';
+import { CalcCustom } from '../components/admin/quoteCalc/CalcCustom';
+import { customCourse, endOf, putCustom } from '../components/admin/quoteCalc/customQuote';
 import { CalcRules } from '../components/admin/quoteCalc/CalcRules';
 import { CalcFuel } from '../components/admin/quoteCalc/CalcFuel';
 import { CalcUnits } from '../components/admin/quoteCalc/CalcUnits';
@@ -21,7 +23,7 @@ import { CalcMarket } from '../components/admin/quoteCalc/CalcMarket';
 import { CalcChecks } from '../components/admin/quoteCalc/CalcChecks';
 import './AdminQuoteCalc.css';
 
-type View = 'products' | 'rules' | 'units' | 'fuel' | 'market' | 'checks';
+type View = 'products' | 'custom' | 'rules' | 'units' | 'fuel' | 'market' | 'checks';
 
 /**
  * 견적산출(/admin/quote-desk/calc) — 코스 관리의 모든 상품 견적을 한 규칙(환율·마진율·인건비·지역 단가)으로 계산해 지금 금액과 비교하고, 고른 상품만 코스 관리와 연결한 상품 관리 상품에 함께 반영한다.
@@ -43,7 +45,11 @@ export const AdminQuoteCalc: React.FC = () => {
     const [shop, setShop] = useState<ShopProduct[]>([]);
     const [linking, setLinking] = useState(false);
     const [pricing, setPricing] = useState(false);
+    /** 고치고 있는 맞춤 견적. 저장한 것과 같은 객체면 고친 것이 없다 */
+    const [custom, setCustom] = useState<CustomQuote | null>(null);
+    const leaving = useRef(false), navigate = useNavigate();
     const dirty = data !== saved.data;
+    const customChanged = !!custom && !(saved.data?.customs ?? []).includes(custom);
 
     const read = useCallback(async () => {
         setState('loading');
@@ -52,14 +58,14 @@ export const AdminQuoteCalc: React.FC = () => {
     }, []);
     useEffect(() => { void read(); }, [read]);
 
-    const blocker = useBlocker(useCallback(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname, [dirty]));
-    useEffect(() => { if (blocker.state === 'blocked') adminConfirmLeave(blocker, '저장하지 않은 규칙·원가가 있어요. 나가면 사라집니다.'); }, [blocker]);
+    const blocker = useBlocker(useCallback(({ currentLocation, nextLocation }) => (dirty || customChanged) && !leaving.current && currentLocation.pathname !== nextLocation.pathname, [dirty, customChanged]));
+    useEffect(() => { if (blocker.state === 'blocked') adminConfirmLeave(blocker, dirty ? '저장하지 않은 규칙·원가가 있어요. 나가면 사라집니다.' : '저장하지 않은 맞춤 견적이 있어요. 나가면 사라집니다.'); }, [blocker, dirty]);
     useEffect(() => {
-        if (!dirty) return;
+        if (!dirty && !customChanged) return;
         const stop = (event: BeforeUnloadEvent) => event.preventDefault();
         window.addEventListener('beforeunload', stop);
         return () => window.removeEventListener('beforeunload', stop);
-    }, [dirty]);
+    }, [dirty, customChanged]);
 
     const rows = useMemo(() => (data ? withShop(data, calcRows(data, courses), shop) : []), [data, courses, shop]);
     const checks = useMemo(() => (data ? calcChecks(data, rows) : []), [data, rows]);
@@ -108,6 +114,22 @@ export const AdminQuoteCalc: React.FC = () => {
         } finally { setPricing(false); }
     };
 
+    /** 맞춤 견적은 규칙·원가와 한 자료라, 저장하지 않은 규칙이 있으면 먼저 저장하게 한다 */
+    const saveCustom = async (next: QuoteCalcData, message: string) => {
+        if (dirty) { adminNotify('고친 규칙·원가를 먼저 저장하거나 되돌려 주세요.', 'error'); return false; }
+        const done = await saveData(next);
+        if (done) adminNotify(message);
+        return done;
+    };
+    /** 일정과 새 금액을 견적서 만들기에 채운다. 코스 관리와 상품 관리는 바뀌지 않는다 */
+    const sendCustom = async (quote: CustomQuote) => {
+        if (!data || (customChanged && !await saveCustom(putCustom(data, quote), '맞춤 견적을 저장했어요.'))) return;
+        try { window.sessionStorage.setItem('leaders_course_share', JSON.stringify({ course: quote.title, custom: customCourse(data, courses, quote), depart: quote.start ?? '', return_: endOf(quote), pax })); }
+        catch { adminNotify('이 브라우저에서는 견적서 만들기로 넘길 수 없어요.', 'error'); return; }
+        leaving.current = true;
+        navigate(quoteDeskHref('builder'));
+    };
+
     const removeCourse = async (name: string) => {
         if (!await adminConfirm({ title: '코스 관리에서 지울까요?', message: `${name} 코스를 지워요. 이미 보낸 견적서와 상품 관리는 그대로예요.`, confirmLabel: '지우기' })) return;
         const { [name]: _removed, ...rest } = courses;
@@ -119,7 +141,7 @@ export const AdminQuoteCalc: React.FC = () => {
     return (
         <AdminLayout activePage={quoteDeskPageId('calc')} title="견적산출" eyebrow={null}
             titleAside={ready && data ? <AdminTabs size="lg" label="견적산출 화면" value={view} onChange={(value) => { setView(value); setOpened(null); }} items={[
-                { value: 'rules', label: '계산 규칙' }, { value: 'units', label: '단가표' }, { value: 'products', label: '상품별 견적' }, { value: 'fuel', label: '유류비' }, { value: 'market', label: '타사 비교' }, { value: 'checks', label: '확인할 것', count: checks.length },
+                { value: 'rules', label: '계산 규칙' }, { value: 'units', label: '단가표' }, { value: 'products', label: '상품별 견적' }, { value: 'custom', label: '맞춤 견적' }, { value: 'fuel', label: '유류비' }, { value: 'market', label: '타사 비교' }, { value: 'checks', label: '확인할 것', count: checks.length },
             ]} /> : undefined}
             actions={data && ready ? <>
                 {dirty && <AdminButton variant="weak" onClick={undo}>되돌리기</AdminButton>}
@@ -132,6 +154,7 @@ export const AdminQuoteCalc: React.FC = () => {
                             : view === 'rules' ? <CalcRules data={data} onChange={setData} onImport={importFile} />
                                 : view === 'units' ? <CalcUnits data={data} saving={saving} onSave={saveData} onChange={(next, message) => { setData(next); adminNotify(message); }} />
                                     : view === 'fuel' ? <CalcFuel data={data} rows={rows} onChange={setData} onOpen={open} />
+                                    : view === 'custom' ? <CalcCustom data={data} rows={rows} courses={courses} draft={custom} changed={customChanged} onDraft={setCustom} saving={saving} onSave={saveCustom} onSend={sendCustom} tier={tier} onTier={setTier} pax={pax} onPax={setPax} />
                                     : view === 'market' ? <CalcMarket calc={data} rows={rows} onOpen={open} />
                                     : view === 'checks' ? <CalcChecks data={data} rows={rows} checks={checks} saving={saving} onSave={saveData} onOpen={open} />
                                         : row ? <CalcDetail data={data} row={row} rows={rows} tier={tier} onTier={setTier} pax={pax} onPax={setPax} onBack={() => setOpened(null)} onApply={() => setApplyNames([row.name])}
