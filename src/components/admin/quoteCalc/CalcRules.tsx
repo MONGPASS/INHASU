@@ -58,7 +58,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                         <AdminTd className="qc-c-kind">{row.note}</AdminTd>
                     </AdminTr>)}</AdminTbody>
                 </AdminTable>
-                <p className="qc-help">상품별 견적은 2~6인을 계산해요. 7인부터의 마진율은 기준표로만 두었어요. 상품마다 더하거나 뺀 마진은 ‘타사 비교’의 마진 맞추기에 있어요.</p>
+                <p className="qc-help">상품별 견적은 2~6인을 계산해요. 7인부터의 마진율은 기준표로만 두었어요. 상품마다 더하거나 뺀 마진은 ‘상품별 견적’에서 상품을 누르면 보여요.</p>
             </Section>
         </div>
     );
