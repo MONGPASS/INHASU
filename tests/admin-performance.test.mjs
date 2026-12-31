@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ensureSiteSchema } from '../functions/lib/siteSchema.ts';
 import { parsePerformanceRow, performanceChange, performanceChangeText, performancePlace, performanceSlot, performanceSpan } from '../src/utils/adminPerformance.ts';
+import { formGaps, formOf, pasteFrom, readPastedTable, recordOf } from '../src/utils/adminPerformanceInput.ts';
+import { chartPaths, chartStep, ringSlices } from '../src/utils/dashboardChart.ts';
 
 const result = await build({ entryPoints: [fileURLToPath(new URL('../functions/api/admin-performance.ts', import.meta.url))], bundle: true, platform: 'node', format: 'esm', write: false });
 const { default: app } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
@@ -47,6 +49,30 @@ test('사업연도는 11월에 시작하고, 다음 해 여행의 이른 상담�
     assert.deepEqual(performancePlace('2026-12-08', '2027-02-27'), { year: 2027, month: 1 });
     assert.deepEqual(performancePlace('2026-08-14', ''), { year: 2026, month: 9 });
     assert.equal(performancePlace('', '2027-01-01'), null);
+});
+
+test('지난 실적 표 붙여넣기: 세로·가로 모양을 읽고 못 읽은 칸은 빈칸으로 덮지 않는다', () => {
+    const tall = readPastedTable('월\t상담건수\t예약확정 건수\t달성액\n11월\t5\t2\t₩1,200,000\n12월\t-\t\t300만\n합계\t5\t2\t4,200,000');
+    assert.deepEqual(tall, [['inquiries', 0, '5'], ['bookings', 0, '2'], ['sales', 0, '1,200,000'], ['inquiries', 1, '-'], ['sales', 1, '3,000,000']]);
+    const wide = readPastedTable('상담건수\t1\t2\t3\t4\t5\t6\t7\t8\t9\t10\t11\t12');
+    assert.deepEqual([wide.length, wide[0], wide[11]], [12, ['inquiries', 0, '1'], ['inquiries', 11, '12']]);
+    assert.deepEqual(readPastedTable('안녕하세요'), []);
+    assert.equal(pasteFrom('12', 'inquiries', 0), null);
+    assert.deepEqual(pasteFrom('1\t2\n3\t4', 'bookings', 10), [['bookings', 10, '1'], ['travelers', 10, '2'], ['bookings', 11, '3'], ['travelers', 11, '4']]);
+    const form = formOf(undefined);
+    assert.equal(recordOf(form).inquiries[0], null);
+    assert.equal(formGaps(form), 36, '인원은 달마다 적기 시작한 때만 센다');
+    form.sales[3] = '-'; form.sales[4] = '0'; form.people = '12';
+    const record = recordOf(form);
+    assert.deepEqual([record.sales[3], record.sales[4], record.people, record.none], [null, 0, 12, ['sales-3']]);
+    assert.deepEqual(formOf(record), form);
+});
+
+test('대시보드 그래프는 자료 없는 달에서 선을 끊고 눈금은 최댓값을 덮는다', () => {
+    assert.equal(chartPaths([1, 2, null, 3, 4], 6).line.match(/M/g).length, 2);
+    assert.deepEqual(chartPaths([null, 1, null], 3), { line: '', area: '' });
+    for (const max of [0, 1, 7, 38, 1234, 98765432]) assert.ok(chartStep(max) * 3 >= max && chartStep(max) > 0, max);
+    assert.equal(ringSlices([90, 10]).length, 2);
 });
 
 test('시트에서 복사한 줄을 읽고 빈칸은 자료 없음으로 둔다', () => {

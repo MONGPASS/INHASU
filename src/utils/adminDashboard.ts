@@ -1,4 +1,4 @@
-import type { AdminWorkspaceData, AdminWorkTask } from '../types/adminWorkspace';
+import type { AdminWorkBooking, AdminWorkInquiry, AdminWorkspaceData, AdminWorkTask } from '../types/adminWorkspace';
 
 const numbers = new Intl.NumberFormat('ko-KR');
 /** Null means unavailable, not zero; amounts are already team totals in won. */
@@ -161,25 +161,134 @@ export function dashboardMonthRange(start: string, end: string, today: string): 
 }
 
 export interface DashboardDeparture {
-    key: string; href: string; name: string; date: string; step: string; percent: number; next: 'deposit' | 'contract' | 'confirm' | 'depart';
+    key: string; bookingKey: string; href: string; name: string; product: string; start: string; dday: number;
+    /** "10.16 출발" */
+    date: string; step: string; percent: number;
+    /** 끝난 단계와 바로 다음 단계 이름, 출발까지 남은 단계 */
+    done: string; nextStep: string; left: string[];
+    next: 'deposit' | 'contract' | 'confirm' | 'depart';
 }
 /**
- * 출발 준비 현황: the next departures (today included, cancelled left out) and how far each booking has come —
+ * 다가오는 투어: the next departures (today included, cancelled left out) and how far each booking has come —
  * 예약 접수 → 예약금 확인 → 계약 서명 → 예약 확정 → 출발, one fifth per step, from the booking's own flags.
  */
 export function dashboardDepartures(data: AdminWorkspaceData | null, limit = 3): DashboardDeparture[] {
     if (!data || !isDateKey(data.today)) return [];
     const labels = { deposit: '예약금 확인', contract: '계약 서명', confirm: '예약 확정', depart: '출발' } as const;
+    const steps = ['deposit', 'contract', 'confirm', 'depart'] as const;
     return data.bookings
         .filter(b => dashboardBookingGroup(b.status) !== 'other' && isDateKey(b.startDate) && b.startDate >= data.today)
         .sort((a, b) => a.startDate.localeCompare(b.startDate))
         .slice(0, limit)
         .map(b => {
-            const confirmed = dashboardBookingGroup(b.status) === 'confirmed';
-            const next = !b.depositPaid ? 'deposit' : !b.contractSigned ? 'contract' : !confirmed ? 'confirm' : 'depart';
-            const done = 1 + (b.depositPaid ? 1 : 0) + (b.contractSigned ? 1 : 0) + (confirmed ? 1 : 0);
-            const last = next === 'deposit' ? '예약 접수' : next === 'contract' ? '예약금 확인' : next === 'confirm' ? '계약 서명' : '예약 확정';
-            return { key: b.key, href: b.href, name: b.customerName || '이름 미정', date: `${dashboardMonthRange(b.startDate, b.startDate, data.today)} 출발`,
-                step: `${last} 완료 → ${labels[next]} 대기`, percent: done * 20, next };
+            const flags = [b.depositPaid, b.contractSigned, dashboardBookingGroup(b.status) === 'confirmed'];
+            const open = flags.indexOf(false), at = open < 0 ? 3 : open;
+            const done = `${at === 0 ? '예약 접수' : labels[steps[at - 1]]} 완료`;
+            const left = steps.filter((_, i) => !flags[i]).map(step => `${labels[step]} 대기`);
+            return { key: `departure:${b.key}`, bookingKey: b.key, href: b.href, name: b.customerName || '이름 미정', product: b.productName || '상품 미정',
+                start: b.startDate, dday: dashboardDayDiff(data.today, b.startDate) ?? 0, date: `${dashboardMonthRange(b.startDate, b.startDate, data.today)} 출발`,
+                step: `${done} → ${labels[steps[at]]} 대기`, percent: (1 + flags.filter(Boolean).length) * 20, done, nextStep: `${labels[steps[at]]} 대기`, left, next: steps[at] };
         });
+}
+
+/* ── 할 일 · 업무 알림 ── */
+/** 오래 기다린 문의로 보는 날 수, 곧 출발하는 투어로 보는 날 수 */
+export const LATE_DAYS = 7;
+export type DashboardTone = 'mint' | 'gray' | 'amber' | 'red';
+export type TodoGroup = 'soon' | 'deposit' | 'overdue' | 'late';
+export type TodoTab = 'urgent' | 'trips' | 'bookings' | 'inquiries' | 'contracts';
+export interface TodoRow {
+    key: string; href: string; name: string; note: string; tone: DashboardTone;
+    /** 왼쪽 칸 두 줄: 'D-3' / '출발' */
+    top: string; bottom: string; action: string;
+    tag?: string; percent?: number; amount?: number | null; group?: TodoGroup;
+}
+export const TODO_GROUPS: Record<TodoGroup, { title: string; tone: DashboardTone }> = {
+    soon: { title: `${LATE_DAYS}일 안에 출발하는 투어`, tone: 'mint' },
+    deposit: { title: '입금 신고가 들어온 예약', tone: 'red' },
+    overdue: { title: '출발일이 지났는데 입금 전인 예약', tone: 'red' },
+    late: { title: `${LATE_DAYS}일 넘게 답하지 않은 문의`, tone: 'amber' },
+};
+const shortDate = (key: string) => isDateKey(key) ? `${Number(key.slice(5, 7))}/${Number(key.slice(8))}` : '';
+const joined = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ');
+const waitingDays = (inquiry: AdminWorkInquiry, today: string) => dashboardDayDiff(dashboardSeoulDate(inquiry.createdAt), today);
+
+function departChip(start: string, today: string): Pick<TodoRow, 'top' | 'bottom'> {
+    const days = dashboardDayDiff(today, start);
+    if (days === null) return { top: '미정', bottom: '출발' };
+    return days === 0 ? { top: '오늘', bottom: '출발' } : days > 0 ? { top: `D-${days}`, bottom: '출발' } : { top: `${-days}일`, bottom: '지남' };
+}
+/** 답을 기다리는 문의 한 줄. 접수일을 모르면 날 수를 지어내지 않고 ‘신규 문의’로 적는다. */
+function inquiryRow(inquiry: AdminWorkInquiry, today: string): TodoRow {
+    const days = waitingDays(inquiry, today);
+    return { key: inquiry.key, href: inquiry.href, name: inquiry.name || '이름 미정', action: '답변하기',
+        note: joined(inquiry.type === 'quote_request' ? '맞춤 견적' : '기존 견적', inquiry.destination || '희망 여행 미정', days !== null && `${shortDate(dashboardSeoulDate(inquiry.createdAt))} 접수`),
+        tone: days !== null && days >= LATE_DAYS ? 'amber' : 'gray', top: days === null ? '신규' : days <= 0 ? '오늘' : `${days}일`, bottom: days === null ? '문의' : days <= 0 ? '접수' : '대기' };
+}
+const oldestFirst = (today: string) => (a: AdminWorkInquiry, b: AdminWorkInquiry) => (waitingDays(b, today) ?? -1) - (waitingDays(a, today) ?? -1);
+
+/** 할 일 카드의 다섯 탭. 받은 자료만으로 만들고, 급한 일은 출발 → 입금 → 오래 기다린 문의 순서다. */
+export function dashboardTodo(data: AdminWorkspaceData | null): Record<TodoTab, TodoRow[]> {
+    const lists: Record<TodoTab, TodoRow[]> = { urgent: [], trips: [], bookings: [], inquiries: [], contracts: [] };
+    if (!data) return lists;
+    const today = data.today, byKey = new Map(data.bookings.map(b => [b.key, b]));
+    const taskKeys = (kind: AdminWorkTask['kind']) => new Set(data.tasks.filter(t => t.kind === kind).map(t => t.key.slice(kind.length + 1)));
+    const unassigned = taskKeys('assignment'), reported = taskKeys('deposit_report');
+    lists.trips = dashboardDepartures(data, Infinity).map(d => ({ key: d.key, href: d.href, name: d.name, action: '일정 보기', percent: d.percent,
+        note: joined(d.product, d.step, `${shortDate(d.start)} 출발`, unassigned.has(d.bookingKey) && '가이드·차량·숙소 배정 확인'),
+        tone: d.dday === 0 ? 'mint' : 'gray', ...departChip(d.start, today) }));
+    const bookingRow = (b: AdminWorkBooking): TodoRow => {
+        const waiting = dashboardBookingGroup(b.status) === 'waiting', late = waiting && isDateKey(b.startDate) && b.startDate < today;
+        return { key: b.key, href: b.href, name: b.customerName || '이름 미정', amount: b.totalAmount, action: waiting && !b.depositPaid ? '입금 확인' : '예약 보기',
+            tag: late ? '출발일 지남' : b.statusLabel || b.status || '상태 미정',
+            note: joined(b.type === 'quote_booking' ? '견적 예약' : '상품 예약', b.productName || '상품 미정', isDateKey(b.startDate) ? `${shortDate(b.startDate)} 출발` : '출발일 미정', late && b.statusLabel),
+            tone: late ? 'red' : waiting ? 'amber' : dashboardBookingGroup(b.status) === 'confirmed' ? 'mint' : 'gray', ...departChip(b.startDate, today) };
+    };
+    lists.bookings = data.bookings.slice(0, 5).map(bookingRow);
+    const pending = data.inquiries.filter(i => i.pending).sort(oldestFirst(today));
+    lists.inquiries = pending.map(i => inquiryRow(i, today));
+    lists.contracts = data.tasks.filter(t => t.kind === 'contract').map(t => {
+        const b = byKey.get(t.key.slice('contract:'.length));
+        return { key: t.key, href: t.href, name: b?.customerName || t.description.split(' · ')[0] || '이름 미정', note: joined('계약 동의 확인', b?.productName),
+            tone: 'amber' as const, top: '동의', bottom: '확인', action: '계약 확인' };
+    });
+    const soon = new Set(dashboardDepartures(data, Infinity).filter(d => d.dday <= LATE_DAYS).map(d => d.key));
+    const overdue = data.bookings.filter(b => dashboardBookingGroup(b.status) === 'waiting' && b.status !== 'on_hold' && !b.depositPaid && !reported.has(b.key) && isDateKey(b.startDate) && b.startDate < today);
+    lists.urgent = [
+        ...lists.trips.filter(row => soon.has(row.key)).map(row => ({ ...row, group: 'soon' as const })),
+        ...data.bookings.filter(b => reported.has(b.key)).map(b => ({ ...bookingRow(b), action: '입금 확인', group: 'deposit' as const })),
+        ...overdue.map(b => ({ ...bookingRow(b), group: 'overdue' as const })),
+        ...pending.filter(i => (waitingDays(i, today) ?? 0) >= LATE_DAYS).map(i => ({ ...inquiryRow(i, today), group: 'late' as const })),
+    ];
+    return lists;
+}
+
+export type AlertGroup = 'deposit' | 'assignment' | 'late' | 'fresh' | 'contract';
+export type AlertTab = 'all' | 'quote' | 'contract' | 'deposit_report' | 'assignment';
+export interface AlertRow { key: string; href: string; kind: AdminWorkTask['kind']; group: AlertGroup; name: string; note: string; top: string; bottom: string }
+export const ALERT_GROUPS: Record<AlertGroup, { title: string; tone: DashboardTone }> = {
+    deposit: { title: '확인할 입금 신고', tone: 'red' }, assignment: { title: '출발 전에 배정할 투어', tone: 'red' },
+    late: { title: `${LATE_DAYS}일 넘게 답하지 않은 문의`, tone: 'amber' }, fresh: { title: '새로 들어온 문의', tone: 'gray' }, contract: { title: '확인할 계약 동의', tone: 'mint' },
+};
+const ALERT_ORDER: AlertGroup[] = ['deposit', 'assignment', 'late', 'fresh', 'contract'];
+/** 업무 알림: 서버가 준 할 일(tasks)을 하나도 빼지 않고 급한 묶음부터 늘어놓는다. */
+export function workAlerts(data: AdminWorkspaceData | null): AlertRow[] {
+    if (!data) return [];
+    const bookings = new Map(data.bookings.map(b => [b.key, b])), inquiries = new Map(data.inquiries.map(i => [i.key, i]));
+    const rows = data.tasks.map((task): AlertRow & { days: number } => {
+        const id = task.key.slice(task.kind.length + 1), [name, ...rest] = task.description.split(' · ');
+        const base = { key: task.key, href: task.href, kind: task.kind };
+        if (task.kind === 'quote') {
+            const inquiry = inquiries.get(id), days = inquiry ? waitingDays(inquiry, data.today) : null;
+            const row = inquiry ? inquiryRow(inquiry, data.today) : null;
+            return { ...base, days: days ?? -1, group: days !== null && days >= LATE_DAYS ? 'late' : 'fresh', name: row?.name || name || '이름 미정',
+                note: inquiry ? joined(inquiry.destination || '희망 여행 미정', days !== null && `${shortDate(dashboardSeoulDate(inquiry.createdAt))} 접수`) : rest.join(' · '), top: row?.top ?? '신규', bottom: row?.bottom ?? '문의' };
+        }
+        const b = bookings.get(id), start = b?.startDate || '';
+        const common = { ...base, days: -(dashboardDayDiff(data.today, start) ?? 9999), name: b?.customerName || name || '이름 미정', note: b?.productName || rest.join(' · ') };
+        if (task.kind === 'contract') return { ...common, group: 'contract', top: '동의', bottom: '확인' };
+        if (task.kind === 'assignment') return { ...common, group: 'assignment', note: joined(common.note, '가이드·차량·숙소'), ...departChip(start, data.today) };
+        return { ...common, group: 'deposit', top: '입금', bottom: '신고' };
+    });
+    return rows.sort((a, b) => ALERT_ORDER.indexOf(a.group) - ALERT_ORDER.indexOf(b.group) || b.days - a.days).map(({ days: _days, ...row }) => row);
 }

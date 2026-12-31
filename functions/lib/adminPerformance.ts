@@ -115,8 +115,8 @@ export async function saveAdminPerformance(DB: any, year: number, record: Perfor
     await DB.prepare('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT, updated_at TEXT)').run();
     const current = await readRecords(DB);
     if (current.version !== version) return false;
-    const { people, inquiries, bookings, travelers, sales } = record;
-    const value = JSON.stringify({ ...current.records, [year]: { people, inquiries, bookings, travelers, sales } });
+    const { people, inquiries, bookings, travelers, sales, none } = record;
+    const value = JSON.stringify({ ...current.records, [year]: { people, inquiries, bookings, travelers, sales, ...(none?.length ? { none } : {}) } });
     const result = await DB.prepare(`INSERT INTO kv (k, v, updated_at) VALUES (?, ?, ?)
         ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_at = excluded.updated_at WHERE kv.updated_at = ?`)
         .bind(PERFORMANCE_KEY, value, now.toISOString(), version).run();

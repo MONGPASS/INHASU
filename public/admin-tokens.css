@@ -15,6 +15,7 @@
 @import "./seed/dimension.css";
 @import "./seed/motion.css";
 
+@font-face { font-family: "Adm Montserrat"; src: url("/fonts/Montserrat-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0020-007E; }
 :root {
   /* ── 브랜드 민트 — Seed primary(은하수 민트) ──
      #36D1A7은 밝은 채움색이라 흰 글자를 올리면 대비가 1.9:1이다. 민트 채움 위 글자는 반드시 --adm-on-primary(#032B25, 7.9:1).
@@ -147,6 +148,15 @@
   --adm-dur: var(--seed-duration-fade);          /* 200ms 색·나타나기 */
   --adm-dur-press: var(--seed-duration-press);   /* 100ms 누를 때 */
   --adm-press-scale: var(--seed-press-scale);    /* 0.95 누르면 살짝 작아진다 */
+
+  /* ── 대시보드·관리자 틀(2026-12-31 오너 디자인 ‘한국 대시보드’) ──
+     그래프는 계열을 구분하는 색이라 상태색과 섞지 않는다. 노랑·주황·빨강은 디자인 값 그대로다. */
+  --adm-chart-yellow: #FFC21A; --adm-chart-yellow-soft: #FFF3CC; --adm-chart-orange: #FF8A1F; --adm-chart-coral: #FF6338; --adm-chart-teal: #12A594; --adm-chart-before: #B9BEC8;
+  --adm-amber: #7A5300; --adm-amber-soft: #FFF8E1; --adm-amber-icon: #B07A00; --adm-flame: #C75A00; --adm-flame-soft: #FFF1E5; --adm-fall: #CC2936; --adm-fall-soft: #FEF3F3;
+  --adm-font-num: "Adm Montserrat", var(--adm-font);   /* 대시보드 숫자 — 숫자·영문만 Montserrat */
+  --adm-h-44: 44px; --adm-radius-card: 20px; --adm-radius-tile: 18px; --adm-radius-hero: 24px; --adm-radius-item: 12px;
+  --adm-fs-hero: 32px; --adm-fs-figure: 34px;
+  --adm-shadow-pop: 0 8px 32px #0000002E; --adm-shadow-tip: 0 4px 18px #0000001F;
 
   /* ── 휴대폰 앱 틀 ── */
   --adm-topbar-h: 56px;        /* 위 고정 바 */

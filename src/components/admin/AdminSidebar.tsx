@@ -8,11 +8,7 @@ import {
     badgeText, findMenus, groupOfPage, groupSummary, moveIndex, navBadges, OPEN_KEY, pushRecent, readJson, RECENT_KEY, recentMenus,
     resolveOpenGroups, writeJson, type NavBadge,
 } from './adminSidebarModel';
-import {
-    AdminButton, AdminIconButton, AdminSearch, AdminTextButton, cx, IconApps, IconBook, IconCalendar, IconChevronDown, IconChevronLeft,
-    IconChevronRight, IconCircleQuestion, IconClock, IconClose, IconDocument, IconDocumentText, IconCoins, IconFlag, IconFolder, IconHome, IconImage,
-    IconLocation, IconLogout, IconMail, IconMegaphone, IconPerson, IconPersons, IconSearch, IconStar, IconTag, IconTicket,
-} from './ui';
+import { AdminButton, AdminIconButton, AdminSearch, AdminTextButton, cx, LineIcon, type LineIconName } from './ui';
 import { preloadAdminPage } from '../../lib/adminPagePreload';
 import './AdminSidebar.css';
 // 사용자 사이트 상단과 같은 로고(동그란 민트 마크)
@@ -30,19 +26,18 @@ interface AdminSidebarProps {
     toggleTheme?: () => void;
 }
 
-type IconComponent = typeof IconApps;
-/** 메뉴별 아이콘(당근 Seed 아이콘, ui/AdminIcons) — Claude Design ‘관리자 사이드바 개선’과 같다. */
-const MENU_ICONS: Record<string, IconComponent> = {
-    dashboard: IconApps, reservations: IconTicket, calendar: IconCalendar,
-    [quoteDeskPageId('inbox')]: IconDocumentText, [quoteDeskPageId('courses')]: IconFlag, [quoteDeskPageId('calc')]: IconCoins, [quoteDeskPageId('itinerary')]: IconClock, [quoteDeskPageId('spots')]: IconLocation,
-    products: IconFolder, categories: IconTag, templates: IconDocument,
-    'accommodation-ops': IconHome, [quoteDeskPageId('resources')]: IconPersons,
-    inquiries: IconMail, reviews: IconStar, faq: IconCircleQuestion, magazines: IconBook,
-    banners: IconImage, promotions: IconMegaphone,
+/** 메뉴별 아이콘(가는 선, ui/AdminLineIcons) — 2026-12-31 오너 디자인 ‘한국 대시보드’. */
+const MENU_ICONS: Record<string, LineIconName> = {
+    dashboard: 'board', reservations: 'ticketStub', calendar: 'calendarGrid',
+    [quoteDeskPageId('inbox')]: 'quoteSheet', [quoteDeskPageId('courses')]: 'foldedMap', [quoteDeskPageId('calc')]: 'wonCoin', [quoteDeskPageId('itinerary')]: 'clockFace', [quoteDeskPageId('spots')]: 'mapPin',
+    products: 'suitcase', categories: 'hashTag', templates: 'sheet',
+    'accommodation-ops': 'bedSide', [quoteDeskPageId('resources')]: 'twoPeople',
+    inquiries: 'speech', reviews: 'starLine', faq: 'questionRing', magazines: 'magazineRoll', 'guide-media': 'panels',
+    banners: 'picture', promotions: 'loudhailer',
 };
 /** 접힌 메뉴에서 닫힌 묶음을 대신하는 아이콘. */
-const GROUP_ICONS: Record<string, IconComponent> = { 'customer-content': IconMail, 'site-management': IconImage };
-const iconOf = (item: NavItem) => MENU_ICONS[item.id] || IconDocument;
+const GROUP_ICONS: Record<string, LineIconName> = { 'customer-content': 'speech', 'site-management': 'picture' };
+const iconOf = (item: NavItem): LineIconName => MENU_ICONS[item.id] || 'sheet';
 
 const Badge: React.FC<{ badge: NavBadge }> = ({ badge }) => (
     <span className={cx('adm-side-badge', `is-${badge.kind}`)} aria-label={badge.label}>{badgeText(badge.count)}</span>
@@ -137,26 +132,26 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activePage, rail = f
 
     const brand = (
         <Link to="/admin" className="adm-side-brand" aria-label="몽골리아 은하수 관리자 대시보드" title={rail ? '몽골리아 은하수 관리자' : undefined}>
-            <span className="adm-side-mark has-logo" aria-hidden="true"><img src={logoMark} alt="" width={32} height={32} /></span>
+            <span className="adm-side-mark has-logo" aria-hidden="true"><img src={logoMark} alt="" width={42} height={42} /></span>
             {!rail && <span className="adm-side-brand-text"><b>몽골리아 은하수</b><small>{drawer ? '관리자 · 운영 계정' : '관리자'}</small></span>}
         </Link>
     );
 
     /* ── 접힌 메뉴: 아이콘 + 처리할 일 점 ── */
     if (rail) {
-        const railLink = (key: string, href: string, label: string, Icon: IconComponent, current: boolean, badge: NavBadge | null | undefined) => (
+        const railLink = (key: string, href: string, label: string, icon: LineIconName, current: boolean, badge: NavBadge | null | undefined) => (
             <Link key={key} to={href} className={cx('adm-side-rail-item', current && 'is-active')} aria-current={current ? 'page' : undefined}
                 aria-label={badge ? `${label} · ${badge.label}` : label} title={label} {...preload(href)}>
-                <Icon aria-hidden="true" />
+                <LineIcon name={icon} />
                 {badge && <span className={cx('adm-side-dot', `is-${badge.kind}`)} aria-hidden="true" />}
             </Link>
         );
         return (
             <aside ref={asideRef} className="side adm-side is-rail" aria-label="관리자 메뉴">
                 {brand}
-                <button type="button" className="adm-side-rail-find" aria-label="메뉴 찾기 (Ctrl K)" title="메뉴 찾기 (Ctrl K)" onClick={openSearch}><IconSearch aria-hidden="true" /></button>
+                <button type="button" className="adm-side-rail-find" aria-label="메뉴 찾기 (Ctrl K)" title="메뉴 찾기 (Ctrl K)" onClick={openSearch}><LineIcon name="find" /></button>
                 <nav className="adm-side-rail-nav" ref={navRef} aria-label="관리자 업무 메뉴">
-                    {railLink(dashboardItem.id, dashboardItem.href, dashboardItem.label, IconApps, activePage === dashboardItem.id, null)}
+                    {railLink(dashboardItem.id, dashboardItem.href, dashboardItem.label, 'board', activePage === dashboardItem.id, null)}
                     {navGroups.map((group) => (
                         <React.Fragment key={group.id}>
                             <span className="adm-side-divider" aria-hidden="true" />
@@ -166,19 +161,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activePage, rail = f
                         </React.Fragment>
                     ))}
                 </nav>
-                {onToggleRail && <AdminIconButton label="메뉴 펼치기" className="adm-side-rail-toggle" onClick={onToggleRail}><IconChevronRight /></AdminIconButton>}
-                <span className="adm-side-avatar is-rail" aria-hidden="true"><IconPerson /></span>
+                {onToggleRail && <AdminIconButton label="메뉴 펼치기" className="adm-side-rail-toggle" onClick={onToggleRail}><LineIcon name="right" /></AdminIconButton>}
+                <span className="adm-side-avatar is-rail" title="관리자 · 운영 계정 · 마스터" aria-hidden="true"><LineIcon name="personLine" /></span>
+                <AdminIconButton label="로그아웃" className="adm-side-logout is-rail" onClick={handleLogout}><LineIcon name="leave" /></AdminIconButton>
             </aside>
         );
     }
 
     const renderItem = (item: NavItem) => {
         const current = activePage === item.id;
-        const Icon = iconOf(item);
+        const icon = iconOf(item);
         const badge = badges[item.id];
         return (
             <Link key={item.id} to={item.href} className={cx('adm-side-item', current && 'is-active')} aria-current={current ? 'page' : undefined} {...preload(item.href)}>
-                <span className="adm-side-icon" aria-hidden="true"><Icon /></span>
+                <span className="adm-side-icon" aria-hidden="true"><LineIcon name={icon} /></span>
                 <span className="adm-side-label">{item.label}</span>
                 {badge && <Badge badge={badge} />}
             </Link>
@@ -215,13 +211,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activePage, rail = f
                     <p className="adm-side-caption" role="status">{results.length ? `메뉴 ${results.length}개` : '맞는 메뉴가 없어요'}</p>
                     <div className="adm-side-results" id={listId} role="listbox" aria-label="찾은 메뉴">
                         {results.map((match, index) => {
-                            const Icon = iconOf(match.item);
+                            const icon = iconOf(match.item);
                             const badge = badges[match.item.id];
                             const sub = match.group ? [match.group.label, badge?.label].filter(Boolean).join(' · ') : '첫 화면';
                             return (
                                 <Link key={match.item.id} id={optionId(index)} role="option" aria-selected={index === cursor} to={match.item.href}
                                     className={cx('adm-side-result', index === cursor && 'is-cursor')} onMouseEnter={() => setCursor(index)} onClick={() => closeSearch(false)}>
-                                    <span className="adm-side-icon" aria-hidden="true"><Icon /></span>
+                                    <span className="adm-side-icon" aria-hidden="true"><LineIcon name={icon} /></span>
                                     <span className="adm-side-result-text">
                                         <span className="adm-side-result-label"><Highlight text={match.item.label} start={match.start} length={match.length} /></span>
                                         <span className="adm-side-result-sub">{sub}</span>
@@ -236,10 +232,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activePage, rail = f
                     <p className="adm-side-caption">최근 연 화면</p>
                     <div className="adm-side-recent">
                         {recentItems.map((item) => {
-                            const Icon = iconOf(item);
+                            const icon = iconOf(item);
                             return (
                                 <Link key={item.id} to={item.href} className="adm-side-item" onClick={() => closeSearch(false)} {...preload(item.href)}>
-                                    <span className="adm-side-icon" aria-hidden="true"><Icon /></span>
+                                    <span className="adm-side-icon" aria-hidden="true"><LineIcon name={icon} /></span>
                                     <span className="adm-side-label">{item.label}</span>
                                 </Link>
                             );
@@ -247,7 +243,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activePage, rail = f
                     </div>
                 </>}
             </div>
-            <p className="adm-side-help">↑ ↓로 고르고 Enter로 이동합니다. 메뉴 이름과 묶음 이름으로 찾습니다.</p>
+            <p className="adm-side-help">↑ ↓로 고르고 Enter로 이동해요. 메뉴 이름과 묶음 이름으로 찾아요.</p>
         </div>
     );
 
@@ -255,13 +251,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activePage, rail = f
         <aside ref={asideRef} className={cx('side adm-side', drawer && 'is-drawer')} aria-label="관리자 메뉴">
             <div className="adm-side-head">
                 {brand}
-                {drawer && <AdminIconButton label="메뉴 닫기" size="lg" className="adm-side-close" onClick={onClose}><IconClose /></AdminIconButton>}
+                {drawer && <AdminIconButton label="메뉴 닫기" size="lg" className="adm-side-close" onClick={onClose}><LineIcon name="cross" /></AdminIconButton>}
             </div>
 
             {searching ? searchPanel : <>
                 <div className="adm-side-find">
                     <button ref={findButtonRef} type="button" className="adm-side-find-btn" aria-label={drawer ? '메뉴 찾기' : '메뉴 찾기 (Ctrl K)'} onClick={openSearch}>
-                        <IconSearch aria-hidden="true" />
+                        <LineIcon name="find" />
                         <span className="adm-side-find-text">메뉴 찾기</span>
                         {!drawer && <kbd className="adm-side-kbd">Ctrl K</kbd>}
                     </button>
@@ -280,7 +276,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activePage, rail = f
                                 <button type="button" className={cx('adm-side-group-btn', current && 'is-current')} aria-expanded={isOpen} aria-controls={listIdForGroup} onClick={() => toggleGroup(group)}>
                                     <span className="adm-side-group-label" id={titleId}>{group.label}</span>
                                     {summary && <Badge badge={summary} />}
-                                    <IconChevronDown className={cx('adm-side-chevron', !isOpen && 'is-closed')} aria-hidden="true" />
+                                    <LineIcon name="down" className={cx('adm-side-chevron', !isOpen && 'is-closed')} aria-hidden="true" />
                                 </button>
                                 {isOpen && <div className="adm-side-items" id={listIdForGroup}>{group.items.map(renderItem)}</div>}
                             </div>
@@ -292,14 +288,14 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activePage, rail = f
             {!searching && (drawer ? (
                 <div className="adm-side-foot is-drawer">
                     <a className="adm-side-site" href="/" target="_blank" rel="noopener noreferrer">사이트 보기</a>
-                    <AdminButton variant="weak" size="lg" className="adm-side-logout-wide" leading={<IconLogout />} onClick={handleLogout}>로그아웃</AdminButton>
+                    <AdminButton variant="weak" size="lg" className="adm-side-logout-wide" leading={<LineIcon name="leave" />} onClick={handleLogout}>로그아웃</AdminButton>
                 </div>
             ) : (
                 <div className="adm-side-foot">
-                    <span className="adm-side-avatar" aria-hidden="true"><IconPerson /></span>
+                    <span className="adm-side-avatar" aria-hidden="true"><LineIcon name="personLine" /></span>
                     <span className="adm-side-who"><b>관리자</b><span>운영 계정 · 마스터</span></span>
-                    {onToggleRail && <AdminIconButton size="sm" label="메뉴 접기" onClick={onToggleRail}><IconChevronLeft /></AdminIconButton>}
-                    <AdminIconButton size="sm" label="로그아웃" className="adm-side-logout" onClick={handleLogout}><IconLogout /></AdminIconButton>
+                    {onToggleRail && <AdminIconButton size="sm" label="메뉴 접기" onClick={onToggleRail}><LineIcon name="left" /></AdminIconButton>}
+                    <AdminIconButton size="sm" label="로그아웃" className="adm-side-logout" onClick={handleLogout}><LineIcon name="leave" /></AdminIconButton>
                 </div>
             ))}
         </aside>

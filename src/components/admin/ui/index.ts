@@ -14,6 +14,9 @@ export { AdminBadge, AdminChip, AdminChipGroup, AdminSegmented, AdminTabs } from
 export type { AdminTone, AdminTagTone, AdminBadgeProps, AdminChipProps, AdminChoiceItem, AdminTabItem } from './AdminChoice';
 export { AdminCard, AdminStat, AdminStatRow, AdminPickCard, AdminMessage, AdminLoading, AdminEmpty, AdminError } from './AdminSurface';
 export type { AdminCardProps, AdminStatProps, AdminPickCardProps, AdminMessageProps, AdminEmptyProps, AdminErrorProps } from './AdminSurface';
+export { AdminCellInput, AdminPasteArea } from './AdminCells';
+export { LineIcon } from './AdminLineIcons';
+export type { LineIconName } from './AdminLineIcons';
 export { AdminDialog } from './AdminDialog';
 export { AdminMenu } from './AdminMenu';
 export type { AdminMenuItem, AdminMenuProps } from './AdminMenu';

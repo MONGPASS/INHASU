@@ -17,6 +17,8 @@ export interface PerformanceRecord {
     /** 월별 확정 인원수. 이 칸이 생기기 전(2026-12-29)에 저장한 해에는 없다. */
     travelers?: (number | null)[];
     sales: (number | null)[];
+    /** 자료가 없다고 확인한 칸(‘-’로 적은 칸) — 'sales-9'처럼 항목-몇 번째 달. 아직 안 적은 빈칸과 구분한다. */
+    none?: string[];
 }
 export interface AdminPerformanceData {
     today: string;
