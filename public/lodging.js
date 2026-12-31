@@ -100,6 +100,11 @@
       .map(([key,label]) => `${label}: ${details[key].trim()}`).join(' · ')
       || (typeof record.grade === 'string' && record.grade.trim() ? `유형·등급: ${record.grade.trim()}` : '등록된 상세 정보가 없습니다');
   }
+  // 한 줄에 하나씩 적힌 비품·시설을 옆으로 이어 보여 준다(줄이 넘어갈 때 항목 중간에서 끊지 않는다). 저장 값은 그대로.
+  function inlineList(value) {
+    const items = String(value || '').split(/\r?\n/).map(item => item.replace(/^\s*[-•·*]\s*/, '').trim()).filter(Boolean);
+    return items.map((item, i) => `<span style="display:inline-block;max-width:100%">${esc(item)}${i < items.length - 1 ? '<span style="color:#8a9895"> ·</span>' : ''}</span>`).join(' ');
+  }
   function render(record = {}) {
     const l = displayDetails(record);
     const row = (label, value, inner) => value ? `<div style="display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid #eef4f1"><strong style="color:#0a6a5e">${label}</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere">${inner || esc(value)}</div></div>` : '';
@@ -114,7 +119,7 @@
     const links = [...new Set(sources.map(webUrl).filter(Boolean))];
     return `<div class="lodging-details" style="font-size:12px;line-height:1.65;color:#40544f;margin-top:10px">` +
       row('유형·등급', grade) + row('주소', address, map) + row('전화번호', phone, phoneLink) +
-      row('객실 비치용품', l.roomAmenities) + row('공용시설', l.sharedFacilities) +
+      row('객실 비치용품', l.roomAmenities, inlineList(l.roomAmenities)) + row('공용시설', l.sharedFacilities, inlineList(l.sharedFacilities)) +
       (links.length ? `<div style="font-size:11px;margin-top:10px;line-height:1.8">공식 출처${l.sourceNotes ? ` · ${esc(l.sourceNotes)}` : ''} · ${links.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(new URL(u).hostname)}${links.length > 1 ? ` (${i + 1})` : ''}</a>`).join(' · ')}</div>` : '') + '</div>';
   }
   root.Lodging = { fields, publicData, snapshot, photos, displayDetails, forDisplay, loadCatalog, summary, render, webUrl, imageUrl };

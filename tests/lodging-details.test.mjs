@@ -126,3 +126,12 @@ test('catalog cards summarize registered details instead of archived introductio
  assert.doesNotMatch(summary,/보관용|설명을 추가/);
  assert.equal(L.summary({grade:'호텔'}),'유형·등급: 호텔');
 });
+
+test('비품·공용시설은 한 줄에 하나씩 적혀 있어도 옆으로 이어 그리고 모든 항목을 남긴다', () => {
+ const record={roomAmenities:'싱글 침대 4개\r\n- 소파\n\n<b>식탁</b>',sharedFacilities:'레스토랑'};
+ const before=JSON.stringify(record), html=L.render(record);
+ const texts=html.replace(/<span[^>]*>|<\/span>/g,'');
+ assert.ok(texts.includes('싱글 침대 4개 · 소파 · &lt;b&gt;식탁&lt;/b&gt;</div>'));
+ assert.ok(texts.includes('>레스토랑</div>'));
+ assert.equal(JSON.stringify(record),before);
+});
