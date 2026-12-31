@@ -1,4 +1,4 @@
-/* 은하수가 알려드리는 몽골어와 몽골예의 — 확정일정표 PC(한 장)·휴대폰(구역)이 함께 쓴다.
+/* 은하수가 알려드리는 몽골어와 몽골예절 — 확정일정표 PC(한 장)·휴대폰(구역)이 함께 쓴다.
    문구는 여기 한 곳에서 고친다. 한글 발음은 몽골어 소리를 가깝게 옮긴 것이고, 그림은 이 문서를 위해 직접 그린 SVG다. */
 (function () {
   const WORDS = [
@@ -63,23 +63,23 @@
     page: company => `
 <div class="page" data-mongol-guide style="padding:40px 56px;">
   <div class="eyebrow">MONGOLIAN &amp; MANNERS</div>
-  <div style="color:${N}; font-size:30px; line-height:1.28; font-weight:800; letter-spacing:-0.02em; margin-top:8px;">은하수가 알려드리는 몽골어와 몽골예의</div>
+  <div style="color:${N}; font-size:30px; line-height:1.28; font-weight:800; letter-spacing:-0.02em; margin-top:8px;">은하수가 알려드리는 몽골어와 몽골예절</div>
   <div style="display:flex; align-items:center; gap:12px; margin-top:18px;">${pill("바로 쓰는 몽골어")}<div style="font-size:11px; color:#8A9895;">${HINT}</div></div>
   <div style="margin-top:12px; ${box} padding:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:7px;">${WORDS.map(w => word(w)).join("")}</div>
-  <div style="margin-top:18px;">${pill("게르에서 지키는 몽골예의")}</div>
+  <div style="margin-top:18px;">${pill("게르에서 지키는 몽골예절")}</div>
   <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:12px;">${RULES.map((r, i) => rule(r, i)).join("")}</div>
   <div style="margin-top:12px; ${box} padding:11px 20px; text-align:center; font-size:12px; line-height:1.6; color:#33434F;">${PHOTO}</div>
-  <div class="pfoot"><span>${company} 확정 일정표 · 몽골어와 몽골예의</span><span>10</span></div>
+  <div class="pfoot"><span>${company} 확정 일정표 · 몽골어와 몽골예절</span><span>10</span></div>
 </div>`,
     /* 휴대폰: 카드 안쪽 */
     mobile: () => `
   <div class="blk">
     <div style="font-family:'Pretendard',sans-serif; color:${D}; font-size:9.5px; font-weight:600; letter-spacing:0.08em;">MONGOLIAN &amp; MANNERS</div>
-    <div style="color:${N}; font-size:23px; font-weight:800; letter-spacing:-0.02em; margin-top:4px; white-space:nowrap;">은하수가 알려드리는<br>몽골어와 몽골예의</div>
+    <div style="color:${N}; font-size:23px; font-weight:800; letter-spacing:-0.02em; margin-top:4px; white-space:nowrap;">은하수가 알려드리는<br>몽골어와 몽골예절</div>
   </div>
   <div class="blk" style="margin-top:18px;">${pill("바로 쓰는 몽골어", true)}<div style="font-size:11px; color:#8A9895; margin-top:7px;">${HINT}</div></div>
   <div style="margin-top:10px; ${box} padding:10px; display:grid; grid-template-columns:1fr 1fr; gap:7px;">${WORDS.map(w => word(w, true)).join("")}</div>
-  <div class="blk" style="margin-top:20px;">${pill("게르에서 지키는 몽골예의", true)}</div>
+  <div class="blk" style="margin-top:20px;">${pill("게르에서 지키는 몽골예절", true)}</div>
   <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">${RULES.map((r, i) => ruleSmall(r, i)).join("")}</div>
   <div class="blk" style="margin-top:12px; ${box} padding:12px 14px; text-align:center; font-size:12px; line-height:1.6; color:#33434F; word-break:keep-all;">${PHOTO}</div>`,
   };

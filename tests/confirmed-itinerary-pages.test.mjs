@@ -19,7 +19,7 @@ test('첫 장·배정·숙소·일정·명소를 실제 높이로 재서 나눈 
   assert.match(quote.slice(quote.lastIndexOf('data-quote-tail')), /\[환불규정\]/);
 });
 
-test('몽골어와 몽골예의는 PC 마지막 장과 휴대폰 마지막 구역에 같은 문구로 들어간다', () => {
+test('몽골어와 몽골예절은 PC 마지막 장과 휴대폰 마지막 구역에 같은 문구로 들어간다', () => {
   assert.equal((pc.match(/ \+ pgArrival \+ pgGuide/g) || []).length, 2);
   assert.equal((mobile.match(/ \+ secArrival \+ secGuide/g) || []).length, 2);
   for (const html of [pc, mobile]) assert.match(html, /<script src="\/mongol-guide\.js"><\/script>/);
