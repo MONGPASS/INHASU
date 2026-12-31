@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AdminBadge, AdminButton, AdminChipGroup, AdminEmpty, AdminError, AdminIconButton, AdminLoading, AdminMessage, AdminSegmented, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconPencil, IconPlus, IconRefresh } from '../ui';
+import { AdminBadge, AdminButton, AdminChipGroup, AdminEmpty, AdminError, AdminFileButton, AdminIconButton, AdminLoading, AdminMessage, AdminSegmented, AdminSelect, AdminTable, AdminTbody, AdminTd, AdminTextButton, AdminTh, AdminThead, AdminTr, IconPencil, IconPlus, IconRefresh } from '../ui';
 import { adminNotify } from '../ui/adminFeedback';
 import { EnteredOn, NumberInput } from './CalcParts';
 import { MarketOfferDialog } from './MarketOfferDialog';
-import { EVERY, MARKET_PAX, PRICE_KEYS, dueOffers, isAuto, marketGroups, offerIssue, removeOffer, saveOffer, wonOf, type MarketData, type MarketGroup, type MarketOffer } from './market';
+import { EVERY, MARKET_PAX, PRICE_KEYS, dueOffers, isAuto, marketGroups, offerIssue, removeOffer, saveOffer, validMarket, wonOf, type MarketData, type MarketGroup, type MarketOffer } from './market';
 import { readMarket, refreshMarket, saveMarket } from './marketStore';
 import { NEAR, TIERS, man, nameWithDays, todayInKorea, type CalcRow, type QuoteCalcData } from './quoteCalc';
 
@@ -55,6 +55,12 @@ export const CalcMarket: React.FC<{ calc: QuoteCalcData; rows: CalcRow[]; onOpen
         try { setRecord(await saveMarket(data, record.version)); return true; }
         catch (reason) { adminNotify(reason instanceof Error ? reason.message : '저장하지 못했습니다.', 'error'); return false; }
         finally { setBusy(''); }
+    };
+    /** 처음 한 번, 모아 둔 타사 금액 파일을 넣는다 */
+    const importFile = async ([file]: File[]) => {
+        const value: unknown = await file.text().then(JSON.parse).catch(() => null);
+        if (!validMarket(value)) adminNotify('타사 금액 자료 파일이 아니거나 형식이 잘못됐습니다.', 'error');
+        else if (await save(value)) adminNotify(`타사 상품 ${value.offers.length}개를 넣었어요.`);
     };
 
     const data = record?.data;
@@ -113,7 +119,7 @@ export const CalcMarket: React.FC<{ calc: QuoteCalcData; rows: CalcRow[]; onOpen
                             </AdminTr>;
                         })}
                     </AdminTbody>; })}
-                </AdminTable> : <AdminEmpty title={data.offers.length ? '맞는 상품이 없어요' : '아직 넣은 타사 상품이 없어요'} description={data.offers.length ? '다른 인원이나 결과로 찾아 보세요.' : '비슷한 상품의 주소와 금액을 넣으면 우리 금액과 바로 견줄 수 있어요.'} />}
+                </AdminTable> : <AdminEmpty title={data.offers.length ? '맞는 상품이 없어요' : '아직 넣은 타사 상품이 없어요'} description={data.offers.length ? '다른 인원이나 결과로 찾아 보세요.' : '비슷한 상품의 주소와 금액을 넣으면 우리 금액과 바로 견줄 수 있어요.'} action={data.offers.length ? undefined : <AdminFileButton accept="application/json,.json" loading={busy === 'save'} onFiles={importFile}>자료 파일 불러오기</AdminFileButton>} />}
                 <p className="qc-note">1인 금액, 만원 단위이고 항공권은 뺀 금액이에요. 우리 금액은 새로 계산한 견적이에요. +는 우리가 더 비싼 금액이고, 가운데 값에서 {near}% 안이면 비슷함으로 봐요.</p>
             </section>
             {missing.length > 0 && <section className="qc-card qc-pad">
