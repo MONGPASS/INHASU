@@ -115,7 +115,7 @@ export const CalcMarket: React.FC<{ calc: QuoteCalcData; rows: CalcRow[]; onOpen
                                 <AdminTd align="right">{price === null ? <small className="qc-others">{otherPrices(offer, data)}</small> : <span className="qc-price"><b>{man(price)}{offer.about ? '부터' : ''}</b>{moved !== null && <small>{moved > 0 ? '▲' : '▼'} {man(Math.abs(moved))}</small>}</span>}</AdminTd>
                                 <AdminTd align="right" nowrap>{diff === null ? null : diff === 0 ? '같음' : `${diff > 0 ? '+' : '−'}${man(Math.abs(diff))}`}</AdminTd>
                                 <AdminTd nowrap className="qc-day-seen">{shortDay(offer.checkedAt)}{issue ? <AdminBadge tone="warn">{issue}</AdminBadge> : <small>{isAuto(offer) ? '자동' : '직접 입력'}</small>}</AdminTd>
-                                <AdminTd align="right"><AdminIconButton size="sm" label={`${offer.seller} ${offer.title} 고치기`} icon={<IconPencil />} disabled={!!busy} onClick={() => setEditing(offer)} /></AdminTd>
+                                <AdminTd align="right"><AdminIconButton size="sm" label={`${offer.seller} ${offer.title} 고치기`} disabled={!!busy} onClick={() => setEditing(offer)}><IconPencil /></AdminIconButton></AdminTd>
                             </AdminTr>;
                         })}
                     </AdminTbody>; })}

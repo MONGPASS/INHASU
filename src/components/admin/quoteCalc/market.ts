@@ -130,7 +130,7 @@ const won = (offer: MarketOffer, data: MarketData, value?: number) => (value ===
 /** 견줄 금액이 있는 상품이 먼저, 그 안에서는 코스 순서 그대로 */
 export function marketGroups(data: MarketData, rows: CalcRow[], pax: number, near = NEAR): MarketGroup[] {
     const key = String(pax) as PriceKey, at = pax - 2;
-    return rows.flatMap((row) => {
+    return rows.flatMap((row): MarketGroup[] => {
         const offers = data.offers.filter((offer) => offer.course === row.name);
         if (!offers.length) return [];
         const ours = { economy: row.next.economy[at] ?? row.now.economy[at] ?? null, full: row.next.full[at] ?? row.now.full[at] ?? null };
