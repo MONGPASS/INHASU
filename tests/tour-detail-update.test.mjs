@@ -51,11 +51,11 @@ test('후기 요약: 가장 많이 고른 동행 유형과 좋았던 점별 수 
     assert.equal(o.roParticle('커플'), '로');
 });
 
-test('목차·구역: 투어 소개 · 일정 · 포함 사항 · 투어 가격 · 후기 · 유의 사항 · FAQ, PC·휴대폰이 같은 부품을 쓴다', () => {
+test('목차·구역: 투어 소개 · 일정 · 투어 가격 · 포함 사항 · 후기 · 유의 사항 · FAQ, PC·휴대폰이 같은 부품을 쓴다', () => {
     const data = read('src/components/product/detail/productDetailData.ts');
     const tabs = data.slice(data.indexOf('export function detailTabs'), data.indexOf('export function scrollToSection'));
     const order = [...tabs.matchAll(/id: '(td-[a-z]+)', label: '([^']+)'/g)].map((m) => `${m[1]}:${m[2]}`);
-    assert.deepEqual(order, ['td-about:투어 소개', 'td-plan:일정', 'td-incl:포함 사항', 'td-price:투어 가격', 'td-rev:후기', 'td-notice:유의 사항', 'td-faq:FAQ']);
+    assert.deepEqual(order, ['td-about:투어 소개', 'td-plan:일정', 'td-price:투어 가격', 'td-incl:포함 사항', 'td-rev:후기', 'td-notice:유의 사항', 'td-faq:FAQ']);
     assert.match(tabs, /f\.hasPrice && \{ id: 'td-price'/, '인원별 요금이 없으면 투어 가격 칸을 뺀다');
     assert.match(tabs, /f\.hasNotice && \{ id: 'td-notice'/);
     assert.match(data, /hasNotice: !!noticeTemplate\(\),/, '유의 사항은 모든 상품 공통 — 디자인 블록이 없는 상품에도 보인다');
@@ -63,7 +63,7 @@ test('목차·구역: 투어 소개 · 일정 · 포함 사항 · 투어 가격 
     for (const file of ['src/components/product-desktop/ProductDetailDesktop.tsx', 'src/components/product-mobile/ProductDetailMobile.tsx']) {
         const src = read(file);
         const at = (text) => { const i = src.indexOf(text); assert.ok(i > 0, `${file}: ${text}`); return i; };
-        const ids = ['id="td-about"', 'id="td-plan"', 'id="td-incl"', 'id="td-price"', 'id="td-rev"', 'id="td-notice"', 'id="td-faq"'].map(at);
+        const ids = ['id="td-about"', 'id="td-plan"', 'id="td-price"', 'id="td-incl"', 'id="td-rev"', 'id="td-notice"', 'id="td-faq"'].map(at);
         assert.deepEqual(ids, ids.slice().sort((a, b) => a - b), `${file}: 구역 순서`);
         assert.match(src, /<TourPriceTable pricing=\{pricing\}/, '표의 줄을 누르면 예약 상자와 같은 pricing이 바뀐다');
         assert.match(src, /<ReviewSection reviews=\{shownReviews\}/);

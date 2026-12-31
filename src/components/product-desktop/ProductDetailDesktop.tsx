@@ -18,6 +18,7 @@ import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import { BookingCardDesktop } from './BookingCardDesktop';
 import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, GalleryStrip, IncludedFolds, RelatedRow, SectionTitle } from '../product/detail/TourDetailSections';
 import { NoticeSection, ReviewSection, TourPriceTable } from '../product/detail/TourDetailBlocks';
+import { PriceIncludesNote } from '../product/detail/PriceIncludesNote';
 
 const TAB_ROW_H = 52;
 /** 목차를 눌렀을 때 구역 제목이 멈추는 자리(붙는 메뉴 줄 + 목차 줄 아래). */
@@ -28,7 +29,7 @@ const ASIDE_TOP = MW_STICKY_TOP + TAB_ROW_H + 24;
 /**
  * PC 투어 상품 상세(Claude Design ‘투어 상품 상세’, 2026-11-26).
  * 경로 → 꼬리표(상품 구분·분류·기간) · 이름 · 공유 → 오른쪽 끝까지 이어지는 사진 줄 → 한 줄 정보 → 붙는 목차
- * → 왼쪽 본문(투어 소개 · 상세 정보(접기) · 일정 · 포함/불포함 · 투어 가격 · 여행 후기 · 유의 사항 · 자주 묻는 질문, 2026-11-27 갱신) + 오른쪽 붙는 예약 상자
+ * → 왼쪽 본문(투어 소개 · 상세 정보(접기) · 일정 · 투어 가격 · 포함/불포함(2026-12-31 오너 요청으로 가격 아래) · 여행 후기 · 유의 사항 · 자주 묻는 질문, 2026-11-27 갱신) + 오른쪽 붙는 예약 상자
  * → 다른 여행자가 함께 본 상품 · 비슷한 상품과 비교 → 협력 업체·문의·SNS(홈 부품).
  */
 export function ProductDetailDesktop({ product, reviews, onBook, onShare, previewNotice }: TourDetailViewProps) {
@@ -178,19 +179,19 @@ export function ProductDetailDesktop({ product, reviews, onBook, onShare, previe
                         </section>
                     )}
 
+                    {flags.hasPrice && (
+                        <section>
+                            <SectionTitle id="td-price" marginBottom={0}>투어 가격</SectionTitle>
+                            {/* 줄을 누르면 오른쪽 예약 상자의 인원·금액이 바뀐다(같은 pricing) */}
+                            <TourPriceTable pricing={pricing} note={common && <PriceIncludesNote product={product} />} />
+                        </section>
+                    )}
+
                     {flags.hasIncluded && (
                         <section>
                             <SectionTitle id="td-incl" marginBottom={0}>포함 사항</SectionTitle>
                             {/* 상품 수정 ‘포함/불포함’ 탭의 목록이 있으면 그것을, 없을 때만 디자인 틀의 17 포함/불포함 값을 같은 접기 모양으로 */}
                     {flags.designIncluded && !hasIncludedLists(product) ? <DesignIncludedFolds product={product} /> : <IncludedFolds product={product} />}
-                        </section>
-                    )}
-
-                    {flags.hasPrice && (
-                        <section>
-                            <SectionTitle id="td-price" marginBottom={0}>투어 가격</SectionTitle>
-                            {/* 줄을 누르면 오른쪽 예약 상자의 인원·금액이 바뀐다(같은 pricing) */}
-                            <TourPriceTable pricing={pricing} />
                         </section>
                     )}
 

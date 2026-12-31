@@ -1,6 +1,8 @@
 import { useState, type CSSProperties } from 'react';
 import { won } from '../desktop-primitives/mwTokens';
 import { tourDiscountPct, type TourPricing } from '../product/detail/productDetailData';
+import { usesCommonDesign } from '../product/commonDesign/usesCommonDesign';
+import { PriceIncludesLine } from '../product/detail/PriceIncludesNote';
 import { SD, SIcon } from '../site-seed/seed';
 import type { TourProduct } from '../../types/product';
 
@@ -122,6 +124,7 @@ export function BookingCardDesktop({ product, pricing, onBook, fav, onFav }: Pro
                 </div>
             </div>
             <p style={{ margin: '-12px 0 0', fontSize: 12, color: SD.gray600 }}><strong style={{ color: SD.gray900, fontWeight: 700 }}>{people}명</strong> 투어 시 1인 가격입니다.</p>
+            {usesCommonDesign(product) && <PriceIncludesLine product={product} />}
 
             <div style={{ borderRadius: 14, background: SD.gray50, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 2, alignItems: 'center' }}>
