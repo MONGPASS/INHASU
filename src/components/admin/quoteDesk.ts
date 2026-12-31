@@ -58,6 +58,10 @@ export const QUOTE_DESK_TOOLS: QuoteDeskTool[] = [
         description: '견적서에 불러오는 코스(일정·명소·기본가)',
     },
     {
+        key: 'calc', label: '견적산출', icon: 'request_quote', doc: '',
+        description: '코스 관리의 모든 상품 견적을 한 규칙으로 계산하고 고치기',
+    },
+    {
         key: 'itinerary', label: '일정 관리', icon: 'timeline', doc: '/일정관리',
         description: '코스와 일정표에 끼워 넣는 일정 문구',
     },
