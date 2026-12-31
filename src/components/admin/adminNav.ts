@@ -42,7 +42,7 @@ export const navGroups: NavGroup[] = [
     {
         id: 'quote-work', icon: 'lc-file-text', label: '견적 관리',
         relatedPages: [quoteDeskPageId('builder')],
-        items: [quoteItem('inbox'), quoteItem('courses'), quoteItem('itinerary'), quoteItem('spots')],
+        items: [quoteItem('inbox'), quoteItem('courses'), quoteItem('calc'), quoteItem('itinerary'), quoteItem('spots')],
     },
     {
         id: 'product-work', icon: 'lc-archive', label: '상품 관리',

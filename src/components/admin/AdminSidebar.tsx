@@ -10,7 +10,7 @@ import {
 } from './adminSidebarModel';
 import {
     AdminButton, AdminIconButton, AdminSearch, AdminTextButton, cx, IconApps, IconBook, IconCalendar, IconChevronDown, IconChevronLeft,
-    IconChevronRight, IconCircleQuestion, IconClock, IconClose, IconDocument, IconDocumentText, IconFlag, IconFolder, IconHome, IconImage,
+    IconChevronRight, IconCircleQuestion, IconClock, IconClose, IconDocument, IconDocumentText, IconCoins, IconFlag, IconFolder, IconHome, IconImage,
     IconLocation, IconLogout, IconMail, IconMegaphone, IconPerson, IconPersons, IconSearch, IconStar, IconTag, IconTicket,
 } from './ui';
 import { preloadAdminPage } from '../../lib/adminPagePreload';
@@ -34,7 +34,7 @@ type IconComponent = typeof IconApps;
 /** 메뉴별 아이콘(당근 Seed 아이콘, ui/AdminIcons) — Claude Design ‘관리자 사이드바 개선’과 같다. */
 const MENU_ICONS: Record<string, IconComponent> = {
     dashboard: IconApps, reservations: IconTicket, calendar: IconCalendar,
-    [quoteDeskPageId('inbox')]: IconDocumentText, [quoteDeskPageId('courses')]: IconFlag, [quoteDeskPageId('itinerary')]: IconClock, [quoteDeskPageId('spots')]: IconLocation,
+    [quoteDeskPageId('inbox')]: IconDocumentText, [quoteDeskPageId('courses')]: IconFlag, [quoteDeskPageId('calc')]: IconCoins, [quoteDeskPageId('itinerary')]: IconClock, [quoteDeskPageId('spots')]: IconLocation,
     products: IconFolder, categories: IconTag, templates: IconDocument,
     'accommodation-ops': IconHome, [quoteDeskPageId('resources')]: IconPersons,
     inquiries: IconMail, reviews: IconStar, faq: IconCircleQuestion, magazines: IconBook,

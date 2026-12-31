@@ -51,7 +51,7 @@ const SUMMARY_COLUMNS = 'id, name, category, price, original_price, is_popular, 
 const MAP_STOPS = `(SELECT json_extract(b.value, '$.content.values.map_stops') FROM json_each(CASE WHEN json_valid(products.detail_blocks) THEN products.detail_blocks ELSE '[]' END) b
     WHERE b.type = 'object' AND json_type(b.value, '$.content.values.map_stops') = 'text' AND trim(json_extract(b.value, '$.content.values.map_stops'), ' ' || char(9, 10, 13)) <> '' ORDER BY b.id LIMIT 1)`;
 
-// GET /api/products (?summary=1 카드용 짧은 목록, ?summary=tour 소개 글·예약 수·지도 경유지까지)
+// GET /api/products (?summary=1 카드용 짧은 목록, ?summary=tour 소개 글·예약 수·지도 경유지까지, ?summary=price 인원별 가격까지)
 app.get('/', async (c) => {
     const db = c.env.DB;
     try {
@@ -62,6 +62,7 @@ app.get('/', async (c) => {
         const short = summary === '1' || summary === 'tour';
         const fields = summary === '1' ? `${SUMMARY_COLUMNS}, ${STAY_COLUMNS}`
             : summary === 'tour' ? `${SUMMARY_COLUMNS}, ${STAY_COLUMNS}, description, booking_count, ${MAP_STOPS} AS map_stops`
+            : summary === 'price' ? 'id, name, duration, package_type, status, price, pricing_options, sort_order, created_at'
             : '*';
         let result;
         try {

@@ -64,6 +64,7 @@ const AdminLogin = lazy(adminPageLoaders.login)
 const AdminDashboard = lazy(adminPageLoaders.dashboard)
 const AdminQuoteDesk = lazy(adminPageLoaders.quoteDesk)
 const AdminCourseManage = lazy(adminPageLoaders.courses)
+const AdminQuoteCalc = lazy(adminPageLoaders.calc)
 const AdminQuoteInbox = lazy(adminPageLoaders.inbox)
 const AdminQuoteBookings = lazy(adminPageLoaders.bookings)
 const AdminQuoteBuilder = lazy(adminPageLoaders.builder)
@@ -197,6 +198,7 @@ function App() {
             <Route path="/admin/quote-desk/inbox" element={<AdminGuard><AdminQuoteInbox /></AdminGuard>} />
             <Route path="/admin/quote-desk/bookings" element={<AdminGuard><AdminQuoteBookings /></AdminGuard>} />
             <Route path="/admin/quote-desk/builder" element={<AdminGuard><AdminQuoteBuilder /></AdminGuard>} />
+            <Route path="/admin/quote-desk/calc" element={<AdminGuard><AdminQuoteCalc /></AdminGuard>} />
             <Route path="/admin/quote-desk/courses" element={<AdminGuard><AdminCourseManage /></AdminGuard>} />
             <Route path="/admin/quote-desk/resources" element={<AdminGuard><AdminResourceManage /></AdminGuard>} />
             <Route path="/admin/quote-desk/itinerary" element={<AdminGuard><AdminItineraryManage /></AdminGuard>} />
