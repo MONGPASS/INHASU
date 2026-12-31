@@ -40,6 +40,8 @@
 .adm-dash-guide-man { position: relative; flex: 0 1 300px; min-width: 240px; margin-bottom: calc(var(--adm-space-4) * -1); font-family: var(--adm-font-num); }
 .adm-dash-guide-man svg { display: block; width: 100%; height: auto; overflow: visible; }
 .adm-dash-guide-man.is-free .mg-list { display: none; }
+/* 좁은 PC 창에서 안내판이 인사말 위로 올라가면 받침대가 글자와 겹치지 않게 한다 */
+@media (max-width: 1210px) { .adm-dash-guide-man { margin-bottom: 0; } }
 .adm-dash-sign { position: absolute; left: 15%; width: 70%; height: 10.71%; padding: 0; border: 0; border-radius: var(--adm-radius-mid); background: transparent; cursor: pointer; }
 .adm-dash-sign:hover { background: rgba(var(--adm-accent-rgb), .18); }
 .adm-dash-sign.is-all { top: 2.86%; height: 12.14%; } .adm-dash-sign.is-soon { top: 16.43%; } .adm-dash-sign.is-paid { top: 27.14%; } .adm-dash-sign.is-late { top: 37.86%; }
