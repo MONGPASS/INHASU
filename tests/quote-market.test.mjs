@@ -15,6 +15,8 @@ test('앞 글자 다음의 금액을 읽는다', () => {
     assert.equal(priceAfter(text, '4명단독', 'KRW'), 720000, '취소선 금액은 건너뛴다');
     assert.equal(priceAfter(text, '2명 단독', 'KRW'), 880000);
     assert.equal(priceAfter(text, '3명 단독', 'KRW'), null);
+    const behind = '요금 610,000 (★6명단독★) 720,000 (4명단독) 880,000 (2명단독/드라이브 가이드) 단체 500,000 (20명이상)';
+    assert.deepEqual(['6명 단독', '4명 단독', '2명 단독'].map((mark) => priceAfter(behind, mark, 'KRW')), [610000, 720000, 880000], '금액 뒤 괄호에 적힌 인원');
     assert.equal(priceAfter('4박 5일 코스 · 5박 6일 코스 안내', '4박 5일', 'KRW'), null);
     assert.equal(priceAfter('4박 5일 공항 → 사막 90만 원대부터', '4박5일', 'KRW'), 900000);
     assert.equal(priceAfter('Gobi (4 days) $1,250', 'Gobi (4 days)', 'USD'), 1250);

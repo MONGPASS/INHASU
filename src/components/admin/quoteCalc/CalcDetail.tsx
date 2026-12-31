@@ -66,7 +66,7 @@ export const CalcDetail: React.FC<{
     const days = [...new Set(sheet.lines.map((line) => line.d))].sort((a, b) => a - b);
     const lines: Array<{ label: string; value: (s: PriceStep) => React.ReactNode; strong?: boolean }> = [
         { label: '여행 원가', value: (s) => tugrik(s.travel) }, { label: '인건비, 기타 비용', value: (s) => tugrik(s.ops) }, { label: '마진율', value: (s) => `${pct(s.rate)}%` }, { label: '마진', value: (s) => <>{tugrik(s.margin)}{s.capped && <small>상한</small>}{s.leveled && <small>인원 고르게</small>}</> }, ...(data.rules.reserve ? [{ label: '예비비', value: (s: PriceStep) => tugrik(s.reserve) }] : []),
-        { label: '총액', value: (s) => tugrik(s.total) }, { label: '1인 계산', value: (s) => `${comma(s.each)}원` }, { label: '새 판매가', value: (s) => <>{man(s.price)}만원{s.limited && <small>{s.limited === 'held' ? '바꾸기 전 금액' : '인상 상한'}</small>}</>, strong: true },
+        { label: '총액', value: (s) => tugrik(s.total) }, { label: '1인 계산', value: (s) => `${comma(s.each)}원` }, { label: '새 판매가', value: (s) => <>{man(s.price)}만원{s.limited && <small>{s.limited === 'held' ? '바꾸기 전 금액' : s.limited === 'lift' ? '타사에 맞춰 올림' : '인상 상한'}</small>}</>, strong: true },
     ];
     return (
         <>
@@ -78,7 +78,7 @@ export const CalcDetail: React.FC<{
                 <div className="qc-flow">
                     <div><span>여행 원가</span><b>{tugrik(step.travel)}</b></div><i>+</i>
                     <div><span>인건비, 기타 비용 <small>{step.solo ? '가이드 겸 기사' : '가이드, 기사 따로'}</small></span><b>{tugrik(step.ops)}</b></div><i>+</i>
-                    <div><span>마진 {pct(step.rate)}% {step.limited ? <small>{step.limited === 'held' ? '바꾸기 전 금액 유지' : '인상 상한 적용'}</small> : step.capped ? <small>상한 적용</small> : step.leveled && <small>인원 고르게</small>}</span><b>{tugrik(step.margin)}</b></div>{step.reserve > 0 && <><i>+</i><div><span>예비비</span><b>{tugrik(step.reserve)}</b></div></>}<i>÷</i>
+                    <div><span>마진 {pct(step.rate)}% {step.limited ? <small>{step.limited === 'held' ? '바꾸기 전 금액 유지' : step.limited === 'lift' ? '타사에 맞춰 올림' : '인상 상한 적용'}</small> : step.capped ? <small>상한 적용</small> : step.leveled && <small>인원 고르게</small>}</span><b>{tugrik(step.margin)}</b></div>{step.reserve > 0 && <><i>+</i><div><span>예비비</span><b>{tugrik(step.reserve)}</b></div></>}<i>÷</i>
                     <div><span>환율</span><b>{data.rules.rate}</b></div><i>÷</i>
                     <div><span>인원</span><b>{pax}명</b></div><i>=</i>
                     <div className="is-result"><span>1인 판매가</span><b>{man(step.price)}<em>만원</em></b>
@@ -119,8 +119,8 @@ export const CalcDetail: React.FC<{
                     <section className="qc-card qc-pad">
                         <h3 className="qc-h3 is-bare">마진율</h3>
                         <NumberInput label="이 상품의 마진율" value={pct(step.rate)} unit="%" decimal max={99} changed={product.marginRate !== undefined} onCommit={(value) => onProduct({ marginRate: value / 100 })} />
-                        <p className="qc-help">{step.limited && (step.limited === 'held' ? '계산하면 내려가서 바꾸기 전 금액을 지켰고, 그 금액에 맞춘 마진율이에요. ' : '인상 상한에서 멈춘 금액에 맞춘 마진율이에요. ')}{step.leveled && '인원이 늘 때 1인 금액이 오르지 않도록 이웃 인원과 나눈 마진율이에요. '}{product.marginRate !== undefined ? '이 상품만 따로 정한 마진율이에요. 모든 인원에 쓰고 상한은 쓰지 않아요.' : `표에서 ${pax}인, ${length.label}(${length.note}) 마진율${product.shift ? `에 타사 가격에 맞춘 ${product.shift > 0 ? '+' : '−'}${pct(Math.abs(product.shift))}%p를 넣은 값` : ''}이에요.${step.capped ? ` 마진이 상한 ${tugrik(data.rules.margin.cap)}에서 멈췄어요.` : ''} 여기서 고치면 이 상품은 모든 인원에 같은 마진율을 써요.`}</p>
-                        {(product.marginRate !== undefined || product.shift) && <AdminTextButton size="sm" onClick={() => onProduct({ marginRate: undefined, shift: undefined })}>마진율 표대로 되돌리기</AdminTextButton>}
+                        <p className="qc-help">{step.limited && (step.limited === 'held' ? '계산하면 내려가서 바꾸기 전 금액을 지켰고, 그 금액에 맞춘 마진율이에요. ' : step.limited === 'lift' ? `타사보다 저렴하지 않게 ${pct(product.lift ?? 0)}% 더 올린 금액에 맞춘 마진율이에요. ` : '인상 상한에서 멈춘 금액에 맞춘 마진율이에요. ')}{step.leveled && '인원이 늘 때 1인 금액이 오르지 않도록 이웃 인원과 나눈 마진율이에요. '}{product.marginRate !== undefined ? '이 상품만 따로 정한 마진율이에요. 모든 인원에 쓰고 상한은 쓰지 않아요.' : `표에서 ${pax}인, ${length.label}(${length.note}) 마진율${product.shift ? `에 타사 가격에 맞춘 ${product.shift > 0 ? '+' : '−'}${pct(Math.abs(product.shift))}%p를 넣은 값` : ''}이에요.${step.capped ? ` 마진이 상한 ${tugrik(data.rules.margin.cap)}에서 멈췄어요.` : ''} 여기서 고치면 이 상품은 모든 인원에 같은 마진율을 써요.`}</p>
+                        {(product.marginRate !== undefined || product.shift || product.lift) && <AdminTextButton size="sm" onClick={() => onProduct({ marginRate: undefined, shift: undefined, lift: undefined })}>마진율 표대로 되돌리기</AdminTextButton>}
                     </section>
                     <section className="qc-card qc-pad">
                         <h3 className="qc-h3 is-bare">인건비와 기타 비용 <small>{band === 'solo' ? '가이드 겸 기사' : '가이드, 기사 따로'}</small></h3>

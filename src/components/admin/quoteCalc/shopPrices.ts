@@ -37,7 +37,7 @@ export function shopChange(data: QuoteCalcData, row: CalcRow, product: ShopProdu
     if (!tier) return null;
     // 코스와 금액이 달랐던 상품은 그 상품의 바꾸기 전 금액을 기준으로 삼는다
     const before = data.shopBefore?.[product.id], steps = before && data.rules.raise !== undefined ? rawSteps(data, row.name, tier) : null;
-    const next = steps ? steps.map((step, i) => limitPrice(step.price, before![i], data.rules.raise).price || null) : row.next[tier];
+    const next = steps ? steps.map((step, i) => limitPrice(step.price, before![i], data.rules.raise, row.product?.lift).price || null) : row.next[tier];
     const { options, changes } = shopOptions(product.pricingOptions ?? [], next, data.rules.deposit);
     const price = changes ? lowestPrice(options, num(product.price)) : num(product.price);
     return { product, tier, next, options, price, changes };

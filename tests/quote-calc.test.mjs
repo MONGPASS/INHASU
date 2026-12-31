@@ -283,6 +283,10 @@ test('인상 상한: 내려가는 금액은 바꾸기 전 그대로 두고, 올�
     const [step] = priceSteps(data, '가까운', 'economy');
     assert.equal(Math.round(step.travel + step.ops + step.reserve + step.margin), step.price * data.rules.rate * step.pax, '마진은 실제로 받는 금액에 맞춘다');
     assert.ok(!validQuoteCalc(setRules(data, { raise: 2 })));
+    const lifted = setProduct(data, '가까운', { lift: 0.1 });
+    assert.deepEqual(newPrices(lifted, '가까운', 'economy'), newPrices(data, '가까운', 'economy').map((price) => Math.ceil(price * 1.1 / 10000 - 1e-6) * 10000), '타사에 맞춰 더 올리는 비율은 상한 뒤에 쓴다');
+    assert.equal(priceSteps(lifted, '가까운', 'economy')[0].limited, 'lift');
+    assert.ok(!validQuoteCalc(setProduct(data, '가까운', { lift: -0.1 })));
     assert.ok(!validQuoteCalc(setProduct(data, '가까운', { before: { economy: [1] } })));
     // 코스와 금액이 달랐던 상품은 그 상품의 바꾸기 전 금액을 따른다
     const linked = { ...data, links: { p: '가까운' }, shopBefore: { p: [raw[0] + 90000, null, null, null, null] } };

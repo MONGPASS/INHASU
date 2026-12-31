@@ -53,6 +53,8 @@ export interface CalcProduct {
     keepNow?: boolean;
     /** 견적산출로 바꾸기 전의 1인 금액. rules.raise가 있으면 이 금액 아래로 내리지 않고, 정한 만큼까지만 올린다 */
     before?: Record<Tier, FiveNumbers>;
+    /** 타사보다 저렴하지 않게 인상 상한 뒤에 더 올리는 비율(0.1이면 10%). 모든 인원과 등급에 같이 쓴다(2026-12-31 오너 요청) */
+    lift?: number;
 }
 export interface FitRules { floor: number; ceil: number; near: number; /** 인원이 늘 때 1인 금액이 오르지 않게 고르기 */ smooth: boolean }
 /** 맞춤 기준을 정하기 전에 쓰는 값: 폭만 있고 마진은 표 그대로다 */
@@ -120,7 +122,7 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
     if (value.feedback !== undefined && !(isObject(value.feedback) && Object.values(value.feedback).every((f) => typeof f?.title === 'string' && typeof f.text === 'string' && typeof f.waiting === 'boolean'))) return false;
     return Object.values(value.sheets).every((s: any) => Array.isArray(s?.lines) && s.lines.every((l: any) => isCell(l.economy) && isCell(l.full))
             && [s.ops?.solo, s.ops?.pair].every((list) => Array.isArray(list) && list.every((i: any) => isMoney(i.total))))
-        && Object.values(value.products).every((p: any) => (p?.sheet === null || !!value.sheets[p?.sheet]) && (p.marginRate === undefined || isRate(p.marginRate)) && (p.shift === undefined || (typeof p.shift === 'number' && Math.abs(p.shift) < 1)) && (p.before === undefined || (isObject(p.before) && isFive(p.before.economy) && isFive(p.before.full))) && (p.km === undefined || isMoney(p.km)) && (p.soloMax === undefined || Number.isInteger(p.soloMax)));
+        && Object.values(value.products).every((p: any) => (p?.sheet === null || !!value.sheets[p?.sheet]) && (p.marginRate === undefined || isRate(p.marginRate)) && (p.lift === undefined || (typeof p.lift === 'number' && p.lift >= 0 && p.lift < 2)) && (p.shift === undefined || (typeof p.shift === 'number' && Math.abs(p.shift) < 1)) && (p.before === undefined || (isObject(p.before) && isFive(p.before.economy) && isFive(p.before.full))) && (p.km === undefined || isMoney(p.km)) && (p.soloMax === undefined || Number.isInteger(p.soloMax)));
 }
 
 /* ── 계산 ── */
@@ -231,7 +233,7 @@ export interface PriceStep {
     /** 인원이 늘 때 1인 금액이 오르지 않도록 이웃 인원과 고르게 나눴는가 */
     leveled: boolean;
     /** 바꾸기 전 금액 때문에 조정했는가: 내리지 않고 지켰거나(held), 인상 상한에서 멈췄다(cap) */
-    limited?: 'held' | 'cap';
+    limited?: Limited;
     total: number;
     /** 반올림 전 1인(원) */
     each: number;
@@ -240,8 +242,10 @@ export interface PriceStep {
 }
 const CATS = ['숙박', '식사', '입장', '활동', '이동'];
 
-/** 바꾸기 전 금액보다 내리지 않고, 상한(raise)까지만 올린다. 상한은 만원 아래를 버린다. 바꾸기 전 금액이 없는 칸은 계산한 금액을 쓴다 */
-export function limitPrice(price: number, before: number | null | undefined, raise: number | undefined): { price: number; limited?: 'held' | 'cap' } {
+export type Limited = 'held' | 'cap' | 'lift';
+/** 바꾸기 전 금액보다 내리지 않고, 상한(raise)까지만 올린다. 타사에 맞춰 더 올리는 비율(lift)은 그 뒤에 만원 단위로 올린다. 상한은 만원 아래를 버린다. 바꾸기 전 금액이 없는 칸은 계산한 금액을 쓴다 */
+export function limitPrice(price: number, before: number | null | undefined, raise: number | undefined, lift?: number): { price: number; limited?: Limited } {
+    if (lift && price) return { price: Math.ceil(limitPrice(price, before, raise).price * (1 + lift) / 10000 - 1e-6) * 10000, limited: 'lift' };
     if (raise === undefined || !before || !price) return { price };
     const top = Math.max(before, Math.floor(before * (1 + raise) / 10000 + 1e-6) * 10000);
     return price < before ? { price: before, limited: 'held' } : price > top ? { price: top, limited: 'cap' } : { price };
@@ -250,7 +254,7 @@ export function limitPrice(price: number, before: number | null | undefined, rai
 export function priceSteps(data: QuoteCalcData, name: string, tier: Tier): PriceStep[] | null {
     const before = data.products[name]?.before?.[tier];
     return rawSteps(data, name, tier)?.map((step, i) => {
-        const { price, limited } = limitPrice(step.price, before?.[i], data.rules.raise);
+        const { price, limited } = limitPrice(step.price, before?.[i], data.rules.raise, data.products[name].lift);
         if (!limited) return step;
         const total = price * data.rules.rate * step.pax, margin = total - step.travel - step.ops - step.reserve;
         return { ...step, price, limited, total, margin, rate: margin / (step.travel + step.ops), each: price, capped: false, leveled: false };

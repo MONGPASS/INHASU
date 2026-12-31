@@ -64,11 +64,13 @@ export function validMarket(value: any): value is MarketData {
 export const pageText = (html: string) => html
     .replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(del|s|strike)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;|&#160;/gi, ' ').replace(/&amp;/gi, '&').replace(/&(#8361|#x20a9);/gi, '₩').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ');
-/** 앞 글자(mark) 다음에 처음 나오는 금액. 띄어쓰기는 보지 않는다. 못 찾으면 null */
+/** 앞 글자(mark) 다음에 처음 나오는 금액. ‘720,000 (4명단독)’처럼 금액 뒤 괄호에 적힌 글자면 바로 앞 금액을 읽는다. 띄어쓰기는 보지 않는다. 못 찾으면 null */
 export function priceAfter(text: string, mark: string, money: MarketOffer['money']): number | null {
     const letters = [...mark.replace(/\s+/g, '')];
     if (!letters.length) return null;
     for (const at of text.matchAll(new RegExp(letters.map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*'), 'g'))) {
+        const ahead = text.slice(Math.max(0, at.index! - 40), at.index!).match(money === 'USD' ? /\$\s*(\d{1,3}(?:,\d{3})+|\d{2,6})\s*[(（][^)）\d]*$/ : /(\d{1,3}(?:,\d{3})+)\s*원?\s*[(（][^)）\d]*$/);
+        if (ahead) return Number(ahead[1].replace(/,/g, ''));
         const near = text.slice(at.index! + at[0].length, at.index! + at[0].length + 200);
         const found = money === 'USD' ? near.match(/\$\s*(\d{1,3}(?:,\d{3})+|\d{2,6})/) : near.match(/(\d{1,3}(?:,\d{3})+|\d{5,8})|(\d{1,4}(?:\.\d)?)\s*만/);
         const value = found ? (found[1] ? Number(found[1].replace(/,/g, '')) : Number(found[2]) * 10000) : 0;
