@@ -212,7 +212,7 @@ export function detailFlags(product: TourProduct): DetailFlags {
 
 
 /**
- * Tabs of the sticky row — 투어 소개 · 일정 · 포함 사항 · 투어 가격 · 후기 · 유의 사항 · FAQ (디자인 ‘투어 상품 상세’ 2026-11-27 순서).
+ * Tabs of the sticky row — 투어 소개 · 일정 · 투어 가격 · 포함 사항 · 후기 · 유의 사항 · FAQ (디자인 ‘투어 상품 상세’ 2026-11-27, 포함 사항은 2026-12-31 오너 요청으로 투어 가격 아래).
  * 상세 정보는 투어 소개 안에 접혀 있어 따로 칸이 없다. 내용이 없는 칸(일정·포함 사항·투어 가격)은 목차에서도 뺀다. 유의 사항·FAQ는 모든 상품에 있다.
  */
 export function detailTabs(product: TourProduct): DetailTab[] {
@@ -220,8 +220,8 @@ export function detailTabs(product: TourProduct): DetailTab[] {
     const tabs: (DetailTab | false)[] = [
         { id: 'td-about', label: '투어 소개' },
         f.hasItinerary && { id: 'td-plan', label: '일정' },
-        f.hasIncluded && { id: 'td-incl', label: '포함 사항' },
         f.hasPrice && { id: 'td-price', label: '투어 가격' },
+        f.hasIncluded && { id: 'td-incl', label: '포함 사항' },
         { id: 'td-rev', label: '후기' },
         f.hasNotice && { id: 'td-notice', label: '유의 사항' },
         { id: 'td-faq', label: 'FAQ' },

@@ -49,7 +49,7 @@ const PAY_TERMS = [
  * 인원별 요금 표. 값은 상품 수정 ‘가격/옵션’의 인원 단계(1인 금액 · 1인 예약금 · 1인 현지 잔금)이고,
  * 줄을 누르면 그 인원이 예약 상자(PC 오른쪽 · 휴대폰 아래 줄)에 바로 반영된다. 인원 단계가 없으면 그리지 않는다.
  */
-export function TourPriceTable({ pricing, compact = false }: { pricing: TourPricing; compact?: boolean }) {
+export function TourPriceTable({ pricing, compact = false, note }: { pricing: TourPricing; compact?: boolean; /** 표 바로 아래 안내(가격에 들어 있는 것) */ note?: ReactNode }) {
     const { options, people, setPeople } = pricing;
     if (options.length === 0) return null;
     const active = activeTier(options, people);
@@ -99,6 +99,7 @@ export function TourPriceTable({ pricing, compact = false }: { pricing: TourPric
                     })}
                 </ul>
             </div>
+            {note}
             <dl style={{ margin: compact ? '16px 0 0' : '18px 0 0', display: 'flex', flexDirection: compact ? 'column' : 'row', flexWrap: 'wrap', alignItems: compact ? 'stretch' : 'center', gap: compact ? 10 : '10px 28px' }}>
                 {PAY_TERMS.map((t, i) => (
                     <div key={t.label} style={{ display: 'flex', gap: compact ? 10 : 12, alignItems: compact ? 'flex-start' : 'center',

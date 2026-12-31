@@ -18,6 +18,7 @@ import {
 } from '../product/detail/productDetailData';
 import { CollapsibleDetail, DesignIncludedFolds, FaqFolds, IncludedFolds, RelatedRow, SectionTitle, photoShape } from '../product/detail/TourDetailSections';
 import { NoticeSection, ReviewSection, TourPriceTable } from '../product/detail/TourDetailBlocks';
+import { PriceIncludesNote } from '../product/detail/PriceIncludesNote';
 import { SD, SIcon } from '../site-seed/seed';
 import { TourTypeBadge } from '../tours-desktop/TourTypeBadge';
 import { durationLabel } from '../tours-mobile/tourListFilters';
@@ -151,19 +152,19 @@ function TourDetailBody({ product, reviews, pricing }: TourDetailViewProps & { p
                 </section>
             )}
 
+            {flags.hasPrice && (
+                <section style={{ padding: '36px 20px 0' }}>
+                    <SectionTitle id="td-price" compact marginBottom={0}>투어 가격</SectionTitle>
+                    {/* 줄을 누르면 아래 예약 줄의 인원·금액이 바뀐다(같은 pricing) */}
+                    <TourPriceTable pricing={pricing} compact note={common && <PriceIncludesNote product={product} compact />} />
+                </section>
+            )}
+
             {flags.hasIncluded && (
                 <section style={{ padding: '32px 20px 0' }}>
                     <SectionTitle id="td-incl" compact marginBottom={0}>포함 사항</SectionTitle>
                     {/* 상품 수정 ‘포함/불포함’ 탭의 목록이 있으면 그것을, 없을 때만 디자인 틀의 17 포함/불포함 값을 같은 접기 모양으로 */}
                     {flags.designIncluded && !hasIncludedLists(product) ? <DesignIncludedFolds product={product} compact /> : <IncludedFolds product={product} compact />}
-                </section>
-            )}
-
-            {flags.hasPrice && (
-                <section style={{ padding: '36px 20px 0' }}>
-                    <SectionTitle id="td-price" compact marginBottom={0}>투어 가격</SectionTitle>
-                    {/* 줄을 누르면 아래 예약 줄의 인원·금액이 바뀐다(같은 pricing) */}
-                    <TourPriceTable pricing={pricing} compact />
                 </section>
             )}
 
