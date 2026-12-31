@@ -135,7 +135,7 @@ export const TouristSpotPickerModal: React.FC<TouristSpotPickerModalProps> = ({
                         ) : filtered.length === 0 ? (
                             <div className="cim-empty">
                                 {spots.length === 0
-                                    ? '아직 등록된 여행지가 없습니다. 견적 관리 → "여행지 관리"에서 먼저 등록해주세요.'
+                                    ? '아직 등록된 여행지가 없습니다. 일정·코스 → "여행지 관리"에서 먼저 등록해주세요.'
                                     : '조건에 맞는 여행지가 없습니다.'}
                             </div>
                         ) : (

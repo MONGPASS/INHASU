@@ -178,7 +178,7 @@ function CourseImporter({ packageType, onPick, onClose }: { packageType: Package
         return (
             <AdminDialog open onClose={onClose} size="lg" flush footer={null} className="cim-dialog"
                 title="코스에서 불러오기"
-                description="견적 관리 → 코스 관리의 코스를 고르면 일차·일정·식사·숙소가 한 번에 만들어지고, 사진과 설명은 여행지 관리·등록 숙소에서 자동으로 채워집니다.">
+                description="일정·코스 → 코스 관리의 코스를 고르면 일차·일정·식사·숙소가 한 번에 만들어지고, 사진과 설명은 여행지 관리·등록 숙소에서 자동으로 채워집니다.">
                 <div className="cim-search">
                     <AdminSearch wide value={q} onChange={setQ} autoFocus placeholder="코스명·여행지 검색 (예: 고비, 테를지, 4박5일)" />
                 </div>
@@ -186,7 +186,7 @@ function CourseImporter({ packageType, onPick, onClose }: { packageType: Package
                     {loading ? (
                         <div className="cim-empty" role="status">불러오는 중...</div>
                     ) : entries.length === 0 ? (
-                        <div className="cim-empty">{q ? '검색 결과가 없습니다.' : '등록된 코스가 없습니다. 견적 관리 → 코스 관리에서 먼저 만들어 주세요.'}</div>
+                        <div className="cim-empty">{q ? '검색 결과가 없습니다.' : '등록된 코스가 없습니다. 일정·코스 → 코스 관리에서 먼저 만들어 주세요.'}</div>
                     ) : entries.map(([name, c]) => (
                         <button key={name} type="button" className="adm-cim-course" data-course={name}
                             onClick={() => choose(name)}>

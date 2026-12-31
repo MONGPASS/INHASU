@@ -6,7 +6,7 @@ import type { Hotel } from '../../types/hotel';
 import { productLodgingSnapshot } from '../../utils/lodgingItinerarySnapshot.ts';
 
 /**
- * 「코스에서 불러오기」 — 견적 관리 → 코스 관리에 만들어 둔 코스(글자로 된 일정 뼈대)를
+ * 「코스에서 불러오기」 — 일정·코스 → 코스 관리에 만들어 둔 코스(글자로 된 일정 뼈대)를
  * 상품 일정표 블록(dayInfo / timeline)으로 바꾼다. 사진과 설명은 코스에 없으므로
  * 여행지 관리·등록 숙소에서 이름으로 짝을 찾아 채운다.
  *

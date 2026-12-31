@@ -30,6 +30,7 @@ const quoteItem = (key: string, label?: string): NavItem => {
     return { id: quoteDeskPageId(key), icon: QUOTE_ICONS[key] || 'lc-file-text', label: label ?? tool.label, href: quoteDeskHref(key) };
 };
 
+/** 순서와 묶음은 2026-12-31 오너가 번호를 매겨 보내 준 그림대로다. 문서 템플릿은 메뉴에서만 뺐고 화면(/admin/templates)과 자료는 그대로다. */
 export const navGroups: NavGroup[] = [
     {
         id: 'booking-work', icon: 'lc-calendar-check', label: '예약 관리',
@@ -42,14 +43,18 @@ export const navGroups: NavGroup[] = [
     {
         id: 'quote-work', icon: 'lc-file-text', label: '견적 관리',
         relatedPages: [quoteDeskPageId('builder')],
-        items: [quoteItem('inbox'), quoteItem('courses'), quoteItem('calc'), quoteItem('itinerary'), quoteItem('spots')],
+        items: [quoteItem('inbox'), quoteItem('calc')],
+    },
+    {
+        id: 'itinerary-work', icon: 'lc-route', label: '일정·코스',
+        items: [quoteItem('itinerary'), quoteItem('spots'), quoteItem('courses')],
     },
     {
         id: 'product-work', icon: 'lc-archive', label: '상품 관리',
+        relatedPages: ['templates'],
         items: [
             { id: 'products', icon: 'lc-archive', label: '상품 목록', href: '/admin/products' },
             { id: 'categories', icon: 'lc-shapes', label: '상품 카테고리', href: '/admin/categories' },
-            { id: 'templates', icon: 'lc-folder-plus', label: '문서 템플릿', href: '/admin/templates' },
         ],
     },
     {
@@ -60,13 +65,18 @@ export const navGroups: NavGroup[] = [
         ],
     },
     {
-        id: 'customer-content', icon: 'lc-mail', label: '고객·콘텐츠', defaultOpen: false,
+        id: 'content-work', icon: 'lc-book-open', label: '콘텐츠',
+        items: [
+            { id: 'magazines', icon: 'lc-book-open', label: '매거진 관리', href: '/admin/magazines' },
+            { id: 'guide-media', icon: 'lc-panel-top', label: '여행 가이드 관리', href: '/admin/guide-media' },
+        ],
+    },
+    {
+        id: 'customer-work', icon: 'lc-mail', label: '고객',
         items: [
             { id: 'inquiries', icon: 'lc-mail', label: '일반 문의', href: '/admin/inquiries' },
             { id: 'reviews', icon: 'lc-message-square-quote', label: '후기 관리', href: '/admin/reviews' },
             { id: 'faq', icon: 'lc-circle-help', label: 'FAQ 관리', href: '/admin/faq' },
-            { id: 'magazines', icon: 'lc-book-open', label: '매거진 관리', href: '/admin/magazines' },
-            { id: 'guide-media', icon: 'lc-panel-top', label: '여행 가이드 관리', href: '/admin/guide-media' },
         ],
     },
     {

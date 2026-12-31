@@ -214,7 +214,7 @@ export function CourseSection({ courses, sorted, picked, length, help, onPick, o
                             <span className={r.match ? 'qbd-course-len is-match' : 'qbd-course-len'}>{r.length}</span>
                         </AdminPickCard>
                     ))}
-                </div> : <p className="qbd-empty">{sorted.length ? '맞는 코스가 없어요. 다른 지역을 고르거나 검색어를 바꿔 보세요.' : '등록된 코스가 없어요. 견적 관리 → 코스 관리에서 추가해 주세요.'}</p>}
+                </div> : <p className="qbd-empty">{sorted.length ? '맞는 코스가 없어요. 다른 지역을 고르거나 검색어를 바꿔 보세요.' : '등록된 코스가 없어요. 일정·코스 → 코스 관리에서 추가해 주세요.'}</p>}
                 <span className="qbd-muted">{length ? `여행 기간(${length})과 맞는 코스가 먼저 나와요. ` : ''}고르면 일정·명소·기본 요금이 채워져요.</span>
             </div>}
         </BuilderSection>
@@ -287,7 +287,7 @@ export function DaysSection({ days, depart, snippets, snippetCats, help, onField
                                                 </div>
                                             </div>
                                         ))}
-                                        {!groups.length && <p className="qbd-empty">{Object.keys(snippets).length ? '맞는 일정이 없어요. 검색어를 바꾸거나 직접 작성해 주세요.' : '등록된 일정이 없어요. 견적 관리 → 일정 관리에서 추가해 주세요.'}</p>}
+                                        {!groups.length && <p className="qbd-empty">{Object.keys(snippets).length ? '맞는 일정이 없어요. 검색어를 바꾸거나 직접 작성해 주세요.' : '등록된 일정이 없어요. 일정·코스 → 일정 관리에서 추가해 주세요.'}</p>}
                                     </div>
                                 </div>}
                                 <AdminField label="세부 일정" hint="한 줄에 하나씩 적어 주세요. *로 시작하면 강조, (로 시작하면 회색">
@@ -524,7 +524,7 @@ export function SpotsSection({ spots, spotCats, selected, onToggle, onClear, onR
                                 </AdminPickCard>
                             );
                         })}
-                        {!list.length && <p className="qbd-empty">{Object.keys(spots).length ? '맞는 명소가 없어요. 검색어나 지역을 바꿔 보세요.' : '등록된 명소가 없어요. 견적 관리 → 여행지 관리에서 추가해 주세요.'}</p>}
+                        {!list.length && <p className="qbd-empty">{Object.keys(spots).length ? '맞는 명소가 없어요. 검색어나 지역을 바꿔 보세요.' : '등록된 명소가 없어요. 일정·코스 → 여행지 관리에서 추가해 주세요.'}</p>}
                     </div>
                 </div>
             </div>

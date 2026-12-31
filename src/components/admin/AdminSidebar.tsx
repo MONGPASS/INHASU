@@ -30,13 +30,13 @@ interface AdminSidebarProps {
 const MENU_ICONS: Record<string, LineIconName> = {
     dashboard: 'board', reservations: 'ticketStub', calendar: 'calendarGrid',
     [quoteDeskPageId('inbox')]: 'quoteSheet', [quoteDeskPageId('courses')]: 'foldedMap', [quoteDeskPageId('calc')]: 'wonCoin', [quoteDeskPageId('itinerary')]: 'clockFace', [quoteDeskPageId('spots')]: 'mapPin',
-    products: 'suitcase', categories: 'hashTag', templates: 'sheet',
+    products: 'suitcase', categories: 'hashTag',
     'accommodation-ops': 'bedSide', [quoteDeskPageId('resources')]: 'twoPeople',
     inquiries: 'speech', reviews: 'starLine', faq: 'questionRing', magazines: 'magazineRoll', 'guide-media': 'panels',
     banners: 'picture', promotions: 'loudhailer',
 };
 /** 접힌 메뉴에서 닫힌 묶음을 대신하는 아이콘. */
-const GROUP_ICONS: Record<string, LineIconName> = { 'customer-content': 'speech', 'site-management': 'picture' };
+const GROUP_ICONS: Record<string, LineIconName> = { 'content-work': 'magazineRoll', 'customer-work': 'speech', 'site-management': 'picture' };
 const iconOf = (item: NavItem): LineIconName => MENU_ICONS[item.id] || 'sheet';
 
 const Badge: React.FC<{ badge: NavBadge }> = ({ badge }) => (
@@ -50,7 +50,7 @@ const Highlight: React.FC<{ text: string; start: number; length: number }> = ({ 
 
 /**
  * 관리자 사이드바(Claude Design ‘관리자 사이드바 개선’):
- * 로고 → 메뉴 찾기(Ctrl K) → 대시보드 + 업무 묶음 6개(접고 펼침, 처리할 일 숫자) → 계정·접기·로그아웃.
+ * 로고 → 메뉴 찾기(Ctrl K) → 대시보드 + 업무 묶음 8개(접고 펼침, 처리할 일 숫자) → 계정·접기·로그아웃.
  * 접힌 메뉴(rail)는 아이콘과 점, 휴대폰 서랍(onClose)은 큰 줄과 사이트 보기·로그아웃.
  */
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({ activePage, rail = false, onToggleRail, onClose }) => {

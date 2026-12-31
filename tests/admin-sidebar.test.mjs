@@ -34,13 +34,24 @@ test('접힌 묶음은 안의 숫자를 합쳐 보이고, 처리 필요가 있�
     assert.equal(groupSummary(navGroups.find((g) => g.id === 'site-management'), badges), null);
 });
 
-test('묶음 6개: 고객·콘텐츠·사이트 관리는 처음에 접혀 있고, 지금 화면이 든 묶음은 늘 펼친다', () => {
-    assert.deepEqual(navGroups.map((g) => g.label), ['예약 관리', '견적 관리', '상품 관리', '배정·자원', '고객·콘텐츠', '사이트 관리']);
+test('메뉴 순서는 오너가 번호를 매긴 그림대로(2026-12-31), 문서 템플릿은 메뉴에만 없다', () => {
+    assert.deepEqual(navGroups.map((g) => [g.label, ...g.items.map((i) => i.label)]), [
+        ['예약 관리', '통합 예약 목록', '투어 캘린더'],
+        ['견적 관리', '견적 문의', '견적산출'],
+        ['일정·코스', '일정 관리', '여행지 관리', '코스 관리'],
+        ['상품 관리', '상품 목록', '상품 카테고리'],
+        ['배정·자원', '숙소 배정', '가이드·숙소·차량'],
+        ['콘텐츠', '매거진 관리', '여행 가이드 관리'],
+        ['고객', '일반 문의', '후기 관리', 'FAQ 관리'],
+        ['사이트 관리', '홈 화면 관리', '여행기획전 관리'],
+    ]);
+    assert.equal(resolveOpenGroups({ 'product-work': false }, 'templates')['product-work'], true, '문서 템플릿 화면은 상품 관리에 속한다');
+});
+
+test('사이트 관리만 처음에 접혀 있고, 지금 화면이 든 묶음은 늘 펼친다', () => {
     const first = resolveOpenGroups({}, 'reservations');
-    assert.equal(first['booking-work'], true);
-    assert.equal(first['customer-content'], false);
-    assert.equal(first['site-management'], false);
-    assert.equal(resolveOpenGroups({ 'customer-content': false }, 'faq')['customer-content'], true, '지금 화면(FAQ)이 들어 있으면 펼친다');
+    assert.deepEqual(navGroups.filter((g) => !first[g.id]).map((g) => g.id), ['site-management']);
+    assert.equal(resolveOpenGroups({ 'customer-work': false }, 'faq')['customer-work'], true, '지금 화면(FAQ)이 들어 있으면 펼친다');
     assert.equal(resolveOpenGroups({ 'booking-work': false }, 'faq')['booking-work'], false, '사용자가 접은 묶음은 접힌 채로');
 });
 
