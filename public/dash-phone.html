@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>…</title><style>body{margin:0;background:#888}main{display:flex;gap:12px;transform-origin:0 0}iframe{border:0;background:#fff;flex:none}</style><body><main aria-hidden="true"></main>
+<script>
+/* 임시: f=경로~단계~단계 (단계: 글자=누르기, @수=스크롤, !선택자=올리기) */
+sessionStorage.setItem('dash_sample','1');
+var q=new URLSearchParams(location.search),m=document.querySelector('main'),fs=q.getAll('f'),log=[];
+m.style.transform='scale('+(q.get('s')||1)+')';
+fs.forEach(function(t,i){var p=t.split('~'),f=document.createElement('iframe');f.style.width=(q.get('w')||390)+'px';f.style.height=(q.get('h')||930)+'px';f.src=p[0]||'/admin';m.append(f);
+f.onload=async function(){var d=f.contentDocument,w=f.contentWindow,z=function(n){return new Promise(function(r){setTimeout(r,n)})};await z(2500);
+for(var k=1;k<p.length;k++){var a=p[k];if(a[0]=='@')w.scrollTo(0,+a.slice(1));else if(a[0]=='#'){var h=[].find.call(d.querySelectorAll('h2'),function(x){return x.textContent.indexOf(a.slice(1))>=0});h&&w.scrollTo(0,h.getBoundingClientRect().top+w.scrollY-90)}else if(a[0]=='!'){var e=d.querySelector(a.slice(1));e&&e.dispatchEvent(new w.MouseEvent('mouseover',{bubbles:true}));}
+else{var b=[].filter.call(d.querySelectorAll('button,[role=tab],[role=radio],[role=menuitem],[role=option],a'),function(x){return a[0]=='='?x.textContent.trim()==a.slice(1):((x.getAttribute('aria-label')||'')+' '+x.textContent).indexOf(a)>=0}).pop();if(b)b.click();else log.push('없음:'+a)}await z(500)}
+log.push(i+':'+w.location.pathname+' '+d.documentElement.scrollWidth+'/'+w.innerWidth);document.title=log.join(' | ');}});
+</script>
