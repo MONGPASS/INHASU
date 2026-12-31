@@ -1,7 +1,6 @@
 import React from 'react';
 import { BRAND } from '../../constants/company';
 import { computeDuration, formatRange, type DayData } from './ItineraryDocParts';
-import { GuidePicketPage } from './GuidePicketPage';
 import { guideStatementContent, type GuideStatementPayment } from '../../../public/guide-statement.js';
 import '../../../public/guide-statement.css';
 
@@ -304,9 +303,6 @@ export const GuideItineraryPrint: React.FC<GuideItineraryPrintProps> = ({ reserv
                 period,
                 issueDate: issued,
             }) }} />
-
-            <GuidePicketPage input={{ customerName: customerName || '', startDate: String(reservation.startDate || '').slice(0, 10), endDate: String(reservation.endDate || reservation.startDate || '').slice(0, 10),
-                guideName: extra?.guideName || '', guidePhone: extra?.guidePhone || '' }} />
         </div>
     );
 };

@@ -59,7 +59,7 @@ test("잔금이 있으면 가이드 시트 일정표 다음에 현금영수증 2
   assert.match(guide, /금 \$\{koreanAmount\(cash\.amount\)\} 원정/);
   for (const field of ["customerName", "receiptNo", "amount", "productName", "guideName"]) assert.ok(guide.includes(`cash.${field}`), field);
   assert.match(guide, /\.cash-page\{[^}]*page-break-before:always/);
-  assert.match(guide, /root\.innerHTML = page1 \+ page2 \+ cashPage \+ picketPage;/);
+  assert.match(guide, /root\.innerHTML = page1 \+ page2 \+ cashPage;/);
   assert.doesNotMatch(guide, /statementPage|guideStatementContent|guide-statement\.css/, "거래명세서 페이지는 1페이지 결제·잔금 칸과 영수증으로 합쳤다");
 });
 

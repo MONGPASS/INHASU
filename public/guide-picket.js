@@ -1,13 +1,14 @@
 /* ══════════ 가이드 피켓 — 공항 미팅용 A4 가로 피켓 ══════════
    디자인: Claude Design ‘이전 안 · 3단 밴드’(1123×794, A4 가로 96dpi).
    한 곳(캔버스)에서 그려서 미리보기·인쇄·PNG 저장이 모두 같은 모습이 되게 한다.
-   - React(가이드 배정 현황·상품 가이드용 일정표)는 src/utils/guidePicket.ts가 이 파일을 불러 쓴다.
-   - 견적 가이드 시트(public/가이드시트.html)는 <script src="guide-picket.js">로 바로 쓴다.
+   가이드 배정 현황의 ‘가이드 피켓’ 창이 src/utils/guidePicket.ts로 이 파일을 불러 쓴다(일정표에는 넣지 않는다).
+   저장: PDF(A4 가로 한 장) · PNG(3508×2480, 300dpi 표시 — 어디서 열어도 A4 가로 크기).
    입력: { customerName, startDate, endDate, guideName, guidePhone } (날짜는 YYYY-MM-DD) */
 (function (root) {
   "use strict";
   var W = 1123, H = 794;                  // 디자인 좌표(A4 가로 96dpi)
   var PNG_W = 3508, PNG_H = 2480;         // A4 가로 300dpi
+  var SITE = "MONGOLIA-MILKYWAY.COM";    // 피켓 아래 홈페이지 주소(2026-12-30 오너 요청)
   var LOGO = "/img/brand/guide-picket-logo.png";
   var MINT = "#06C4A0", MINT_TEXT = "#007F75", INK = "#123B3A", LIGHT = "#BFE0D8";
   // 글꼴은 사이트와 같은 Pretendard 하나만 쓴다(디자인의 영문·손글씨 글꼴 자리도 Pretendard).
@@ -49,11 +50,11 @@
     };
   }
 
-  /** PNG 파일 이름: 가이드피켓_고객_출발일.png */
-  function fileName(input) {
+  /** 파일 이름: 가이드피켓_고객_출발일.png (또는 .pdf) */
+  function fileName(input, ext) {
     var f = fields(input), s = parse(input && input.startDate);
     var base = ["가이드피켓", f.name.replace(/님$/, ""), s ? s.y + pad(s.m) + pad(s.d) : ""].filter(Boolean).join("_");
-    return base.replace(/[\\/:*?"<>|\s]+/g, "") + ".png";
+    return base.replace(/[\\/:*?"<>|\s]+/g, "") + "." + (ext || "png");
   }
 
   // ── 그리기 도구 ──
@@ -72,6 +73,17 @@
   var STAR = [[0, 0], [3, 9], [12, 10], [5, 16], [7, 25], [0, 20], [-7, 25], [-5, 16], [-12, 10], [-3, 9]];
   var STAR_BIG = [[0, 0], [4, 11], [16, 12], [7, 20], [10, 32], [0, 26], [-10, 32], [-7, 20], [-16, 12], [-4, 11]];
   var STAR_MID = [[0, 0], [3, 8], [12, 9], [5, 15], [7, 24], [0, 19], [-7, 24], [-5, 15], [-12, 9], [-3, 8]];
+
+  /** 줄들이 모두 폭 안에 들어가는 이름 글자 크기 */
+  function fit(ctx, lines, max) {
+    font(ctx, 800, max, KR, -0.045);
+    var widest = Math.max.apply(null, lines.map(function (line) { return width(ctx, line); }));
+    return widest > W - 96 ? Math.floor(max * (W - 96) / widest) : max;
+  }
+  function nameSplits(name) {
+    var words = name.split(/\s+/);
+    return words.slice(1).map(function (_, i) { return [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]; });
+  }
 
   /** 디자인 좌표(1123×794)로 피켓을 그린다. 호출하는 쪽에서 배율을 맞춘다. */
   function draw(ctx, f, logo) {
@@ -116,10 +128,11 @@
     ctx.fillStyle = MINT_TEXT; font(ctx, 700, 46, PEN, -0.02); ctx.fillText("드디어 만났어요!", 0, 0);
     ctx.restore();
 
-    var size = 236; font(ctx, 800, size, KR, -0.045);
-    var nameW = width(ctx, f.name);
-    if (nameW > W - 96) { size = Math.max(96, Math.floor(size * (W - 96) / nameW)); font(ctx, 800, size, KR, -0.045); }
-    ctx.fillStyle = INK; ctx.fillText(f.name, W / 2 + 0.0225 * size, 426);
+    // 이름은 폭에 맞춰 줄이고, 한 줄로는 너무 작아지는 긴 이름은 띄어쓰기에서 두 줄로 나눈다(잘리지 않게).
+    var lines = [f.name], size = fit(ctx, lines, 236);
+    if (size < 120) nameSplits(f.name).forEach(function (pair) { var s = fit(ctx, pair, 124); if (s > size) { size = s; lines = pair; } });
+    font(ctx, 800, size, KR, -0.045); ctx.fillStyle = INK;
+    lines.forEach(function (line, i) { ctx.fillText(line, W / 2 + 0.0225 * size, 426 + (i - (lines.length - 1) / 2) * size * 1.04); });
 
     if (f.dateText || f.nightsText) {
       font(ctx, 700, 40, EN, -0.02); var dateW = f.dateText ? width(ctx, f.dateText) : 0;
@@ -147,9 +160,13 @@
     ctx.fillStyle = INK; ctx.fillRect(0, 698, W, 96);
     var by = 746, gx = 64; ctx.textAlign = "left";
     font(ctx, 600, 16, KR, 0.1); ctx.fillStyle = MINT; ctx.fillText("함께할 가이드", gx, by); gx += width(ctx, "함께할 가이드") + 18;
-    font(ctx, 600, 30, KR, -0.01); ctx.fillStyle = "#FFFFFF"; ctx.fillText(f.guideName, gx, by); gx += width(ctx, f.guideName) + 18;
-    if (f.guidePhone) { font(ctx, 500, 26, EN, 0); ctx.fillStyle = LIGHT; ctx.fillText(f.guidePhone, gx, by); }
-    ctx.textAlign = "right"; font(ctx, 600, 16, EN, 0.18); ctx.fillStyle = LIGHT; ctx.fillText("MONGOLIASKY.CO.KR", 1059 + 0.18 * 16, by);
+    // 가이드 이름·연락처가 오른쪽 사이트 주소에 닿으면 함께 줄인다.
+    font(ctx, 600, 30, KR, -0.01); var guideW = width(ctx, f.guideName) + 18;
+    font(ctx, 500, 26, EN, 0); if (f.guidePhone) guideW += width(ctx, f.guidePhone);
+    font(ctx, 600, 16, EN, 0.18); var k = Math.min(1, (1059 - width(ctx, SITE) - 32 - gx) / guideW);
+    font(ctx, 600, 30 * k, KR, -0.01); ctx.fillStyle = "#FFFFFF"; ctx.fillText(f.guideName, gx, by); gx += width(ctx, f.guideName) + 18 * k;
+    if (f.guidePhone) { font(ctx, 500, 26 * k, EN, 0); ctx.fillStyle = LIGHT; ctx.fillText(f.guidePhone, gx, by); }
+    ctx.textAlign = "right"; font(ctx, 600, 16, EN, 0.18); ctx.fillStyle = LIGHT; ctx.fillText(SITE, 1059 + 0.18 * 16, by);
     ctx.restore();
   }
 
@@ -166,7 +183,7 @@
       return new Promise(function (resolve) { link.addEventListener("load", resolve, { once: true }); link.addEventListener("error", resolve, { once: true }); });
     });
     var sample = [f.name, f.nightsText, f.guideName, f.dateText, f.guidePhone, "몽골리아 은하수 여행 100% 프라이빗 맞춤 투어 · 한국어 전용 가이드 함께할 가이드 드디어 만났어요!",
-      "MILKYWAY MONGOLIA WELCOME TO MONGOLIASKY.CO.KR 0123456789 .–+-"].join(" ");
+      "MILKYWAY MONGOLIA WELCOME TO MONGOLIA-MILKYWAY.COM 0123456789 .–+-"].join(" ");
     var wanted = [800, 700, 600, 500].map(function (weight) { return [weight + " 40px " + KR, sample]; });
     // 실제 글자로 글꼴(부분 집합)을 받는다. 늦어도 4초 안에 그린다.
     var load = Promise.all(sheets).then(function () {
@@ -201,16 +218,52 @@
     });
   }
   function toDataUrl(input) { return render(input).then(function (c) { return c.toDataURL("image/png"); }); }
-  function toBlob(input) {
+  function bytesOf(input, type, quality) {
     return render(input).then(function (c) {
-      return new Promise(function (resolve, reject) { c.toBlob(function (b) { b ? resolve(b) : reject(new Error("피켓 이미지를 만들지 못했습니다.")); }, "image/png"); });
-    });
+      return new Promise(function (resolve, reject) { c.toBlob(function (b) { b ? resolve(b.arrayBuffer()) : reject(new Error("피켓 이미지를 만들지 못했습니다.")); }, type, quality); });
+    }).then(function (buffer) { return new Uint8Array(buffer); });
   }
-  /** PNG로 저장(내려받기) */
-  function download(input) {
-    return toBlob(input).then(function (blob) {
+  /** PNG에 300dpi(11811px/m)를 적는다. 없으면 여는 프로그램이 크기를 A4로 알지 못한다. */
+  function withDpi(png) {
+    var chunk = new Uint8Array(21), view = new DataView(chunk.buffer);
+    view.setUint32(0, 9); chunk.set([112, 72, 89, 115], 4); view.setUint32(8, 11811); view.setUint32(12, 11811); chunk[16] = 1;
+    var crc = -1;
+    for (var i = 4; i < 17; i++) { crc ^= chunk[i]; for (var b = 0; b < 8; b++) crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0); }
+    view.setUint32(17, (crc ^ -1) >>> 0);
+    var out = new Uint8Array(png.length + 21); // 8(서명) + 25(IHDR) 바로 뒤
+    out.set(png.subarray(0, 33)); out.set(chunk, 33); out.set(png.subarray(33), 54);
+    return out;
+  }
+  /** JPEG 한 장이 A4 가로(297×210mm)를 꽉 채우는 한 쪽짜리 PDF */
+  function pdfOf(jpeg) {
+    var PW = "841.89", PH = "595.276", enc = new TextEncoder(), parts = [], size = 0, at = [];
+    function add(v) { var bytes = typeof v === "string" ? enc.encode(v) : v; parts.push(bytes); size += bytes.length; }
+    function obj(body) { at.push(size); add(at.length + " 0 obj\n" + body); }
+    var paint = "q " + PW + " 0 0 " + PH + " 0 0 cm /P Do Q";
+    add("%PDF-1.4\n");
+    obj("<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>\nendobj\n");
+    obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+    obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PW + " " + PH + "] /Resources << /XObject << /P 5 0 R >> >> /Contents 4 0 R >>\nendobj\n");
+    obj("<< /Length " + paint.length + " >>\nstream\n" + paint + "\nendstream\nendobj\n");
+    obj("<< /Type /XObject /Subtype /Image /Width " + PNG_W + " /Height " + PNG_H + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpeg.length + " >>\nstream\n");
+    add(jpeg); add("\nendstream\nendobj\n");
+    var xref = size;
+    add("xref\n0 " + (at.length + 1) + "\n0000000000 65535 f \n" + at.map(function (n) { return String(n).padStart(10, "0") + " 00000 n \n"; }).join(""));
+    add("trailer\n<< /Size " + (at.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+    var out = new Uint8Array(size), pos = 0;
+    parts.forEach(function (p) { out.set(p, pos); pos += p.length; });
+    return out;
+  }
+  function toBlob(input, type) {
+    return type === "pdf"
+      ? bytesOf(input, "image/jpeg", 0.95).then(function (b) { return new Blob([pdfOf(b)], { type: "application/pdf" }); })
+      : bytesOf(input, "image/png").then(function (b) { return new Blob([withDpi(b)], { type: "image/png" }); });
+  }
+  /** 내려받기 — type이 "pdf"면 A4 가로 PDF, 아니면 PNG */
+  function download(input, type) {
+    return toBlob(input, type).then(function (blob) {
       var url = URL.createObjectURL(blob), a = root.document.createElement("a");
-      a.href = url; a.download = fileName(input); root.document.body.appendChild(a); a.click(); a.remove();
+      a.href = url; a.download = fileName(input, type); root.document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
     });
   }
@@ -218,7 +271,7 @@
   function print(input) {
     var w = root.open("", "_blank");
     if (!w) return Promise.reject(new Error("팝업이 막혀 있어요. 팝업을 허용해 주세요."));
-    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>가이드 피켓</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0;background:#fff}img{display:block;width:297mm;height:210mm}</style></head><body><p style="font:14px sans-serif;padding:24px">피켓을 만드는 중…</p></body></html>');
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>가이드 피켓</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0;background:#fff}@media print{html,body{height:209.9mm;overflow:hidden}}img{display:block;width:297mm;height:210mm}</style></head><body><p style="font:14px sans-serif;padding:24px">피켓을 만드는 중…</p></body></html>');
     w.document.close();
     return toDataUrl(input).then(function (url) {
       w.document.body.innerHTML = "";
@@ -228,5 +281,5 @@
     }, function (error) { w.close(); throw error; });
   }
 
-  root.GuidePicket = { W: W, H: H, PNG_W: PNG_W, PNG_H: PNG_H, fields: fields, fileName: fileName, draw: draw, render: render, toDataUrl: toDataUrl, toBlob: toBlob, download: download, print: print };
+  root.GuidePicket = { W: W, H: H, PNG_W: PNG_W, PNG_H: PNG_H, fields: fields, fileName: fileName, draw: draw, render: render, withDpi: withDpi, pdfOf: pdfOf, toDataUrl: toDataUrl, toBlob: toBlob, download: download, print: print };
 })(typeof window !== "undefined" ? window : globalThis);

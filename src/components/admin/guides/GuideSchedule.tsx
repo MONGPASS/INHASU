@@ -7,7 +7,7 @@ import { guideOverlaps, overlapLabel } from '../../../utils/assignmentAvailabili
 import { isUpcomingTour } from '../../../utils/accommodationSheet';
 import { productCustomerHref, quoteCustomerHref } from '../../../utils/customerWorkspaceRoutes';
 import type { AssignmentGuide } from '../../../utils/reservationAssignment';
-import { printGuidePicket, saveGuidePicket, useGuidePicketImage, type GuidePicketInput } from '../../../utils/guidePicket';
+import { printGuidePicket, saveGuidePicket, saveGuidePicketPdf, useGuidePicketImage, type GuidePicketInput } from '../../../utils/guidePicket';
 import { confirmGuideConflict } from '../v7/guideMenuItems';
 import {
     activeBooking, coversDay, dayDiff, guideRows, hasGuide, inMonth, laneBookings, matchesGuide, monthDays, monthWeeks,
@@ -81,7 +81,8 @@ export function GuideSchedule({ accountId }: { accountId: string }) {
     const [toast, setToast] = useState('');
     const [savingKey, setSavingKey] = useState('');
     const [month, setMonth] = useState(() => todayKey().slice(0, 7));
-    const [view, setView] = useState<ViewKey>('cal');
+    // 들어올 때마다 ‘가이드 배정하기’ 목록부터 보여 준다(지난번 보기를 기억하지 않는다).
+    const [view, setView] = useState<ViewKey>('tbl');
     const [sub, setSub] = useState<'month' | 'line'>('month');
     const [range, setRange] = useState<TimelineRange>('w2');
     const [rangeStart, setRangeStart] = useState<number | null>(null);
@@ -491,13 +492,14 @@ export function GuideSchedule({ accountId }: { accountId: string }) {
     } : null;
     const picketImage = useGuidePicketImage(picketInput);
     const picketAction = (run: (input: GuidePicketInput) => Promise<void>) => { if (picketInput) run(picketInput).catch(error => flash(error?.message || '피켓을 만들지 못했어요')); };
-    // 우리 팝업 부품(AdminDialog: 검정 막 · Esc · 닫기 버튼). 발에 PNG 저장 · 인쇄하기
+    // 우리 팝업 부품(AdminDialog: 검정 막 · Esc · 닫기 버튼). 발에 PNG 저장 · 인쇄하기 · A4 가로 PDF 저장
     const picketView = picketBooking && <AdminDialog open size="lg" title="가이드 피켓 미리보기" description="A4 가로" className="adm-gs-picket-dialog" onClose={() => setPicket(null)}
         footer={<div className="adm-ui-dialog-foot">
             <div className="adm-ui-dialog-foot-start" />
             <div className="adm-ui-dialog-foot-end">
                 <AdminButton variant="secondary" disabled={!picketImage.url} leading={<IconDownload aria-hidden="true" />} onClick={() => picketAction(saveGuidePicket)}>PNG 저장</AdminButton>
-                <AdminButton variant="primary" disabled={!picketImage.url} leading={<IconDocument aria-hidden="true" />} onClick={() => picketAction(printGuidePicket)}>인쇄하기</AdminButton>
+                <AdminButton variant="secondary" disabled={!picketImage.url} leading={<IconDocument aria-hidden="true" />} onClick={() => picketAction(printGuidePicket)}>인쇄하기</AdminButton>
+                <AdminButton variant="primary" disabled={!picketImage.url} leading={<IconDownload aria-hidden="true" />} onClick={() => picketAction(saveGuidePicketPdf)}>A4 가로 PDF 저장</AdminButton>
             </div>
         </div>}>
         <div className="adm-gs-picket">
