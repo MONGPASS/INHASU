@@ -10,7 +10,7 @@ import {
 } from './adminSidebarModel';
 import {
     AdminButton, AdminIconButton, AdminSearch, AdminTextButton, cx, IconApps, IconBook, IconCalendar, IconChevronDown, IconChevronLeft,
-    IconChevronRight, IconCircleQuestion, IconClock, IconClose, IconDocument, IconDocumentText, IconFlag, IconFolder, IconHome, IconImage,
+    IconChevronRight, IconCircleQuestion, IconClock, IconClose, IconDocument, IconDocumentText, IconCoins, IconFlag, IconFolder, IconHome, IconImage,
     IconLocation, IconLogout, IconMail, IconMegaphone, IconPerson, IconPersons, IconSearch, IconStar, IconTag, IconTicket,
 } from './ui';
 import { preloadAdminPage } from '../../lib/adminPagePreload';
