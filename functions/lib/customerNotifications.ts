@@ -149,7 +149,7 @@ const NOTICE_EMAIL_BODY: Record<CustomerNotificationKind, { lines: (customer: Cu
     change_requested: { lines: () => ['일정 변경 요청이 접수되었습니다.', '담당자가 확인한 뒤 수정한 견적을 안내해 드리겠습니다.'], button: '내 견적 보기' },
     reservation_requested: { lines: () => ['선택하신 견적으로 예약 진행 요청이 접수되었습니다.', '담당자가 확인한 뒤 예약금 입금 방법을 안내해 드리겠습니다.'], button: '내 견적 보기' },
     deposit_requested: { lines: () => ['예약금 입금을 안내해 드립니다.', '아래 계좌로 입금해 주시면 확인 후 다음 절차를 안내해 드리겠습니다.'], button: '예약 내용 보기' },
-    travelers_requested: { lines: () => ['여행 준비를 위해 여행자 정보를 입력해 주세요.', '여권 정보 등은 아래 단추를 눌러 안전하게 입력하실 수 있습니다.'], button: '여행자 정보 입력' },
+    travelers_requested: { lines: () => ['여행 준비를 위해 여행자 정보를 입력해 주세요.', '여행자 이름과 연락처 등은 아래 단추를 눌러 안전하게 입력하실 수 있습니다. 여권번호는 받지 않습니다.'], button: '여행자 정보 입력' },
     contract: { lines: () => ['예약금 입금이 확인되었습니다.', '해외여행 계약서를 확인하시고 서명해 주세요.'], button: '계약서 보기' },
     contract_signed: { lines: () => ['계약서 서명이 접수되었습니다. 감사합니다.', '여행 준비 과정은 아래 단추에서 언제든 확인하실 수 있습니다.'], button: '예약 내용 보기' },
     booking_confirmed: { lines: () => ['여행 예약이 확정되었습니다.', '확정된 예약 내용은 아래 단추에서 확인하실 수 있습니다.'], button: '예약 내용 보기' },

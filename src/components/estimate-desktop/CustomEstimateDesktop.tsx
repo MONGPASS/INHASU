@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useSpotImages } from '../../hooks/useSpotImages';
 import { HOME_IMG } from '../home/homeContent';
 import { SD, SD_CONTAINER, SIcon } from '../site-seed/seed';
+import { PRIVACY_NOTICE } from '../../constants/privacyNotice';
 import { boxButton } from '../mypage-desktop/myBookingView';
 import {
     CITY_STAYS, EMAIL_RE, FLIGHT_NO, FLIGHT_OPTIONS, GER_STAYS, MAX_PAX, PHONE_RE, TRAVEL_STYLES, TRIP_TYPES, VEHICLES,
@@ -11,7 +12,7 @@ import {
 import { myQuotePath, quoteLinkDate } from './quoteLinks';
 import { Q_INPUT } from './quoteSeed';
 import {
-    QChips, QCheckRow, QuoteHoneypot, QDates, QDestinations, QError, QField, QFile, QHint, QKakaoLink, QLabel, QPeople, QProgress, QReceipt, QSection, QStatusCard, QVehicles,
+    QChips, QCheckRow, QPrivacyNotes, QuoteHoneypot, QDates, QDestinations, QError, QField, QFile, QHint, QKakaoLink, QLabel, QPeople, QProgress, QReceipt, QSection, QStatusCard, QVehicles,
 } from './QuoteSeedParts';
 import { useQuoteForm } from './useQuoteForm';
 
@@ -157,7 +158,8 @@ export function CustomEstimateDesktop() {
                         <QFile fileName={form.fileName} state={q.fileState} note={q.fileNote} onPick={q.pickFile} onRemove={q.removeFile} />
                         <div style={{ marginTop: 16 }}>
                             <QCheckRow on={form.agree} onToggle={() => set({ agree: !form.agree })} gray
-                                title={<>개인정보 수집 및 이용에 동의합니다. <span style={{ color: SD.mint500 }}>*</span></>} sub="이름·연락처·이메일은 견적 상담 목적으로만 사용돼요." />
+                                title={<>개인정보 수집 및 이용에 동의합니다. <span style={{ color: SD.mint500 }}>*</span></>} sub={PRIVACY_NOTICE.estimatePurpose} />
+                            <QPrivacyNotes />
                         </div>
                     </QSection>
 

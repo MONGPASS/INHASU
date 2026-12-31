@@ -11,6 +11,7 @@ import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import { ensureSiteSchema } from '../functions/lib/siteSchema.ts';
 import { hashPassword } from '../functions/lib/password.ts';
+import { contactDatabase } from '../functions/lib/contactVault.ts';
 import { productScheduleDays } from '../functions/lib/productItinerary.ts';
 import { productDocumentSections } from '../public/product-itinerary.js';
 import { onRequestGet as quoteGet, onRequestPatch as quotePatch, onRequestDelete as quoteDelete } from '../functions/api/requests/[id].js';
@@ -27,6 +28,8 @@ import { selectResourceGuide, selectResourceVehicle, selectResourceLodge } from 
 import { getAccommodationPlan, addMissingAccommodationNights, alignAccommodationDates } from '../src/utils/accommodationSchedule.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
+// 운영처럼 연락처를 암호화해 저장하는 길을 지난다(합성 열쇠).
+const LOCAL_CONTACT_KEY = { CONTACT_DATA_KEY: 'local-synthetic-contact-key-0000000000000000' };
 const portArgument = process.argv.find(argument => argument.startsWith('--port='));
 const port = portArgument ? Number(portArgument.slice('--port='.length)) : 8795;
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port는 1~65535 사이의 정수여야 합니다.');
@@ -156,7 +159,7 @@ const BUCKET = {
             } } : null;
     },
 };
-const env = { DB, BUCKET, ENVIRONMENT: 'production', ADMIN_TOKEN: 'local-workspace-quote-fixture',
+const env = { DB: contactDatabase(DB, LOCAL_CONTACT_KEY), ...LOCAL_CONTACT_KEY, BUCKET, ENVIRONMENT: 'production', ADMIN_TOKEN: 'local-workspace-quote-fixture',
     GOOGLE_CLIENT_SECRET: 'local-only-customer-link-fixture',
     // 카카오 로그인은 아래 가짜 카카오 응답으로만 확인한다(실제 카카오에 접속하지 않는다).
     KAKAO_CLIENT_ID: 'local-kakao-client', KAKAO_CLIENT_SECRET: 'local-kakao-secret',
@@ -852,14 +855,14 @@ for (const source of ['product', 'quote_booking']) {
     assert.equal((await write(route, 'PATCH', { expectedVersion: item.version, assignment: updated })).status, 200);
     assert.equal((await write(route, 'PATCH', { expectedVersion: item.version, assignment: updated })).status, 409);
 }
-const updatedSignedRow = raw.prepare('SELECT * FROM reservations WHERE id=?').get('workspace-signed');
+const updatedSignedRow = (await env.DB.prepare('SELECT * FROM reservations WHERE id=?').bind('workspace-signed').first());
 const updatedSignedContract = JSON.parse(updatedSignedRow.contract_data);
 assert.deepEqual({ ...updatedSignedContract, vehicle: undefined }, { ...signedContract, vehicle: undefined });
 assert.equal(updatedSignedContract.vehicle.type, '새 로컬 검증 차량');
 assert.equal(updatedSignedContract.vehicle.phone, JSON.parse(updatedSignedRow.admin_operations).driverPhone);
 assert.equal(JSON.parse(updatedSignedRow.daily_accommodations)[0].accommodation.privateNote, 'LOCAL-PRIVATE-LODGE-NOTE');
 assert.equal(updatedSignedRow.document_content, originalSignedRow.document_content);
-const updatedAssignmentQuote = JSON.parse(raw.prepare('SELECT data FROM requests WHERE id=?').get('workspace-signed').data);
+const updatedAssignmentQuote = JSON.parse((await env.DB.prepare('SELECT data FROM requests WHERE id=?').bind('workspace-signed').first()).data);
 const immutableQuote = rec => ({ ...rec, booking: { ...rec.booking, assign: undefined } });
 assert.deepEqual(immutableQuote(updatedAssignmentQuote), immutableQuote(assignmentQuote));
 assert.equal(updatedAssignmentQuote.booking.assign.guide.img, assignmentQuote.booking.assign.guide.img);
@@ -878,7 +881,7 @@ const productAssignment = (await (await apiRequest('/api/admin/assignments', { h
 assert.equal((await write('/api/admin/assignments/product/workspace-signed', 'PATCH', {
     expectedVersion: productAssignment.version, assignment: { ...productAssignment.assignment, vehicle: { type: '', phone: '' }, accommodations: [] },
 })).status, 200);
-const clearedProduct = raw.prepare('SELECT * FROM reservations WHERE id=?').get('workspace-signed');
+const clearedProduct = (await env.DB.prepare('SELECT * FROM reservations WHERE id=?').bind('workspace-signed').first());
 assert.equal(JSON.parse(clearedProduct.contract_data).vehicle.type, '');
 assert.equal(JSON.parse(clearedProduct.admin_operations).vehicle, '');
 assert.deepEqual(JSON.parse(clearedProduct.daily_accommodations), []);
@@ -1096,7 +1099,7 @@ if (usability) {
     assert.equal(lodgingPlan.needed, 2);
     assert.equal(lodgingPlan.complete, false);
     assert.deepEqual(lodgingPlan.addableNights.map(day => day.date), ['2026-10-21']);
-    const scheduleOriginal = raw.prepare('SELECT * FROM reservations WHERE id=?').get(customerScheduleItem.id);
+    const scheduleOriginal = (await env.DB.prepare('SELECT * FROM reservations WHERE id=?').bind(customerScheduleItem.id).first());
     const missingAdded = addMissingAccommodationNights(scheduleBooking);
     assert.deepEqual(missingAdded[0], customerScheduleItem.assignment.accommodations[0]);
     assert.equal(missingAdded[1].accommodation.region, '고비사막');
@@ -1107,7 +1110,7 @@ if (usability) {
     const scheduleReload = (await (await apiRequest('/api/admin/assignments', { headers: admin })).json()).items.find(row => row.key === customerScheduleItem.key);
     assert.deepEqual(scheduleReload.assignment.accommodations, missingAdded);
     assert.deepEqual(scheduleReload.schedule, customerScheduleItem.schedule);
-    assert.equal(raw.prepare('SELECT document_content FROM reservations WHERE id=?').get(customerScheduleItem.id).document_content, scheduleOriginal.document_content);
+    assert.equal((await env.DB.prepare('SELECT document_content FROM reservations WHERE id=?').bind(customerScheduleItem.id).first()).document_content, scheduleOriginal.document_content);
     raw.prepare('UPDATE reservations SET assigned_guide=?,daily_accommodations=?,admin_operations=?,contract_data=? WHERE id=?').run(
         scheduleOriginal.assigned_guide, scheduleOriginal.daily_accommodations, scheduleOriginal.admin_operations, scheduleOriginal.contract_data, customerScheduleItem.id);
     const staleDateItem = usabilityAssignments.items.find(row => row.key === 'product:workspace-usability-02');
@@ -1120,8 +1123,8 @@ if (usability) {
     assert.deepEqual(intentionallyEmpty.schedule.days, []);
     console.log('고객 일정별 숙소 배정 검증 통과: 고객 저장 일정 우선 · 지역/숙박일 연결 · 귀국일 제외 · 누락 숙박만 추가/저장/재조회 · 기존 수배/문서 보존 · 불일치 날짜 명시 조정');
     // The operations board's actual selection + serializer must round-trip both source IDs.
-    const originalResourceProduct = raw.prepare('SELECT * FROM reservations WHERE id=?').get('workspace-product');
-    const originalResourceQuote = raw.prepare('SELECT data FROM requests WHERE id=?').get('workspace-product').data;
+    const originalResourceProduct = (await env.DB.prepare('SELECT * FROM reservations WHERE id=?').bind('workspace-product').first());
+    const originalResourceQuote = (await env.DB.prepare('SELECT data FROM requests WHERE id=?').bind('workspace-product').first()).data;
     const selectedGuide = { id: 'resource-guide:로컬 고비 가이드', name: '로컬 고비 가이드', phone: 'LOCAL-KV-GOBI-PHONE',
         image: libraryResources.guides['로컬 고비 가이드'].img, introduction: libraryResources.guides['로컬 고비 가이드'].desc,
         nameEn: '', role: '', languages: [], specialties: [] };
@@ -1155,11 +1158,11 @@ if (usability) {
         const reloaded = (await (await apiRequest('/api/admin/assignments', { headers: admin })).json()).items.find(row => row.key === current.key);
         assert.deepEqual(reloaded.assignment, saved.assignment);
     }
-    const resourceProduct = raw.prepare('SELECT * FROM reservations WHERE id=?').get('workspace-product');
+    const resourceProduct = (await env.DB.prepare('SELECT * FROM reservations WHERE id=?').bind('workspace-product').first());
     assert.equal(resourceProduct.document_content, originalResourceProduct.document_content);
     assert.equal(resourceProduct.status, originalResourceProduct.status);
     assert.deepEqual({ ...JSON.parse(resourceProduct.contract_data), vehicle: undefined }, { ...JSON.parse(originalResourceProduct.contract_data), vehicle: undefined });
-    const resourceQuote = JSON.parse(raw.prepare('SELECT data FROM requests WHERE id=?').get('workspace-product').data);
+    const resourceQuote = JSON.parse((await env.DB.prepare('SELECT data FROM requests WHERE id=?').bind('workspace-product').first()).data);
     assert.deepEqual(immutableQuote(resourceQuote), immutableQuote(JSON.parse(originalResourceQuote)));
     raw.prepare('UPDATE reservations SET assigned_guide=?,daily_accommodations=?,admin_operations=?,contract_data=? WHERE id=?').run(
         originalResourceProduct.assigned_guide, originalResourceProduct.daily_accommodations, originalResourceProduct.admin_operations, originalResourceProduct.contract_data, 'workspace-product');
@@ -1325,7 +1328,7 @@ if (customerNotices) {
     // publishing endpoint or automatic notification runs while starting QA.
     raw.prepare('UPDATE reservations SET document_content=?,itinerary_url=? WHERE id=?')
         .run(JSON.stringify(savedDocument), `${localOrigin}/documents/itinerary/workspace-customer-other`, 'workspace-customer-other');
-    const readyQuote = JSON.parse(raw.prepare('SELECT data FROM requests WHERE id=?').get('workspace-quote').data);
+    const readyQuote = JSON.parse((await env.DB.prepare('SELECT data FROM requests WHERE id=?').bind('workspace-quote').first()).data);
     readyQuote.booking = { ...readyQuote.booking, publishStatus: 'published', publishedAt: '2026-10-19T04:00:00Z' };
     raw.prepare('UPDATE requests SET data=? WHERE id=?').run(JSON.stringify(readyQuote), readyQuote.id);
     for (const [source, id, kinds] of [
@@ -1349,7 +1352,7 @@ if (customerNotices) {
     // Smoke-test provider acceptance and idempotent receipt persistence on
     // disposable clones. Main UI fixtures retain no cooldown or prior attempt.
     const smokeProductId = 'workspace-notice-product-smoke';
-    const productClone = { ...raw.prepare('SELECT * FROM reservations WHERE id=?').get('workspace-customer-other'),
+    const productClone = { ...(await env.DB.prepare('SELECT * FROM reservations WHERE id=?').bind('workspace-customer-other').first()),
         id: smokeProductId, reservation_number: 'LOCAL-NOTICE-SMOKE', user_id: null,
         customer_name: '로컬 알림 검증 고객', customer_email: 'notice-smoke@example.invalid' };
     const productColumns = Object.keys(productClone);

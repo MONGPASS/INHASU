@@ -46,6 +46,7 @@
      GOOGLE_CLIENT_SECRET  〃  (Google 콘솔의 리디렉션 URI:
                             https://mongolia-milkyway.com/api/auth/login/google/callback)
      RESEND_API_KEY        고객·관리자 메일 발송 (없으면 메일만 건너뜀)
+     CONTACT_DATA_KEY      고객 연락처 암호화 키 (Secret, 무작위 64자 · 비밀번호 관리 앱에도 보관 · 바꾸거나 지우지 않기)
      ADMIN_EMAIL           예약·입금 신고 알림을 받을 메일
      CRON_SECRET           후기 요청 메일 자동 발송용 (GitHub Actions secret 과 같은 값)
 3. 빌드하고 배포

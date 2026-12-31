@@ -41,6 +41,7 @@ const TermsKo = () => (
             <p>1. 회사는 서비스 제공을 위해 다음의 개인정보를 수집합니다:</p>
             <ul className="mw-legal__plain">
                 <li>- 이름, 이메일 주소, 프로필 사진 (Google 계정 기본 정보)</li>
+                <li>- 견적·예약 때 고객이 입력한 이름, 전화번호, 이메일 주소 등 (여권번호는 수집하지 않습니다)</li>
             </ul>
             <p>2. 수집된 개인정보는 다음의 목적으로 이용됩니다:</p>
             <ul className="mw-legal__plain">

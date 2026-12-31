@@ -99,6 +99,10 @@
 .product-contract-page .pc-form-flight-heading { margin-top: 28px; }
 .product-contract-page .pc-form-flight-heading p { color: var(--pc-muted); font-size: 12px; }
 .product-contract-page .pc-customer-form .pc-flight-grid { grid-template-columns: 1fr; }
+.product-contract-page .pc-privacy-notes { margin-top: 24px; padding: 14px 16px; border-radius: 14px; background: #F7FAF9; font-size: 13px; line-height: 1.8; color: #33434F; word-break: keep-all; }
+.product-contract-page .pc-privacy-notes strong { color: #0A1F2E; }
+.product-contract-page .pc-privacy-notes ul { margin: 6px 0 0; padding-left: 18px; list-style: disc; }
+.product-contract-page .pc-privacy-notes a { color: var(--pc-green); }
 .product-contract-page .pc-agree-choice { display: flex; gap: 11px; align-items: flex-start; margin: 24px 0 18px; padding-top: 20px; border-top: 1px solid #EEF0EC; cursor: pointer; font-size: 13px; color: #33434F; line-height: 1.8; }
 .product-contract-page .pc-agree-choice input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--pc-mint); margin: 2px 0 0; }
 .product-contract-page .pc-agree-choice strong { color: var(--pc-green); }

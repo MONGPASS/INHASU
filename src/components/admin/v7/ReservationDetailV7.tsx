@@ -360,7 +360,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
         {m.facts.slice(0, 3).map((f, i) => row2(f.label, f.value ? maskFact(f.label, f.value, maskOn) : <span className="is-empty">미입력</span>, `${f.label}-${i}`))}
         {st.infoMore && <div id="cw-info-more" className="cw-more">
             {m.facts.slice(3).map((f, i) => row2(f.label, f.value ? maskFact(f.label, f.value, maskOn) : <span className="is-empty">미입력</span>, `more-${f.label}-${i}`))}
-            {/* 항공편(도착·출발편 상세)과 여행자(사람별 여권 정보)는 줄을 눌러 펼친다 */}
+            {/* 항공편(도착·출발편 상세)과 여행자(사람별 정보)는 줄을 눌러 펼친다 */}
             {!!m.flights?.length && discRow('flights', '항공편', <>{confirmedFlights}/{m.flights.length}편 정보 등록{confirmedFlights < m.flights.length && <span className="cw-row-sub is-warn">미등록 {m.flights.length - confirmedFlights}편</span>}</>, <>
                 {m.flights.map(fl => { const ok = !!(fl.date && fl.time && fl.flight); return <div key={fl.id} className="cw-flight">
                     <div className="cw-flight-head"><b>{fl.label}</b>{pill(ok ? '등록됨' : '미등록', ok ? 'accent' : 'danger')}</div>
@@ -370,7 +370,7 @@ export function reservationDetailView({ model: m, onAction, busy = false, noteCo
                 </div>; })}
                 {textBtn('항공편 수정', action('flights'), '항공편 수정')}
             </>)}
-            {travelers && discRow('travelers', '여행자', <>{`${travelers.registered}${travelers.expected !== null ? `/${travelers.expected}` : ''}명 등록`}{missingTravelers > 0 && <span className="cw-row-sub is-warn">{missingTravelers}명 여권 정보 미제출</span>}</>, <>
+            {travelers && discRow('travelers', '여행자', <>{`${travelers.registered}${travelers.expected !== null ? `/${travelers.expected}` : ''}명 등록`}{missingTravelers > 0 && <span className="cw-row-sub is-warn">{missingTravelers}명 정보 미제출</span>}</>, <>
                 {travelers.people.map((person, i) => { const open = !!st.travelerOpen[person.id]; return <div key={person.id} className="cw-person">
                     <button type="button" className="adm-cw-person" aria-expanded={open} onClick={() => set(s => ({ travelerOpen: { ...s.travelerOpen, [person.id]: !open } }))}>
                         <span className="cw-person-no">{i + 1}</span><b className="cw-person-name">{person.name || '이름 미입력'}</b>

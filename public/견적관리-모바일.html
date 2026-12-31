@@ -1695,7 +1695,7 @@ function secInfo(r, bk) {
   const tFields = [
     ["nameKo", "한글명", ""], ["birth", "생년월일", ""],
     ["phone", "연락처", ""], ["gender", "성별", ""],
-    ["passportName", "여권명", "span2"], ["passportNo", "여권번호", "span2"],
+    ["passportName", "여권명", "span2"],
   ];
   const travelerCard = (t, i) => `
   <div style="display:flex; flex-direction:column; gap:12px; padding:14px; border:1px solid var(--g200); border-radius:12px; background:var(--g50);">
@@ -1728,7 +1728,7 @@ function secInfo(r, bk) {
   const card = inner => `<section style="padding:18px 16px; border-radius:14px; background:#fff; display:flex; flex-direction:column; gap:14px;">${inner}</section>`;
   return `
   ${card(`
-    ${cardHead("profile", "여행자 정보", "여권명·여권번호는 여권 표기 그대로 입력해 주세요")}
+    ${cardHead("profile", "여행자 정보", "여권명은 여권 표기 그대로 입력해 주세요")}
     <button type="button" class="btn" style="height:40px; font-size:12px;" onclick="App.requestTravelers()">고객에게 입력 요청</button>
     ${tBanner}
     ${(bk.travelers || []).map(travelerCard).join("")}
@@ -1771,7 +1771,7 @@ document.addEventListener("change", e => {
     bkSetPath(el.dataset.bk, el.value);
   }
 });
-App.travelerAdd = () => { if (!ASSIGN) return; ASSIGN.bk.travelers.push({ type: "성인", nameKo: "", passportName: "", birth: "", phone: "", gender: "", passportNo: "" }); ASSIGN.dirty = true; renderOverlays(); };
+App.travelerAdd = () => { if (!ASSIGN) return; ASSIGN.bk.travelers.push({ type: "성인", nameKo: "", passportName: "", birth: "", phone: "", gender: "" }); ASSIGN.dirty = true; renderOverlays(); };
 App.travelerRemove = i => { if (!ASSIGN) return; ASSIGN.bk.travelers.splice(i, 1); ASSIGN.dirty = true; renderOverlays(); };
 App.requestTravelers = async () => {
   if (!ASSIGN) return; const r = recById(ASSIGN.id); if (!r) return;

@@ -96,7 +96,7 @@ export async function onRequestPost(context) {
         dayCount: Array.isArray(bk.days) ? bk.days.length : 0,
         travelers: Array.isArray(bk.travelers) ? bk.travelers.map(t => ({
           nameKo: t.nameKo || "", passportName: t.passportName || "", birth: t.birth || "",
-          phone: t.phone || "", gender: t.gender || "", passportNo: t.passportNo || "",
+          phone: t.phone || "", gender: t.gender || "",
         })) : [],
         flight: bk.flight || null,
         pickupLodge: bk.pickupLodge || "",

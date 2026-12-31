@@ -119,7 +119,7 @@ test('소유자가 연 견적 링크도 서명 snapshot의 신원 정보는 마�
   for (const secret of [traveler.birth, traveler.phone, traveler.passportNo, 'private-signature-evidence']) assert.ok(!text.includes(secret), secret);
   assert.equal(body.booking.contract.snapshot.travelers[0].birth, '1990-**-**');
   assert.equal(body.booking.contract.snapshot.travelers[0].phone, '***-****-5678');
-  assert.equal(body.booking.contract.snapshot.travelers[0].passportNo, 'AB*****67');
+  assert.equal('passportNo' in body.booking.contract.snapshot.travelers[0], false);
   assert.deepEqual(body.booking.contract.snapshot.travelers, body.booking.travelers);
   assert.deepEqual(body.booking.contract.snapshot.contractInfo, snapshot.contractInfo);
   assert.equal(JSON.parse(raw).booking.contract.snapshot.travelers[0].passportNo, traveler.passportNo);

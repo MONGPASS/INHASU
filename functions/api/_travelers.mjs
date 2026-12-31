@@ -63,6 +63,11 @@ export function sanitizeTripInfo(input = {}) {
   };
 }
 
+/* 여권번호는 받지도 저장하지도 않는다(2026-12-31 오너 결정). 예전 화면이 보내도 뺀다. */
+export const withoutPassportNumber = travelers => Array.isArray(travelers)
+  ? travelers.map(person => { if (!person || typeof person !== "object") return person; const { passportNo:_removed, ...rest } = person; return rest; })
+  : travelers;
+
 export function sanitizeTravelers(input, counts = {}) {
   const types = travelerTypes(counts);
   if (!types.length) return { ok:false, error:"예약 인원 정보가 없습니다." };
@@ -79,7 +84,6 @@ export function sanitizeTravelers(input, counts = {}) {
     const birth = validDate(raw.birth);
     const phone = text(raw.phone, 20).replace(/\D/g, "");
     const gender = text(raw.gender, 2);
-    const passportNo = text(raw.passportNo, 20).toUpperCase().replace(/[^A-Z0-9]/g, "");
     const label = `${i + 1}번째 ${type}`;
 
     if (nameKo.length < 2) return { ok:false, error:`${label}의 한글 이름을 입력해 주세요.` };
@@ -88,9 +92,8 @@ export function sanitizeTravelers(input, counts = {}) {
     if (type === "성인" && !/^\d{9,11}$/.test(phone)) return { ok:false, error:`${label}의 연락처를 확인해 주세요.` };
     if (phone && !/^\d{9,11}$/.test(phone)) return { ok:false, error:`${label}의 연락처를 확인해 주세요.` };
     if (!["남", "여"].includes(gender)) return { ok:false, error:`${label}의 성별을 선택해 주세요.` };
-    if (!/^[A-Z0-9]{5,20}$/.test(passportNo)) return { ok:false, error:`${label}의 여권번호를 확인해 주세요.` };
 
-    travelers.push({ type, nameKo, passportName, birth, phone, gender, passportNo });
+    travelers.push({ type, nameKo, passportName, birth, phone, gender });
   }
   return { ok:true, travelers };
 }

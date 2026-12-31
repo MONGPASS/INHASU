@@ -95,7 +95,7 @@ export function bookingRows(records: BookingRecord[], options: { filter: Booking
             bookDate(r), dateOnly(r.depart), dateOnly(r.return_), monthOf(r.depart), nightsText(r), String(paxSum(r) || ''),
             c.productName, c.region, c.depositStatus, c.balanceStatus, c.cashReceipt, fl.inNo, fl.outNo, fl.inTime, fl.outTime,
             ...lodgesOf(r).map(l => `${l.name} ${l.grade || ''}`),
-            ...travelers.map((t: any) => `${t.nameKo || ''} ${t.passportName || ''} ${t.phone || ''} ${t.passportNo || ''}`),
+            ...travelers.map((t: any) => `${t.nameKo || ''} ${t.passportName || ''} ${t.phone || ''}`),
         ].join(' ').toLowerCase();
         return terms.every(t => text.includes(t));
     }).sort((a, b) => {

@@ -4,7 +4,8 @@ import { InfoLayoutDesktop } from '../components/info/InfoLayoutDesktop';
 import { InfoLayoutMobile } from '../components/info/InfoLayoutMobile';
 import { LegalArticle, LegalDoc } from '../components/info/LegalDoc';
 
-// 개인정보처리방침 — legal text. Layout only: do not reword the articles below.
+// 개인정보처리방침 — legal text. Do not reword the articles below without the owner's decision.
+// 2026-12-31 오너 요청: 여권번호 미수집·연락처 암호화 저장에 맞춰 제2조·제2조의2·제3조·제8조·제11조·부칙을 고쳤다.
 const PrivacyKo = () => (
     <>
         <p className="mw-legal__intro">
@@ -50,9 +51,30 @@ const PrivacyKo = () => (
                     - Google 계정 정보: 이름, 이메일 주소, 프로필 사진
                 </li>
                 <li>
-                    <strong>2. 자동 수집 항목</strong><br />
+                    <strong>2. 견적 상담·여행 예약·문의</strong><br />
+                    - 필수: 이름, 전화번호, 이메일 주소 (문의는 이름, 이메일 주소)<br />
+                    - 선택: 카카오톡 ID, 요청 사항, 첨부파일
+                </li>
+                <li>
+                    <strong>3. 여행 계약·여행자 정보</strong><br />
+                    - 필수: 여행자 이름(한글·여권 영문명), 생년월일, 성별, 연락처, 전자서명<br />
+                    - 선택: 항공편, 픽업·샌딩 숙소, 특이사항
+                </li>
+                <li>
+                    <strong>4. 자동 수집 항목</strong><br />
                     - 서비스 이용기록, 접속 로그, 쿠키, 접속 IP 정보
                 </li>
+            </ul>
+            <p>회사는 여권번호를 수집하지 않습니다.</p>
+        </LegalArticle>
+
+        <LegalArticle no="02-2" title="제2조의2 (개인정보 입력 시 유의사항)">
+            <ul>
+                <li>여권번호, 주민등록번호, 카드번호, 비밀번호는 받지 않습니다. 요청 사항, 특이사항, 첨부파일, 카카오톡 상담에 남기지 말아 주세요.</li>
+                <li>항공권 등을 첨부할 때 여권번호가 보이면 가린 뒤 올려 주세요.</li>
+                <li>함께 여행하는 분의 정보를 대신 입력할 때는 그분의 동의를 먼저 받아 주세요.</li>
+                <li>연락처가 바뀌면 예약 안내를 받지 못할 수 있으니 담당자에게 알려 주세요.</li>
+                <li>견적서·계약서를 여는 고객 전용 링크는 다른 사람에게 전달하지 말아 주세요.</li>
             </ul>
         </LegalArticle>
 
@@ -65,6 +87,7 @@ const PrivacyKo = () => (
             </p>
             <ul>
                 <li>회원 가입 및 관리: 회원 탈퇴 시까지</li>
+                <li>견적 상담·여행 예약·계약·문의: 상담 또는 여행이 끝나 처리 목적을 달성할 때까지 (아래 3항의 보존 기간이 있으면 그 기간까지)</li>
                 <li>단, 관계 법령 위반에 따른 수사·조사 등이 진행중인 경우에는 해당 수사·조사 종료 시까지</li>
             </ul>
             <p>3. 관계 법령에 따른 보존:</p>
@@ -126,7 +149,7 @@ const PrivacyKo = () => (
             <p>회사는 개인정보의 안전성 확보를 위해 다음과 같은 조치를 취하고 있습니다:</p>
             <ol>
                 <li><strong>관리적 조치:</strong> 내부관리계획 수립·시행, 정기적 직원 교육</li>
-                <li><strong>기술적 조치:</strong> 개인정보처리시스템 등의 접근권한 관리, 접근통제시스템 설치, 고유식별정보 등의 암호화, 보안프로그램 설치</li>
+                <li><strong>기술적 조치:</strong> 개인정보처리시스템 등의 접근권한 관리, 접근통제시스템 설치, 견적·예약·계약·문의 때 입력한 연락처(전화번호, 이메일 주소, 카카오톡 ID)의 암호화 저장, 보안프로그램 설치</li>
                 <li><strong>물리적 조치:</strong> 전산실, 자료보관실 등의 접근통제</li>
             </ol>
         </LegalArticle>
@@ -178,7 +201,7 @@ const PrivacyKo = () => (
 
         <LegalArticle no="11" title="제11조 (개인정보 처리방침의 변경)">
             <p>
-                이 개인정보 처리방침은 2026년 10월 21일부터 적용되며, 법령 및 방침에 따른 변경내용의 추가, 삭제 및 정정이 있는 경우에는 변경사항의 시행 7일 전부터 공지사항을 통하여 고지할 것입니다.
+                이 개인정보 처리방침은 2027년 1월 8일부터 적용되며, 법령 및 방침에 따른 변경내용의 추가, 삭제 및 정정이 있는 경우에는 변경사항의 시행 7일 전부터 공지사항을 통하여 고지할 것입니다.
             </p>
         </LegalArticle>
 
@@ -209,8 +232,8 @@ const PrivacyKo = () => (
 
         <div className="mw-legal__box">
             <p className="mw-legal__label">부칙</p>
-            <p>본 방침은 2026년 10월 21일부터 시행됩니다.</p>
-            <p>종전 방침(2026년 1월 23일 시행)에 Google Analytics 이용(제9조 제4항)과 개인정보의 국외 이전(제9조의2)을 추가했습니다.</p>
+            <p>본 방침은 2027년 1월 8일부터 시행됩니다.</p>
+            <p>종전 방침(2026년 10월 21일 시행)에서 견적·예약·계약 때 수집하는 항목과 보유 기간(제2조, 제3조), 여권번호 미수집과 입력 시 유의사항(제2조, 제2조의2), 연락처 암호화 저장(제8조)을 고쳤습니다.</p>
         </div>
     </>
 );
@@ -228,7 +251,7 @@ export const PrivacyPolicy = () => {
     const doc = (
         <LegalDoc
             compact={!isDesktop}
-            effective="시행일: 2026년 10월 21일"
+            effective="시행일: 2027년 1월 8일"
         >
             <PrivacyKo />
         </LegalDoc>

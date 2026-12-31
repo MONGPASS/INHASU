@@ -303,12 +303,11 @@ const secContractDetail = card(`
     ${travelers.length ? `<div style="border:1px solid #E3E6E2; border-radius:14px; overflow:hidden;">
       <table style="width:100%; border-collapse:collapse; font-size:10.8px;">
         <thead><tr style="background:#F1FCF8; color:#1C8571;">
-          <th style="padding:8px; text-align:left;">한글명</th><th style="padding:8px; text-align:left;">여권명</th><th style="padding:8px; text-align:left;">여권번호</th><th style="padding:8px; text-align:left;">생년월일</th><th style="padding:8px; text-align:left;">연락처</th><th style="padding:8px; text-align:left;">성별</th>
+          <th style="padding:8px; text-align:left;">한글명</th><th style="padding:8px; text-align:left;">여권명</th><th style="padding:8px; text-align:left;">생년월일</th><th style="padding:8px; text-align:left;">연락처</th><th style="padding:8px; text-align:left;">성별</th>
         </tr></thead>
         <tbody>${travelers.map(t => `<tr style="border-top:1px solid #EEF0EC;">
           <td style="padding:8px; font-weight:700;">${esc(t.nameKo || "-")}</td>
           <td style="padding:8px;">${esc(t.passportName || "-")}</td>
-          <td style="padding:8px;">${esc(t.passportNo || "-")}</td>
           <td style="padding:8px;">${esc(t.birth || "-")}</td>
           <td style="padding:8px;">${esc(t.phone || "-")}</td>
           <td style="padding:8px;">${esc(t.gender || "-")}</td>
@@ -325,7 +324,7 @@ const secTravelerForm = signed || readOnlyPreview ? "" : card(`
     <div class="sec-eyebrow">TRAVELER INFORMATION</div>
     <div class="sec-title">여행자 정보 입력</div>
     <div style="font-size:12px; color:#33434F; line-height:1.65; margin-top:8px; background:#F1FCF8; border:1px solid #D1F6EA; border-radius:12px; padding:12px 14px;">
-      ✈️ <b>항공권 발권 및 현지 예약</b>에 필요한 정보입니다.<br>여권을 보면서 한글명, 여권 영문명, 생년월일, 여권번호를 정확히 입력해 주세요.
+      ✈️ <b>항공권 확인과 현지 예약</b>에 필요한 정보입니다.<br>여권을 보면서 한글명, 여권 영문명, 생년월일을 정확히 입력해 주세요. 여권번호는 받지 않습니다.
     </div>
   </div>
   ${types.map((type, i) => {
@@ -362,10 +361,6 @@ const secTravelerForm = signed || readOnlyPreview ? "" : card(`
           <div>
             <label class="f-label">연락처${type === "성인" ? ` <b style="color:#B3261E;">*</b>` : ` <span style="font-weight:normal;color:#8A9895;">(선택)</span>`}</label>
             <input class="f-input" data-k="phone" type="tel" inputmode="tel" maxlength="20" value="${esc(t.phone || "")}" placeholder="010-1234-5678" ${type === "성인" ? "required" : ""}>
-          </div>
-          <div>
-            <label class="f-label">여권번호 <b style="color:#B3261E;">*</b></label>
-            <input class="f-input" data-k="passportNo" maxlength="20" style="text-transform:uppercase;" value="${esc(t.passportNo || "")}" placeholder="M12345678" required>
           </div>
         </div>
       </div>
@@ -507,7 +502,8 @@ const secSign = signed ? card(`
     <div class="sec-eyebrow">SIGNATURE</div>
     <div class="sec-title">동의 및 서명</div>
     <div style="margin-top:10px;">
-      <label class="agree"><input type="checkbox" id="agree_privacy"><span><b>개인정보 수집·이용 동의:</b> 여행 예약 및 항공·숙박 서비스 제공을 위해 여행자 이름, 생년월일, 성별, 연락처, 여권정보를 수집·이용함에 동의합니다. <b style="color:#B3261E;">(필수)</b></span></label>
+      <label class="agree"><input type="checkbox" id="agree_privacy"><span><b>개인정보 수집·이용 동의:</b> 여행 예약 및 항공·숙박 서비스 제공을 위해 여행자 이름(한글·여권 영문명), 생년월일, 성별, 연락처와 적어 주신 항공편·픽업 숙소·특이사항을 수집·이용함에 동의합니다. 관련 법령 및 여행 종료 후 필요한 보관기간이 지나면 파기합니다. 동의하지 않으실 수 있으며, 이 경우 계약 진행이 어려울 수 있습니다. <a href="/privacy-policy" target="_blank" rel="noopener" style="color:#1C8571;">개인정보처리방침</a> <b style="color:#B3261E;">(필수)</b></span></label>
+      <div style="margin:4px 0 8px; padding:12px 14px; background:#F7FAF9; border-radius:12px; font-size:11.5px; line-height:1.7; color:#33434F; word-break:keep-all;"><b style="color:#0A1F2E;">개인정보 유의사항</b><ul style="margin:4px 0 0; padding-left:16px;"><li>여권번호는 받지 않습니다. 특이사항 칸이나 첨부파일, 카카오톡 상담에 여권번호나 여권 사진을 남기지 말아 주세요.</li><li>연락처는 암호화해 보관하며, 예약 안내와 현지 연락에만 사용합니다.</li><li>함께 가는 분의 정보를 대신 적으실 때는 그분의 동의를 먼저 받아 주세요.</li><li>연락처가 바뀌면 담당자에게 알려 주세요. 고객 전용 링크는 다른 사람에게 전달하지 말아 주세요.</li></ul></div>
       <label class="agree"><input type="checkbox" id="agree1"><span>위 <b>질병·건강 위험도 고지</b>와 <b>계약 전 확인 사항</b>을 모두 읽고 이해했으며 이에 동의합니다. <b style="color:#B3261E;">(필수)</b></span></label>
       <label class="agree" style="border-bottom:none;"><input type="checkbox" id="agree2"><span>본 전자 서명이 서면 서명과 동일한 효력을 가짐에 동의합니다. <b style="color:#B3261E;">(필수)</b></span></label>
     </div>
@@ -587,7 +583,6 @@ if (!signed && !readOnlyPreview) {
       const birth = el.querySelector('[data-k="birth"]')?.value.trim() || "";
       const gender = el.querySelector('[data-k="gender"]')?.value.trim() || "";
       const phone = (el.querySelector('[data-k="phone"]')?.value.trim() || "").replace(/\D/g, "");
-      const passportNo = (el.querySelector('[data-k="passportNo"]')?.value.trim() || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 
       const label = `여행자 ${i + 1}(${type})`;
       if (nameKo.length < 2) {
@@ -620,14 +615,8 @@ if (!signed && !readOnlyPreview) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
-      if (!passportNo || passportNo.length < 5) {
-        toast(`${label}의 여권번호를 정확히 입력해 주세요.`);
-        el.querySelector('[data-k="passportNo"]')?.focus();
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        return;
-      }
 
-      travelersData.push({ type, nameKo, passportName, birth, phone, gender, passportNo });
+      travelersData.push({ type, nameKo, passportName, birth, phone, gender });
     }
 
     const pick = attr => Object.fromEntries([...document.querySelectorAll(`[data-${attr}]`)].map(x => [x.dataset[attr], x.value.trim()]));

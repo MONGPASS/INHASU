@@ -91,7 +91,7 @@ test('견적 예약의 항공·여행자·서명 정보는 실제 저장 필드�
     assert.equal(result.travelers.expected, 2); assert.equal(result.travelers.registered, 1);
     assert.equal(result.travelers.people[0].name, '실제 여행자');
     assert.equal(result.travelers.people[0].details.find(row => row.label === '여권 영문명').value, 'ACTUAL PERSON');
-    assert.equal(result.travelers.people[0].details.find(row => row.label === '여권번호').value, 'M12345678');
+    assert.equal(result.travelers.people[0].details.some(row => row.label === '여권번호' || row.value === 'M12345678'), false);
     assert.match(result.tasks.find(task => task.id === 'travelers').detail, /1명 미등록/);
     assert.match(result.travelers.status, /고객 제출 기록/);
     assert.equal(result.agreement.at, record.booking.contract.signedAt);

@@ -1,11 +1,14 @@
 import { Hono } from 'hono';
 import { requireAdmin } from '../lib/adminAuth';
 import { ensureSiteSchema } from '../lib/siteSchema';
+import { contactVault } from '../lib/contactVault';
+import { removeStoredPassportNumbers, sealStoredContacts } from '../lib/storedRecords';
 // @ts-ignore — 같은 내용을 테스트(node)가 바로 읽도록 .mjs
 import { applyQuoteVehicleSeed, QUOTE_VEHICLE_SEED_MARK } from '../lib/quoteVehicleSeed.mjs';
 
 type Env = {
     DB: any;
+    CONTACT_DATA_KEY?: string;
 };
 
 const app = new Hono<{ Bindings: Env }>();
@@ -657,6 +660,24 @@ app.get('/', requireAdmin, async (c) => {
         message: "Migrations executed",
         details: migrationResults
     });
+});
+
+// 저장된 기록 정리. 주소만 열면 건수만 알려 주고, `?apply=1`일 때만 바꾼다(오너 확인 뒤 실행).
+app.get('/contacts', requireAdmin, async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const vault = await contactVault(c.env);
+    if (!vault) return c.json({ success: false, error: 'CONTACT_DATA_KEY 설정이 필요합니다.' }, 409);
+    const apply = c.req.query('apply') === '1';
+    if (apply && c.req.header('Sec-Fetch-Site') === 'cross-site') return c.json({ success: false, error: '주소를 직접 열어 주세요.' }, 403);
+    return c.json({ success: true, applied: apply, tables: await sealStoredContacts(c.env.DB, vault, apply) });
+});
+
+app.get('/passport-numbers', requireAdmin, async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const apply = c.req.query('apply') === '1';
+    if (apply && c.req.header('Sec-Fetch-Site') === 'cross-site') return c.json({ success: false, error: '주소를 직접 열어 주세요.' }, 403);
+    const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+    return c.json({ success: true, applied: apply, ...await removeStoredPassportNumbers(c.env.DB, apply, today) });
 });
 
 export default app;

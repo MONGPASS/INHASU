@@ -80,7 +80,7 @@ export function quoteCustomerWorkspaceModel(record: any, options: { deliveryHist
     const requestedPeople = (amount(record.adult) || 0) + (amount(record.child) || 0) + (amount(record.infant) || 0);
     const expectedTravelers = [requestedPeople, amount(quote?.pax), amount(booking.travelerSubmission?.expectedCount)].find(count => count !== null && count > 0) ?? null;
     const missingTravelerRows = namedTravelers.filter(person => !nonempty(person.nameKo) || !nonempty(person.passportName) || !nonempty(person.birth)
-        || !nonempty(person.gender) || !nonempty(person.passportNo) || (!person.type || person.type === '성인') && !nonempty(person.phone));
+        || !nonempty(person.gender) || (!person.type || person.type === '성인') && !nonempty(person.phone));
     const missingFlights = [
         !nonempty(flight.inDate) && '몽골 도착일', !nonempty(flight.inTime) && '도착시간', !nonempty(flight.inNo) && '도착편명',
         !nonempty(flight.outDate) && '몽골 출발일', !nonempty(flight.outTime) && '출발시간', !nonempty(flight.outNo) && '출발편명',
@@ -244,7 +244,7 @@ export function quoteCustomerWorkspaceModel(record: any, options: { deliveryHist
                 people: travelerRows.map((person, index) => ({ id: `${record.id}:traveler:${index}`, name: nonempty(person.nameKo) || nonempty(person.passportName) || `여행자 ${index + 1} · 이름 미입력`,
                     details: [{ label: '구분', value: nonempty(person.type) || '미입력' }, { label: '여권 영문명', value: nonempty(person.passportName) || '미입력' },
                         { label: '생년월일', value: nonempty(person.birth) || '미입력' }, { label: '성별', value: nonempty(person.gender) || '미입력' },
-                        { label: '연락처', value: nonempty(person.phone) || '미입력' }, { label: '여권번호', value: nonempty(person.passportNo) || '미입력' }] })) },
+                        { label: '연락처', value: nonempty(person.phone) || '미입력' }] })) },
             agreement: { label: summary.quoteBooking.signed ? '고객 서명 기록 있음' : booking.contractRequest?.status === 'requested' ? '서명 요청됨 · 고객 서명 대기' : '고객 서명 미요청',
                 ...(summary.quoteBooking.signed ? { at: text(booking.contract.signedAt) } : booking.contractRequest?.requestedAt ? { at: text(booking.contractRequest.requestedAt) } : {}) },
         } : {}),

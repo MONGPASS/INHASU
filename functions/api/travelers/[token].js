@@ -42,7 +42,7 @@ export async function onRequestGet({ request, env, params }) {
       ok:true, name:rec.name || "", destination:rec.destination || "", depart:rec.depart || "", return_:rec.return_ || "",
       types, travelers:Array.isArray(rec.booking.travelers) ? rec.booking.travelers.map(t => ({
         type:t.type || "", nameKo:t.nameKo || "", passportName:t.passportName || "", birth:t.birth || "",
-        phone:t.phone || "", gender:t.gender || "", passportNo:t.passportNo || "",
+        phone:t.phone || "", gender:t.gender || "",
       })) : [],
       flight:publicFlight(rec.booking.flight),
       pickupLodge:rec.booking.pickupLodge || "",

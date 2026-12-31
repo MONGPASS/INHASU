@@ -197,7 +197,7 @@ export function ContractDocumentView(p: ContractDocumentViewProps) {
 
             {!p.readOnly && <section className="pc-card pc-customer-form pc-no-print" aria-label="여행자 항공 정보 입력과 동의 제출">
                 <SectionHeading eyebrow="CUSTOMER INFORMATION">고객 정보 확인 · 동의</SectionHeading>
-                <p className="pc-form-intro">여권 정보와 왕복 항공편을 확인해 주세요. 입력하신 내용은 여행사로 제출됩니다.</p>
+                <p className="pc-form-intro">여행자 정보와 왕복 항공편을 확인해 주세요. 여권번호는 받지 않습니다. 입력하신 내용은 여행사로 제출됩니다.</p>
                 {submitted && <div className="pc-submit-notice" role="status"><strong>제출이 완료되었습니다</strong><p>기재하신 내용을 여행사가 확인한 후 연락드리겠습니다. 변경한 내용은 다시 제출할 수 있습니다.</p></div>}
                 <form onSubmit={event => { event.preventDefault(); if (!saving && agreed && signerName.trim() && (signature || p.signatureReady)) void p.onSubmit?.(); }}>
                     <fieldset className="pc-form-fields" disabled={saving}>
@@ -216,7 +216,14 @@ export function ContractDocumentView(p: ContractDocumentViewProps) {
                         <button type="button" className="pc-button pc-add-traveler" onClick={p.onAddTraveler}>+ 여행자 추가</button>
                         <div className="pc-form-flight-heading"><BlockHeading>항공편 정보 (항공권)</BlockHeading><p>공항 픽업·샌딩 준비에 사용합니다. 왕복 항공편의 날짜·시각·편명을 가능한 한 자세히 적어 주세요.</p></div>
                         <div className="pc-flight-grid">{renderFlightFields('도착편 (몽골 도착)', 'arrival', arrival, p.onArrivalChange)}{renderFlightFields('출발편 (몽골 출발)', 'departure', departure, p.onDepartureChange)}</div>
-                        <label className="pc-agree-choice" htmlFor={prefix + '-agree'}><input id={prefix + '-agree'} type="checkbox" checked={agreed} onChange={event => p.onAgreedChange?.(event.target.checked)} /><span>여행 계약 내용, 여행 조건, 취소·환불 규정을 확인하였으며, <strong>이에 동의합니다.</strong></span></label>
+                        <div className="pc-privacy-notes"><strong>개인정보 수집·이용 안내와 유의사항</strong><ul>
+                            <li>여행 예약과 현지 서비스 준비를 위해 여행자 이름(한글·여권 영문명), 생년월일, 성별, 연락처, 항공편을 받습니다.</li>
+                            <li>여권번호는 받지 않습니다. 입력 칸이나 카카오톡 상담에 여권번호나 여권 사진을 남기지 말아 주세요.</li>
+                            <li>연락처는 암호화해 보관하며, 예약 안내와 현지 연락에만 사용합니다.</li>
+                            <li>함께 가는 분의 정보를 대신 적으실 때는 그분의 동의를 먼저 받아 주세요.</li>
+                            <li>동의하지 않으실 수 있으며, 이 경우 계약 진행이 어려울 수 있습니다. <a href="/privacy-policy" target="_blank" rel="noreferrer">개인정보처리방침</a></li>
+                        </ul></div>
+                        <label className="pc-agree-choice" htmlFor={prefix + '-agree'}><input id={prefix + '-agree'} type="checkbox" checked={agreed} onChange={event => p.onAgreedChange?.(event.target.checked)} /><span>여행 계약 내용, 여행 조건, 취소·환불 규정과 개인정보 수집·이용 안내를 확인하였으며, <strong>이에 동의합니다.</strong></span></label>
                         <label className="pc-name-agreement" htmlFor={prefix + '-signer'}>서명 (성명)<input id={prefix + '-signer'} maxLength={80} value={signerName} onChange={event => p.onSignerNameChange?.(event.target.value)} placeholder="성명을 입력해 주세요" /></label>
                         {!signature && <section className="pc-draw-signature" aria-label="직접 손서명 입력"><h3>손서명</h3><p>계약 내용을 확인한 후 아래 칸에 손가락이나 마우스로 직접 서명해 주세요.</p>{p.signaturePad || <p className="pc-signature-placeholder">서명 입력란을 준비하고 있습니다.</p>}</section>}
                         <button className="pc-button pc-submit-button" type="submit" disabled={!agreed || !signerName.trim() || (!signature && !p.signatureReady) || saving}>{saving ? '제출 중...' : signature ? '고객 정보 다시 제출하기' : '동의하고 서명 제출하기'}</button>

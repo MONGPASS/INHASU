@@ -108,7 +108,7 @@ function domForm(dom) {
         guide: { name: v('g_name'), nameEn: v('g_nameEn'), role: v('g_role'), phone: v('g_phone'), qr: v('g_qr'), img: v('g_img'), desc: v('g_desc') },
         vehicle: { model: v('v_model'), seats: v('v_seats'), luggage: v('v_luggage'), plate: v('v_plate'), desc: v('v_desc') },
         lodges: dom.lodges.map(r => ({ day: r.querySelector('[data-lk="day"]').value, name: r.querySelector('[data-lk="name"]').value, grade: r.querySelector('[data-lk="grade"]').value, desc: r.querySelector('[data-lk="desc"]').value })),
-        travelers: dom.travelers.map(r => Object.fromEntries(['type', 'nameKo', 'passportName', 'birth', 'phone', 'gender', 'passportNo'].map(k => [k, r.querySelector(`[data-tk="${k}"]`).value]))),
+        travelers: dom.travelers.map(r => Object.fromEntries(['type', 'nameKo', 'passportName', 'birth', 'phone', 'gender'].map(k => [k, r.querySelector(`[data-tk="${k}"]`).value]))),
         flight: Object.fromEntries(['inDate', 'inDepTime', 'inTime', 'inNo', 'outDate', 'outTime', 'outArrTime', 'outNo'].map(k => [k, v('fl_' + k)])),
         pickupLodge: v('bk_pickupLodge'), travelerNote: v('bk_travelerNote'),
         contract: { productName: v('ci_productName'), region: v('ci_region'), cashReceipt: v('ci_cashReceipt'), totalAmount: v('ci_totalAmount'), depositAmount: v('ci_depositAmount'), balanceAmount: v('ci_balanceAmount'),

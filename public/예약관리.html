@@ -725,7 +725,6 @@ function travelerRow(t, i) {
     <div class="grid4" style="margin-top:10px;">
       <label class="f"><span>연락처</span><input data-tk="phone" value="${esc(t.phone || "")}" placeholder="010-0000-0000"></label>
       <label class="f"><span>성별</span><select data-tk="gender">${["","남","여"].map(g => `<option value="${g}" ${t.gender === g ? "selected" : ""}>${g || "선택"}</option>`).join("")}</select></label>
-      <label class="f"><span>여권번호</span><input data-tk="passportNo" value="${esc(t.passportNo || "")}"></label>
       <button class="del-lodge" data-del-traveler="${i}" title="여행자 삭제">×</button>
     </div>
   </div>`;
@@ -1026,8 +1025,7 @@ function pullForm() {
     birth: (el.querySelector('[data-tk="birth"]') || {}).value?.trim() || "",
     phone: (el.querySelector('[data-tk="phone"]') || {}).value?.trim() || "",
     gender: (el.querySelector('[data-tk="gender"]') || {}).value || "",
-    passportNo: (el.querySelector('[data-tk="passportNo"]') || {}).value?.trim() || "",
-  })).filter(t => t.nameKo || t.passportName || t.phone || t.passportNo);
+  })).filter(t => t.nameKo || t.passportName || t.phone);
   BK.flight = { inDate:g("fl_inDate"), inDepTime:g("fl_inDepTime"), inTime:g("fl_inTime"), inNo:g("fl_inNo"),
                 outDate:g("fl_outDate"), outTime:g("fl_outTime"), outArrTime:g("fl_outArrTime"), outNo:g("fl_outNo") };
   BK.pickupLodge = $("bk_pickupLodge") ? $("bk_pickupLodge").value.trim() : (BK.pickupLodge || "");
@@ -1103,7 +1101,7 @@ function bindEvents() {
   document.querySelectorAll("[data-del-lodge]").forEach(b => b.onclick = () => {
     pullForm(); BK.assign.lodges.splice(Number(b.dataset.delLodge), 1); render();
   });
-  $("addTraveler").onclick = () => { pullForm(); BK.travelers.push({ type:"성인", nameKo:"", passportName:"", birth:"", phone:"", gender:"", passportNo:"" }); render(); };
+  $("addTraveler").onclick = () => { pullForm(); BK.travelers.push({ type:"성인", nameKo:"", passportName:"", birth:"", phone:"", gender:"" }); render(); };
   document.querySelectorAll("[data-del-traveler]").forEach(b => b.onclick = () => {
     pullForm(); BK.travelers.splice(Number(b.dataset.delTraveler), 1); render();
   });

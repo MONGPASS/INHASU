@@ -9,6 +9,7 @@ import { MANUAL_TRIGGER, travelNoticeState } from "../_travel-notice.mjs";
 import { resolveNotificationTemplate } from '../../lib/customerNotifications.ts';
 import { backgroundCustomerEvent, customerEvent, recordTravelNoticeOutcome } from '../_customer-events.mjs';
 import { documentRevision, quoteDocumentRevisions } from '../../lib/adminDocumentRevision.ts';
+import { withoutPassportNumber } from '../_travelers.mjs';
 import { seedBookingFromQuote } from '../../lib/quoteBookingSeed.mjs';
 
 const json = (obj, status = 200) =>
@@ -125,6 +126,7 @@ export async function onRequestPatch(context) {
     const prevPublish = (rec.booking && rec.booking.publishStatus) || "draft";
 
     if (patch.booking && typeof patch.booking === "object") {
+      if (patch.booking.travelers) patch.booking.travelers = withoutPassportNumber(patch.booking.travelers);
       if (Object.hasOwn(patch.booking, "contractPackageType")) {
         if (!["", "value", "full"].includes(patch.booking.contractPackageType))
           return json({ ok:false, error:"계약 패키지 유형을 확인해 주세요" }, 400);

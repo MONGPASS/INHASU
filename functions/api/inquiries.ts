@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { BRAND, COMPANY_INFO } from '../../src/constants/company';
 import { requireAdmin } from '../lib/adminAuth';
+import { contactLookup, LOOKUP_LENGTH } from '../lib/contactVault';
 import { baseLayout, sendEmail } from '../lib/mailer';
 import { getSessionUser } from '../lib/userAuth';
 
@@ -181,12 +182,12 @@ app.post('/', async (c) => {
     try {
         const recent = await db.prepare(`
             SELECT
-                COALESCE(SUM(CASE WHEN created_at >= datetime('now', '-1 hour') AND (LOWER(email) = ? OR user_id = ?) THEN 1 ELSE 0 END), 0) AS by_sender,
+                COALESCE(SUM(CASE WHEN created_at >= datetime('now', '-1 hour') AND (LOWER(email) = ? OR substr(email, 1, ${LOOKUP_LENGTH}) = ? OR user_id = ?) THEN 1 ELSE 0 END), 0) AS by_sender,
                 COALESCE(SUM(CASE WHEN created_at >= datetime('now', '-1 hour') THEN 1 ELSE 0 END), 0) AS last_hour,
                 COUNT(*) AS last_day
             FROM inquiries
             WHERE created_at >= datetime('now', '-1 day')
-        `).bind(email.toLowerCase(), userId ?? '').first<{ by_sender: number; last_hour: number; last_day: number }>();
+        `).bind(email.toLowerCase(), await contactLookup(c.env, email), userId ?? '').first<{ by_sender: number; last_hour: number; last_day: number }>();
 
         if (Number(recent?.by_sender) >= SENDER_HOURLY_LIMIT) {
             c.header('Retry-After', '3600');

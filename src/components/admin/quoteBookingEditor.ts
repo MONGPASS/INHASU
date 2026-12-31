@@ -119,7 +119,7 @@ export const REGIONS = ['중앙몽골', '고비사막', '남고비', '홉스골'
 export const CASH_RECEIPTS = ['완료', '예정', '해당x', '전자세금계산서', '현금영수증', '미발행'] as const;
 
 export interface LodgeRow { day: string; name: string; grade: string; desc: string }
-export interface TravelerRow { type: string; nameKo: string; passportName: string; birth: string; phone: string; gender: string; passportNo: string }
+export interface TravelerRow { type: string; nameKo: string; passportName: string; birth: string; phone: string; gender: string }
 export interface BookingForm {
     guide: { name: string; nameEn: string; role: string; phone: string; qr: string; img: string; desc: string };
     vehicle: { model: string; seats: string; luggage: string; plate: string; desc: string };
@@ -140,7 +140,7 @@ const pick = (value: unknown, options: readonly string[]) => (options.includes(s
 
 export const lodgeRowOf = (l: Json, i: number): LodgeRow => ({ day: s(l.day || i + 1), name: s(l.name || ''), grade: pick(l.grade, LODGE_GRADES), desc: s(l.descCustom || '') });
 export const travelerRowOf = (t: Json): TravelerRow => ({ type: s(t.type || '성인'), nameKo: s(t.nameKo || ''), passportName: s(t.passportName || ''), birth: s(t.birth || ''),
-    phone: s(t.phone || ''), gender: pick(t.gender, TRAVELER_GENDERS), passportNo: s(t.passportNo || '') });
+    phone: s(t.phone || ''), gender: pick(t.gender, TRAVELER_GENDERS) });
 
 export function formFromBooking(bk: Json, pre: BookingRecord): BookingForm {
     const a = bk.assign, c = bk.checklist, fl = bk.flight || {}, ci = bk.contractInfo || {};
@@ -201,8 +201,8 @@ export function pullBooking(bk: Json, form: BookingForm, libs: BookingLibraries)
     vehicle.driver = (sameVehicle ? prevVehicle.driver : '') || vlib.driver || '';
     vehicle.phone = (sameVehicle ? (prevVehicle.phone || prevVehicle.driverPhone) : '') || vlib.phone || '';
     next.assign.vehicle = vehicle;
-    next.travelers = form.travelers.map(r => ({ type: r.type || '성인', nameKo: t(r.nameKo), passportName: t(r.passportName), birth: t(r.birth), phone: t(r.phone), gender: r.gender || '', passportNo: t(r.passportNo) }))
-        .filter(r => r.nameKo || r.passportName || r.phone || r.passportNo);
+    next.travelers = form.travelers.map(r => ({ type: r.type || '성인', nameKo: t(r.nameKo), passportName: t(r.passportName), birth: t(r.birth), phone: t(r.phone), gender: r.gender || '' }))
+        .filter(r => r.nameKo || r.passportName || r.phone);
     const fl = form.flight;
     next.flight = { inDate: t(fl.inDate), inDepTime: t(fl.inDepTime), inTime: t(fl.inTime), inNo: t(fl.inNo), outDate: t(fl.outDate), outTime: t(fl.outTime), outArrTime: t(fl.outArrTime), outNo: t(fl.outNo) };
     next.pickupLodge = t(form.pickupLodge);

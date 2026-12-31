@@ -1,5 +1,6 @@
 import { initializeLucia } from './auth.ts';
 import { CUSTOMER_ACCESS_TABLES } from './siteSchema.ts';
+import { contactLookup, LOOKUP_LENGTH } from './contactVault.ts';
 
 export type CustomerSource = 'request' | 'quote' | 'reservation';
 type AccessEnv = { DB: any; ADMIN_TOKEN?: string; [key: string]: any };
@@ -80,17 +81,18 @@ export async function claimRequestsByGoogleEmail(env: AccessEnv, user: any, requ
     if (!isCustomerAccount(user) || user.role === 'admin' || !VALID_EMAIL.test(email)) return 0;
     await ensureCustomerAccessTables(env);
     const unowned = "NOT EXISTS(SELECT 1 FROM customer_resource_links l WHERE l.source='request' AND l.resource_id=r.id)";
-    const sameEmail = "lower(trim(COALESCE(json_extract(r.data,'$.email'),'')))=?";
+    const sealed = await contactLookup(env, email);
+    const sameEmail = `(lower(trim(COALESCE(json_extract(r.data,'$.email'),'')))=? OR substr(json_extract(r.data,'$.email'),1,${LOOKUP_LENGTH})=?)`;
     const candidates = requestId
-        ? await env.DB.prepare(`SELECT r.id,r.name,r.data FROM requests r WHERE r.id=? AND ${unowned} AND json_valid(r.data) AND ${sameEmail}`).bind(requestId, email).all()
-        : await env.DB.prepare(`SELECT r.id,r.name,r.data FROM requests r WHERE ${unowned} AND json_valid(r.data) AND ${sameEmail} ORDER BY r.received_at DESC LIMIT 50`).bind(email).all();
+        ? await env.DB.prepare(`SELECT r.id,r.name,r.data FROM requests r WHERE r.id=? AND ${unowned} AND json_valid(r.data) AND ${sameEmail}`).bind(requestId, email, sealed).all()
+        : await env.DB.prepare(`SELECT r.id,r.name,r.data FROM requests r WHERE ${unowned} AND json_valid(r.data) AND ${sameEmail} ORDER BY r.received_at DESC LIMIT 50`).bind(email, sealed).all();
     let linked = 0;
     for (const row of candidates.results || []) {
         const data = readCustomerRequestData(row.data);
         if (!isPersonalCustomerRequest(data.source, data.name ?? row.name)) continue;
         const result = await env.DB.prepare(`INSERT OR IGNORE INTO customer_resource_links(source,resource_id,user_id,created_at)
             SELECT 'request',r.id,?,? FROM requests r WHERE r.id=? AND COALESCE(r.data,'')=? AND ${unowned} AND ${sameEmail}`)
-            .bind(user.id, new Date().toISOString(), row.id, row.data || '', email).run();
+            .bind(user.id, new Date().toISOString(), row.id, row.data || '', email, sealed).run();
         if (Number(result?.meta?.changes) === 1) linked++;
     }
     return linked;
@@ -117,16 +119,17 @@ export async function claimReservationsByGoogleEmail(env: AccessEnv, user: any, 
     if (!isCustomerAccount(user) || user.role === 'admin' || !VALID_EMAIL.test(email)) return 0;
     await ensureCustomerAccessTables(env);
     // 연결해도 되는 예약: 계정 없음 · 주문 경로가 적힌 수동 예약 · 이메일 일치 · 다른 계정 연결 기록 없음
-    const claimable = (t: string) => `(${t}.user_id IS NULL OR ${t}.user_id='') AND COALESCE(${t}.source,'')<>'' AND lower(trim(COALESCE(${t}.customer_email,'')))=?`
+    const sealed = await contactLookup(env, email);
+    const claimable = (t: string) => `(${t}.user_id IS NULL OR ${t}.user_id='') AND COALESCE(${t}.source,'')<>'' AND (lower(trim(COALESCE(${t}.customer_email,'')))=? OR substr(${t}.customer_email,1,${LOOKUP_LENGTH})=?)`
         + ` AND NOT EXISTS(SELECT 1 FROM customer_resource_links l WHERE l.source='reservation' AND l.resource_id=${t}.id)`;
     const candidates = reservationId
-        ? await env.DB.prepare(`SELECT r.id FROM reservations r WHERE r.id=? AND ${claimable('r')}`).bind(reservationId, email).all()
-        : await env.DB.prepare(`SELECT r.id FROM reservations r WHERE ${claimable('r')} ORDER BY r.created_at DESC LIMIT 50`).bind(email).all();
+        ? await env.DB.prepare(`SELECT r.id FROM reservations r WHERE r.id=? AND ${claimable('r')}`).bind(reservationId, email, sealed).all()
+        : await env.DB.prepare(`SELECT r.id FROM reservations r WHERE ${claimable('r')} ORDER BY r.created_at DESC LIMIT 50`).bind(email, sealed).all();
     let linked = 0;
     for (const row of candidates.results || []) {
         const id = String(row.id), now = new Date().toISOString();
         const [updated] = await env.DB.batch([
-            env.DB.prepare(`UPDATE reservations SET user_id=? WHERE reservations.id=? AND ${claimable('reservations')}`).bind(user.id, id, email),
+            env.DB.prepare(`UPDATE reservations SET user_id=? WHERE reservations.id=? AND ${claimable('reservations')}`).bind(user.id, id, email, sealed),
             env.DB.prepare(`INSERT OR IGNORE INTO customer_resource_links(source,resource_id,user_id,created_at)
                 SELECT 'reservation',?,?,? WHERE EXISTS(SELECT 1 FROM reservations WHERE id=? AND user_id=?)`).bind(id, user.id, now, id, user.id),
         ]);

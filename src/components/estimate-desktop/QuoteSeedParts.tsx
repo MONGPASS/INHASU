@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { KAKAO_CHANNEL_CHAT_URL } from '../../constants/company';
+import { PRIVACY_NOTICE } from '../../constants/privacyNotice';
 import { isUsableImage } from '../desktop-primitives/mwTokens';
 import { SD, SIcon } from '../site-seed/seed';
 import {
@@ -87,6 +88,17 @@ export function QCheckRow({ on, onToggle, title, sub, dashed, gray }: { on: bool
                 <span style={{ fontSize: 12, color: SD.gray600 }}>{sub}</span>
             </span>
         </button>
+    );
+}
+
+/** 동의 줄 아래 개인정보 유의사항(PC·휴대폰 공용). */
+export function QPrivacyNotes() {
+    return (
+        <ul style={{ margin: '12px 0 0', paddingLeft: 18, fontSize: 12, lineHeight: 1.8, color: SD.gray600, wordBreak: 'keep-all' }}>
+            <li>{PRIVACY_NOTICE.contact}</li>
+            <li>{PRIVACY_NOTICE.passport}</li>
+            <li>동의하지 않으셔도 되지만, 그러면 견적을 보내 드릴 수 없어요. <a href="/privacy-policy" target="_blank" rel="noreferrer" style={{ color: SD.gray700 }}>개인정보처리방침</a></li>
+        </ul>
     );
 }
 
@@ -264,7 +276,7 @@ export function QFile({ fileName, state, note, onPick, onRemove, compact = false
     const text = uploading ? `"${fileName}" 올리는 중…`
         : done ? `"${fileName}" 첨부 완료`
         : failed ? '올리지 못했어요. 다시 고르거나, 파일 없이 요청한 뒤 카카오톡으로 보내 주세요.'
-        : compact ? '항공권·일정표 첨부' : '항공권이나 준비된 일정표가 있으면 첨부해 주세요';
+        : compact ? '항공권·일정표 첨부 (여권번호는 가려 주세요)' : '항공권이나 준비된 일정표가 있으면 첨부해 주세요. 여권번호는 가려 주세요';
     return (
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <button type="button" onClick={() => input.current?.click()} disabled={uploading}

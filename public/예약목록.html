@@ -436,7 +436,7 @@ function rows() {
       bookDate(r), dateOnly(r.depart), dateOnly(r.return_), monthOf(r.depart), nightsTxt(r), String(paxSum(r) || ""),
       c.productName, c.region, c.depositStatus, c.balanceStatus, c.cashReceipt, fl.inNo, fl.outNo, fl.inTime, fl.outTime,
       ...lodges(r).map(l => `${l.name} ${l.grade || ""}`),
-      ...travelers.map(t => `${t.nameKo || ""} ${t.passportName || ""} ${t.phone || ""} ${t.passportNo || ""}`),
+      ...travelers.map(t => `${t.nameKo || ""} ${t.passportName || ""} ${t.phone || ""}`),
     ].join(" ").toLowerCase();
     return terms.every(t => text.includes(t));
   }).sort((a, b) => {

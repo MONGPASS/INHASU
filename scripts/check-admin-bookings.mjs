@@ -9,9 +9,12 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { ensureSiteSchema } from '../functions/lib/siteSchema.ts';
 import { hashPassword } from '../functions/lib/password.ts';
+import { contactDatabase } from '../functions/lib/contactVault.ts';
 import { onRequestGet as quoteGet } from '../functions/api/requests/[id].js';
 
 const root = path.resolve(import.meta.dirname, '..');
+// 운영처럼 연락처를 암호화해 저장하는 길을 지난다(합성 열쇠).
+const LOCAL_CONTACT_KEY = { CONTACT_DATA_KEY: 'local-synthetic-contact-key-0000000000000000' };
 const scratch = path.join(root, 'work/admin-bookings');
 fs.mkdirSync(scratch, { recursive: true });
 const entry = path.join(scratch, 'entry.ts');
@@ -46,7 +49,7 @@ for (const role of ['admin', 'user']) {
     raw.prepare('INSERT INTO users (id,name,email,role,password_hash) VALUES (?,?,?,?,?)').run(role, '로컬 테스트 관리자', `${role}@example.invalid`, role, passwordHash);
     raw.prepare('INSERT INTO sessions VALUES (?,?,?)').run(`local-${role}-session`, role, Date.now() + 86400000);
 }
-const env = { DB, ENVIRONMENT: 'production', ADMIN_TOKEN: 'local-quote-fixture' };
+const env = { DB: contactDatabase(DB, LOCAL_CONTACT_KEY), ...LOCAL_CONTACT_KEY, ENVIRONMENT: 'production', ADMIN_TOKEN: 'local-quote-fixture' };
 const admin = { cookie: 'auth_session=local-admin-session' };
 const apiRequest = (route, options = {}) => app.request(route, options, env);
 const insert = raw.prepare('INSERT INTO requests (id,received_at,name,phone,destination,status,data,token) VALUES (?,?,?,?,?,?,?,?)');

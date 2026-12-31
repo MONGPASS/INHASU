@@ -6,7 +6,7 @@ import { isPersonalCustomerRequest, resourceViewAccess } from "../../lib/custome
    - 링크만 가진 사람(비로그인·미연결·다른 계정)은 열람 전용(access: "view") 응답을 받는다.
      견적 내용·일정·금액·진행 상태만 있고 여행자·서명 snapshot·항공편·가이드 연락처·입금자명은 비운다.
    - 로그인한 소유자와 관리자는 전체(access: "owner") 응답을 받는다.
-   - 서명·여행자 정보·입금 신고와 여권 정보 조회는 각 API가 로그인·소유권을 따로 검사한다.
+   - 서명·여행자 정보·입금 신고는 각 API가 로그인·소유권을 따로 검사한다.
    - 어떤 경우에도 전화·이메일·카톡ID·첨부키 등 민감정보는 제외.
    ═══════════════════════════════════════════════════════════ */
 
@@ -50,12 +50,6 @@ export async function onRequestGet({ request, env, params }) {
       vehicle: a.vehicle ? { model: a.vehicle.model || "", seats: a.vehicle.seats || "", luggage: a.vehicle.luggage || "", img: a.vehicle.img || "", imgs: Array.isArray(a.vehicle.imgs) ? a.vehicle.imgs : [], desc: a.vehicle.desc || "" } : null,
       lodges:  Array.isArray(a.lodges) ? a.lodges.map(publicLodge) : [],
     } : null;
-    const maskPassport = value => {
-      const v = String(value || "").replace(/\s/g, "");
-      if (!v) return "";
-      if (v.length <= 4) return "****";
-      return v.slice(0, 2) + "*".repeat(Math.max(4, v.length - 4)) + v.slice(-2);
-    };
     const maskBirth = value => {
       const v = String(value || "");
       const m = v.match(/^(\d{4})[-./]?(\d{2})[-./]?(\d{2})$/);
@@ -72,7 +66,6 @@ export async function onRequestGet({ request, env, params }) {
       birth: maskBirth(t.birth),
       phone: maskPhone(t.phone),
       gender: t.gender || "",
-      passportNo: maskPassport(t.passportNo),
     });
     // A signed snapshot contains the same private identity fields as the live
     // traveler list. Project it for the public link without changing evidence.

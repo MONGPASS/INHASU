@@ -5,6 +5,7 @@ import { BRAND, COMPANY_INFO, DEPOSIT_ACCOUNT, DEPOSIT_PAYMENT_METHOD, KAKAO_CHA
 import { trackedDelivery, type DeliveryOutcome } from '../../lib/adminDelivery';
 import { resolveMailFrom, type MailFromEnv } from '../../lib/mailConfig';
 import { productDocumentRevisions } from '../../lib/adminDocumentRevision';
+import { contactLookup, LOOKUP_LENGTH } from '../../lib/contactVault';
 
 interface Env {
     DB: any;
@@ -436,12 +437,12 @@ async function reservationRecipient(db: any, userId: string, reservationDbId: un
     };
 }
 
-async function quoteRecipient(db: any, to: unknown): Promise<Recipient | null> {
+async function quoteRecipient(env: any, to: unknown): Promise<Recipient | null> {
     if (typeof to !== 'string' || !to.trim()) return null;
-    const row = await db.prepare(
-        `SELECT * FROM quotes WHERE lower(email) = lower(?) AND datetime(created_at) >= datetime('now', ?)
+    const row = await env.DB.prepare(
+        `SELECT * FROM quotes WHERE (lower(email) = lower(?) OR substr(email, 1, ${LOOKUP_LENGTH}) = ?) AND datetime(created_at) >= datetime('now', ?)
          ORDER BY created_at DESC LIMIT 1`
-    ).bind(to.trim(), CONFIRMATION_WINDOW).first();
+    ).bind(to.trim(), await contactLookup(env, to), CONFIRMATION_WINDOW).first();
     if (!row) return null;
     return {
         to: String(row.email),
@@ -483,7 +484,7 @@ app.post('/', async (c) => {
                 if (!sessionUser) return c.json({ error: 'Unauthorized' }, 401);
                 recipient = await reservationRecipient(c.env.DB, sessionUser.id, data.reservationDbId);
             } else if (type === 'QUOTE_RECEIVED') {
-                recipient = await quoteRecipient(c.env.DB, to);
+                recipient = await quoteRecipient(c.env, to);
             } else {
                 return sessionUser ? c.json({ error: 'Forbidden' }, 403) : c.json({ error: 'Unauthorized' }, 401);
             }

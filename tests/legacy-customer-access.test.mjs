@@ -34,7 +34,7 @@ const writes = [
   [sign,{agree:true,signerName:'합성 고객',signImg:'data:image/png;base64,'+'A'.repeat(300)}],
 ];
 
-test('기존 견적 링크는 링크만으로 열람 전용 견적을 주고 여행자·여권 정보는 확인된 소유자에게만 준다',async t=>{
+test('기존 견적 링크는 링크만으로 열람 전용 견적을 주고 여행자 정보는 확인된 소유자에게만 준다',async t=>{
   const f=fixture(t);
   for(const headers of [{},f.passwordOnly,f.other]) {
     const view=await f.request(quote,{headers});assert.equal(view.status,200);
@@ -53,7 +53,7 @@ test('기존 견적 링크는 링크만으로 열람 전용 견적을 주고 여
   const safeText=await safe.text();assert.equal(JSON.parse(safeText).access,'owner');
   assert.doesNotMatch(safeText,/M12345678|1990-01-01|01012345678/);
   const full=await f.request(travelers,{headers:f.owner});assert.equal(full.status,200);
-  assert.equal((await full.json()).travelers[0].passportNo,privateTraveler.passportNo);
+  const shown=(await full.json()).travelers[0]; assert.equal(shown.passportName,privateTraveler.passportName); assert.equal("passportNo" in shown,false);
 });
 
 test('미연결 견적은 과거 JSON userId·일치하는 연락처만으로 소유권을 얻지 않는다',async t=>{

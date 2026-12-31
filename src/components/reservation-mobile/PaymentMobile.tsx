@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DEPOSIT_PAYMENT_METHOD, DEPOSIT_POLICY, KAKAO_CHANNEL_CHAT_URL } from '../../constants/company';
+import { PRIVACY_NOTICE } from '../../constants/privacyNotice';
 import { won } from '../desktop-primitives/mwTokens';
 import { MobileShell } from '../mobile/MobileShell';
 import { SD, SIcon } from '../site-seed/seed';
@@ -156,10 +157,11 @@ export function PaymentMobile({
                             {agreeToTerms && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>}
                         </span>
                         <span style={{ fontSize: 13, lineHeight: 1.6, color: SD.gray700 }}>
-                            <strong style={{ color: SD.gray900 }}>[필수] 예약 내용과 입금 안내를 확인했으며, 취소 규정에 동의합니다.</strong>{' '}
+                            <strong style={{ color: SD.gray900 }}>[필수] 예약 내용과 입금 안내를 확인했으며, 취소 규정과 개인정보 수집·이용에 동의합니다.</strong>{' '}
                             <a href="/terms-of-service" target="_blank" rel="noreferrer" style={{ color: SD.gray700 }}>이용약관</a>·<a href="/privacy-policy" target="_blank" rel="noreferrer" style={{ color: SD.gray700 }}>개인정보처리방침</a>
                         </span>
                     </label>
+                    <p style={{ margin: '10px 0 0', fontSize: 12, lineHeight: 1.8, color: SD.gray600 }}>예약 확인과 현지 연락을 위해 이름·전화번호·이메일을 받아요. {PRIVACY_NOTICE.contact} 여권번호는 받지 않으니 요청·특이 사항에 적지 말아 주세요.</p>
                     {fieldError?.field === 'terms' && <p role="alert" style={{ margin: '8px 0 0', fontSize: 12, fontWeight: 700, color: SD.red }}>{fieldError.msg}</p>}
                 </MSection>
             </div>

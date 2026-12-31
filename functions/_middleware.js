@@ -1,6 +1,9 @@
 import { SEO_CONSTANTS } from '../src/constants/seo.ts';
+import { contactDatabase } from './lib/contactVault.ts';
 
 export async function onRequest(context) {
+  // 고객 연락처 칸은 저장할 때 암호화하고 읽을 때 되돌린다(functions/lib/contactVault.ts). 아래 모든 API가 이 DB를 쓴다.
+  if (context.env?.DB) context.env.DB = contactDatabase(context.env.DB, context.env);
   const requestUrl = new URL(context.request.url);
   const canonical = new URL(SEO_CONSTANTS.SITE_URL);
   let response;

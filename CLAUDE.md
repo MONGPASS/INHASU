@@ -57,9 +57,17 @@ DB에는 일본어 시절 값이 남을 수 있다(매거진 카테고리 `観�
 ### 3.7 API 권한
 전역 인증 미들웨어가 없다. 사이트 API의 쓰기 라우트에는 `requireAdmin`(`functions/lib/adminAuth.ts`)을 반드시 붙일 것. 견적 API는 `x-admin-token` 헤더를 `env.ADMIN_TOKEN`과 비교한다(공유 비밀번호 하나).
 
-견적 비공개 첨부 `/api/file/*`도 `x-admin-token`을 지원한다. 기존 `?token=` 다운로드 링크는 호환을 위해 유지하며, 응답은 `private, no-store`·`nosniff`다. 새 호출은 헤더 인증을 사용한다. 고객 링크 `/api/my/:token`의 여행자 목록과 서명 snapshot 모두 연락처·생년월일·여권번호를 마스킹하고, 계약 증빙 원본은 DB에 보존한다. 링크만 가진 열람 전용 응답에는 여행자 목록·서명 snapshot 자체를 넣지 않는다.
+견적 비공개 첨부 `/api/file/*`도 `x-admin-token`을 지원한다. 기존 `?token=` 다운로드 링크는 호환을 위해 유지하며, 응답은 `private, no-store`·`nosniff`다. 새 호출은 헤더 인증을 사용한다. 고객 링크 `/api/my/:token`의 여행자 목록과 서명 snapshot 모두 연락처·생년월일을 마스킹하고, 계약 증빙 원본은 DB에 보존한다. 링크만 가진 열람 전용 응답에는 여행자 목록·서명 snapshot 자체를 넣지 않는다.
 
-### 3.8 그 밖의 함정
+### 3.8 개인정보: 여권번호는 받지 않고, 연락처는 암호화해 저장한다 (2026-12-31 오너 요청)
+- 화면·API·메일·문서 어디에도 여권번호 칸을 다시 넣지 말 것. 저장 경로는 `functions/api/_travelers.mjs`의 `withoutPassportNumber`를 거친다. 여권 영문명은 예약·피켓에 쓰므로 받는다.
+- 연락처(전화번호·이메일·카카오톡 ID)는 `functions/_middleware.js`가 `env.DB`를 `functions/lib/contactVault.ts`의 `contactDatabase`로 감싸 저장할 때 암호화하고 읽을 때 푼다. 대상 표·칸은 `CONTACT_COLUMNS` 한 곳이다. API 코드는 평소처럼 `env.DB`를 쓰면 되고, 연락처를 담는 새 칸을 만들면 `CONTACT_COLUMNS`에 더한다. 조건문 비교는 `칸 = ?`만 지원한다(LIKE·연결 문자열로 찾지 말 것).
+- 키는 Cloudflare Secret `CONTACT_DATA_KEY`(40자 이상)다. 저장소·DB·문서에 적지 말고, 바꾸거나 지우지 말 것(이미 저장한 연락처를 읽지 못한다).
+- 고객에게 보이는 안내 문구는 `src/constants/privacyNotice.ts`, 견적 고객 페이지 두 곳(`여행자정보`·`계약서`), `src/pages/PrivacyPolicy.tsx`를 함께 고친다.
+- 저장 자료 정리 도구는 `functions/lib/storedRecords.ts`이고 `migrate-db`에서 관리자만 부른다(건수만 응답). 운영에서 실행하기 전에 오너 확인을 받는다.
+- `tests/contact-vault.test.mjs`.
+
+### 3.9 그 밖의 함정
 - `categories` 테이블에는 `updated_at`/`created_at`이 없다 — 시간 기준 정렬/조회 금지.
 - `magazines`는 환경에 따라 `is_published` 또는 `is_active` 컬럼(sitemap이 둘 다 시도).
 - 사이트 API 응답은 snake_case와 camelCase가 섞여 내려간다(예: `mainImages`와 `main_images`).

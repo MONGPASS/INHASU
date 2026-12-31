@@ -514,7 +514,6 @@ export const QuoteBookingEditor = forwardRef<QuoteBookingEditorHandle, Props>(fu
                                     {text('생년월일', t.birth, v => set('birth', v), { placeholder: '2002.11.02' })}
                                     {text('연락처', t.phone, v => set('phone', v), { placeholder: '010-0000-0000' })}
                                     {select('성별', t.gender, TRAVELER_GENDERS.map(g => ({ value: g, label: g || '선택' })), v => set('gender', v))}
-                                    {text('여권번호', t.passportNo, v => set('passportNo', v))}
                                 </div>
                             </div>;
                         })}

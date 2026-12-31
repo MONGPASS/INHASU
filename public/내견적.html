@@ -315,7 +315,7 @@
         </div>` : ""}
         ${signed
           ? `<a class="doc-tile doc-contract" href="${esc("계약서.html?t=" + encodeURIComponent(token))}" target="_blank"><span>여행계약서 보기 (서명완료)<small>서명한 계약 내용 확인 · PDF 저장</small></span></a>
-             <a class="doc-tile doc-traveler" href="${esc("여행자정보.html?t=" + encodeURIComponent(token))}"><span>여행자 정보 + 항공권 정보 확인·수정<small>여권·항공편 정보가 바뀌면 수정해 주세요</small></span></a>`
+             <a class="doc-tile doc-traveler" href="${esc("여행자정보.html?t=" + encodeURIComponent(token))}"><span>여행자 정보 + 항공권 정보 확인·수정<small>여행자·항공편 정보가 바뀌면 수정해 주세요</small></span></a>`
           : depositPaid && contractRequested
             ? `<a class="btn accent" href="${esc("계약서.html?t=" + encodeURIComponent(token))}">여행계약서 확인·서명하기 (여행자·항공 정보 입력)</a>`
             : ""}

@@ -14,7 +14,7 @@ test("정상 입력을 표준 형식으로 정리한다", () => {
   assert.equal(result.ok, true);
   assert.deepEqual(result.travelers[0], {
     type:"성인", nameKo:"홍길동", passportName:"HONG GILDONG", birth:"1990-01-02",
-    phone:"01012345678", gender:"남", passportNo:"M12345678",
+    phone:"01012345678", gender:"남",
   });
 });
 
