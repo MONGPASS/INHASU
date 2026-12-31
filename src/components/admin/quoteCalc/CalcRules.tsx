@@ -1,5 +1,5 @@
 import React from 'react';
-import { AdminSegmented, AdminSwitch, AdminTable, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from '../ui';
+import { AdminFileButton, AdminSegmented, AdminSwitch, AdminTable, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from '../ui';
 import { EnteredOn, NumberInput, comma } from './CalcParts';
 import { MARGIN_LENGTHS, STAFF, man, setRules, staffInUse, todayInKorea, type CalcRules as Rules, type MarginRow, type QuoteCalcData } from './quoteCalc';
 
@@ -10,7 +10,7 @@ const pct = (value: number) => Math.round(value * 1000) / 10;
 const people = ({ from, to }: MarginRow) => (from === to ? `${from}인` : `${from}~${to}인`);
 
 /** 계산 규칙 — 위는 계산에 바로 쓰는 값, 아래는 원가를 적을 때 보는 기준표 */
-export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCalcData) => void }> = ({ data, onChange }) => {
+export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCalcData) => void; onImport: (files: File[]) => void }> = ({ data, onChange, onImport }) => {
     const { rules } = data;
     const set = (patch: Partial<Rules>) => onChange(setRules(data, patch));
     const { margin } = rules;
@@ -39,6 +39,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                     <div><dt>만원 단위</dt><dd><AdminSegmented label="만원 단위 정리" items={[{ value: 'near', label: '반올림' }, { value: 'up', label: '올림' }]} value={rules.round} onChange={(round) => set({ round })} /></dd></div>
                     <div><dt>가이드 겸 기사<small>한 명이 함께 맡는 인원. 4인은 중앙몽골 4박 5일까지만</small></dt><dd><AdminSegmented label="가이드 겸 기사 인원" items={[{ value: '3', label: '2~3인' }, { value: '4', label: '2~4인' }]} value={String(rules.soloMax)} onChange={(value) => set({ soloMax: Number(value) })} /></dd></div>
                     <div><dt>고비·홉스골은 기사 따로<small>2인부터 가이드와 기사가 따로 가요</small></dt><dd><AdminSwitch aria-label="고비·홉스골은 기사 따로" checked={rules.farDriver} onChange={(farDriver) => set({ farDriver })} /></dd></div>
+                    {rules.raise !== undefined && <div><dt>인상 상한<small>바꾸기 전 금액보다 이만큼까지만 올려요. 내려가는 금액은 바꾸기 전 그대로 둬요</small></dt><dd><NumberInput label="인상 상한" value={pct(rules.raise)} unit="%" decimal max={99} onCommit={(value) => set({ raise: value / 100 })} /></dd></div>}
                 </dl></div>
             </Section>
             <Section title="인건비" description="투그릭(₮). 차량은 기사와 함께 빌려서 기사 인건비에 들어 있어요" wide>
@@ -60,6 +61,7 @@ export const CalcRules: React.FC<{ data: QuoteCalcData; onChange: (data: QuoteCa
                 </AdminTable>
                 <p className="qc-help">상품별 견적은 2~6인을 계산해요. 7인부터의 마진율은 기준표로만 두었어요. 상품마다 더하거나 뺀 마진은 ‘상품별 견적’에서 상품을 누르면 보여요.</p>
             </Section>
+            <Section title="자료 파일" description="규칙과 원가를 파일로 한 번에 바꿔요. 저장을 눌러야 남아요" wide><AdminFileButton variant="secondary" accept="application/json,.json" onFiles={onImport}>자료 파일 불러오기</AdminFileButton></Section>
         </div>
     );
 };

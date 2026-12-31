@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, lineAmount, todayInKorea, setFuel, nameWithDays, marginOf, levelPrices, PAX } from '../src/components/admin/quoteCalc/quoteCalc.ts';
+import { applyPrices, calcChecks, calcRows, changeUnit, coursePrices, keepMix, mixRefs, settleMix, unitMixes, newPrices, priceSteps, limitPrice, isOnePersonOnly, multiplyByPax, setProduct, setRules, unitRows, validQuoteCalc, calcAsks, staffInUse, leaveFeedback, removeFeedback, setOpsUnit, opsFor, answerAsk, answerSheet, answerDriver, fuelCost, lineAmount, todayInKorea, setFuel, nameWithDays, marginOf, levelPrices, PAX } from '../src/components/admin/quoteCalc/quoteCalc.ts';
 import { lowestPrice, rowDiffers, shopOptions, withShop } from '../src/components/admin/quoteCalc/shopPrices.ts';
 import { QUOTE_CALC_KEY, readQuoteCalc, saveQuoteCalc } from '../functions/lib/quoteCalcStore.ts';
 
@@ -267,4 +267,26 @@ test('인원이 늘 때 오르는 1인 금액은 이웃과 나눠 받는 돈의 
 test('빼기로 한 상품은 목록에서 숨긴다', () => {
     const data = make(), name = Object.keys(data.products)[0], courses = { [name]: { price: { deposit: 0, balances: [] } }, 다른코스: { price: { deposit: 0, balances: [] } } };
     assert.equal(calcRows(setProduct(data, name, { gone: true }), courses).some((row) => row.name === name), false);
+});
+
+test('인상 상한: 내려가는 금액은 바꾸기 전 그대로 두고, 올라가는 금액은 상한까지만 올린다', () => {
+    assert.deepEqual(limitPrice(90000, 100000, 0.2), { price: 100000, limited: 'held' });
+    assert.deepEqual(limitPrice(150000, 105000, 0.2), { price: 120000, limited: 'cap' }, '만원 아래는 버려 상한을 넘지 않는다');
+    assert.deepEqual(limitPrice(110000, 100000, 0.2), { price: 110000 });
+    assert.deepEqual(limitPrice(110000, null, 0.2), { price: 110000 }, '바꾸기 전 금액이 없으면 계산한 금액');
+    assert.deepEqual(limitPrice(90000, 100000, undefined), { price: 90000 });
+    const plain = make(), raw = newPrices(plain, '가까운', 'economy');
+    const before = { economy: [raw[0] + 50000, 100000, null, raw[3], raw[4]], full: [null, null, null, null, null] };
+    const data = setRules(setProduct(plain, '가까운', { before }), { raise: 0.2 });
+    assert.ok(validQuoteCalc(data));
+    assert.deepEqual(newPrices(data, '가까운', 'economy'), [raw[0] + 50000, 120000 < raw[1] ? 120000 : raw[1], raw[2], raw[3], raw[4]]);
+    const [step] = priceSteps(data, '가까운', 'economy');
+    assert.equal(Math.round(step.travel + step.ops + step.reserve + step.margin), step.price * data.rules.rate * step.pax, '마진은 실제로 받는 금액에 맞춘다');
+    assert.ok(!validQuoteCalc(setRules(data, { raise: 2 })));
+    assert.ok(!validQuoteCalc(setProduct(data, '가까운', { before: { economy: [1] } })));
+    // 코스와 금액이 달랐던 상품은 그 상품의 바꾸기 전 금액을 따른다
+    const linked = { ...data, links: { p: '가까운' }, shopBefore: { p: [raw[0] + 90000, null, null, null, null] } };
+    const [row] = withShop(linked, calcRows(linked, { 가까운: course([]) }), [{ id: 'p', name: '상품', packageType: 'value', price: 0, pricingOptions: [] }]);
+    assert.equal(row.shop[0].next[0], raw[0] + 90000);
+    assert.equal(row.next.economy[0], raw[0] + 50000);
 });

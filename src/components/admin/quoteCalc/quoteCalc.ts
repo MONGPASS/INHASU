@@ -51,6 +51,8 @@ export interface CalcProduct {
     hold?: boolean;
     /** 계산과 달라도 지금 금액을 그대로 두기로 한 상품 */
     keepNow?: boolean;
+    /** 견적산출로 바꾸기 전의 1인 금액. rules.raise가 있으면 이 금액 아래로 내리지 않고, 정한 만큼까지만 올린다 */
+    before?: Record<Tier, FiveNumbers>;
 }
 export interface FitRules { floor: number; ceil: number; near: number; /** 인원이 늘 때 1인 금액이 오르지 않게 고르기 */ smooth: boolean }
 /** 맞춤 기준을 정하기 전에 쓰는 값: 폭만 있고 마진은 표 그대로다 */
@@ -71,6 +73,8 @@ export interface CalcRules {
     reserve?: number;
     /** 타사 가격에 맞추는 기준. floor~ceil은 맞춘 마진율의 아래·위 끝, near는 비슷하다고 보는 폭 */
     fit?: FitRules;
+    /** 바꾸기 전 금액보다 올릴 수 있는 가장 큰 비율(0.2면 20%). 있으면 내려가는 금액은 바꾸기 전 금액을 지킨다(2026-12-31 오너 요청) */
+    raise?: number;
     bands: Array<{ people: string; vehicle: string; staff: string; costs: string[][] }>;
     fuel: { routes: string[]; rows: Array<Array<string | number>> };
     special: string[][];
@@ -83,13 +87,14 @@ export interface CalcRules {
 export interface FuelCar { id: string; label: string; from?: number; to?: number; liters: number; /** 쓰는 기름(FuelPlan.oils의 id) */ oil: string; /** 연비표에 적힌 범위 등 짧은 설명 */ note?: string }
 /** 유류비 = 상품의 이동거리(여유·현지 이동이 이미 든 값) × 100km당 기름 ÷ 100 × 기름값 */
 export interface FuelPlan { /** 기름 종류와 1L 값(₮) */ oils: Array<{ id: string; label: string; price: number; /** 값을 입력한 날짜 */ date?: string }>; cars: FuelCar[] }
-export interface QuoteCalcData { version: 1; rules: CalcRules; fuel?: FuelPlan; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 상품 관리의 상품 id → 견적을 가져올 코스 이름 */ links?: Record<string, string>; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string>; /** 팝업에서 남긴 의견. waiting이면 답을 고르지 않고 의견만 남긴 것이라 다시 묻지 않는다 */ feedback?: Record<string, Feedback> }
+export interface QuoteCalcData { version: 1; rules: CalcRules; fuel?: FuelPlan; sheets: Record<string, CostSheet>; products: Record<string, CalcProduct>; /** 상품 관리의 상품 id → 견적을 가져올 코스 이름 */ links?: Record<string, string>; /** 코스와 금액이 달랐던 상품의 바꾸기 전 1인 금액(상품 id → 2~6인) */ shopBefore?: Record<string, FiveNumbers>; /** 단가가 여러 개여도 그대로 두기로 한 것(mixKey) */ kept?: string[]; /** ‘확인할 것’에서 정한 답(askKey → 그때 본 값). 값이 달라지면 다시 묻는다 */ decided?: Record<string, string>; /** 팝업에서 남긴 의견. waiting이면 답을 고르지 않고 의견만 남긴 것이라 다시 묻지 않는다 */ feedback?: Record<string, Feedback> }
 export interface Feedback { title: string; text: string; waiting: boolean }
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isRate = (v: unknown) => typeof v === 'number' && v >= 0 && v < 1;
 const isDate = (v: unknown) => typeof v === 'string' && /^(\d{4}-\d{2}-\d{2})?$/.test(v);
 const isMoney = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const isFive = (v: unknown) => Array.isArray(v) && v.length === PAX.length && v.every((n) => n === null || isMoney(n));
 const isCell = (v: unknown) => v === null || (isObject(v) && Array.isArray(v.amt) && v.amt.length === PAX.length && v.amt.every((n) => n === null || isMoney(n)) && (v.unit === null || isMoney(v.unit)));
 
 /** 저장·불러오기 전에 형식을 확인한다. 숫자가 아닌 값이 섞이면 거절한다. */
@@ -101,6 +106,8 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
     if (![r.bands, r.special, r.rooms, r.refs, r.fuel?.rows, r.fuel?.routes].every(Array.isArray)) return false;
     if (r.reserve !== undefined && !isMoney(r.reserve)) return false;
     if (r.fit !== undefined && !(isObject(r.fit) && [r.fit.floor, r.fit.ceil, r.fit.near].every(isRate) && r.fit.floor <= r.fit.ceil && typeof r.fit.smooth === 'boolean')) return false;
+    if (r.raise !== undefined && !isRate(r.raise)) return false;
+    if (value.shopBefore !== undefined && !(isObject(value.shopBefore) && Object.values(value.shopBefore).every(isFive))) return false;
     if (r.staff !== undefined && !(isObject(r.staff) && Object.values(r.staff).every(isMoney))) return false;
     if (r.rateDate !== undefined && !isDate(r.rateDate)) return false;
     if (value.fuel !== undefined) {
@@ -113,7 +120,7 @@ export function validQuoteCalc(value: unknown): value is QuoteCalcData {
     if (value.feedback !== undefined && !(isObject(value.feedback) && Object.values(value.feedback).every((f) => typeof f?.title === 'string' && typeof f.text === 'string' && typeof f.waiting === 'boolean'))) return false;
     return Object.values(value.sheets).every((s: any) => Array.isArray(s?.lines) && s.lines.every((l: any) => isCell(l.economy) && isCell(l.full))
             && [s.ops?.solo, s.ops?.pair].every((list) => Array.isArray(list) && list.every((i: any) => isMoney(i.total))))
-        && Object.values(value.products).every((p: any) => (p?.sheet === null || !!value.sheets[p?.sheet]) && (p.marginRate === undefined || isRate(p.marginRate)) && (p.shift === undefined || (typeof p.shift === 'number' && Math.abs(p.shift) < 1)) && (p.km === undefined || isMoney(p.km)) && (p.soloMax === undefined || Number.isInteger(p.soloMax)));
+        && Object.values(value.products).every((p: any) => (p?.sheet === null || !!value.sheets[p?.sheet]) && (p.marginRate === undefined || isRate(p.marginRate)) && (p.shift === undefined || (typeof p.shift === 'number' && Math.abs(p.shift) < 1)) && (p.before === undefined || (isObject(p.before) && isFive(p.before.economy) && isFive(p.before.full))) && (p.km === undefined || isMoney(p.km)) && (p.soloMax === undefined || Number.isInteger(p.soloMax)));
 }
 
 /* ── 계산 ── */
@@ -223,6 +230,8 @@ export interface PriceStep {
     reserve: number;
     /** 인원이 늘 때 1인 금액이 오르지 않도록 이웃 인원과 고르게 나눴는가 */
     leveled: boolean;
+    /** 바꾸기 전 금액 때문에 조정했는가: 내리지 않고 지켰거나(held), 인상 상한에서 멈췄다(cap) */
+    limited?: 'held' | 'cap';
     total: number;
     /** 반올림 전 1인(원) */
     each: number;
@@ -231,7 +240,24 @@ export interface PriceStep {
 }
 const CATS = ['숙박', '식사', '입장', '활동', '이동'];
 
+/** 바꾸기 전 금액보다 내리지 않고, 상한(raise)까지만 올린다. 상한은 만원 아래를 버린다. 바꾸기 전 금액이 없는 칸은 계산한 금액을 쓴다 */
+export function limitPrice(price: number, before: number | null | undefined, raise: number | undefined): { price: number; limited?: 'held' | 'cap' } {
+    if (raise === undefined || !before || !price) return { price };
+    const top = Math.max(before, Math.floor(before * (1 + raise) / 10000 + 1e-6) * 10000);
+    return price < before ? { price: before, limited: 'held' } : price > top ? { price: top, limited: 'cap' } : { price };
+}
+/** 화면과 반영에 쓰는 계산. 인상 상한에 걸린 인원은 실제로 받는 금액에 맞춰 마진을 다시 적는다 */
 export function priceSteps(data: QuoteCalcData, name: string, tier: Tier): PriceStep[] | null {
+    const before = data.products[name]?.before?.[tier];
+    return rawSteps(data, name, tier)?.map((step, i) => {
+        const { price, limited } = limitPrice(step.price, before?.[i], data.rules.raise);
+        if (!limited) return step;
+        const total = price * data.rules.rate * step.pax, margin = total - step.travel - step.ops - step.reserve;
+        return { ...step, price, limited, total, margin, rate: margin / (step.travel + step.ops), each: price, capped: false, leveled: false };
+    }) ?? null;
+}
+/** 바꾸기 전 금액을 보지 않은 계산 */
+export function rawSteps(data: QuoteCalcData, name: string, tier: Tier): PriceStep[] | null {
     const product = data.products[name];
     const sheet = product?.sheet ? data.sheets[product.sheet] : undefined;
     if (!product || !sheet || (tier === 'economy' && product.fullOnly) || !sheet.lines.some((line) => line[tier])) return null;

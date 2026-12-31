@@ -10,7 +10,7 @@ import { readCourses, type CourseLibrary } from '../components/admin/courseLibra
 import { TIERS, PAX, applyPrices, calcChecks, calcRows, diffs, man, nameWithDays, setProduct, setSheet, validQuoteCalc, type QuoteCalcData, type Tier } from '../components/admin/quoteCalc/quoteCalc';
 import { readQuoteCalc, saveQuoteCalc } from '../components/admin/quoteCalc/quoteCalcStore';
 import { readShop, readShopProduct, saveShopPrice } from '../components/admin/quoteCalc/shopStore';
-import { lowestPrice, shopOptions, withShop, type ShopChange, type ShopProduct } from '../components/admin/quoteCalc/shopPrices';
+import { lowestPrice, shopOptions, withShop, type ShopProduct } from '../components/admin/quoteCalc/shopPrices';
 import { ShopLinkDialog } from '../components/admin/quoteCalc/ShopLinkDialog';
 import { CalcProducts } from '../components/admin/quoteCalc/CalcProducts';
 import { CalcDetail } from '../components/admin/quoteCalc/CalcDetail';
@@ -87,16 +87,16 @@ export const AdminQuoteCalc: React.FC = () => {
     const apply = async () => {
         if (!data || pricing) return;
         const next = { ...courses }, names = applyRows.map((entry) => entry.name);
-        const targets = applyRows.flatMap((entry) => (entry.shop ?? []).filter((change) => change.changes > 0).map((change): [ShopChange, typeof entry] => [change, entry]));
+        const targets = applyRows.flatMap((entry) => (entry.shop ?? []).filter((change) => change.changes > 0));
         applyRows.forEach((entry) => { next[entry.name] = applyPrices(entry.course, entry.next.economy, entry.next.full); });
         setPricing(true);
         try {
             if (applyRows.some((entry) => entry.changes > 0) && !await persist({ map: next })) return;
             // 상품은 하나씩, 저장 직전에 다시 읽은 가격에 넣는다. 실패한 상품은 ‘바뀜’으로 남아 다시 반영할 수 있다
             const failed: string[] = [];
-            for (const [{ product, tier: level }, entry] of targets) {
+            for (const { product, next: prices } of targets) {
                 try {
-                    const fresh = await readShopProduct(product.id), { options } = shopOptions(fresh.pricingOptions ?? [], entry.next[level], data.rules.deposit);
+                    const fresh = await readShopProduct(product.id), { options } = shopOptions(fresh.pricingOptions ?? [], prices, data.rules.deposit);
                     await saveShopPrice(product.id, { pricingOptions: options, price: lowestPrice(options, fresh.price) });
                 } catch { failed.push(product.name.trim()); }
             }
@@ -129,7 +129,7 @@ export const AdminQuoteCalc: React.FC = () => {
                 {failed ? <AdminError reason={error || loadError || '견적 관리자 연결을 확인해 주세요.'} onRetry={() => { void read(); void load(); }} />
                     : !ready ? <AdminLoading label="견적 자료를 불러오는 중…" />
                         : !data ? <section className="qc-card qc-pad"><AdminEmpty title="아직 견적산출 자료가 없어요" description="규칙과 원가가 든 자료 파일을 한 번 불러오면 바로 쓸 수 있어요." action={<AdminFileButton variant="primary" accept="application/json,.json" onFiles={importFile}>자료 파일 불러오기</AdminFileButton>} /></section>
-                            : view === 'rules' ? <CalcRules data={data} onChange={setData} />
+                            : view === 'rules' ? <CalcRules data={data} onChange={setData} onImport={importFile} />
                                 : view === 'units' ? <CalcUnits data={data} saving={saving} onSave={saveData} onChange={(next, message) => { setData(next); adminNotify(message); }} />
                                     : view === 'fuel' ? <CalcFuel data={data} rows={rows} onChange={setData} onOpen={open} />
                                     : view === 'market' ? <CalcMarket calc={data} rows={rows} onOpen={open} />
