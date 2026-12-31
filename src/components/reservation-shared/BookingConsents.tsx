@@ -5,9 +5,9 @@ import type { PaymentStepProps } from './bookingShared';
 
 type Props = Pick<PaymentStepProps, 'agreeToTerms' | 'setAgreeToTerms' | 'agreeToPrivacy' | 'setAgreeToPrivacy' | 'fieldError' | 'onFieldEdit'> & { compact?: boolean };
 
-/** 예약 신청 전 필수 동의 두 칸 — 취소 규정과 개인정보는 따로 받는다(PC·휴대폰 공용). */
+/** 예약 신청 전 필수 동의 두 칸 — 취소 규정 동의와 개인정보 동의를 따로 받는다(PC·휴대폰 공용). */
 export function BookingConsents({ agreeToTerms, setAgreeToTerms, agreeToPrivacy, setAgreeToPrivacy, fieldError, onFieldEdit, compact = false }: Props) {
-    const row = (field: 'terms' | 'privacy', checked: boolean, change: (value: boolean) => void, title: string, link: { href: string; text: string }, detail?: ReactNode) => {
+    const row = (field: 'terms' | 'privacyConsent', checked: boolean, change: (value: boolean) => void, title: string, link: { href: string; text: string }, detail?: ReactNode) => {
         const error = fieldError?.field === field ? fieldError.msg : '', size = compact ? 22 : 24;
         return (
             <div data-payment-field={field} style={{ background: SD.white, border: `1px solid ${checked ? SD.gray900 : error ? SD.red : SD.gray200}`, borderRadius: compact ? 12 : 16, padding: compact ? 14 : '22px 32px' }}>
@@ -32,7 +32,7 @@ export function BookingConsents({ agreeToTerms, setAgreeToTerms, agreeToPrivacy,
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: compact ? 18 : 0 }}>
             <style>{'.bk-agree:focus-within{outline:2px solid #12B28C;outline-offset:4px;border-radius:8px}'}</style>
             {row('terms', agreeToTerms, setAgreeToTerms, '[필수] 예약 내용과 예약금 입금 안내를 확인했으며, 취소 규정에 동의합니다.', { href: '/terms-of-service', text: '이용약관' })}
-            {row('privacy', agreeToPrivacy, setAgreeToPrivacy, '[필수] 개인정보 수집·이용에 동의합니다.', { href: '/privacy-policy', text: '개인정보처리방침' },
+            {row('privacyConsent', agreeToPrivacy, setAgreeToPrivacy, '[필수] 개인정보 수집·이용에 동의합니다.', { href: '/privacy-policy', text: '개인정보처리방침' },
                 <ul style={{ margin: '8px 0 0', paddingLeft: compact ? 50 : 54, fontSize: 12, lineHeight: 1.8, color: SD.gray600, wordBreak: 'keep-all' }}>
                     <li>받는 정보: 이름, 전화번호, 이메일 (요청·특이 사항은 적어 주신 경우에만)</li>
                     <li>쓰는 곳: 예약 확인, 예약 안내, 현지 연락</li>

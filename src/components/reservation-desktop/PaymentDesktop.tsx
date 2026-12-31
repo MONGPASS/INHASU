@@ -38,7 +38,7 @@ export function PaymentDesktop({
         color: SD.gray900, background: SD.white, outline: 'none',
     });
     const agreed = agreeToTerms && agreeToPrivacy;
-    const cta = !agreed ? '약관에 동의해 주세요' : isProcessing ? '처리 중…' : '예약 신청하기';
+    const cta = !agreed ? '필수 항목에 동의해 주세요' : isProcessing ? '처리 중…' : '예약 신청하기';
 
     return (
         <ReservationShell step={2} productName={product.name} productId={isQuote ? undefined : product.id} back={{ label: '이전 단계', onClick: onBack }}>

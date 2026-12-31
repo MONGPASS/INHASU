@@ -37,7 +37,7 @@ export function PaymentMobile({
     });
     const close = () => navigate(!isQuote && product.id ? `/products/${product.id}` : '/');
     const agreed = agreeToTerms && agreeToPrivacy;
-    const label = !agreed ? '약관 동의 필요' : isProcessing ? '처리 중…' : '예약 신청하기';
+    const label = !agreed ? '필수 동의 필요' : isProcessing ? '처리 중…' : '예약 신청하기';
     const barError = fieldError && fieldError.field !== 'terms' && !general ? fieldError.msg : '';
 
     return (

@@ -6,7 +6,7 @@ const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'ut
 
 test('예약 신청은 취소 규정과 개인정보 동의를 각각 받아야 켜진다', () => {
     const consents = read('src/components/reservation-shared/BookingConsents.tsx');
-    assert.match(consents, /row\('terms'/); assert.match(consents, /row\('privacy'/);
+    assert.match(consents, /row\('terms'/); assert.match(consents, /row\('privacyConsent'/);
     assert.doesNotMatch(consents, /취소 규정과 개인정보/);
     for (const path of ['src/components/reservation-desktop/PaymentDesktop.tsx', 'src/components/reservation-mobile/PaymentMobile.tsx']) {
         const source = read(path);

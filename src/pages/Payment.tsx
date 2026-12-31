@@ -166,7 +166,7 @@ export const Payment: React.FC = () => {
             return;
         }
         if (!agreeToPrivacy) {
-            setFieldError({ field: 'privacy', msg: '개인정보 수집·이용에 동의해 주세요.' });
+            setFieldError({ field: 'privacyConsent', msg: '개인정보 수집·이용에 동의해 주세요.' });
             return;
         }
 
